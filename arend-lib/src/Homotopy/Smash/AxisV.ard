@@ -1,0 +1,124 @@
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Pushout \hiding (PushoutPointed)
+\import Homotopy.Smash
+\import Homotopy.Smash.Code
+\import Paths
+
+\open ->* (∘*)
+
+\func Vinv.{l} {X Y Z : Pointed.{l}} {d : SmashCocone.{l} X Y Z} {b' : Ax.{l} {X} {Y} {Z} d.1}
+               (P : d = (d.1, b'.1, b'.2, b'.3)) (qP : \Pi (t : \Sigma X Y) -> pmap (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P = idp)
+  : V.{l} {X} {Y} {Z} {(d.1, b'.1, b'.2, b'.3)} {Vc.ax.{l} d} (inv P)
+          (\lam t => pmap_inv-comm (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P *> pmap inv (qP t))
+    = inv (V.{l} {X} {Y} {Z} {d} {b'} P qP)
+  => V.ev.{l} {X} {Y} {Z} {(d.1, b'.1, b'.2, b'.3)} {Vc.ax.{l} d} (inv P)
+            (\lam t => pmap_inv-comm (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P *> pmap inv (qP t))
+     *> Vc.invp.{l} {X} {Y} {Z} {d} {b'} P qP
+     *> pmap inv (inv (V.ev.{l} {X} {Y} {Z} {d} {b'} P qP))
+
+\func Vpt.{l} {X Y Z : Pointed.{l}} (h1 : Smash.{l} X Y -> Z) {c c' : h1 (base {Smash.{l} X Y}) = base} (U : c = c')
+  : V.{l} {X} {Y} {Z} {Smash.restrict.{l} (h1, c)} {Vc.ax.{l} (Smash.restrict.{l} (h1, c'))}
+          (pmap Smash.restrict.{l} (pmap (\lam (e : h1 (base {Smash.{l} X Y}) = base) => ((h1, e) : Smash.{l} X Y ->* Z)) U)) (\lam _ => idp)
+    = pmap (\lam (e : h1 (base {Smash.{l} X Y}) = base) => Vc.ax.{l} (Smash.restrict.{l} (h1, e))) U \elim U
+  | idp => V.ev.{l} {X} {Y} {Z} {Smash.restrict.{l} (h1, c)} {Vc.ax.{l} (Smash.restrict.{l} (h1, c))} idp (\lam _ => idp)
+
+\func Vcat3c.{l} {X Y Z : Pointed.{l}} {d : SmashCocone.{l} X Y Z} {b1 b2 b3 : Ax.{l} {X} {Y} {Z} d.1}
+                {P : d = (d.1, b3.1, b3.2, b3.3)} (P1 : d = (d.1, b1.1, b1.2, b1.3))
+                (P2 : ((d.1, b1.1, b1.2, b1.3) : SmashCocone.{l} X Y Z) = (d.1, b2.1, b2.2, b2.3))
+                (P3 : ((d.1, b2.1, b2.2, b2.3) : SmashCocone.{l} X Y Z) = (d.1, b3.1, b3.2, b3.3))
+                (E : P = P1 *> (P2 *> P3))
+                (q1 : \Pi (t : \Sigma X Y) -> pmap (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P1 = idp)
+                (q2 : \Pi (t : \Sigma X Y) -> pmap (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P2 = idp)
+                (q3 : \Pi (t : \Sigma X Y) -> pmap (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P3 = idp)
+  : V.{l} {X} {Y} {Z} {d} {b3} P
+          (\lam t => pmap (pmap (\lam (e : SmashCocone.{l} X Y Z) => e.1 t)) E
+                     *> V.catq.{l} {X} {Y} {Z} {d} {b1} {b3} P1 (P2 *> P3) q1 (V.catq.{l} {X} {Y} {Z} {(d.1, b1.1, b1.2, b1.3)} {b2} {b3} P2 P3 q2 q3) t)
+    = V.{l} {X} {Y} {Z} {d} {b1} P1 q1
+      *> (V.{l} {X} {Y} {Z} {(d.1, b1.1, b1.2, b1.3)} {b2} P2 q2 *> V.{l} {X} {Y} {Z} {(d.1, b2.1, b2.2, b2.3)} {b3} P3 q3)
+  => V.cong.{l} {X} {Y} {Z} {d} {b3} E (V.catq.{l} {X} {Y} {Z} {d} {b1} {b3} P1 (P2 *> P3) q1 (V.catq.{l} {X} {Y} {Z} {(d.1, b1.1, b1.2, b1.3)} {b2} {b3} P2 P3 q2 q3))
+     *> V.cat.{l} {X} {Y} {Z} {d} {b1} {b3} P1 (P2 *> P3) q1 (V.catq.{l} {X} {Y} {Z} {(d.1, b1.1, b1.2, b1.3)} {b2} {b3} P2 P3 q2 q3)
+     *> pmap (V.{l} {X} {Y} {Z} {d} {b1} P1 q1 *>) (V.cat.{l} {X} {Y} {Z} {(d.1, b1.1, b1.2, b1.3)} {b2} {b3} P2 P3 q2 q3)
+
+\func Vcat3p.{l} {X Y Z : Pointed.{l}} {d : SmashCocone.{l} X Y Z} {b1 b2 b3 : Ax.{l} {X} {Y} {Z} d.1}
+                {P : d = (d.1, b3.1, b3.2, b3.3)} (P1 : d = (d.1, b1.1, b1.2, b1.3))
+                (P2 : ((d.1, b1.1, b1.2, b1.3) : SmashCocone.{l} X Y Z) = (d.1, b2.1, b2.2, b2.3))
+                (P3 : ((d.1, b2.1, b2.2, b2.3) : SmashCocone.{l} X Y Z) = (d.1, b3.1, b3.2, b3.3))
+                (E : P = P1 *> (P2 *> P3))
+                (q1 : \Pi (t : \Sigma X Y) -> pmap (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P1 = idp)
+                (q2 : \Pi (t : \Sigma X Y) -> pmap (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P2 = idp)
+                (q3 : \Pi (t : \Sigma X Y) -> pmap (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P3 = idp)
+  : \Sigma (w : \Pi (t : \Sigma X Y) -> pmap (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P = idp)
+           (V.{l} {X} {Y} {Z} {d} {b3} P w
+              = V.{l} {X} {Y} {Z} {d} {b1} P1 q1
+                *> (V.{l} {X} {Y} {Z} {(d.1, b1.1, b1.2, b1.3)} {b2} P2 q2 *> V.{l} {X} {Y} {Z} {(d.1, b2.1, b2.2, b2.3)} {b3} P3 q3))
+  => (\lam t => pmap (pmap (\lam (e : SmashCocone.{l} X Y Z) => e.1 t)) E
+                *> V.catq.{l} {X} {Y} {Z} {d} {b1} {b3} P1 (P2 *> P3) q1 (V.catq.{l} {X} {Y} {Z} {(d.1, b1.1, b1.2, b1.3)} {b2} {b3} P2 P3 q2 q3) t,
+      Vcat3c.{l} {X} {Y} {Z} {d} {b1} {b2} {b3} {P} P1 P2 P3 E q1 q2 q3)
+
+\func Vas.{l} {X Y D C T : Pointed.{l}} (k : C ->* T) (m : D ->* C) (n : Smash.{l} X Y ->* D)
+  : V.{l} {X} {Y} {T} {Smash.restrict.{l} (k ∘* (m ∘* n))} {Vc.ax.{l} (Smash.restrict.{l} ((k ∘* m) ∘* n))}
+          (pmap Smash.restrict.{l} (->*.compose-assoc k m n))
+          (\lam t => pmap (pmap (\lam (e : SmashCocone.{l} X Y T) => e.1 t))
+                          (pmap (pmap Smash.restrict.{l})
+                                (ext0 {Smash.{l} X Y} {T} (\lam s => k.1 (m.1 (n.1 s))) {base} {(k ∘* (m ∘* n)).2} {((k ∘* m) ∘* n).2}
+                                      (idp_*> _ *> inv (pmap (`*> k.2) (pmap_*>-comm k.1 (pmap m.1 n.2) m.2) *> *>-assoc _ _ _))))
+                     *> idp)
+    = pmap (\lam (e : k.1 (m.1 (n.1 base)) = base) => Vc.ax.{l} (Smash.restrict.{l} ((\lam s => k.1 (m.1 (n.1 s)), e) : Smash.{l} X Y ->* T)))
+           (inv (idp_*> _ *> inv (pmap (`*> k.2) (pmap_*>-comm k.1 (pmap m.1 n.2) m.2) *> *>-assoc _ _ _)) *> idp_*> ((k ∘* m) ∘* n).2)
+  => V.cong.{l} {X} {Y} {T} {Smash.restrict.{l} (k ∘* (m ∘* n))} {Vc.ax.{l} (Smash.restrict.{l} ((k ∘* m) ∘* n))}
+                (pmap (pmap Smash.restrict.{l})
+                      (ext0 {Smash.{l} X Y} {T} (\lam s => k.1 (m.1 (n.1 s))) {base} {(k ∘* (m ∘* n)).2} {((k ∘* m) ∘* n).2}
+                            (idp_*> _ *> inv (pmap (`*> k.2) (pmap_*>-comm k.1 (pmap m.1 n.2) m.2) *> *>-assoc _ _ _))))
+                (\lam _ => idp)
+     *> Vpt.{l} {X} {Y} {T} (\lam s => k.1 (m.1 (n.1 s)))
+                (inv (idp_*> _ *> inv (pmap (`*> k.2) (pmap_*>-comm k.1 (pmap m.1 n.2) m.2) *> *>-assoc _ _ _)) *> idp_*> ((k ∘* m) ∘* n).2)
+
+\func Vii.{l} {X Y Z : Pointed.{l}} {d : SmashCocone.{l} X Y Z} {b1 b2 : Ax.{l} {X} {Y} {Z} d.1}
+             {P : d = (d.1, b2.1, b2.2, b2.3)} (P1 : ((d.1, b1.1, b1.2, b1.3) : SmashCocone.{l} X Y Z) = d)
+             (P2 : ((d.1, b2.1, b2.2, b2.3) : SmashCocone.{l} X Y Z) = (d.1, b1.1, b1.2, b1.3))
+             (E : P = inv P1 *> inv P2)
+             (q1 : \Pi (t : \Sigma X Y) -> pmap (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P1 = idp)
+             (q2 : \Pi (t : \Sigma X Y) -> pmap (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P2 = idp)
+  : V.{l} {X} {Y} {Z} {d} {b2} P
+          (\lam t => pmap (pmap (\lam (e : SmashCocone.{l} X Y Z) => e.1 t)) E
+                     *> V.catq.{l} {X} {Y} {Z} {d} {b1} {b2} (inv P1) (inv P2)
+                          (\lam t => pmap_inv-comm (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P1 *> pmap inv (q1 t))
+                          (\lam t => pmap_inv-comm (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P2 *> pmap inv (q2 t)) t)
+    = inv (V.{l} {X} {Y} {Z} {(d.1, b1.1, b1.2, b1.3)} {Vc.ax.{l} d} P1 q1) *> inv (V.{l} {X} {Y} {Z} {(d.1, b2.1, b2.2, b2.3)} {b1} P2 q2)
+  => V.cong.{l} {X} {Y} {Z} {d} {b2} E
+       (V.catq.{l} {X} {Y} {Z} {d} {b1} {b2} (inv P1) (inv P2)
+          (\lam t => pmap_inv-comm (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P1 *> pmap inv (q1 t))
+          (\lam t => pmap_inv-comm (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P2 *> pmap inv (q2 t)))
+     *> V.cat.{l} {X} {Y} {Z} {d} {b1} {b2} (inv P1) (inv P2)
+          (\lam t => pmap_inv-comm (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P1 *> pmap inv (q1 t))
+          (\lam t => pmap_inv-comm (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P2 *> pmap inv (q2 t))
+     *> pmap2 (*>) (Vinv.{l} {X} {Y} {Z} {(d.1, b1.1, b1.2, b1.3)} {Vc.ax.{l} d} P1 q1) (Vinv.{l} {X} {Y} {Z} {(d.1, b2.1, b2.2, b2.3)} {b1} P2 q2)
+
+\func Viip.{l} {X Y Z : Pointed.{l}} {d : SmashCocone.{l} X Y Z} {b1 b2 : Ax.{l} {X} {Y} {Z} d.1}
+              {P : d = (d.1, b2.1, b2.2, b2.3)} (P1 : ((d.1, b1.1, b1.2, b1.3) : SmashCocone.{l} X Y Z) = d)
+              (P2 : ((d.1, b2.1, b2.2, b2.3) : SmashCocone.{l} X Y Z) = (d.1, b1.1, b1.2, b1.3))
+              (E : P = inv P1 *> inv P2)
+              (q1 : \Pi (t : \Sigma X Y) -> pmap (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P1 = idp)
+              (q2 : \Pi (t : \Sigma X Y) -> pmap (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P2 = idp)
+  : \Sigma (w : \Pi (t : \Sigma X Y) -> pmap (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P = idp)
+           (V.{l} {X} {Y} {Z} {d} {b2} P w
+              = inv (V.{l} {X} {Y} {Z} {(d.1, b1.1, b1.2, b1.3)} {Vc.ax.{l} d} P1 q1) *> inv (V.{l} {X} {Y} {Z} {(d.1, b2.1, b2.2, b2.3)} {b1} P2 q2))
+  => (\lam t => pmap (pmap (\lam (e : SmashCocone.{l} X Y Z) => e.1 t)) E
+                *> V.catq.{l} {X} {Y} {Z} {d} {b1} {b2} (inv P1) (inv P2)
+                     (\lam t => pmap_inv-comm (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P1 *> pmap inv (q1 t))
+                     (\lam t => pmap_inv-comm (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P2 *> pmap inv (q2 t)) t,
+      Vii.{l} {X} {Y} {Z} {d} {b1} {b2} {P} P1 P2 E q1 q2)
+
+\func ev4i {A E : \Type} (F : A -> E) {a b c d e : A} (al : a = b) (be : b = c) (ga : d = c) (de : e = a)
+  : pmap F (inv (al *> (be *> inv ga)) *> inv de) = inv (pmap F al *> (pmap F be *> inv (pmap F ga))) *> inv (pmap F de) \elim al, be, ga, de
+  | idp, idp, idp, idp => idp
+
+\func sub3 {A : \Type} {a b c d e : A} {X1 Y1 : a = b} {X2 Y2 : b = c} {X3 Y3 : d = c} (X4 : e = a) (e1 : X1 = Y1) (e2 : X2 = Y2) (e3 : X3 = Y3)
+  : inv (X1 *> (X2 *> inv X3)) *> inv X4 = inv (Y1 *> (Y2 *> inv Y3)) *> inv X4 \elim e1, e2, e3
+  | idp, idp, idp => idp
+
+\func rpNat.{l} {X X' Y Y' T : Pointed.{l}} (u : X ->* X') (v : Y ->* Y') {h h' : Smash.{l} X' Y' ->* T} (R : h = h')
+  : pmap Smash.restrict.{l} (pmap (`∘* Smash.map.{l} u v) R)
+    = Smash.restrict-pre.{l} h u v *> (pmap (SmashCocone.pre.{l} u v) (pmap Smash.restrict.{l} R) *> inv (Smash.restrict-pre.{l} h' u v)) \elim R
+  | idp => inv (pmap (Smash.restrict-pre.{l} h u v *>) (idp_*> (inv (Smash.restrict-pre.{l} h u v))) *> *>_inv (Smash.restrict-pre.{l} h u v))

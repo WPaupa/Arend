@@ -29,6 +29,14 @@
          = ->*.compose {_} {Cof.pointed (Smash.map.{u} f (->*.id {Cof.pointed g}))} {Smash.{u} (Cof.pointed f) (Cof.pointed g)}
                        (cofSmashEquiv.{u} f (Cof.pointed g)).map (rho.{u} f g)
 
+    \func main.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y) : Main.{u} f g
+      => {?}
+
+    \func left.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y)
+      : Susp-Func (collapse.{u} f g) ∘* Cof.quotient (pushoutProduct.gap.{u} f g)
+        = ((suspSmash.{u} A (Cof.pointed g)).map ∘* Smash.map.{u} (Cof.quotient f) (->*.id {Cof.pointed g})) ∘* (pushoutProduct.{u} f g).map
+      => pushoutLeft.{u} f g (main.{u} f g)
+
     \func zeroR.{u} {K K' B G : Pointed.{u}} (k : K ->* K') : Smash.map.{u} k (->*.zero B G) = base {Map* (Smash.{u} K B) (Smash.{u} K' G)}
       => Smash.ext.{u} (QEquiv.f_sec {Smash.mapsOut.{u} {K} {B} {Smash.{u} K' G}} (SmashCocone.pre.{u} k (->*.zero B G) (Smash.restrict.{u} (->*.id {Smash.{u} K' G})))
                         *> zeroC.{u} k (Smash.restrict.{u} (->*.id {Smash.{u} K' G})))

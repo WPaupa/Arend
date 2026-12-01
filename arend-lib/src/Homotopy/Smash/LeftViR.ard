@@ -1,0 +1,163 @@
+\import Homotopy.Cofiber
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Pushout \hiding (PushoutPointed)
+\import Homotopy.Smash
+\import Homotopy.Smash.AxisV
+\import Homotopy.Smash.Code
+\import Homotopy.Smash.Cofiber
+\import Homotopy.Smash.LeftFib
+\import Homotopy.Smash.LeftQ0
+\import Homotopy.Smash.LeftUi
+\import Homotopy.Smash.Normal
+\import Paths
+
+\open ->* (∘*)
+
+\func rpoNat.{l} {X Y T T' : Pointed.{l}} (k : T ->* T') {h h' : Smash.{l} X Y ->* T} (R : h = h')
+  : pmap Smash.restrict.{l} (pmap (k ∘*) R)
+    = Smash.restrict-post.{l} k h *> (pmap (SmashCocone.post.{l} k) (pmap Smash.restrict.{l} R) *> inv (Smash.restrict-post.{l} k h')) \elim R
+  | idp => inv (pmap (Smash.restrict-post.{l} k h *>) (idp_*> (inv (Smash.restrict-post.{l} k h))) *> *>_inv (Smash.restrict-post.{l} k h))
+
+\func VsK1.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y)
+  => Vcat3p.{u} {A} {Y} {Smash.{u} (Cof.pointed f) (Cof.pointed g)}
+       {Smash.restrict.{u} (qK.{u} f (Cof.pointed g) ∘* (Smash.map.{u} (->*.id {X}) (Cof.inc g) ∘* Smash.map.{u} f (->*.id {Y})))}
+       {Vc.ax.{u} (SmashCocone.post.{u} (qK.{u} f (Cof.pointed g)) (Smash.restrict.{u} (Smash.map.{u} (->*.id {X}) (Cof.inc g) ∘* Smash.map.{u} f (->*.id {Y}))))}
+       {Vc.ax.{u} (SmashCocone.post.{u} (qK.{u} f (Cof.pointed g))
+                                       (Smash.restrict.{u} (Smash.map.{u} f (->*.id {Cof.pointed g}) ∘* Smash.map.{u} (->*.id {A}) (Cof.inc g))))}
+       {Vc.ax.{u} (Smash.restrict.{u} (qK.{u} f (Cof.pointed g) ∘* (Smash.map.{u} f (->*.id {Cof.pointed g}) ∘* Smash.map.{u} (->*.id {A}) (Cof.inc g))))}
+       {pmap Smash.restrict.{u} (pmap (qK.{u} f (Cof.pointed g) ∘*) (cofSmashEquiv.naturalK.squareK.{u} f (Cof.inc g)))}
+       (Smash.restrict-post.{u} (qK.{u} f (Cof.pointed g)) (Smash.map.{u} (->*.id {X}) (Cof.inc g) ∘* Smash.map.{u} f (->*.id {Y})))
+       (pmap (SmashCocone.post.{u} (qK.{u} f (Cof.pointed g))) (pmap Smash.restrict.{u} (cofSmashEquiv.naturalK.squareK.{u} f (Cof.inc g))))
+       (inv (Smash.restrict-post.{u} (qK.{u} f (Cof.pointed g)) (Smash.map.{u} f (->*.id {Cof.pointed g}) ∘* Smash.map.{u} (->*.id {A}) (Cof.inc g))))
+       (rpoNat.{u} (qK.{u} f (Cof.pointed g)) (cofSmashEquiv.naturalK.squareK.{u} f (Cof.inc g)))
+       (Smash.restrict-post.first.{u} (qK.{u} f (Cof.pointed g)) (Smash.map.{u} (->*.id {X}) (Cof.inc g) ∘* Smash.map.{u} f (->*.id {Y})))
+       (\lam t => pmap (pmap (qK.{u} f (Cof.pointed g)).1) (cofSmashEquiv.naturalK.squareK.first.{u} f (Cof.inc g) t.1 t.2))
+       (\lam t => pmap_inv-comm (\lam (e : SmashCocone.{u} A Y (Smash.{u} (Cof.pointed f) (Cof.pointed g))) => e.1 t)
+                                (Smash.restrict-post.{u} (qK.{u} f (Cof.pointed g)) (Smash.map.{u} f (->*.id {Cof.pointed g}) ∘* Smash.map.{u} (->*.id {A}) (Cof.inc g)))
+                  *> pmap inv (Smash.restrict-post.first.{u} (qK.{u} f (Cof.pointed g)) (Smash.map.{u} f (->*.id {Cof.pointed g}) ∘* Smash.map.{u} (->*.id {A}) (Cof.inc g)) t))
+
+\func VsK2.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y)
+  => V.post.{u} (qK.{u} f (Cof.pointed g)) {Smash.restrict.{u} (Smash.map.{u} (->*.id {X}) (Cof.inc g) ∘* Smash.map.{u} f (->*.id {Y}))}
+                {Vc.ax.{u} (Smash.restrict.{u} (Smash.map.{u} f (->*.id {Cof.pointed g}) ∘* Smash.map.{u} (->*.id {A}) (Cof.inc g)))}
+                (pmap Smash.restrict.{u} (cofSmashEquiv.naturalK.squareK.{u} f (Cof.inc g)))
+                (\lam t => cofSmashEquiv.naturalK.squareK.first.{u} f (Cof.inc g) t.1 t.2)
+     *> pmap (pmap (Vc.post-ax.{u} (qK.{u} f (Cof.pointed g)) (Smash.restrict.{u} (Smash.map.{u} (->*.id {X}) (Cof.inc g) ∘* Smash.map.{u} f (->*.id {Y}))).1))
+             (sq.{u} f (Cof.inc g))
+
+\func VsK3.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y)
+  => Vinv.{u} {A} {Y} {Smash.{u} (Cof.pointed f) (Cof.pointed g)}
+              {Smash.restrict.{u} (qK.{u} f (Cof.pointed g) ∘* (Smash.map.{u} f (->*.id {Cof.pointed g}) ∘* Smash.map.{u} (->*.id {A}) (Cof.inc g)))}
+              {Vc.ax.{u} (SmashCocone.post.{u} (qK.{u} f (Cof.pointed g))
+                                              (Smash.restrict.{u} (Smash.map.{u} f (->*.id {Cof.pointed g}) ∘* Smash.map.{u} (->*.id {A}) (Cof.inc g))))}
+              (Smash.restrict-post.{u} (qK.{u} f (Cof.pointed g)) (Smash.map.{u} f (->*.id {Cof.pointed g}) ∘* Smash.map.{u} (->*.id {A}) (Cof.inc g)))
+              (Smash.restrict-post.first.{u} (qK.{u} f (Cof.pointed g)) (Smash.map.{u} f (->*.id {Cof.pointed g}) ∘* Smash.map.{u} (->*.id {A}) (Cof.inc g)))
+
+\func VeFv1.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y)
+  => Vcat3p.{u} {A} {Y} {Smash.{u} (Cof.pointed f) (Cof.pointed g)}
+       {Smash.restrict.{u} ((qK.{u} f (Cof.pointed g) ∘* Smash.map.{u} (->*.id {X}) (Cof.inc g)) ∘* Smash.map.{u} f (->*.id {Y}))}
+       {Vc.ax.{u} (SmashCocone.pre.{u} f (->*.id {Y}) (Smash.restrict.{u} (qK.{u} f (Cof.pointed g) ∘* Smash.map.{u} (->*.id {X}) (Cof.inc g))))}
+       {Vc.ax.{u} (SmashCocone.pre.{u} f (->*.id {Y}) (Smash.restrict.{u} (Smash.map.{u} (Cof.inc f) (Cof.inc g))))}
+       {Vc.ax.{u} (Smash.restrict.{u} (Smash.map.{u} (Cof.inc f) (Cof.inc g) ∘* Smash.map.{u} f (->*.id {Y})))}
+       {pmap Smash.restrict.{u} (pmap (`∘* Smash.map.{u} f (->*.id {Y})) (eR.{u} f g))}
+       (Smash.restrict-pre.{u} (qK.{u} f (Cof.pointed g) ∘* Smash.map.{u} (->*.id {X}) (Cof.inc g)) f (->*.id {Y}))
+       (pmap (SmashCocone.pre.{u} f (->*.id {Y})) (pmap Smash.restrict.{u} (eR.{u} f g)))
+       (inv (Smash.restrict-pre.{u} (Smash.map.{u} (Cof.inc f) (Cof.inc g)) f (->*.id {Y})))
+       (rpNat.{u} {A} {X} {Y} {Y} {Smash.{u} (Cof.pointed f) (Cof.pointed g)} f (->*.id {Y}) (eR.{u} f g))
+       (Smash.restrict-pre.first.{u} (qK.{u} f (Cof.pointed g) ∘* Smash.map.{u} (->*.id {X}) (Cof.inc g)) f (->*.id {Y}))
+       (\lam t => VeRq.{u} f g (f.1 t.1, (->*.id {Y}).1 t.2))
+       (\lam t => pmap_inv-comm (\lam (e : SmashCocone.{u} A Y (Smash.{u} (Cof.pointed f) (Cof.pointed g))) => e.1 t)
+                                (Smash.restrict-pre.{u} (Smash.map.{u} (Cof.inc f) (Cof.inc g)) f (->*.id {Y}))
+                  *> pmap inv (Smash.restrict-pre.first.{u} (Smash.map.{u} (Cof.inc f) (Cof.inc g)) f (->*.id {Y}) t))
+
+\func VeFv2.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y)
+  => V.pre.{u} f (->*.id {Y}) {Smash.restrict.{u} (qK.{u} f (Cof.pointed g) ∘* Smash.map.{u} (->*.id {X}) (Cof.inc g))}
+               {Vc.ax.{u} (Smash.restrict.{u} (Smash.map.{u} (Cof.inc f) (Cof.inc g)))}
+               (pmap Smash.restrict.{u} (eR.{u} f g)) (VeRq.{u} f g)
+     *> pmap (pmap (Vc.pre-ax.{u} f (->*.id {Y}) (Smash.restrict.{u} (qK.{u} f (Cof.pointed g) ∘* Smash.map.{u} (->*.id {X}) (Cof.inc g))).1))
+             (VeR.{u} f g)
+
+\func VeFv3.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y)
+  => Vinv.{u} {A} {Y} {Smash.{u} (Cof.pointed f) (Cof.pointed g)}
+              {Smash.restrict.{u} (Smash.map.{u} (Cof.inc f) (Cof.inc g) ∘* Smash.map.{u} f (->*.id {Y}))}
+              {Vc.ax.{u} (SmashCocone.pre.{u} f (->*.id {Y}) (Smash.restrict.{u} (Smash.map.{u} (Cof.inc f) (Cof.inc g))))}
+              (Smash.restrict-pre.{u} (Smash.map.{u} (Cof.inc f) (Cof.inc g)) f (->*.id {Y}))
+              (Smash.restrict-pre.first.{u} (Smash.map.{u} (Cof.inc f) (Cof.inc g)) f (->*.id {Y}))
+
+\func wqG.{l} {X Y D C T : Pointed.{l}} (k : C ->* T) (m : D ->* C) (n : Smash.{l} X Y ->* D) (t : \Sigma X Y)
+  => pmap (pmap (\lam (e : SmashCocone.{l} X Y T) => e.1 t))
+          (pmap (pmap Smash.restrict.{l})
+                (ext0 {Smash.{l} X Y} {T} (\lam s => k.1 (m.1 (n.1 s))) {base} {(k ∘* (m ∘* n)).2} {((k ∘* m) ∘* n).2}
+                      (idp_*> _ *> inv (pmap (`*> k.2) (pmap_*>-comm k.1 (pmap m.1 n.2) m.2) *> *>-assoc _ _ _))))
+     *> idp
+
+\func Vc4p.{l} {X Y Z : Pointed.{l}} {d : SmashCocone.{l} X Y Z} {b1 b2 b3 b4 : Ax.{l} {X} {Y} {Z} d.1}
+               {P : d = (d.1, b4.1, b4.2, b4.3)} (P1 : ((d.1, b1.1, b1.2, b1.3) : SmashCocone.{l} X Y Z) = d)
+               (P2 : ((d.1, b2.1, b2.2, b2.3) : SmashCocone.{l} X Y Z) = (d.1, b1.1, b1.2, b1.3))
+               (P3 : ((d.1, b2.1, b2.2, b2.3) : SmashCocone.{l} X Y Z) = (d.1, b3.1, b3.2, b3.3))
+               (P4 : ((d.1, b3.1, b3.2, b3.3) : SmashCocone.{l} X Y Z) = (d.1, b4.1, b4.2, b4.3))
+               (E : P = inv P1 *> (inv P2 *> (P3 *> P4)))
+               (q1 : \Pi (t : \Sigma X Y) -> pmap (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P1 = idp)
+               (q2 : \Pi (t : \Sigma X Y) -> pmap (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P2 = idp)
+               (q3 : \Pi (t : \Sigma X Y) -> pmap (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P3 = idp)
+               (q4 : \Pi (t : \Sigma X Y) -> pmap (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P4 = idp)
+  : \Sigma (w : \Pi (t : \Sigma X Y) -> pmap (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P = idp)
+           (V.{l} {X} {Y} {Z} {d} {b4} P w
+              = inv (V.{l} {X} {Y} {Z} {(d.1, b1.1, b1.2, b1.3)} {Vc.ax.{l} d} P1 q1)
+                *> (inv (V.{l} {X} {Y} {Z} {(d.1, b2.1, b2.2, b2.3)} {b1} P2 q2)
+                *> (V.{l} {X} {Y} {Z} {(d.1, b2.1, b2.2, b2.3)} {b3} P3 q3 *> V.{l} {X} {Y} {Z} {(d.1, b3.1, b3.2, b3.3)} {b4} P4 q4)))
+  => (\lam t => pmap (pmap (\lam (e : SmashCocone.{l} X Y Z) => e.1 t)) E
+                *> V.catq.{l} {X} {Y} {Z} {d} {b1} {b4} (inv P1) (inv P2 *> (P3 *> P4))
+                     (\lam t => pmap_inv-comm (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P1 *> pmap inv (q1 t))
+                     (V.catq.{l} {X} {Y} {Z} {(d.1, b1.1, b1.2, b1.3)} {b2} {b4} (inv P2) (P3 *> P4)
+                        (\lam t => pmap_inv-comm (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P2 *> pmap inv (q2 t))
+                        (V.catq.{l} {X} {Y} {Z} {(d.1, b2.1, b2.2, b2.3)} {b3} {b4} P3 P4 q3 q4)) t,
+      V.cong.{l} {X} {Y} {Z} {d} {b4} E
+        (V.catq.{l} {X} {Y} {Z} {d} {b1} {b4} (inv P1) (inv P2 *> (P3 *> P4))
+           (\lam t => pmap_inv-comm (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P1 *> pmap inv (q1 t))
+           (V.catq.{l} {X} {Y} {Z} {(d.1, b1.1, b1.2, b1.3)} {b2} {b4} (inv P2) (P3 *> P4)
+              (\lam t => pmap_inv-comm (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P2 *> pmap inv (q2 t))
+              (V.catq.{l} {X} {Y} {Z} {(d.1, b2.1, b2.2, b2.3)} {b3} {b4} P3 P4 q3 q4)))
+      *> V.cat.{l} {X} {Y} {Z} {d} {b1} {b4} (inv P1) (inv P2 *> (P3 *> P4))
+           (\lam t => pmap_inv-comm (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P1 *> pmap inv (q1 t))
+           (V.catq.{l} {X} {Y} {Z} {(d.1, b1.1, b1.2, b1.3)} {b2} {b4} (inv P2) (P3 *> P4)
+              (\lam t => pmap_inv-comm (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P2 *> pmap inv (q2 t))
+              (V.catq.{l} {X} {Y} {Z} {(d.1, b2.1, b2.2, b2.3)} {b3} {b4} P3 P4 q3 q4))
+      *> pmap2 (*>) (Vinv.{l} {X} {Y} {Z} {(d.1, b1.1, b1.2, b1.3)} {Vc.ax.{l} d} P1 q1)
+           (V.cat.{l} {X} {Y} {Z} {(d.1, b1.1, b1.2, b1.3)} {b2} {b4} (inv P2) (P3 *> P4)
+              (\lam t => pmap_inv-comm (\lam (e : SmashCocone.{l} X Y Z) => e.1 t) P2 *> pmap inv (q2 t))
+              (V.catq.{l} {X} {Y} {Z} {(d.1, b2.1, b2.2, b2.3)} {b3} {b4} P3 P4 q3 q4)
+            *> pmap2 (*>) (Vinv.{l} {X} {Y} {Z} {(d.1, b2.1, b2.2, b2.3)} {b1} P2 q2)
+                 (V.cat.{l} {X} {Y} {Z} {(d.1, b2.1, b2.2, b2.3)} {b3} {b4} P3 P4 q3 q4)))
+
+\func VVR.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y)
+  => Vc4p.{u} {A} {Y} {Smash.{u} (Cof.pointed f) (Cof.pointed g)}
+       {Smash.restrict.{u} (Smash.map.{u} (Cof.inc f) (Cof.inc g) ∘* Smash.map.{u} f (->*.id {Y}))}
+       {Vc.ax.{u} (Smash.restrict.{u} ((qK.{u} f (Cof.pointed g) ∘* Smash.map.{u} (->*.id {X}) (Cof.inc g)) ∘* Smash.map.{u} f (->*.id {Y})))}
+       {Vc.ax.{u} (Smash.restrict.{u} (qK.{u} f (Cof.pointed g) ∘* (Smash.map.{u} (->*.id {X}) (Cof.inc g) ∘* Smash.map.{u} f (->*.id {Y}))))}
+       {Vc.ax.{u} (Smash.restrict.{u} (qK.{u} f (Cof.pointed g) ∘* (Smash.map.{u} f (->*.id {Cof.pointed g}) ∘* Smash.map.{u} (->*.id {A}) (Cof.inc g))))}
+       {Vc.ax.{u} (Smash.restrict.{u} ((qK.{u} f (Cof.pointed g) ∘* Smash.map.{u} f (->*.id {Cof.pointed g})) ∘* Smash.map.{u} (->*.id {A}) (Cof.inc g)))}
+       {pmap Smash.restrict.{u}
+             (inv (pmap (`∘* Smash.map.{u} f (->*.id {Y})) (eR.{u} f g))
+              *> (inv (->*.compose-assoc (qK.{u} f (Cof.pointed g)) (Smash.map.{u} (->*.id {X}) (Cof.inc g)) (Smash.map.{u} f (->*.id {Y})))
+              *> (pmap (qK.{u} f (Cof.pointed g) ∘*) (cofSmashEquiv.naturalK.squareK.{u} f (Cof.inc g))
+              *> ->*.compose-assoc (qK.{u} f (Cof.pointed g)) (Smash.map.{u} f (->*.id {Cof.pointed g})) (Smash.map.{u} (->*.id {A}) (Cof.inc g)))))}
+       (pmap Smash.restrict.{u} (pmap (`∘* Smash.map.{u} f (->*.id {Y})) (eR.{u} f g)))
+       (pmap Smash.restrict.{u} (->*.compose-assoc (qK.{u} f (Cof.pointed g)) (Smash.map.{u} (->*.id {X}) (Cof.inc g)) (Smash.map.{u} f (->*.id {Y}))))
+       (pmap Smash.restrict.{u} (pmap (qK.{u} f (Cof.pointed g) ∘*) (cofSmashEquiv.naturalK.squareK.{u} f (Cof.inc g))))
+       (pmap Smash.restrict.{u} (->*.compose-assoc (qK.{u} f (Cof.pointed g)) (Smash.map.{u} f (->*.id {Cof.pointed g})) (Smash.map.{u} (->*.id {A}) (Cof.inc g))))
+       (pmap_*>-comm Smash.restrict.{u} (inv (pmap (`∘* Smash.map.{u} f (->*.id {Y})) (eR.{u} f g)))
+                     (inv (->*.compose-assoc (qK.{u} f (Cof.pointed g)) (Smash.map.{u} (->*.id {X}) (Cof.inc g)) (Smash.map.{u} f (->*.id {Y})))
+                      *> (pmap (qK.{u} f (Cof.pointed g) ∘*) (cofSmashEquiv.naturalK.squareK.{u} f (Cof.inc g))
+                      *> ->*.compose-assoc (qK.{u} f (Cof.pointed g)) (Smash.map.{u} f (->*.id {Cof.pointed g})) (Smash.map.{u} (->*.id {A}) (Cof.inc g))))
+        *> pmap2 (*>) (pmap_inv-comm Smash.restrict.{u} (pmap (`∘* Smash.map.{u} f (->*.id {Y})) (eR.{u} f g)))
+             (pmap_*>-comm Smash.restrict.{u} (inv (->*.compose-assoc (qK.{u} f (Cof.pointed g)) (Smash.map.{u} (->*.id {X}) (Cof.inc g)) (Smash.map.{u} f (->*.id {Y}))))
+                           (pmap (qK.{u} f (Cof.pointed g) ∘*) (cofSmashEquiv.naturalK.squareK.{u} f (Cof.inc g))
+                            *> ->*.compose-assoc (qK.{u} f (Cof.pointed g)) (Smash.map.{u} f (->*.id {Cof.pointed g})) (Smash.map.{u} (->*.id {A}) (Cof.inc g)))
+              *> pmap2 (*>) (pmap_inv-comm Smash.restrict.{u} (->*.compose-assoc (qK.{u} f (Cof.pointed g)) (Smash.map.{u} (->*.id {X}) (Cof.inc g)) (Smash.map.{u} f (->*.id {Y}))))
+                   (pmap_*>-comm Smash.restrict.{u} (pmap (qK.{u} f (Cof.pointed g) ∘*) (cofSmashEquiv.naturalK.squareK.{u} f (Cof.inc g)))
+                                 (->*.compose-assoc (qK.{u} f (Cof.pointed g)) (Smash.map.{u} f (->*.id {Cof.pointed g})) (Smash.map.{u} (->*.id {A}) (Cof.inc g))))))
+       (VeFv1.{u} f g).1
+       (wqG.{u} (qK.{u} f (Cof.pointed g)) (Smash.map.{u} (->*.id {X}) (Cof.inc g)) (Smash.map.{u} f (->*.id {Y})))
+       (VsK1.{u} f g).1
+       (wqG.{u} (qK.{u} f (Cof.pointed g)) (Smash.map.{u} f (->*.id {Cof.pointed g})) (Smash.map.{u} (->*.id {A}) (Cof.inc g)))

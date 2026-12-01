@@ -272,4 +272,74 @@
       | pos k => ConnCover.loop k X
       | neg (suc 0) => ConnCover.loop0 X
       | neg (suc (suc _)) => PointedEquiv.id
+
+    \lemma contr.{u} {c : Int} {X : Pointed.{u}} (h : X ofHLevel_-1+ toNat (isuc c)) : Contr (Cover c X)
+      => {?}
+
+    \func postEquiv.{u} {c : Int} {S X : Pointed.{u}} (h : isNConnectedType (toNat (isuc c)) S)
+      : QEquiv {S ->* Cover c X} {S ->* X} (\lam (g : S ->* Cover c X) => proj c X ->*.∘* g)
+      => {?}
+
+    \func lift.{u} {c : Int} {S X : Pointed.{u}} (h : isNConnectedType (toNat (isuc c)) S) (f : S ->* X) : S ->* Cover c X
+      => {?}
+      \where {
+        \func proj.{u} {c : Int} {S X : Pointed.{u}} (h : isNConnectedType (toNat (isuc c)) S) (f : S ->* X)
+          : Cover.proj c X ->*.∘* lift h f = f
+          => {?}
+
+        \lemma space.{u} {c : Int} {S X : Pointed.{u}} (h : isNConnectedType (toNat (isuc c)) S) (f : S ->* X)
+          : Contr (\Sigma (g : S ->* Cover c X) (Cover.proj c X ->*.∘* g = f))
+          => {?}
+
+        \func pathEquiv.{u} {c : Int} {S X : Pointed.{u}} (h : isNConnectedType (toNat (isuc c)) S) {g g' : S ->* Cover c X}
+          : QEquiv {g = g'} {Cover.proj c X ->*.∘* g = Cover.proj c X ->*.∘* g'} (pmap (Cover.proj c X ->*.∘*))
+          => {?}
+
+        \func path2Equiv.{u} {c : Int} {S X : Pointed.{u}} (h : isNConnectedType (toNat (isuc c)) S) {g g' : S ->* Cover c X} {s s' : g = g'}
+          : QEquiv {s = s'} {pmap (Cover.proj c X ->*.∘*) s = pmap (Cover.proj c X ->*.∘*) s'} (pmap (pmap (Cover.proj c X ->*.∘*)))
+          => {?}
+
+        \func pre.{u} {c : Int} {S S' X : Pointed.{u}} (h : isNConnectedType (toNat (isuc c)) S) (h' : isNConnectedType (toNat (isuc c)) S')
+                      (f : S ->* X) (s : S' ->* S)
+          : lift h' (f ->*.∘* s) = lift h f ->*.∘* s
+          => {?}
+      }
+
+    \func equiv.{u} {c : Int} {X : Pointed.{u}} (h : isNConnectedType (toNat (isuc c)) X) : IsEquiv (proj c X).1
+      => {?}
+
+    \func map.{u} {c : Int} {X X' : Pointed.{u}} (f : X ->* X') : Cover c X ->* Cover c X'
+      => {?}
+      \where {
+        \func proj.{u} {c : Int} {X X' : Pointed.{u}} (f : X ->* X') : Cover.proj c X' ->*.∘* map {c} f = f ->*.∘* Cover.proj c X
+          => {?}
+
+        \func id.{u} {c : Int} {X : Pointed.{u}} : map {c} (->*.id {X}) = ->*.id
+          => {?}
+
+        \func comp.{u} {c : Int} {X X' X'' : Pointed.{u}} (g : X' ->* X'') (f : X ->* X') : map {c} (g ->*.∘* f) = map {c} g ->*.∘* map {c} f
+          => {?}
+      }
+
+    \func step.{u} (c : Int) (X : Pointed.{u}) : Cover (isuc c) X ->* Cover c X
+      => {?}
+      \where {
+        \func proj.{u} (c : Int) (X : Pointed.{u}) : Cover.proj c X ->*.∘* step c X = Cover.proj (isuc c) X
+          => {?}
+
+        \func natural.{u} (c : Int) {X X' : Pointed.{u}} (f : X ->* X')
+          : step c X' ->*.∘* map {isuc c} f = map {c} f ->*.∘* step c X
+          => {?}
+      }
+
+    \func loop-proj.{u} (c : Int) (X : Pointed.{u}) : proj c (Loop X) ->*.∘* (loop c X).map = Loop-Func (proj (isuc c) X)
+      => {?}
+
+    \func loop-natural.{u} (c : Int) {X X' : Pointed.{u}} (f : X ->* X')
+      : map {c} {Loop X} {Loop X'} (Loop-Func f) ->*.∘* (loop c X).map = (loop c X').map ->*.∘* Loop-Func (map {isuc c} f)
+      => {?}
+
+    \func loop-step.{u} (c : Int) (X : Pointed.{u})
+      : (loop c X).map ->*.∘* Loop-Func (step (isuc c) X) = step c (Loop X) ->*.∘* (loop (isuc c) X).map
+      => {?}
   }

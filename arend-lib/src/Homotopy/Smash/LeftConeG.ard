@@ -1,0 +1,161 @@
+\import Homotopy.Cofiber
+\import Homotopy.Cofiber.Null
+\import Homotopy.Cofiber.NullBeta
+\import Homotopy.Pushout \hiding (PushoutPointed)
+\import Homotopy.Cofiber.NullCode
+\import Homotopy.Cofiber.NullCone
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Beta
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Smash
+\import Homotopy.Smash.CofCode
+\import Homotopy.Smash.Cofiber
+\import Paths
+
+\open ->* (∘*)
+\open PushoutData (ppglue)
+
+\func efc.{u} {X Y : Pointed.{u}} (f : X ->* Y) (K T : Pointed.{u}) {d d' : CofNull.{u} (Smash.map.{u} f (->*.id {K})) T} (V : d = d') (x : X) (z : K)
+  : coneE {Y ->* Map* K T} {X ->* Map* K T} {T} {\lam (h : Y ->* Map* K T) => h ∘* f} {base {Map* X (Map* K T)}}
+          (\lam (G : X ->* Map* K T) => (G.1 x).1 z) (pmap (Ef.{u} f K T) V)
+    = cofSmashEquiv.E.post.pre'-ev.{u} f d.1 {d.2} x z *> cone.{u} {Smash.{u} X K} {Smash.{u} Y K} {T} {Smash.map.{u} f (->*.id {K})} V (Smash.proj.1 (x, z))
+      *> pmap (_ *>) (inv (cofSmashEquiv.E.post.pre'-ev.{u} f d'.1 {d'.2} x z)) \elim V
+  | idp => gl (cofSmashEquiv.E.post.pre'-ev.{u} f d.1 {d.2} x z)
+  \where
+    \func gl {A : \Type} {x y : A} {a b : x = y} (e : a = b) : inv (idp_*> a) = e *> inv (idp_*> b) *> pmap (idp *>) (inv e) \elim e
+      | idp => inv (idp_*> _)
+
+\func ext3c.{l} {X Y T : Pointed.{l}} {f : X ->* Y} {h : Y -> T} {h0 : h base = base} {H H' : \Pi (x : X) -> h (f.1 x) = base}
+            {c : H base = pmap h f.2 *> h0} {c' : H' base = pmap h f.2 *> h0} (P : \Pi (x : X) -> H x = H' x) (C : P base *> c' = c) (x : X)
+  : cone.{l} (pmap (CofNull.fromCocone.{l} {X} {Y} {T} {f}) (CofCocone.ext3 P C)) x
+    = P x *> inv (idp_*> (H' x))
+      *> pmap (`*> H' x) (inv (pmap (\lam (q : ((h, h0) : Y ->* T) = (h, h0)) => ->*.happly q (f.1 x)) (p31 P C)))
+  => gen (path (\lam i x => P x @ i)) C x
+  \where {
+    \func p31.{l} {X Y T : Pointed.{l}} {f : X ->* Y} {h : Y -> T} {h0 : h base = base} {H H' : \Pi (x : X) -> h (f.1 x) = base}
+              {c : H base = pmap h f.2 *> h0} {c' : H' base = pmap h f.2 *> h0} (P : \Pi (x : X) -> H x = H' x) (C : P base *> c' = c)
+      : pmap (\lam (d : CofNull.{l} f T) => d.1) (pmap (CofNull.fromCocone.{l} {X} {Y} {T} {f}) (CofCocone.ext3 P C)) = idp
+      => p31g.{l} {X} {Y} {T} {f} {h} {h0} {H} {H'} {c} {c'} (path (\lam i x => P x @ i)) C
+
+    \func p31g.{l} {X Y T : Pointed.{l}} {f : X ->* Y} {h : Y -> T} {h0 : h base = base} {H H' : \Pi (x : X) -> h (f.1 x) = base}
+               {c : H base = pmap h f.2 *> h0} {c' : H' base = pmap h f.2 *> h0} (p : H = H') (C : pmap (__ base) p *> c' = c)
+      : pmap (\lam (d : CofNull.{l} f T) => d.1) (pmap (CofNull.fromCocone.{l} {X} {Y} {T} {f}) (CofCocone.ext3.gen {X} {Y} {T} {f} {h} {h0} {H} {H'} {c} {c'} p C)) = idp
+      \elim p
+      | idp => idp
+
+    \func gen.{l} {X Y T : Pointed.{l}} {f : X ->* Y} {h : Y -> T} {h0 : h base = base} {H H' : \Pi (x : X) -> h (f.1 x) = base}
+              {c : H base = pmap h f.2 *> h0} {c' : H' base = pmap h f.2 *> h0} (p : H = H') (C : pmap (__ base) p *> c' = c) (x : X)
+      : cone.{l} (pmap (CofNull.fromCocone.{l} {X} {Y} {T} {f}) (CofCocone.ext3.gen {X} {Y} {T} {f} {h} {h0} {H} {H'} {c} {c'} p C)) x
+        = pmap (__ x) p *> inv (idp_*> (H' x))
+          *> pmap (`*> H' x) (inv (pmap (\lam (q : ((h, h0) : Y ->* T) = (h, h0)) => ->*.happly q (f.1 x)) (p31g p C))) \elim p
+      | idp => cst.{l} {X} {Y} {T} {f} {h} {h0} H (inv C *> idp_*> c') x
+
+    \func cst.{l} {X Y T : Pointed.{l}} {f : X ->* Y} {h : Y -> T} {h0 : h base = base} (H : \Pi (x : X) -> h (f.1 x) = base)
+              {c c' : H base = pmap h f.2 *> h0} (Z : c = c') (x : X)
+      : cone.{l} (pmap (CofNull.fromCocone.{l} {X} {Y} {T} {f}) (pmap (\lam e => ((h, h0, H, e) : CofCocone f T)) Z)) x = idp *> inv (idp_*> (H x))
+      \elim Z
+      | idp => inv (idp_*> _)
+  }
+
+\func coneT {M N W : \Type} {t : M -> N} {z : N} (E : N -> W) {d d' : \Sigma (m : M) (t m = z)} (P : d = d') : \Type
+  => pmap E d.2 = pmap (\lam m => E (t m)) (pmap (\lam (e : \Sigma (m : M) (t m = z)) => e.1) P) *> pmap E d'.2
+
+\func coneECong {M N W : \Type} {t : M -> N} {z : N} (E : N -> W) {d d' : \Sigma (m : M) (t m = z)} {P P' : d = d'} (r : P = P')
+  : coneE E P = coneE E P' *> pmap (\lam (Q : d = d') => pmap (\lam m => E (t m)) (pmap (\lam (e : \Sigma (m : M) (t m = z)) => e.1) Q) *> pmap E d'.2) (inv r)
+  \elim r
+  | idp => idp
+
+\sfunc catC {M N W : \Type} {t : M -> N} {z : N} (E : N -> W) {d d' d'' : \Sigma (m : M) (t m = z)} (P : d = d') (Q : d' = d'')
+            {A : coneT E P} (eA : coneE E P = A) {B : coneT E Q} (eB : coneE E Q = B)
+  : coneE E (P *> Q)
+    = A *> pmap (pmap (\lam m => E (t m)) (pmap (\lam (e : \Sigma (m : M) (t m = z)) => e.1) P) *>) B
+      *> inv (*>-assoc (pmap (\lam m => E (t m)) (pmap (\lam (e : \Sigma (m : M) (t m = z)) => e.1) P))
+                       (pmap (\lam m => E (t m)) (pmap (\lam (e : \Sigma (m : M) (t m = z)) => e.1) Q)) (pmap E d''.2))
+      *> pmap (`*> pmap E d''.2)
+              (inv (pmap_*>-comm (\lam m => E (t m)) (pmap (\lam (e : \Sigma (m : M) (t m = z)) => e.1) P) (pmap (\lam (e : \Sigma (m : M) (t m = z)) => e.1) Q))
+               *> pmap (pmap (\lam m => E (t m))) (inv (pmap_*>-comm (\lam (e : \Sigma (m : M) (t m = z)) => e.1) P Q)))
+  => coneE.cat E P Q *> pmap2 (\lam a b => a *> pmap (pmap (\lam m => E (t m)) (pmap (\lam (e : \Sigma (m : M) (t m = z)) => e.1) P) *>) b
+                                 *> inv (*>-assoc (pmap (\lam m => E (t m)) (pmap (\lam (e : \Sigma (m : M) (t m = z)) => e.1) P))
+                                                  (pmap (\lam m => E (t m)) (pmap (\lam (e : \Sigma (m : M) (t m = z)) => e.1) Q)) (pmap E d''.2))
+                                 *> pmap (`*> pmap E d''.2)
+                                         (inv (pmap_*>-comm (\lam m => E (t m)) (pmap (\lam (e : \Sigma (m : M) (t m = z)) => e.1) P)
+                                                            (pmap (\lam (e : \Sigma (m : M) (t m = z)) => e.1) Q))
+                                          *> pmap (pmap (\lam m => E (t m))) (inv (pmap_*>-comm (\lam (e : \Sigma (m : M) (t m = z)) => e.1) P Q))))
+                               eA eB
+
+\sfunc catN.{u} {X Y M : Pointed.{u}} {v : X ->* Y} {d d' d'' : CofNull.{u} v M} (P : d = d') (Q : d' = d'') (a : X)
+                {A : ->*.happly d.2 a = ->*.happly (pmap (\lam (n : CofNull.{u} v M) => n.1) P) (v.1 a) *> ->*.happly d'.2 a} (eA : cone.{u} P a = A)
+                {B : ->*.happly d'.2 a = ->*.happly (pmap (\lam (n : CofNull.{u} v M) => n.1) Q) (v.1 a) *> ->*.happly d''.2 a} (eB : cone.{u} Q a = B)
+  : cone.{u} (P *> Q) a
+    = A *> pmap (->*.happly (pmap (\lam (n : CofNull.{u} v M) => n.1) P) (v.1 a) *>) B
+      *> inv (*>-assoc (->*.happly (pmap (\lam (n : CofNull.{u} v M) => n.1) P) (v.1 a)) (->*.happly (pmap (\lam (n : CofNull.{u} v M) => n.1) Q) (v.1 a))
+                       (->*.happly d''.2 a))
+      *> pmap (`*> ->*.happly d''.2 a) (inv (pmap_*>-comm (\lam (n : CofNull.{u} v M) => n.1.1 (v.1 a)) P Q))
+  => cone.cat.{u} P Q a
+     *> pmap2 (\lam a' b' => a' *> pmap (->*.happly (pmap (\lam (n : CofNull.{u} v M) => n.1) P) (v.1 a) *>) b'
+                             *> inv (*>-assoc (->*.happly (pmap (\lam (n : CofNull.{u} v M) => n.1) P) (v.1 a))
+                                              (->*.happly (pmap (\lam (n : CofNull.{u} v M) => n.1) Q) (v.1 a)) (->*.happly d''.2 a))
+                             *> pmap (`*> ->*.happly d''.2 a) (inv (pmap_*>-comm (\lam (n : CofNull.{u} v M) => n.1.1 (v.1 a)) P Q))) eA eB
+
+\func rpCone.{l} {X Y T T' : Pointed.{l}} {u : X ->* Y} (k : T ->* T') (g : Cof.pointed u ->* T) (w : X)
+  => catN.{l} (pmap (CofNull.fromCocone.{l} {X} {Y} {T'} {u}) (Cof.restrict-post {X} {Y} {T} {T'} {u} k g))
+              (CofNull.fromCocone-post.{l} {X} {Y} {T} {T'} {u} k (Cof.restrict {X} {Y} {T} {u} g)) w
+              (ext3c.{l} {X} {Y} {T'} {u}
+                 (\lam x => Cof.restrict-post.axis-post k.1 (pmap g.1 (ppglue x)) (pmap g.1 (ppglue base)) (pmap (\lam y => g.1 (pinl y)) u.2) g.2 k.2)
+                 (Cof.restrict-post.corner-post k.1 (pmap g.1 (ppglue base)) (pmap (\lam y => g.1 (pinl y)) u.2) g.2 k.2) w)
+              (post-cone.{l} k (Cof.restrict {X} {Y} {T} {u} g) w)
+
+\func mpH.{l} {X Y X' Y' T : Pointed.{l}} {u : X ->* Y} {u' : X' ->* Y'} (a : X ->* X') (b : Y ->* Y') (s : b ∘* u = u' ∘* a)
+               (g : Cof.pointed u' ->* T) (x : X)
+  => CofNull.mapsOut.pre.GL g.1 (pmap (Cof.inc u').1 (->*.happly s x)) (ppglue (a.1 x)) (pmap (Cof.inc u').1 (->*.happly s base)) (ppglue (a.1 base))
+                            (pmap (Cof.inc u').1 (pmap u'.1 a.2)) (ppglue base) (pmap (Cof.inc u').1 u'.2) (pmap (Cof.inc u').1 (pmap b.1 u.2))
+                            (pmap (Cof.inc u').1 b.2) g.2 (CofNull.mapsOut.pre.natH (\lam x' => ppglue {X'} {Y'} {\Sigma} {u'.1} {\lam _ => ()} x') a.2)
+                            (inv (CofNull.mapsOut.pre.dist3 (Cof.inc u').1 (->*.happly s base) (pmap u'.1 a.2) u'.2) *> pmap (pmap (Cof.inc u').1) (->*.happly-base s)
+                             *> pmap_*>-comm (Cof.inc u').1 (pmap b.1 u.2) b.2)
+     *> inv (CofNull.mapsOut.pre.ev4 (\lam (G : X ->* T) => G.1 x) (inv (->*.compose-assoc ((\lam y => g.1 (pinl y), g.2) : Y' ->* T) b u))
+                 (pmap (((\lam y => g.1 (pinl y), g.2) : Y' ->* T) ∘*) s) (->*.compose-assoc ((\lam y => g.1 (pinl y), g.2) : Y' ->* T) u' a)
+                 (pmap (∘* a) (->*.ext {X'} {T} {((\lam y => g.1 (pinl y), g.2) : Y' ->* T) ∘* u'} { ->*.zero X' T} (Cof.restrict g).3 (Cof.restrict g).4))
+             *> CofNull.mapsOut.pre.fin2 (pmap_inv-comm (\lam (G : X ->* T) => G.1 x) (->*.compose-assoc ((\lam y => g.1 (pinl y), g.2) : Y' ->* T) b u)) idp)
+
+\func mpM.{l} {X Y X' Y' T : Pointed.{l}} {u : X ->* Y} {u' : X' ->* Y'} (a : X ->* X') (b : Y ->* Y') (s : b ∘* u = u' ∘* a)
+              (g : Cof.pointed u' ->* T)
+  => pmap (\lam q => ((((\lam y => g.1 (pinl y), g.2) : Y' ->* T) ∘* b, q) : CofNull.{l} u T))
+          (mapLoop*.ext-base {X} {T} {(((\lam y => g.1 (pinl y), g.2) : Y' ->* T) ∘* b) ∘* u} {mpA.{l} a b s g} {mpB.{l} a b s g} (\lam x => mpH.{l} a b s g x))
+  \where {
+    \func mpA.{l} {X Y X' Y' T : Pointed.{l}} {u : X ->* Y} {u' : X' ->* Y'} (a : X ->* X') (b : Y ->* Y') (s : b ∘* u = u' ∘* a)
+                  (g : Cof.pointed u' ->* T)
+      => ->*.ext {X} {T} {(((\lam y => g.1 (pinl y), g.2) : Y' ->* T) ∘* b) ∘* u} { ->*.zero X T}
+                 (Cof.restrict (g ∘* Cof.map* {X} {Y} {X'} {Y'} {u} {u'} a b (->*.happly s))).3
+                 (Cof.restrict (g ∘* Cof.map* {X} {Y} {X'} {Y'} {u} {u'} a b (->*.happly s))).4
+
+    \func mpB.{l} {X Y X' Y' T : Pointed.{l}} {u : X ->* Y} {u' : X' ->* Y'} (a : X ->* X') (b : Y ->* Y') (s : b ∘* u = u' ∘* a)
+                  (g : Cof.pointed u' ->* T)
+      => (CofNull.pre.{l} a b s (CofNull.fromCocone.{l} {X'} {Y'} {T} {u'} (Cof.restrict g))).2
+  }
+
+\func mpE.{l} {X Y X' Y' T : Pointed.{l}} {u : X ->* Y} {u' : X' ->* Y'} (a : X ->* X') (b : Y ->* Y') (s : b ∘* u = u' ∘* a)
+              (g : Cof.pointed u' ->* T)
+  : CofNull.mapsOut.pre.{l} a b s g
+    = CofNull.mapsOut.eval.{l} (g ∘* Cof.map* {X} {Y} {X'} {Y'} {u} {u'} a b (->*.happly s)) *> mpM.{l} a b s g
+      *> pmap (CofNull.pre.{l} a b s) (inv (CofNull.mapsOut.eval.{l} g))
+  => idp
+
+\func mpCone.{l} {X Y X' Y' T : Pointed.{l}} {u : X ->* Y} {u' : X' ->* Y'} (a : X ->* X') (b : Y ->* Y') (s : b ∘* u = u' ∘* a)
+                 (g : Cof.pointed u' ->* T) (x : X)
+  => cone.snd.{l} {X} {Y} {T} {u} {((\lam y => g.1 (pinl y), g.2) : Y' ->* T) ∘* b}
+       (mapLoop*.ext-base {X} {T} {(((\lam y => g.1 (pinl y), g.2) : Y' ->* T) ∘* b) ∘* u} {mpM.mpA.{l} a b s g} {mpM.mpB.{l} a b s g} (\lam x => mpH.{l} a b s g x)) x
+     *> pmap (`*> _) (ext-base-beta {X} {T} {(((\lam y => g.1 (pinl y), g.2) : Y' ->* T) ∘* b) ∘* u} {mpM.mpA.{l} a b s g} {mpM.mpB.{l} a b s g}
+                                    (\lam x => mpH.{l} a b s g x) (pre-cond.{l} a b s g) x)
+
+\func coneN.{l} {X Y T : Pointed.{l}} {u : X ->* Y} {W : \Type} (E : (X ->* T) -> W) {a1 a2 : Y ->* T}
+                {p1 : a1 ∘* u = base {Map* X T}} {p2 : a2 ∘* u = base {Map* X T}} (e : a1 = a2) (c : p1 = pmap (∘* u) e *> p2)
+  : coneE {Y ->* T} {X ->* T} {W} {\lam (h : Y ->* T) => h ∘* u} {base {Map* X T}} E (CofNull.ext.{l} e c)
+    = pmap (pmap E) c *> pmap_*>-comm E (pmap (\lam (h : Y ->* T) => h ∘* u) e) p2
+      *> pmap (`*> pmap E p2) (coneE.ext.pp1 (\lam (h : Y ->* T) => h ∘* u) E e
+                               *> inv (pmap (pmap (\lam (h : Y ->* T) => E (h ∘* u))) (p1n.{l} e c))) \elim e
+  | idp => coneE.ext.lem {Y ->* T} {X ->* T} {W} {\lam (h : Y ->* T) => h ∘* u} {base {Map* X T}} E {a1} {p1} {p2} c
+  \where
+    \func p1n.{l} {X Y T : Pointed.{l}} {u : X ->* Y} {a1 a2 : Y ->* T} {p1 : a1 ∘* u = base {Map* X T}} {p2 : a2 ∘* u = base {Map* X T}}
+              (e : a1 = a2) (c : p1 = pmap (∘* u) e *> p2)
+      : pmap (\lam (d : CofNull.{l} u T) => d.1) (CofNull.ext.{l} e c) = e \elim e
+      | idp => idp

@@ -1,0 +1,91 @@
+\import Homotopy.Cofiber.TotalG
+\import Homotopy.Cofiber.TotalSol2
+\import Homotopy.Pointed
+\import Paths
+
+\open ->* (∘*)
+
+\func P2abs {O : \Type} {o1 o2 : O} (A : o1 = o2) {o3 : O} (FCb : o1 = o3) {o5 : O} (C1 : o3 = o5) {o4 : O} (Q1 : o5 = o4)
+            {o7 : O} (S2 : o3 = o7) {o6 : O} (C2 : o7 = o6) {o10 : O} (Q2 : o6 = o10) {o8 : O} (Fu : o8 = o7) {o9 : O} (Cd : o8 = o9)
+            {z : O} (N' : o9 = z)
+            {x : o2 = o4} (hx : x = inv A *> (FCb *> (C1 *> Q1)))
+            {S1 : o5 = o6} (hS : S1 = inv C1 *> (S2 *> C2))
+            {caK : o9 = o10} (hK : caK = inv Cd *> (Fu *> (C2 *> Q2)))
+  : x *> (inv Q1 *> (S1 *> (Q2 *> (inv caK *> N')))) = inv A *> ((FCb *> (S2 *> inv Fu)) *> (Cd *> N'))
+  \elim o2, A, o3, FCb, o5, C1, o4, Q1, o7, S2, o6, C2, o10, Q2, o8, Fu, o9, Cd, z, N', x, hx, S1, hS, caK, hK
+  | _, idp, _, idp, _, idp, _, idp, _, idp, _, idp, _, idp, _, idp, _, idp, _, idp, _, idp, _, idp, _, idp => idp
+
+\func P2gen.{l} {P V Z X' Y' T : Pointed.{l}} (gap : P ->* Z) (pr : V ->* P) (a : P ->* X') (b : Z ->* Y') (uG : X' ->* Y')
+                (sb : b ∘* gap = uG ∘* a) (d1 : Y' ->* T) (d2 : d1 ∘* uG = ->*.zero X' T)
+  : pmap ((d1 ∘* b) ∘*) (inv (idp {V ->* Z} {gap ∘* pr}))
+    *> (->*.compose-assoc (d1 ∘* b) gap pr
+    *> (pmap (`∘* pr) (inv (->*.compose-assoc d1 b gap) *> (pmap (d1 ∘*) sb *> (->*.compose-assoc d1 uG a *> pmap (`∘* a) d2)))
+    *> ->*.ext {V} {T} { ->*.zero P T ∘* pr} { ->*.zero V T} (\lam _ => idp) idp))
+    = inv (->*.compose-assoc d1 b (gap ∘* pr))
+      *> (pmap (d1 ∘*) (pmap (b ∘*) (inv (idp {V ->* Z} {gap ∘* pr}))
+                        *> (->*.compose-assoc b gap pr *> (pmap (`∘* pr) sb *> (inv (->*.compose-assoc uG a pr) *> pmap (uG ∘*) (idp {V ->* X'} {a ∘* pr})))))
+      *> (->*.compose-assoc d1 uG (a ∘* pr) *> pmap (`∘* (a ∘* pr)) d2))
+  => idp_*> _
+     *> pmap (->*.compose-assoc (d1 ∘* b) gap pr *>)
+             (pmap_*>-comm (`∘* pr) (inv (->*.compose-assoc d1 b gap)) (pmap (d1 ∘*) sb *> (->*.compose-assoc d1 uG a *> pmap (`∘* a) d2))
+              *> pmap2 (*>) (pmap_inv-comm (`∘* pr) (->*.compose-assoc d1 b gap))
+                       (pmap_*>-comm (`∘* pr) (pmap (d1 ∘*) sb) (->*.compose-assoc d1 uG a *> pmap (`∘* a) d2)
+                        *> pmap (pmap (`∘* pr) (pmap (d1 ∘*) sb) *>)
+                                (pmap_*>-comm (`∘* pr) (->*.compose-assoc d1 uG a) (pmap (`∘* a) d2)
+                                 *> pmap (pmap (`∘* pr) (->*.compose-assoc d1 uG a) *>)
+                                         (preAssoc d2 a pr
+                                          *> pmap (\lam z => inv (->*.compose-assoc (d1 ∘* uG) a pr) *> (pmap (`∘* (a ∘* pr)) d2 *> z)) (caZ a pr)))))
+     *> P2abs (->*.compose-assoc d1 b (gap ∘* pr)) (pmap (d1 ∘*) (->*.compose-assoc b gap pr)) (->*.compose-assoc d1 (b ∘* gap) pr)
+              (pmap (`∘* pr) (->*.compose-assoc d1 b gap)) (pmap (d1 ∘*) (pmap (`∘* pr) sb)) (->*.compose-assoc d1 (uG ∘* a) pr)
+              (pmap (`∘* pr) (->*.compose-assoc d1 uG a)) (pmap (d1 ∘*) (->*.compose-assoc uG a pr)) (->*.compose-assoc d1 uG (a ∘* pr))
+              (pmap (`∘* (a ∘* pr)) d2)
+              (solL _ (pentP d1 b gap pr)) (solL _ (natCaL d1 sb pr)) (solL _ (pentP d1 uG a pr))
+     *> inv (pmap (inv (->*.compose-assoc d1 b (gap ∘* pr)) *>)
+                  (pmap (`*> (->*.compose-assoc d1 uG (a ∘* pr) *> pmap (`∘* (a ∘* pr)) d2))
+                        (pmap (pmap (d1 ∘*)) (idp_*> (->*.compose-assoc b gap pr *> (pmap (`∘* pr) sb *> inv (->*.compose-assoc uG a pr))))
+                         *> pmap_*>-comm (d1 ∘*) (->*.compose-assoc b gap pr) (pmap (`∘* pr) sb *> inv (->*.compose-assoc uG a pr))
+                         *> pmap (pmap (d1 ∘*) (->*.compose-assoc b gap pr) *>)
+                                 (pmap_*>-comm (d1 ∘*) (pmap (`∘* pr) sb) (inv (->*.compose-assoc uG a pr))
+                                  *> pmap (pmap (d1 ∘*) (pmap (`∘* pr) sb) *>) (pmap_inv-comm (d1 ∘*) (->*.compose-assoc uG a pr))))))
+
+\func P2.{l} {P V Z X' Y' T : Pointed.{l}} (gap : P ->* Z) (pr : V ->* P) {u' : V ->* Z} (gpr : gap ∘* pr = u')
+             (a : P ->* X') (b : Z ->* Y') (uG : X' ->* Y') (sb : b ∘* gap = uG ∘* a) {a' : V ->* X'} (rho : a ∘* pr = a')
+             {sq : b ∘* u' = uG ∘* a'}
+             (Hsq : sq = pmap (b ∘*) (inv gpr) *> (->*.compose-assoc b gap pr *> (pmap (`∘* pr) sb *> (inv (->*.compose-assoc uG a pr) *> pmap (uG ∘*) rho))))
+             (d1 : Y' ->* T) (d2 : d1 ∘* uG = ->*.zero X' T)
+  : pmap ((d1 ∘* b) ∘*) (inv gpr)
+    *> (->*.compose-assoc (d1 ∘* b) gap pr
+    *> (pmap (`∘* pr) (inv (->*.compose-assoc d1 b gap) *> (pmap (d1 ∘*) sb *> (->*.compose-assoc d1 uG a *> pmap (`∘* a) d2)))
+    *> ->*.ext {V} {T} { ->*.zero P T ∘* pr} { ->*.zero V T} (\lam _ => idp) idp))
+    = inv (->*.compose-assoc d1 b u') *> (pmap (d1 ∘*) sq *> (->*.compose-assoc d1 uG a' *> pmap (`∘* a') d2))
+  \elim u', gpr, a', rho, sq, Hsq
+  | _, idp, _, idp, _, idp => P2gen gap pr a b uG sb d1 d2
+
+\func P2w.{l} {P V Z X' Y' T : Pointed.{l}} (gap : P ->* Z) (pr : V ->* P) {u' : V ->* Z} (gpr : gap ∘* pr = u')
+              (a : P ->* X') (b : Z ->* Y') (uG : X' ->* Y') (sb : b ∘* gap = uG ∘* a) {a' : V ->* X'} (rho : a ∘* pr = a')
+              (sq : b ∘* u' = uG ∘* a') (d1 : Y' ->* T) (d2 : d1 ∘* uG = ->*.zero X' T)
+              (Hw : pmap (d1 ∘*) sq
+                    = pmap (d1 ∘*) (pmap (b ∘*) (inv gpr) *> (->*.compose-assoc b gap pr *> (pmap (`∘* pr) sb *> (inv (->*.compose-assoc uG a pr) *> pmap (uG ∘*) rho)))))
+  : pmap ((d1 ∘* b) ∘*) (inv gpr)
+    *> (->*.compose-assoc (d1 ∘* b) gap pr
+    *> (pmap (`∘* pr) (inv (->*.compose-assoc d1 b gap) *> (pmap (d1 ∘*) sb *> (->*.compose-assoc d1 uG a *> pmap (`∘* a) d2)))
+    *> ->*.ext {V} {T} { ->*.zero P T ∘* pr} { ->*.zero V T} (\lam _ => idp) idp))
+    = inv (->*.compose-assoc d1 b u') *> (pmap (d1 ∘*) sq *> (->*.compose-assoc d1 uG a' *> pmap (`∘* a') d2))
+  => P2 gap pr gpr a b uG sb rho idp d1 d2
+     *> pmap (\lam z => inv (->*.compose-assoc d1 b u') *> (z *> (->*.compose-assoc d1 uG a' *> pmap (`∘* a') d2))) (inv Hw)
+
+\func hRHS {P V Z X' Y' : Pointed} (gap : P ->* Z) (pr : V ->* P) {u' : V ->* Z} (gpr : gap ∘* pr = u')
+           (a : P ->* X') (b : Z ->* Y') (uG : X' ->* Y') (sb : b ∘* gap = uG ∘* a) {a' : V ->* X'} (rho : a ∘* pr = a') (t : V)
+  : ->*.happly (pmap (b ∘*) (inv gpr) *> (->*.compose-assoc b gap pr *> (pmap (`∘* pr) sb *> (inv (->*.compose-assoc uG a pr) *> pmap (uG ∘*) rho)))) t
+    = inv (pmap b.1 (->*.happly gpr t))
+      *> (->*.happly (->*.compose-assoc b gap pr) t
+      *> (->*.happly sb (pr.1 t) *> (inv (->*.happly (->*.compose-assoc uG a pr) t) *> pmap uG.1 (->*.happly rho t))))
+  => pmap_*>-comm (\lam (k : V ->* Y') => k.1 t) (pmap (b ∘*) (inv gpr))
+                  (->*.compose-assoc b gap pr *> (pmap (`∘* pr) sb *> (inv (->*.compose-assoc uG a pr) *> pmap (uG ∘*) rho)))
+     *> pmap2 (*>) (pmap_inv-comm (\lam (k : V ->* Z) => b.1 (k.1 t)) gpr)
+              (pmap_*>-comm (\lam (k : V ->* Y') => k.1 t) (->*.compose-assoc b gap pr) (pmap (`∘* pr) sb *> (inv (->*.compose-assoc uG a pr) *> pmap (uG ∘*) rho))
+               *> pmap (->*.happly (->*.compose-assoc b gap pr) t *>)
+                       (pmap_*>-comm (\lam (k : V ->* Y') => k.1 t) (pmap (`∘* pr) sb) (inv (->*.compose-assoc uG a pr) *> pmap (uG ∘*) rho)
+                        *> pmap (->*.happly sb (pr.1 t) *>)
+                                (pmap_*>-comm (\lam (k : V ->* Y') => k.1 t) (inv (->*.compose-assoc uG a pr)) (pmap (uG ∘*) rho)
+                                 *> pmap (`*> pmap uG.1 (->*.happly rho t)) (pmap_inv-comm (\lam (k : V ->* Y') => k.1 t) (->*.compose-assoc uG a pr)))))

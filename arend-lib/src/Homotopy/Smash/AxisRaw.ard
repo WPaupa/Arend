@@ -1,0 +1,60 @@
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Pushout \hiding (PushoutPointed)
+\import Homotopy.Smash
+\import Homotopy.Smash.CoreBeta
+\import Homotopy.Smash.CoreScalar
+\import Homotopy.Smash.LeftNull
+\import Homotopy.Smash.PostBeta
+\import Paths
+
+\open ->* (∘*)
+
+\func nasA.{u} {X K D C T : Pointed.{u}} (k : C ->* T) (m : D ->* C) (n : Smash.{u} X K ->* D) (x : X)
+  : nc (->*.happly (pmap (Smash.adjunction.{u} {X} {K} {T}) (inv (->*.compose-assoc k m n))) x)
+       (pmap_inv-comm (\lam (s : Smash.{u} X K ->* T) => ((Smash.adjunction.{u} {X} {K} {T} s).1 x).1 base) (->*.compose-assoc k m n))
+    = idp_*> _ *> pmap (\lam (w : k.1 (m.1 (n.1 base)) = base) => pmap (\lam s => k.1 (m.1 (n.1 s))) (PushoutData.ppglue (pinl x))
+                                                                *> inv (pmap (\lam s => k.1 (m.1 (n.1 s))) (PushoutData.ppglue (pinl base))) *> w)
+                       (inv (idp_*> _ *> inv (pmap (`*> k.2) (pmap_*>-comm k.1 (pmap m.1 n.2) m.2) *> *>-assoc _ _ _)) *> idp_*> ((k ∘* m) ∘* n).2)
+  => nas.{u} {X} {K} {T} (\lam s => k.1 (m.1 (n.1 s))) {base} {(k ∘* (m ∘* n)).2} {((k ∘* m) ∘* n).2}
+             (idp_*> _ *> inv (pmap (`*> k.2) (pmap_*>-comm k.1 (pmap m.1 n.2) m.2) *> *>-assoc _ _ _)) x
+
+\func npostsw.{u} {X K T T' : Pointed.{u}} (k : T ->* T') {h h' : Smash.{u} X K ->* T} (Q : h = h') (x : X)
+                  {h0 : h.1 (pinl (x, base)) = h'.1 (pinl (x, base))}
+                  (w : pmap (\lam (s : Smash.{u} X K ->* T) => ((Smash.adjunction.{u} {X} {K} {T} s).1 x).1 base) Q = h0)
+  : nc (->*.happly (pmap (Smash.adjunction.{u} {X} {K} {T'}) (pmap (k ∘*) Q)) x) (pmap (pmap k.1) w)
+    = pmap (pmap k.1 h0 *>) (Smash.restrict-post.axis-post.{u} k h' (PushoutData.ppglue (pinl x)))
+      *> (jj k.1 h0 ((Smash.adjunction.{u} {X} {K} {T} h').1 x).2 k.2
+      *> (pmap (\lam v => idp *> (pmap k.1 v *> k.2)) (nc (->*.happly (pmap (Smash.adjunction.{u} {X} {K} {T}) Q) x) w)
+      *> inv (Smash.restrict-post.axis-post.{u} k h (PushoutData.ppglue (pinl x))))) \elim h0, w
+  | _, idp => nposts.{u} k Q x
+
+\func ncat4.{u} {X K T : Pointed.{u}} {h0 h1 h2 h3 h4 : Smash.{u} X K ->* T} (Q1 : h0 = h1) (Q2 : h1 = h2) (Q3 : h2 = h3) (Q4 : h3 = h4) (x : X)
+                {e1 : h0.1 (pinl (x, base)) = h1.1 (pinl (x, base))} {e2 : h1.1 (pinl (x, base)) = h2.1 (pinl (x, base))}
+                {e3 : h2.1 (pinl (x, base)) = h3.1 (pinl (x, base))} {e4 : h3.1 (pinl (x, base)) = h4.1 (pinl (x, base))}
+                (w1 : pmap (\lam (s : Smash.{u} X K ->* T) => ((Smash.adjunction.{u} {X} {K} {T} s).1 x).1 base) Q1 = e1)
+                (w2 : pmap (\lam (s : Smash.{u} X K ->* T) => ((Smash.adjunction.{u} {X} {K} {T} s).1 x).1 base) Q2 = e2)
+                (w3 : pmap (\lam (s : Smash.{u} X K ->* T) => ((Smash.adjunction.{u} {X} {K} {T} s).1 x).1 base) Q3 = e3)
+                (w4 : pmap (\lam (s : Smash.{u} X K ->* T) => ((Smash.adjunction.{u} {X} {K} {T} s).1 x).1 base) Q4 = e4)
+  : nc (->*.happly (pmap (Smash.adjunction.{u} {X} {K} {T}) (Q1 *> (Q2 *> (Q3 *> Q4)))) x)
+       (pmap_*>-comm (\lam (s : Smash.{u} X K ->* T) => ((Smash.adjunction.{u} {X} {K} {T} s).1 x).1 base) Q1 (Q2 *> (Q3 *> Q4))
+        *> pmap2 (*>) w1 (pmap_*>-comm (\lam (s : Smash.{u} X K ->* T) => ((Smash.adjunction.{u} {X} {K} {T} s).1 x).1 base) Q2 (Q3 *> Q4)
+                          *> pmap2 (*>) w2 (pmap_*>-comm (\lam (s : Smash.{u} X K ->* T) => ((Smash.adjunction.{u} {X} {K} {T} s).1 x).1 base) Q3 Q4
+                                            *> pmap2 (*>) w3 w4)))
+    = *>-assoc e1 (e2 *> (e3 *> e4)) ((Smash.adjunction.{u} {X} {K} {T} h4).1 x).2
+      *> pmap (e1 *>) (*>-assoc e2 (e3 *> e4) ((Smash.adjunction.{u} {X} {K} {T} h4).1 x).2
+                       *> pmap (e2 *>) (*>-assoc e3 e4 ((Smash.adjunction.{u} {X} {K} {T} h4).1 x).2
+                                        *> pmap (e3 *>) (nc (->*.happly (pmap (Smash.adjunction.{u} {X} {K} {T}) Q4) x) w4)
+                                        *> nc (->*.happly (pmap (Smash.adjunction.{u} {X} {K} {T}) Q3) x) w3)
+                       *> nc (->*.happly (pmap (Smash.adjunction.{u} {X} {K} {T}) Q2) x) w2)
+      *> nc (->*.happly (pmap (Smash.adjunction.{u} {X} {K} {T}) Q1) x) w1
+  => ncatw.{u} Q1 (Q2 *> (Q3 *> Q4)) x w1
+       (pmap_*>-comm (\lam (s : Smash.{u} X K ->* T) => ((Smash.adjunction.{u} {X} {K} {T} s).1 x).1 base) Q2 (Q3 *> Q4)
+        *> pmap2 (*>) w2 (pmap_*>-comm (\lam (s : Smash.{u} X K ->* T) => ((Smash.adjunction.{u} {X} {K} {T} s).1 x).1 base) Q3 Q4 *> pmap2 (*>) w3 w4))
+     *> pmap (\lam z => *>-assoc e1 (e2 *> (e3 *> e4)) ((Smash.adjunction.{u} {X} {K} {T} h4).1 x).2 *> pmap (e1 *>) z
+                        *> nc (->*.happly (pmap (Smash.adjunction.{u} {X} {K} {T}) Q1) x) w1)
+             (ncatw.{u} Q2 (Q3 *> Q4) x w2
+                (pmap_*>-comm (\lam (s : Smash.{u} X K ->* T) => ((Smash.adjunction.{u} {X} {K} {T} s).1 x).1 base) Q3 Q4 *> pmap2 (*>) w3 w4)
+              *> pmap (\lam z => *>-assoc e2 (e3 *> e4) ((Smash.adjunction.{u} {X} {K} {T} h4).1 x).2 *> pmap (e2 *>) z
+                                 *> nc (->*.happly (pmap (Smash.adjunction.{u} {X} {K} {T}) Q2) x) w2)
+                      (ncatw.{u} Q3 Q4 x w3 w4))

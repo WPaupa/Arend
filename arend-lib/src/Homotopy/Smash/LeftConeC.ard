@@ -1,0 +1,79 @@
+\import Homotopy.Cofiber.NullCode
+\import Homotopy.Cofiber.NullCone
+\import Homotopy.Smash.LeftConeF
+\import Homotopy.Smash.LeftConeG
+\import Homotopy.Smash.LeftNat
+\import Paths
+
+\func cjK {A : \Type} {a b c d : A} (p : b = a) (X : b = c) (q : c = d) : X = p *> cj p X q *> inv q \elim p, X, q
+  | idp, idp, idp => inv (pmap (\lam Z => idp *> Z *> inv idp) (\peval cj idp idp idp))
+
+\func cjI {A : \Type} {a b c d : A} (p : b = a) (X : b = c) (q : c = d) {Y : a = d} (e : cj p X q = Y) : X = p *> Y *> inv q
+  => cjK p X q *> pmap (\lam Z => p *> Z *> inv q) e
+
+\func cjC {M N W : \Type} {t : M -> N} {z : N} (E : N -> W) {d0 d1 d2 d3 : \Sigma (m : M) (t m = z)}
+          (p : d0 = d1) (X : d0 = d3) (q : d3 = d2) {Y : d1 = d2} (e : cj p X q = Y) {A : coneT E Y} (c : coneE E Y = A)
+  => coneECong E (cjI p X q e) *> pmap (`*> _) (catC E p (Y *> inv q) idp (catC E Y (inv q) c (invC E q idp)))
+
+\func encC {M N : \Type} {t : M -> N} {z : N} {d d' d'' : \Sigma (m : M) (t m = z)} (P : d = d') (Q : d' = d'')
+  : code.enc (P *> Q) = code.cat (code.enc P) (code.enc Q) \elim P, Q
+  | idp, idp => encC.lem d
+  \where {
+    \func lem {M N : \Type} {t : M -> N} {z : N} (d : \Sigma (m : M) (t m = z))
+      : code.enc {M} {N} {t} {z} {d} {d} idp
+        = code.cat {M} {N} {t} {z} {d} {d} {d} (code.enc {M} {N} {t} {z} {d} {d} idp) (code.enc {M} {N} {t} {z} {d} {d} idp) \elim d
+      | (m, p) => lem2 m p
+
+    \func lem2 {M N : \Type} {t : M -> N} {z : N} (m : M) (p : t m = z)
+      : code.enc {M} {N} {t} {z} {m, p} {m, p} idp
+        = code.cat {M} {N} {t} {z} {m, p} {m, p} {m, p} (code.enc {M} {N} {t} {z} {m, p} {m, p} idp) (code.enc {M} {N} {t} {z} {m, p} {m, p} idp)
+      \elim z, p
+      | _, idp => idp
+  }
+
+\func encI {M N : \Type} {t : M -> N} {z : N} {d d' : \Sigma (m : M) (t m = z)} (P : d = d')
+  : code.enc (inv P) = code.inverse (code.enc P) \elim P
+  | idp => encI.lem d
+  \where {
+    \func lem {M N : \Type} {t : M -> N} {z : N} (d : \Sigma (m : M) (t m = z))
+      : code.enc {M} {N} {t} {z} {d} {d} idp = code.inverse {M} {N} {t} {z} {d} {d} (code.enc {M} {N} {t} {z} {d} {d} idp) \elim d
+      | (m, p) => lem2 m p
+
+    \func lem2 {M N : \Type} {t : M -> N} {z : N} (m : M) (p : t m = z)
+      : code.enc {M} {N} {t} {z} {m, p} {m, p} idp = code.inverse {M} {N} {t} {z} {m, p} {m, p} (code.enc {M} {N} {t} {z} {m, p} {m, p} idp)
+      \elim z, p
+      | _, idp => idp
+  }
+
+\func encF {M N : \Type} {t : M -> N} {z : N} {d d' : \Sigma (m : M) (t m = z)} (P : d = d')
+  : (code.enc P).1 = pmap (\lam (e : \Sigma (m : M) (t m = z)) => e.1) P \elim P
+  | idp => idp
+
+\func catP {M N : \Type} {t : M -> N} {z : N} {d d' d'' : \Sigma (m : M) (t m = z)} {c c' : code d d'} {e e' : code d' d''}
+           (h1 : c = c') (h2 : e = e') : code.cat c e = code.cat c' e' \elim h1, h2
+  | idp, idp => idp
+
+\func cjE {M N : \Type} {t : M -> N} {z : N} {d0 d1 d2 d3 : \Sigma (m : M) (t m = z)}
+          (p : d0 = d1) (X : d0 = d3) (q : d3 = d2) {Y : d1 = d2} (e : cj p X q = Y) {C : code d1 d2} (c : code.enc Y = C)
+  => pmap (\lam (Q : d0 = d3) => code.enc Q) (cjI p X q e)
+     *> encC p (Y *> inv q) *> catP idp (encC Y (inv q) *> catP c (encI q))
+
+\func enc7 {M N D1 D2 : \Type} {t : M -> N} {z : N} (Post : D1 -> \Sigma (m : M) (t m = z)) (PostB : D2 -> \Sigma (m : M) (t m = z))
+           {a0 a3 a4 a7 : \Sigma (m : M) (t m = z)} {y1 y2 : D1} {z5 z6 : D2}
+           (X1 : a0 = Post y1) (X2 : y1 = y2) (X3 : a3 = Post y2) (X4 : a3 = a4) (X5 : a4 = PostB z5) (X6 : z6 = z5) (X7 : a7 = PostB z6)
+           {P : a0 = a7} (r : P = X1 *> pmap Post X2 *> inv X3 *> X4 *> X5 *> pmap PostB (inv X6) *> inv X7)
+  => pmap (\lam (Q : a0 = a7) => code.enc Q) r
+     *> encC X1 _ *> catP idp
+       (encC (pmap Post X2) _ *> catP idp
+         (encC (inv X3) _ *> catP (encI X3)
+           (encC X4 _ *> catP idp
+             (encC X5 _ *> catP idp
+               (encC (pmap PostB (inv X6)) (inv X7) *> catP idp (encI X7))))))
+
+\func packE {M N : \Type} {t : M -> N} {z : N} {d d' : \Sigma (m : M) (t m = z)} (P : d = d') {C : code d d'} (c : code.enc P = C)
+  : \Sigma (C' : code d d') (code.enc P = C')
+  => (C, c)
+
+\func incC {M N : \Type} {t : M -> N} {z : N} {d d' : \Sigma (m : M) (t m = z)} (P : d = d') {C : code d d'} (c : code.enc P = C)
+  : pmap (\lam (e : \Sigma (m : M) (t m = z)) => e.1) P = C.1
+  => inv (encF P) *> pmap (\lam (C' : code d d') => C'.1) c

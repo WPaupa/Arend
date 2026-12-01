@@ -108,6 +108,29 @@
                               (Cof.quotient (gap.{u} f g))
          *> inv (pmap (∘* Cof.quotient (gap.{u} f g))
                       (Susp-Func.comp (cofSmashEquiv.{u} f B).map (cofTotal.col.{u} (Smash.map.{u} f (->*.id {B})) (Smash.map.{u} (->*.id {A}) g)))))
+
+    \func totalMap.{u} {A X B Y A' X' B' Y' : Pointed.{u}} {f : A ->* X} {f' : A' ->* X'} {g : B ->* Y} {g' : B' ->* Y'}
+                       (a : A ->* A') (x : X ->* X') (sf : x ∘* f = f' ∘* a)
+                       (b : B ->* B') (y : Y ->* Y') (sg : y ∘* g = g' ∘* b)
+      : total.{u} f g ->* total.{u} f' g'
+      => {?}
+
+    \func totalMap-gap.{u} {A X B Y A' X' B' Y' : Pointed.{u}} {f : A ->* X} {f' : A' ->* X'} {g : B ->* Y} {g' : B' ->* Y'}
+                           (a : A ->* A') (x : X ->* X') (sf : x ∘* f = f' ∘* a)
+                           (b : B ->* B') (y : Y ->* Y') (sg : y ∘* g = g' ∘* b)
+                           (z : total.{u} f g)
+      : (Smash.map.{u} x y).1 ((gap.{u} f g).1 z) = (gap.{u} f' g').1 ((totalMap.{u} a x sf b y sg).1 z)
+      => {?}
+
+    \func natural.{u} {A X B Y A' X' B' Y' : Pointed.{u}} {f : A ->* X} {f' : A' ->* X'} {g : B ->* Y} {g' : B' ->* Y'}
+                      (a : A ->* A') (x : X ->* X') (sf : x ∘* f = f' ∘* a)
+                      (b : B ->* B') (y : Y ->* Y') (sg : y ∘* g = g' ∘* b)
+      : Smash.map.{u} (Cof.map* {A} {X} {A'} {X'} {f} {f'} a x (->*.happly sf)) (Cof.map* {B} {Y} {B'} {Y'} {g} {g'} b y (->*.happly sg))
+          ∘* (pushoutProduct.{u} f g).map
+        = (pushoutProduct.{u} f' g').map
+          ∘* Cof.map* {total.{u} f g} {Smash.{u} X Y} {total.{u} f' g'} {Smash.{u} X' Y'} {gap.{u} f g} {gap.{u} f' g'}
+                      (totalMap.{u} a x sf b y sg) (Smash.map.{u} x y) (totalMap-gap.{u} a x sf b y sg)
+      => {?}
   }
 
 \func relPairing.{u} {A X B Y C Z : Pointed.{u}} {f : A ->* X} {g : B ->* Y} {mu : Smash.{u} X Y ->* Z} {h : C ->* Z}

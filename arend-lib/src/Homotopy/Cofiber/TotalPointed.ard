@@ -1,0 +1,130 @@
+\import Homotopy.Cofiber.Total
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Paths
+
+\open ->* (∘*)
+
+\func pext2 {A B : Pointed} {f g : A ->* B} {p q : f = g} (H : \Pi (x : A) -> ->*.happly p x = ->*.happly q x)
+            (hb : pmap (`*> g.2) (H base) *> ->*.happly-base q = ->*.happly-base p) : p = q
+  => inv (->*.ext-happly p) *> ext-eq H hb *> ->*.ext-happly q
+  \where {
+    \func ext-eq {A B : Pointed} {f g : A ->* B} {p p' : \Pi (x : A) -> f.1 x = g.1 x} {q : p base *> g.2 = f.2} {q' : p' base *> g.2 = f.2}
+                 (H : \Pi (x : A) -> p x = p' x) (hb : pmap (`*> g.2) (H base) *> q' = q) : ->*.ext p q = ->*.ext p' q'
+      => gen (path (\lam i x => H x @ i)) hb
+
+    \func gen {A B : Pointed} {f g : A ->* B} {p p' : \Pi (x : A) -> f.1 x = g.1 x} (E : p = p') {q : p base *> g.2 = f.2} {q' : p' base *> g.2 = f.2}
+              (hb : pmap (`*> g.2) (pmap (__ base) E) *> q' = q) : ->*.ext p q = ->*.ext p' q' \elim E, hb
+      | idp, idp => pmap (->*.ext p) (idp_*> q')
+
+    \func gen-ev {A B : Pointed} {f g : A ->* B} {p p' : \Pi (x : A) -> f.1 x = g.1 x} (E : p = p') {q : p base *> g.2 = f.2} {q' : p' base *> g.2 = f.2}
+                 (hb : pmap (`*> g.2) (pmap (__ base) E) *> q' = q) (x : A)
+      : pmap (\lam (e : f = g) => ->*.happly e x) (gen E hb) = pmap (__ x) E \elim E, hb
+      | idp, idp => idp
+
+    \func eh {A B : Pointed} {f g : A ->* B} (s : f = g) (x : A) : pmap (\lam (e : f = g) => ->*.happly e x) (->*.ext-happly s) = idp \elim s
+      | idp => eh0 f.1 f.2 x
+
+    \func eh0 {A : Pointed} {E : \Type} (f1 : A -> E) {e : E} (f2 : f1 base = e) (x : A)
+      : pmap (\lam (r : (f1, f2) = {A ->* Pointed.make e} (f1, f2)) => ->*.happly r x) (->*.ext-happly.ext-idp f1 f2) = idp \elim f2
+      | idp => idp
+
+    \func ev {A B : Pointed} {f g : A ->* B} {p q : f = g} (H : \Pi (x : A) -> ->*.happly p x = ->*.happly q x)
+             (hb : pmap (`*> g.2) (H base) *> ->*.happly-base q = ->*.happly-base p) (x : A)
+      : pmap (\lam (e : f = g) => ->*.happly e x) (pext2 H hb) = H x
+      => pmap_*>-comm (\lam (e : f = g) => ->*.happly e x) (inv (->*.ext-happly p)) (ext-eq H hb *> ->*.ext-happly q)
+         *> pmap2 (*>) (pmap_inv-comm (\lam (e : f = g) => ->*.happly e x) (->*.ext-happly p) *> pmap inv (eh p x))
+                       (pmap_*>-comm (\lam (e : f = g) => ->*.happly e x) (ext-eq H hb) (->*.ext-happly q)
+                         *> pmap2 (*>) (gen-ev (path (\lam i x => H x @ i)) hb x) (eh q x))
+         *> idp_*> (H x)
+  }
+
+\func preSol {E W : \Type} {y x0 : E} (v : y = x0) {f1 : E -> W} {w : W} (H : \Pi (e : E) -> f1 e = w) {f2 : f1 x0 = w}
+             (t : H y = pmap f1 v *> f2)
+  : \Sigma (c : H x0 = f2) (mapLoop*.preCoh v {f1} {\lam _ => w} H {w} {f2} {idp} c = t) \elim v
+  | idp => (t *> idp_*> f2, idp_*> _ *> cofTotal.cancel1 t (idp_*> f2))
+
+\func solve {W V T : Pointed} (v : W ->* V) {k : V ->* T} {m : W ->* T} (s : m = k ∘* v) (L : m = ->*.zero W T)
+            (H2 : \Pi (y : V) -> k.1 y = base) (Hx : \Pi (w : W) -> ->*.happly L w = ->*.happly s w *> H2 (v.1 w))
+  : \Sigma (q0 : H2 base = k.2) (G : L = s *> pmap (`∘* v) (->*.ext {V} {T} {k} { ->*.zero V T} H2 q0))
+           (\Pi (w : W) -> pmap (\lam (e : m = ->*.zero W T) => ->*.happly e w) G
+                           *> pmap_*>-comm (\lam (k' : W ->* T) => k'.1 w) s (pmap (`∘* v) (->*.ext {V} {T} {k} { ->*.zero V T} H2 q0)) = Hx w) \elim s
+  | idp => \let | Hx' w => Hx w *> idp_*> (H2 (v.1 w))
+                | t : H2 (v.1 base) = pmap k.1 v.2 *> k.2 => inv (Hx' base) *> ->*.happly-base L
+                | q => preSol v.2 H2 t
+                | Q => ->*.ext {V} {T} {k} { ->*.zero V T} H2 q.1
+                | hb => pmap (Hx' base *>) (mapLoop*.happly-base_pre v Q *> pmap (mapLoop*.preCoh v.2 H2) (->*.happly-base-ext H2 q.1) *> q.2)
+                          *> cnl (Hx' base) (->*.happly-base L)
+                | G1 => pext2 {W} {T} {k ∘* v} { ->*.zero W T} {L} {pmap (`∘* v) Q} Hx' hb
+           \in (q.1, G1 *> inv (idp_*> (pmap (`∘* v) Q)),
+                \lam w => lw (\lam (k' : W ->* T) => k'.1 w) G1
+                          *> pmap (`*> inv (idp_*> (H2 (v.1 w)))) (pext2.ev {W} {T} {k ∘* v} { ->*.zero W T} {L} {pmap (`∘* v) Q} Hx' hb w)
+                          *> cofTotal.cancel1 (Hx w) (idp_*> (H2 (v.1 w))))
+  \where {
+    \func cnl {A : \Type} {b c d : A} (p : b = c) (q : b = d) : p *> (inv p *> q) = q \elim p
+      | idp => idp_*> _ *> idp_*> q
+
+    \func lw {M N : \Type} (ev : M -> N) {a b : M} {L X : a = b} (G1 : L = X)
+      : pmap (pmap ev) (G1 *> inv (idp_*> X)) *> pmap_*>-comm ev idp X = pmap (pmap ev) G1 *> inv (idp_*> (pmap ev X)) \elim G1
+      | idp => lw0 ev L
+
+    \func lw0 {M N : \Type} (ev : M -> N) {a b : M} (L : a = b)
+      : pmap (pmap ev) (idp *> inv (idp_*> L)) *> pmap_*>-comm ev idp L = idp *> inv (idp_*> (pmap ev L)) \elim L
+      | idp => idp
+  }
+
+\func DP.{l} {W U V Z : Pointed.{l}} (u : W ->* U) (v : W ->* V) (u' : V ->* Z) (v' : U ->* Z) (s : v' ∘* u = u' ∘* v) (T : Pointed.{l}) : \Type l
+  => \Sigma (h : Z ->* T) (P : h ∘* v' = ->*.zero U T) (Q : h ∘* u' = ->*.zero V T) (pmap (`∘* u) P = sh h u v u' v' s *> pmap (`∘* v) Q)
+  \where {
+    \func sh {W U V Z T : Pointed} (h : Z ->* T) (u : W ->* U) (v : W ->* V) (u' : V ->* Z) (v' : U ->* Z) (s : v' ∘* u = u' ∘* v)
+      : (h ∘* v') ∘* u = (h ∘* u') ∘* v
+      => inv (->*.compose-assoc h v' u) *> pmap (h ∘*) s *> ->*.compose-assoc h u' v
+
+    \func sh-ev {W U V Z T : Pointed} (h : Z ->* T) (u : W ->* U) (v : W ->* V) (u' : V ->* Z) (v' : U ->* Z) (s : v' ∘* u = u' ∘* v) (a : W)
+      : ->*.happly (sh h u v u' v' s) a = pmap h.1 (->*.happly s a)
+      => pmap_*>-comm (\lam (k : W ->* T) => k.1 a) (inv (->*.compose-assoc h v' u)) (pmap (h ∘*) s *> ->*.compose-assoc h u' v)
+         *> pmap2 (*>) (pmap_inv-comm (\lam (k : W ->* T) => k.1 a) (->*.compose-assoc h v' u))
+                       (pmap_*>-comm (\lam (k : W ->* T) => k.1 a) (pmap (h ∘*) s) (->*.compose-assoc h u' v))
+         *> idp_*> (pmap h.1 (->*.happly s a))
+
+    \func ext.{l} {W U V Z : Pointed.{l}} {u : W ->* U} {v : W ->* V} {u' : V ->* Z} {v' : U ->* Z} {s : v' ∘* u = u' ∘* v} {T : Pointed.{l}}
+                  {h : Z ->* T} {PL PR : h ∘* v' = ->*.zero U T} {QL QR : h ∘* u' = ->*.zero V T}
+                  {GL : pmap (`∘* u) PL = sh h u v u' v' s *> pmap (`∘* v) QL} {GR : pmap (`∘* u) PR = sh h u v u' v' s *> pmap (`∘* v) QR}
+                  (EU : PL = PR) (EV : QL = QR)
+                  (M : GL *> pmap (\lam Q => sh h u v u' v' s *> pmap (`∘* v) Q) EV = pmap (pmap (`∘* u)) EU *> GR)
+      : ((h, PL, QL, GL) : DP.{l} u v u' v' s T) = (h, PR, QR, GR) \elim EU, EV
+      | idp, idp => path (\lam i => (h, PL, QL, (M *> idp_*> GR) @ i))
+
+    \func conv {W U V Z T : Pointed} (h : Z ->* T) (u : W ->* U) (v : W ->* V) (u' : V ->* Z) (v' : U ->* Z) (s : v' ∘* u = u' ∘* v)
+               (Q : h ∘* u' = ->*.zero V T) (a : W)
+      : ->*.happly (sh h u v u' v' s *> pmap (`∘* v) Q) a = pmap h.1 (->*.happly s a) *> ->*.happly Q (v.1 a)
+      => pmap_*>-comm (\lam (k : W ->* T) => k.1 a) (sh h u v u' v' s) (pmap (`∘* v) Q)
+         *> pmap (`*> ->*.happly Q (v.1 a)) (sh-ev h u v u' v' s a)
+
+    \func forget.{l} {W U V Z : Pointed.{l}} {u : W ->* U} {v : W ->* V} {u' : V ->* Z} {v' : U ->* Z} {s : v' ∘* u = u' ∘* v} {T : Pointed.{l}}
+                     (d : DP.{l} u v u' v' s T) : cofTotal.D.{l} u v u' v' (->*.happly s) T
+      => (d.1.1, d.1.2, ->*.happly d.2, ->*.happly d.3,
+          \lam a => pmap (\lam (e : (d.1 ∘* v') ∘* u = ->*.zero W T) => ->*.happly e a) d.4 *> conv d.1 u v u' v' s d.3 a,
+          ->*.happly-base d.2)
+
+    \func lift.{l} {W U V Z : Pointed.{l}} {u : W ->* U} {v : W ->* V} {u' : V ->* Z} {v' : U ->* Z} {s : v' ∘* u = u' ∘* v} {T : Pointed.{l}}
+                   (d : cofTotal.D.{l} u v u' v' (->*.happly s) T) : DP.{l} u v u' v' s T
+      => (((d.1, d.2) : Z ->* T), ->*.ext {U} {T} {(d.1, d.2) ∘* v'} { ->*.zero U T} d.3 d.6,
+          ->*.ext {V} {T} {(d.1, d.2) ∘* u'} { ->*.zero V T} d.4 (sol d).1, (sol d).2)
+
+    \func sol.{l} {W U V Z : Pointed.{l}} {u : W ->* U} {v : W ->* V} {u' : V ->* Z} {v' : U ->* Z} {s : v' ∘* u = u' ∘* v} {T : Pointed.{l}}
+                  (d : cofTotal.D.{l} u v u' v' (->*.happly s) T)
+      => solve v {((d.1, d.2) : Z ->* T) ∘* u'} {(((d.1, d.2) : Z ->* T) ∘* v') ∘* u} (sh (d.1, d.2) u v u' v' s) (pmap (`∘* u) (->*.ext {U} {T} {(d.1, d.2) ∘* v'} { ->*.zero U T} d.3 d.6)) d.4
+               (\lam a => d.5 a *> inv (pmap (`*> d.4 (v.1 a)) (sh-ev (d.1, d.2) u v u' v' s a)))
+
+    \func lift-ev.{l} {W U V Z : Pointed.{l}} {u : W ->* U} {v : W ->* V} {u' : V ->* Z} {v' : U ->* Z} {s : v' ∘* u = u' ∘* v} {T : Pointed.{l}}
+                      (d : cofTotal.D.{l} u v u' v' (->*.happly s) T) (a : W)
+      : pmap (\lam (e : ((d.1, d.2) : Z ->* T) ∘* v' ∘* u = ->*.zero W T) => ->*.happly e a) (lift.{l} d).4 *> conv (d.1, d.2) u v u' v' s (lift.{l} d).3 a = d.5 a
+      => inv (*>-assoc _ _ _) *> pmap (`*> pmap (`*> d.4 (v.1 a)) (sh-ev (d.1, d.2) u v u' v' s a)) ((sol d).3 a)
+         *> cofTotal.cancel2 (d.5 a) (pmap (`*> d.4 (v.1 a)) (sh-ev (d.1, d.2) u v u' v' s a))
+
+    \func forget-lift.{l} {W U V Z : Pointed.{l}} {u : W ->* U} {v : W ->* V} {u' : V ->* Z} {v' : U ->* Z} {s : v' ∘* u = u' ∘* v} {T : Pointed.{l}}
+                          (d : cofTotal.D.{l} u v u' v' (->*.happly s) T) : forget.{l} (lift.{l} d) = d
+      => cofTotal.D-ext.{l} u v u' v' (->*.happly s) idp (\lam _ => idp) (\lam _ => idp) (\lam a => lift-ev d a *> inv (idp_*> (d.5 a)))
+                            (->*.happly-base-ext {U} {T} {(d.1, d.2) ∘* v'} { ->*.zero U T} d.3 d.6 *> inv (idp_*> d.6))
+  }

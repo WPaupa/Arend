@@ -1,0 +1,38 @@
+\import Homotopy.Cofiber.TotalEA
+\import Homotopy.Pointed
+\import Paths
+
+\open ->* (∘*)
+
+\func qL {A : \Type} {x y : A} (q : x = y) {z : A} (a : y = z) : inv (a *> (inv a *> inv q)) = q \elim y, q, z, a
+  | _, idp, _, idp => idp
+
+\func EA3f.{l} {A0 : Pointed.{l}} {E1 E2 E3 : \Type l} (u1 : A0 -> E1) (v1 : A0 -> E2) (u'1 : E2 -> E3) (v'1 : E1 -> E3)
+               (S : \Pi (a : A0) -> v'1 (u1 a) = u'1 (v1 a)) {v'2 : v'1 (u1 base) = u'1 (v1 base)} (q' : v'2 = S base)
+  : EA3T (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 v'2)
+         (->*.ext {A0} {Pointed.make (u'1 (v1 base))} {mQ v'1 v'2 ∘* mU u1} {mQ u'1 idp ∘* mU v1} S (inv (idp_*> v'2 *> q'))) \elim v'2, q'
+  | _, idp => EA3a u1 v1 u'1 v'1 S
+
+\func EA3e.{l} {A0 : Pointed.{l}} {E1 E2 E3 : \Type l} (u1 : A0 -> E1) (v1 : A0 -> E2) (u'1 : E2 -> E3) (v'1 : E1 -> E3)
+               (S : \Pi (a : A0) -> v'1 (u1 a) = u'1 (v1 a)) {v'2 : v'1 (u1 base) = u'1 (v1 base)} (q : S base = idp *> v'2)
+  : EA3T (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 v'2) (->*.ext {A0} {Pointed.make (u'1 (v1 base))} {mQ v'1 v'2 ∘* mU u1} {mQ u'1 idp ∘* mU v1} S q)
+  => transport (\lam q0 => EA3T (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 v'2)
+                             (->*.ext {A0} {Pointed.make (u'1 (v1 base))} {mQ v'1 v'2 ∘* mU u1} {mQ u'1 idp ∘* mU v1} S q0))
+               (qL q (idp_*> v'2)) (EA3f u1 v1 u'1 v'1 S (inv (idp_*> v'2) *> inv q))
+
+\func EA3d.{l} {A0 : Pointed.{l}} {E1 E2 E3 : \Type l} (u1 : A0 -> E1) (v1 : A0 -> E2) (u'1 : E2 -> E3) (v'1 : E1 -> E3)
+               (v'2 : v'1 (u1 base) = u'1 (v1 base)) (s : mQ v'1 v'2 ∘* mU u1 = mQ u'1 idp ∘* mU v1)
+  : EA3T (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 v'2) s
+  => transport (EA3T (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 v'2)) (->*.ext-happly s)
+               (EA3e u1 v1 u'1 v'1 (->*.happly s) (->*.happly-base s))
+
+\func EA3c.{l} {A0 : Pointed.{l}} {E1 E2 E3 : \Type l} {a1 : E1} (u1 : A0 -> E1) (u2 : u1 base = a1) {a2 : E2} (v1 : A0 -> E2) (v2 : v1 base = a2)
+               {a3 : E3} (u'1 : E2 -> E3) (u'2 : u'1 a2 = a3) (v'1 : E1 -> E3) (v'2 : v'1 a1 = a3)
+               (s : ((v'1, v'2) : Pointed.make a1 ->* Pointed.make a3) ∘* ((u1, u2) : A0 ->* Pointed.make a1)
+                    = ((u'1, u'2) : Pointed.make a2 ->* Pointed.make a3) ∘* ((v1, v2) : A0 ->* Pointed.make a2))
+  : EA3T {A0} {Pointed.make a1} {Pointed.make a2} {Pointed.make a3} (u1, u2) (v1, v2) (u'1, u'2) (v'1, v'2) s \elim a1, u2, a2, v2, a3, u'2
+  | _, idp, _, idp, _, idp => EA3d u1 v1 u'1 v'1 v'2 s
+
+\func EA3.{l} {A0 A1 A2 A3 : Pointed.{l}} (u : A0 ->* A1) (v : A0 ->* A2) (u' : A2 ->* A3) (v' : A1 ->* A3) (s : v' ∘* u = u' ∘* v)
+  : EA3T u v u' v' s
+  => EA3c {A0} {A1} {A2} {A3} u.1 u.2 v.1 v.2 u'.1 u'.2 v'.1 v'.2 s

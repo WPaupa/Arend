@@ -1,0 +1,39 @@
+\import Homotopy.Cofiber
+\import Homotopy.Cofiber.Null
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Pushout \hiding (PushoutPointed)
+\import Homotopy.Smash
+\import Homotopy.Smash.CofCode
+\import Homotopy.Smash.Cofiber
+\import Homotopy.Smash.LeftConeA
+\import Homotopy.Smash.LeftConeG
+\import Homotopy.Smash.LeftInc
+\import Homotopy.Smash.LeftNc
+\import Homotopy.Smash.LeftNm
+\import Paths
+
+\open ->* (∘*)
+
+\func genF {X Y T : Pointed} {f : X ->* Y} {h : Y -> T} {h0 : h base = base} {H H' : \Pi (x : X) -> h (f.1 x) = base}
+           {c : H base = pmap h f.2 *> h0} {c' : H' base = pmap h f.2 *> h0} (p : H = H') (C : pmap (__ base) p *> c' = c) (y : Y)
+  : pmap (\lam (d : CofCocone f T) => d.1 y) (CofCocone.ext3.gen {X} {Y} {T} {f} {h} {h0} {H} {H'} {c} {c'} p C) = idp \elim p
+  | idp => idp
+
+\func rpostF {X Y T T' : Pointed} {f : X ->* Y} (k : T ->* T') (g : Cof.pointed f ->* T) (y : Y)
+  : pmap (\lam (d : CofCocone f T') => d.1 y) (Cof.restrict-post k g) = idp
+  => genF _ _ y
+
+\func laP.{u} {X Y B B' : Pointed.{u}} (f : X ->* Y) (g : B ->* B') (T : Pointed.{u}) (k : Cof.pointed (Smash.map.{u} f (->*.id {B'})) ->* T)
+          (x : Y) (b : B)
+  : pmap (\lam (d : CofNull.{u} f (Map* B T)) => (d.1.1 x).1 b) (laY.{u} f g T k) = idp
+  => \let | pr => \lam (d : CofNull.{u} f (Map* B T)) => (d.1.1 x).1 b
+          | d0 => CofNull.fromCocone.{u} {Smash.{u} X B'} {Smash.{u} Y B'} {T} {Smash.map.{u} f (->*.id {B'})}
+                                         (Cof.restrict {Smash.{u} X B'} {Smash.{u} Y B'} {T} {Smash.map.{u} f (->*.id {B'})} k)
+          | M => mpM.{u} {Smash.{u} X B} {Smash.{u} Y B} {Smash.{u} X B'} {Smash.{u} Y B'} {T} {Smash.map.{u} f (->*.id {B})} {Smash.map.{u} f (->*.id {B'})}
+                         (Smash.map.{u} (->*.id {X}) g) (Smash.map.{u} (->*.id {Y}) g) (cofSmashEquiv.naturalK.squareK.{u} f g) k
+     \in pmap_*>-comm pr (pmap (Ef.{u} f B T) (M *> idp)) (coreQ.{u} f g T d0)
+         *> pmap2 (*>) (idp {_} {pmap pr (pmap (Ef.{u} f B T) (M *> idp))})
+              (pmap (pmap pr) (\peval coreQ.{u} f g T d0)
+               *> pmap (pmap (\lam (G : Y ->* Map* B T) => (G.1 x).1 b)) (core1.{u} f g T d0)
+               *> cofSmashEquiv.naturalK.adjK.first.{u} g d0.1 x b)

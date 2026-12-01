@@ -1,0 +1,74 @@
+\import Homotopy.Cofiber
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Pushout \hiding (PushoutPointed)
+\import Homotopy.Smash
+\import Homotopy.Smash.AxisRaw
+\import Homotopy.Smash.LeftFib
+\import Homotopy.Smash.LeftNS
+\import Homotopy.Smash.Normal
+\import Homotopy.Smash.PreKScalar
+\import Homotopy.Smash.LeftUi
+\import Homotopy.Smash.LeftUi2
+\import Homotopy.Smash.LeftUi3
+\import Homotopy.Smash.PushoutLeft
+\import Paths
+
+\open ->* (∘*)
+
+\func inC {T : \Type} {t0 t1 t2 : T} {h : t0 = t1} {m p r n : t1 = t2} {a b e : t0 = t2}
+          {U : a = b} {A1 : b = h *> m} {A2 : m = p} {P4 : p = r} {Cv : h *> n = e} {y y' : r = n} (E : y = y')
+  : U *> (A1 *> (pmap (h *>) (A2 *> (P4 *> y)) *> Cv)) = U *> (A1 *> (pmap (h *>) (A2 *> (P4 *> y')) *> Cv))
+  => pmap (\lam z => U *> (A1 *> (pmap (h *>) (A2 *> (P4 *> z)) *> Cv))) E
+
+\func splC {T : \Type} {s y z : T} (P : s = y) {lq : y = z} {c2 : y = z} (a2 : lq = c2) {c1x : y = z} (K : c1x = c2)
+            {lq0 : y = z} (a1 : lq0 = c1x) {l1 : s = z} (c1 : l1 = P *> lq) {l2 : s = z} (La : l2 = l1) {l0 : s = z} (c0 : l0 = P *> lq0)
+  : idp_*> l2 *> inv (inv (c1 *> (pmap (P *>) (inv (a1 *> (K *> inv a2))) *> inv c0)) *> inv La)
+    = (idp_*> l2 *> (La *> (c1 *> pmap (P *>) a2))) *> (pmap (P *>) (inv (a1 *> K)) *> inv c0) \elim a2, K, a1, c1, La, c0
+  | idp, idp, idp, idp, idp, idp => idp
+
+\func splCi {T : \Type} {s y z : T} {P : s = y} {lq c2 c1x lq0 : y = z} {a2 : lq = c2} {K : c1x = c2} {a1 : lq0 = c1x}
+             {l1 : s = z} {c1 : l1 = P *> lq} {l2 : s = z} {La : l2 = l1} {l0 : s = z} {c0 : l0 = P *> lq0}
+  : idp_*> l2 *> inv (inv (c1 *> (pmap (P *>) (inv (a1 *> (K *> inv a2))) *> inv c0)) *> inv La)
+    = (idp_*> l2 *> (La *> (c1 *> pmap (P *>) a2))) *> (pmap (P *>) (inv (a1 *> K)) *> inv c0)
+  => splC P a2 K a1 c1 La c0
+
+\func reasi {A : \Type} {a0 a1 a2 a3 a4 a5 : A} {a : a0 = a1} {b : a1 = a2} {c : a2 = a3} {y : a3 = a4} {d : a4 = a5}
+  : a *> (b *> (c *> (y *> d))) = (a *> (b *> (c *> y))) *> d
+  => inv (reas a b c y d)
+
+\func AxR3.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y) (x : X)
+  => AxR2.{u} f g x *> in3 splCi *> reasi
+
+\func uK1.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y) (x : X)
+  => SmashCocone.pre.comp-axis (\lam y => (Smash.restrict.{u} (->*.id {Smash.{u} (Cof.pointed f) (Cof.pointed g)})).1 ((Cof.inc f).1 ((->*.id {X}).1 x), y))
+                               (->*.id {Cof.pointed g}).1 (Cof.inc g).2 (->*.id {Cof.pointed g}).2
+                               ((Smash.restrict.{u} (->*.id {Smash.{u} (Cof.pointed f) (Cof.pointed g)})).2 ((Cof.inc f).1 ((->*.id {X}).1 x)))
+     *> idp_*> ((mc.c2.{u} (->*.id {X}) (Cof.inc f) (Cof.inc g) (->*.id {Cof.pointed g})).2 x)
+
+\func ua1.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y) (x : X)
+  => pmap (\lam w => (mc.c1.{u} (->*.id {X}) (Cof.inc f) (Cof.inc g) (->*.id {Cof.pointed g})).2 x *> w)
+          (inv_*> ((mc.c1.{u} (->*.id {X}) (Cof.inc f) (Cof.inc g) (->*.id {Cof.pointed g})).2 base))
+
+\func uc0.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y) (x : X)
+  => cRV {Smash.{u} X Y} (pmap (\lam (b : Y) => (pinl ((->*.id {X}).1 x, b) : Smash.{u} X Y)) g.2)
+         (pmap (\lam (b : Y) => (pinl ((->*.id {X}).1 base, b) : Smash.{u} X Y)) g.2)
+         (PushoutData.ppglue (pinl ((->*.id {X}).1 x))) (PushoutData.ppglue (pinl ((->*.id {X}).1 base))) (PushoutData.ppglue (pinl base))
+         (Smash.map.{u} (Cof.inc f) (Cof.inc g)).1 (Smash.map.{u} (Cof.inc f) (Cof.inc g)).2
+
+\func uT0.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y) (x : X)
+  => pmap (pmap (\lam (y : Y) => (qK.{u} f (Cof.pointed g) ∘* Smash.map.{u} (->*.id {X}) (Cof.inc g)).1 (pinl (x, y))) g.2 *>) (inv (ua1.{u} f g x))
+     *> inv (uc0.{u} f g x)
+
+\func uPsi.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y) (x : X)
+  => idp_*> (pmap (\lam (c : Cof g.1) => (Smash.proj.{u} {Cof.pointed f} {Cof.pointed g}).1 (pinl x, c)) (->*.happly (Cof.inc-null g) base)
+             *> (Smash.restrict.{u} (->*.id {Smash.{u} (Cof.pointed f) (Cof.pointed g)})).2 (pinl x))
+     *> pmap (`*> (Smash.restrict.{u} (->*.id {Smash.{u} (Cof.pointed f) (Cof.pointed g)})).2 (pinl x))
+             (pmap (pmap (\lam (c : Cof g.1) => (Smash.proj.{u} {Cof.pointed f} {Cof.pointed g}).1 (pinl x, c))) (cancL (PushoutData.ppglue base) (pmap pinl g.2)))
+     *> pmap (pmap (\lam (y : Y) => (qK.{u} f (Cof.pointed g) ∘* Smash.map.{u} (->*.id {X}) (Cof.inc g)).1 (pinl (x, y))) g.2 *>)
+             (inv (idp_*> ((Smash.restrict.{u} (->*.id {Smash.{u} (Cof.pointed f) (Cof.pointed g)})).2 (pinl x))))
+
+\func AxR2.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y) (x : X)
+  => AxRe.{u} f g x
+     *> inC (npostsw.{u} (qK.{u} f (Cof.pointed g)) (pushoutLeft.null.{u} X g) x (pushoutLeft.nullEv.{u} X g x base))
+     *> in3 (cVP.{u} f g x)

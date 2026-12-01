@@ -1,0 +1,83 @@
+\import Homotopy.Cofiber
+\import Homotopy.Cofiber.Null
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Pushout \hiding (PushoutPointed)
+\import Homotopy.Smash
+\import Homotopy.Smash.CofCode
+\import Homotopy.Smash.Cofiber
+\import Homotopy.Smash.LeftCone
+\import Homotopy.Smash.LeftInc
+\import Homotopy.Smash.LeftNc
+\import Homotopy.Smash.LeftNm
+\import Homotopy.Smash.LeftNuQ
+\import Paths
+
+\open ->* (∘*)
+
+\func rbP.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y) (x : X) (b : B)
+  : pmap (\lam (d : CofNull.{u} f (Map* B (Smash.{u} (Cof.pointed f) Y))) => (d.1.1 x).1 b) (rbY.{u} f g) = idp
+  => pmap_*>-comm (\lam (d : CofNull.{u} f (Map* B (Smash.{u} (Cof.pointed f) Y))) => (d.1.1 x).1 b)
+       (pmap (\lam (m : Cof.pointed f ->* Map* B (Smash.{u} (Cof.pointed f) Y)) =>
+                CofNull.fromCocone.{u} {A} {X} {Map* B (Smash.{u} (Cof.pointed f) Y)} {f} (Cof.restrict {A} {X} {Map* B (Smash.{u} (Cof.pointed f) Y)} {f} m))
+             (cofSmashEquiv.naturalK.adjK.{u} {Cof.pointed f} {B} {Y} {Smash.{u} (Cof.pointed f) Y} g ->*.id))
+       (pmap (CofNull.fromCocone.{u} {A} {X} {Map* B (Smash.{u} (Cof.pointed f) Y)} {f})
+             (Cof.restrict-post {A} {X} {Map* Y (Smash.{u} (Cof.pointed f) Y)} {Map* B (Smash.{u} (Cof.pointed f) Y)} {f}
+                                (Map*.pre g (Smash.{u} (Cof.pointed f) Y)) (Smash.adjunction.{u} {Cof.pointed f} {Y} {Smash.{u} (Cof.pointed f) Y} ->*.id))
+        *> CofNull.fromCocone-post.{u} {A} {X} {Map* Y (Smash.{u} (Cof.pointed f) Y)} {Map* B (Smash.{u} (Cof.pointed f) Y)} {f}
+             (Map*.pre g (Smash.{u} (Cof.pointed f) Y))
+             (Cof.restrict {A} {X} {Map* Y (Smash.{u} (Cof.pointed f) Y)} {f} (Smash.adjunction.{u} {Cof.pointed f} {Y} {Smash.{u} (Cof.pointed f) Y} ->*.id)))
+     *> pmap2 (*>) (cofSmashEquiv.naturalK.adjK.first.{u} {Cof.pointed f} {B} {Y} {Smash.{u} (Cof.pointed f) Y} g ->*.id (pinl x) b)
+          (pmap_*>-comm (\lam (d : CofNull.{u} f (Map* B (Smash.{u} (Cof.pointed f) Y))) => (d.1.1 x).1 b)
+             (pmap (CofNull.fromCocone.{u} {A} {X} {Map* B (Smash.{u} (Cof.pointed f) Y)} {f})
+                   (Cof.restrict-post {A} {X} {Map* Y (Smash.{u} (Cof.pointed f) Y)} {Map* B (Smash.{u} (Cof.pointed f) Y)} {f}
+                                      (Map*.pre g (Smash.{u} (Cof.pointed f) Y)) (Smash.adjunction.{u} {Cof.pointed f} {Y} {Smash.{u} (Cof.pointed f) Y} ->*.id)))
+             (CofNull.fromCocone-post.{u} {A} {X} {Map* Y (Smash.{u} (Cof.pointed f) Y)} {Map* B (Smash.{u} (Cof.pointed f) Y)} {f}
+                (Map*.pre g (Smash.{u} (Cof.pointed f) Y))
+                (Cof.restrict {A} {X} {Map* Y (Smash.{u} (Cof.pointed f) Y)} {f} (Smash.adjunction.{u} {Cof.pointed f} {Y} {Smash.{u} (Cof.pointed f) Y} ->*.id)))
+           *> pmap2 (*>) (pmap (pmap (\lam (u : Map* B (Smash.{u} (Cof.pointed f) Y)) => u.1 b))
+                               (rpostF {A} {X} {Map* Y (Smash.{u} (Cof.pointed f) Y)} {Map* B (Smash.{u} (Cof.pointed f) Y)} {f}
+                                       (Map*.pre g (Smash.{u} (Cof.pointed f) Y)) (Smash.adjunction.{u} {Cof.pointed f} {Y} {Smash.{u} (Cof.pointed f) Y} ->*.id) x))
+                         (idp {_} {pmap (\lam (d : CofNull.{u} f (Map* B (Smash.{u} (Cof.pointed f) Y))) => (d.1.1 x).1 b)
+                                        (CofNull.fromCocone-post.{u} {A} {X} {Map* Y (Smash.{u} (Cof.pointed f) Y)} {Map* B (Smash.{u} (Cof.pointed f) Y)} {f}
+                                           (Map*.pre g (Smash.{u} (Cof.pointed f) Y))
+                                           (Cof.restrict {A} {X} {Map* Y (Smash.{u} (Cof.pointed f) Y)} {f}
+                                                         (Smash.adjunction.{u} {Cof.pointed f} {Y} {Smash.{u} (Cof.pointed f) Y} ->*.id)))}))
+
+\func rpP.{u} {X Y : Pointed.{u}} (f : X ->* Y) (K : Pointed.{u}) {T T' : Pointed.{u}} (k : T ->* T') (g : Smash.{u} (Cof.pointed f) K ->* T)
+          (x : Y) (b : K)
+  : pmap (\lam (d : CofNull.{u} f (Map* K T')) => (d.1.1 x).1 b) (rpY.{u} f K k g) = idp
+  => pmap_*>-comm (\lam (d : CofNull.{u} f (Map* K T')) => (d.1.1 x).1 b)
+       (pmap (\lam (m : Cof.pointed f ->* Map* K T') => CofNull.fromCocone.{u} {X} {Y} {Map* K T'} {f} (Cof.restrict {X} {Y} {Map* K T'} {f} m))
+             (Smash.adjunction.post.{u} {Cof.pointed f} {K} {T} {T'} k g))
+       (pmap (CofNull.fromCocone.{u} {X} {Y} {Map* K T'} {f})
+             (Cof.restrict-post {X} {Y} {Map* K T} {Map* K T'} {f} (Map*.post K k) (Smash.adjunction.{u} {Cof.pointed f} {K} {T} g))
+        *> CofNull.fromCocone-post.{u} {X} {Y} {Map* K T} {Map* K T'} {f} (Map*.post K k)
+             (Cof.restrict {X} {Y} {Map* K T} {f} (Smash.adjunction.{u} {Cof.pointed f} {K} {T} g)))
+     *> pmap2 (*>) (Smash.adjunction.post-first.{u} {Cof.pointed f} {K} {T} {T'} k g (pinl x) b)
+          (pmap_*>-comm (\lam (d : CofNull.{u} f (Map* K T')) => (d.1.1 x).1 b)
+             (pmap (CofNull.fromCocone.{u} {X} {Y} {Map* K T'} {f})
+                   (Cof.restrict-post {X} {Y} {Map* K T} {Map* K T'} {f} (Map*.post K k) (Smash.adjunction.{u} {Cof.pointed f} {K} {T} g)))
+             (CofNull.fromCocone-post.{u} {X} {Y} {Map* K T} {Map* K T'} {f} (Map*.post K k)
+                (Cof.restrict {X} {Y} {Map* K T} {f} (Smash.adjunction.{u} {Cof.pointed f} {K} {T} g)))
+           *> pmap2 (*>) (pmap (pmap (\lam (u : Map* K T') => u.1 b))
+                               (rpostF {X} {Y} {Map* K T} {Map* K T'} {f} (Map*.post K k) (Smash.adjunction.{u} {Cof.pointed f} {K} {T} g) x))
+                         (idp {_} {pmap (\lam (d : CofNull.{u} f (Map* K T')) => (d.1.1 x).1 b)
+                                        (CofNull.fromCocone-post.{u} {X} {Y} {Map* K T} {Map* K T'} {f} (Map*.post K k)
+                                           (Cof.restrict {X} {Y} {Map* K T} {f} (Smash.adjunction.{u} {Cof.pointed f} {K} {T} g)))}))
+
+\func lpP.{u} {X Y : Pointed.{u}} (f : X ->* Y) (K : Pointed.{u}) {T T' : Pointed.{u}} (k : T ->* T') (g : Cof.pointed (Smash.map.{u} f (->*.id {K})) ->* T)
+          (x : Y) (b : K)
+  : pmap (\lam (d : CofNull.{u} f (Map* K T')) => (d.1.1 x).1 b)
+         (lpRC.{u} f k {qL.{u} f K T' (k ∘* g)} {Mlp.b1.{u} f K k g} {qL.{u} f K T g} (lpR1.{u} f K k g) (lpR2.{u} f K k g)) = idp
+  => \let | pr => \lam (d : CofNull.{u} f (Map* K T')) => (d.1.1 x).1 b
+          | pq => \lam (d : CofNull.{u} (Smash.map.{u} f (->*.id {K})) T') => d.1.1 (Smash.proj.1 (x, b))
+          | d0 => qL.{u} f K T g
+     \in pmap_*>-comm pr (pmap (Ef.{u} f K T') (lpR1.{u} f K k g *> lpR2.{u} f K k g)) (coreP.{u} f k d0)
+         *> pmap2 (*>)
+              (pmap_*>-comm pq (lpR1.{u} f K k g) (lpR2.{u} f K k g)
+               *> pmap2 (*>) (rpostF {Smash.{u} X K} {Smash.{u} Y K} {T} {T'} {Smash.map.{u} f (->*.id {K})} k g (Smash.proj.1 (x, b)))
+                             (idp {_} {pmap pq (lpR2.{u} f K k g)}))
+              (pmap (pmap pr) (\peval coreP.{u} f k d0)
+               *> pmap (pmap (\lam (G : Y ->* Map* K T') => (G.1 x).1 b)) (corep1.{u} f k d0)
+               *> Smash.adjunction.post-first.{u} {Y} {K} {T} {T'} k d0.1 x b)

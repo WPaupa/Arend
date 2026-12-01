@@ -1,0 +1,88 @@
+\import Homotopy.Cofiber
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Pushout \hiding (PushoutPointed)
+\import Homotopy.Smash
+\import Homotopy.Smash.Code
+\import Homotopy.Smash.Cofiber
+\import Homotopy.Smash.CoreScalar
+\import Homotopy.Smash.LeftNS
+\import Homotopy.Smash.LeftNull
+\import Homotopy.Smash.LeftNullO
+\import Homotopy.Smash.OuterBeta
+\import Homotopy.Smash.PreKOuter
+\import Homotopy.Smash.PreKScalar
+\import Homotopy.Smash.PushoutLeft
+\import Paths
+
+\open ->* (∘*)
+\open PushoutData (ppglue)
+
+\func amvo.{u} (K : Pointed.{u}) {B Y : Pointed.{u}} (g : B ->* Y) (y : B)
+  => (pmap2 (\lam u v => pmap (\lam s => s) u *> inv (pmap (\lam s => s) v) *> (pmap (\lam s => s) v *> (Smash.map.{u} (->*.id {K}) (Cof.inc g)).2))
+            (cvV (Smash.map.{u} (->*.id {K}) (Cof.inc g)).1 (pmap (\lam (a : K) => (pinl (a, g.1 y) : Smash.{u} K Y)) (->*.id {K}).2)
+                 (ppglue (pinr (g.1 y))) (ppglue (pinl base)))
+            (cvV (Smash.map.{u} (->*.id {K}) (Cof.inc g)).1 (pmap (\lam (b : Y) => (pinl ((->*.id {K}).1 base, b) : Smash.{u} K Y)) g.2)
+                 (ppglue (pinl ((->*.id {K}).1 base))) (ppglue (pinl base)))
+      *> cRV {Smash.{u} K (Cof.pointed g)}
+             (pmap (Smash.map.{u} (->*.id {K}) (Cof.inc g)).1 (pmap (\lam (a : K) => (pinl (a, g.1 y) : Smash.{u} K Y)) (->*.id {K}).2))
+             (pmap (Smash.map.{u} (->*.id {K}) (Cof.inc g)).1 (pmap (\lam (b : Y) => (pinl ((->*.id {K}).1 base, b) : Smash.{u} K Y)) g.2))
+             (pmap (Smash.map.{u} (->*.id {K}) (Cof.inc g)).1 (ppglue (pinr (g.1 y))))
+             (pmap (Smash.map.{u} (->*.id {K}) (Cof.inc g)).1 (ppglue (pinl ((->*.id {K}).1 base))))
+             (pmap (Smash.map.{u} (->*.id {K}) (Cof.inc g)).1 (ppglue (pinl base))) (\lam s => s) (Smash.map.{u} (->*.id {K}) (Cof.inc g)).2)
+     *> pmap (pmap (\lam (a : K) => (Smash.restrict.{u} (Smash.map.{u} (->*.id {K}) (Cof.inc g))).1 (a, g.1 y)) (->*.id {K}).2 *>)
+             (pmap (\lam w => (SmashCocone.pre.{u} (->*.id {K}) (Cof.inc g) (Smash.restrict.{u} (->*.id {Smash.{u} K (Cof.pointed g)}))).3 (g.1 y) *> w)
+                   (inv_*> ((SmashCocone.pre.{u} (->*.id {K}) (Cof.inc g) (Smash.restrict.{u} (->*.id {Smash.{u} K (Cof.pointed g)}))).2 base)))
+
+\func oG2 {S : \Type} {q p0 : S} (r : q = p0)
+  : pmap (`*> idp) (inv (idp_*> (idp *> (idp *> r))))
+    *> (*>-assoc (inv idp) (idp *> (idp *> r)) idp
+        *> (pmap (inv idp *>) (*>-assoc idp (idp *> r) idp *> (pmap (idp *>) (ZRo idp (idp *> (idp *> r)))
+                                                             *> idp_*> ((idp *> r) *> inv (idp *> (idp *> r)) *> (idp *> (idp *> r)))))
+            *> ((pmap (inv idp *>) (pmap (\lam w => (idp *> r) *> w) (inv_*> (idp *> (idp *> r)))
+                                    *> (SmashCocone.pre.comp-axis0 r *> idp_*> (idp *> (idp *> r))))
+                 *> idp_*> (idp *> (idp *> r)))
+                *> pmap (idp *>) (idp_*> r))))
+    = idp *> idp_*> (idp *> r) \elim p0, r
+  | _, idp => idp
+
+\func oGh {C S : \Type} (jb : C -> S) {bG : C} {p0 : S} (R0 : \Pi (c : C) -> jb c = p0) (L0 : jb bG = p0) (Kc : idp *> R0 bG = L0)
+          {v : C} (n : v = bG) {c : C} (u : c = bG) (nn : c = bG) (hn : nn *> idp = u)
+  : pmap (`*> idp) (inv (idp_*> (pmap jb n *> L0)))
+    *> (*>-assoc (inv idp) (pmap jb n *> L0) idp
+        *> (pmap (inv idp *>) (*>-assoc (pmap jb n) L0 idp *> (pmap (pmap jb n *>) (ZRo Kc (idp *> L0))
+                                                               *> pMo jb (\lam c => idp *> R0 c) n u idp nn hn L0))
+            *> ((pmap (inv idp *>) (pmap (\lam w => (idp *> R0 v) *> w) (inv_*> (pmap jb u *> L0))
+                                    *> (SmashCocone.pre.comp-axis0 (R0 v) *> idp_*> (idp *> (idp *> R0 v))))
+                 *> idp_*> (idp *> (idp *> R0 v)))
+                *> pmap (idp *>) (idp_*> (R0 v)))))
+    = pmap (pmap jb n *>) (inv Kc) *> zn jb (\lam c => idp *> R0 c) n \elim L0, Kc, v, n, c, u, nn, hn
+  | _, idp, _, idp, _, _, idp, idp => oG2 (R0 bG)
+
+\func oNS.{u} (K : Pointed.{u}) {B Y : Pointed.{u}} (g : B ->* Y) (y : B)
+  : ob (\lam (G : B ->* Smash.{u} K (Cof.pointed g)) => G.1 y) (pmap (Smash.adjunction.{u} {K} {B} {Smash.{u} K (Cof.pointed g)}) (pushoutLeft.null.{u} K g))
+       (pushoutLeft.nullEv.{u} K g base y)
+    *> (amvo.{u} K g y
+        *> pmap (pmap (\lam (a : K) => (Smash.restrict.{u} (Smash.map.{u} (->*.id {K}) (Cof.inc g))).1 (a, g.1 y)) (->*.id {K}).2 *>)
+                (idp_*> ((Smash.restrict.{u} (->*.id {Smash.{u} K (Cof.pointed g)})).3 ((Cof.inc g).1 (g.1 y)))))
+    = pmap (pmap (\lam (c : Cof g.1) => (Smash.proj.{u} {K} {Cof.pointed g}).1 (base, c)) (->*.happly (Cof.inc-null g) y) *>)
+           (inv (pmap (pmap (\lam (x : K) => (Smash.restrict.{u} (->*.id {Smash.{u} K (Cof.pointed g)})).1 (x, base)) (->*.id {K} ∘* ->*.id {K}).2 *>)
+                      (inv (Smash.restrict.{u} (->*.id {Smash.{u} K (Cof.pointed g)})).4)
+                 *> idp_*> ((Smash.restrict.{u} (->*.id {Smash.{u} K (Cof.pointed g)})).2 ((->*.id {K} ∘* ->*.id {K}).1 base))))
+      *> zn (\lam (c : Cof g.1) => (pinl ((->*.id {K} ∘* ->*.id {K}).1 base, c) : Smash.{u} K (Cof.pointed g)))
+            (\lam (c : Cof g.1) => pmap (\lam (x : K) => (pinl (x, c) : Smash.{u} K (Cof.pointed g))) (->*.id {K} ∘* ->*.id {K}).2
+                                   *> (Smash.restrict.{u} (->*.id {Smash.{u} K (Cof.pointed g)})).3 c)
+            (->*.happly (Cof.inc-null g) y)
+  => pmap (`*> (amvo.{u} K g y
+                *> pmap (pmap (\lam (a : K) => (Smash.restrict.{u} (Smash.map.{u} (->*.id {K}) (Cof.inc g))).1 (a, g.1 y)) (->*.id {K}).2 *>)
+                        (idp_*> ((Smash.restrict.{u} (->*.id {Smash.{u} K (Cof.pointed g)})).3 ((Cof.inc g).1 (g.1 y))))))
+          (onull.{u} K g y)
+     *> reas _ _ _ _ _
+     *> in3 (inv (*>-assoc _ _ _) *> pmap (`*> _) (Ycanc _ _ _))
+     *> oGh (\lam (c : Cof g.1) => (pinl ((->*.id {K} ∘* ->*.id {K}).1 base, c) : Smash.{u} K (Cof.pointed g)))
+            (\lam (c : Cof g.1) => (Smash.restrict.{u} (->*.id {Smash.{u} K (Cof.pointed g)})).3 c)
+            ((Smash.restrict.{u} (->*.id {Smash.{u} K (Cof.pointed g)})).2 ((->*.id {K} ∘* ->*.id {K}).1 base))
+            (pmap (pmap (\lam (x : K) => (Smash.restrict.{u} (->*.id {Smash.{u} K (Cof.pointed g)})).1 (x, base)) (->*.id {K} ∘* ->*.id {K}).2 *>)
+                  (inv (Smash.restrict.{u} (->*.id {Smash.{u} K (Cof.pointed g)})).4)
+             *> idp_*> ((Smash.restrict.{u} (->*.id {Smash.{u} K (Cof.pointed g)})).2 ((->*.id {K} ∘* ->*.id {K}).1 base)))
+            (->*.happly (Cof.inc-null g) y) ((Cof.inc g ∘* g).2) (->*.happly (Cof.inc-null g) base) (->*.happly-base (Cof.inc-null g))

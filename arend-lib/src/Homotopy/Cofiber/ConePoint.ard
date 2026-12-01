@@ -1,0 +1,37 @@
+\import Homotopy.Cofiber
+\import Homotopy.Pointed
+\import Homotopy.Pushout \hiding (PushoutPointed)
+\import Paths
+
+\open ->* (∘*)
+\open PushoutData (ppglue)
+
+\func cp {X Y T : Pointed} {u : X ->* Y} (k : Cof.pointed u ->* T) : k.1 (pinr ()) = base
+  => inv (pmap k.1 (ppglue base)) *> (pmap (\lam y => k.1 (pinl y)) u.2 *> k.2)
+
+\func cpS {X Y T : Pointed} {u : X ->* Y} {k1 k2 : Cof.pointed u ->* T} (s : k1 = k2) : ->*.happly s (pinr ()) *> cp k2 = cp k1 \elim s
+  | idp => idp_*> _
+
+\func cpZ {X Y T : Pointed} {u : X ->* Y} {k : Cof.pointed u ->* T} (s : k = ->*.zero (Cof.pointed u) T) : ->*.happly s (pinr ()) = cp k
+  => cpS s
+
+\func cpPost {X Y T T' : Pointed} {u : X ->* Y} (m : T ->* T') (k : Cof.pointed u ->* T) : cp (m ∘* k) = pmap m.1 (cp k) *> m.2
+  => lem m.1 (pmap k.1 (ppglue base)) (pmap (\lam y => k.1 (pinl y)) u.2) k.2 m.2
+  \where
+    \func lem {T T' : \Type} (m : T -> T') {a c : T} (g : a = c) {b : T} (q : a = b) {t0 : T} (k2 : b = t0) {t' : T'} (m2 : m t0 = t')
+      : inv (pmap m g) *> (pmap m q *> (pmap m k2 *> m2)) = pmap m (inv g *> (q *> k2)) *> m2 \elim c, g, b, q, t0, k2, t', m2
+      | _, idp, _, idp, _, idp, _, idp => idp
+
+\func cpExt {X Y T : Pointed} {u : X ->* Y} {q : Y ->* T} (r : q ∘* u = ->*.zero X T) : cp (Cof.extend q (->*.happly r)) = idp
+  => pmap (\lam z => inv z *> (pmap q.1 u.2 *> q.2)) (->*.happly-base r) *> inv_*> (pmap q.1 u.2 *> q.2)
+
+\func cpMap {X Y X' Y' T : Pointed} {u : X ->* Y} {u' : X' ->* Y'} (a : X ->* X') (b : Y ->* Y') (s : b ∘* u = u' ∘* a) (k : Cof.pointed u' ->* T)
+  : cp (k ∘* Cof.map* {X} {Y} {X'} {Y'} {u} {u'} a b (->*.happly s)) = cp k
+  => lem k.1 (\lam y => pinl y) u'.1 (\lam x => ppglue x) a.2 u'.2 k.2 b.2 (pmap b.1 u.2) (->*.happly s base) (->*.happly-base s)
+  \where
+    \func lem {C T Y' X' : \Type} (K : C -> T) (i : Y' -> C) (u' : X' -> Y') {c0 : C} (G : \Pi (x : X') -> i (u' x) = c0) {x0 xb : X'} (e : x0 = xb)
+              {yb : Y'} (u2 : u' xb = yb) {t : T} (k2 : K (i yb) = t) {y2 : Y'} (b2 : y2 = yb) {y1 : Y'} (bu : y1 = y2) (s0 : y1 = u' x0)
+              (hb : s0 *> (pmap u' e *> u2) = bu *> b2)
+      : inv (pmap K (pmap i s0 *> G x0)) *> (pmap (\lam y => K (i y)) bu *> (pmap K (pmap i b2) *> k2))
+        = inv (pmap K (G xb)) *> (pmap (\lam y => K (i y)) u2 *> k2) \elim xb, e, yb, u2, t, k2, y2, b2, y1, bu
+      | _, idp, _, idp, _, idp, _, idp, _, idp => pmap (\lam z => inv (pmap K (pmap i z *> G x0))) hb *> pmap (\lam z => inv (pmap K z)) (idp_*> (G x0))

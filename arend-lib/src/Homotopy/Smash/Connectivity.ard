@@ -16,6 +16,7 @@
 \import Homotopy.Wedge
 \import Logic
 \import Logic.Unique
+\import Order.PartialOrder
 \import Paths
 
 \open PushoutData (ppglue, congr, collapse)
@@ -481,4 +482,14 @@
 
     \func conv' {T : \Type} {a b : T} {z z' : T} (x : a = b) (Y : b = z) (X : a = z) (t : z' = z) (s : x *> (Y *> inv t) = X *> inv t) : x *> Y = X \elim z, t
       | _, idp => s
+
+    \lemma right.{u} {r s : Nat} {C A B : Pointed.{u}} (m : C ->* A) (cm : isNConnectedMap r m.1) (cB : isNConnectedType s B)
+      : isNConnectedMap (s Nat.+ r) (Smash.map.{u} (->*.id {B}) m).1
+      => {?}
+
+    \lemma both.{u} {n r r' s s' : Nat} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y)
+                    (cf : isNConnectedMap r f.1) (cg : isNConnectedMap r' g.1) (cB : isNConnectedType s B) (cX : isNConnectedType s' X)
+                    (p : n <= r Nat.+ s) (q : n <= s' Nat.+ r')
+      : isNConnectedMap n (Smash.map.{u} f g).1
+      => {?}
   }

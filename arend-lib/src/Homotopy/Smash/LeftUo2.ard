@@ -1,0 +1,18 @@
+\import Homotopy.Cofiber
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Pushout \hiding (PushoutPointed)
+\import Homotopy.Smash
+\import Homotopy.Smash.LeftFib
+\import Homotopy.Smash.LeftNS
+\import Homotopy.Smash.LeftUi4
+\import Homotopy.Smash.LeftUo
+\import Homotopy.Smash.PushoutLeft
+\import Paths
+
+\open ->* (∘*)
+
+\func AxR2o.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y) (y : B)
+  => AxReo.{u} f g y
+     *> inC (opostsw.{u} (qK.{u} f (Cof.pointed g)) (pushoutLeft.null.{u} X g) y (pushoutLeft.nullEv.{u} X g base y))
+     *> in3 (cVPo.{u} f g y)

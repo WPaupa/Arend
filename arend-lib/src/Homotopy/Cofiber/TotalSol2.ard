@@ -1,0 +1,113 @@
+\import Homotopy.Cofiber
+\import Homotopy.Cofiber.Corner
+\import Homotopy.Cofiber.Null
+\import Homotopy.Cofiber.Total
+\import Homotopy.Cofiber.TotalDec
+\import Homotopy.Cofiber.TotalPointed
+\import Homotopy.Cofiber.TotalSol
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Pushout \hiding (PushoutPointed)
+\import Paths
+
+\open ->* (∘*)
+\open PushoutData (ppglue)
+
+\func resNat {W C T : Pointed} {K : C ->* T} (N : K = ->*.zero C T) {phi psi : W ->* C} (G : phi = psi)
+  : pmap (K ∘*) G *> pmap (`∘* psi) N = pmap (`∘* phi) N \elim G
+  | idp => idp_*> _
+
+\func preAssoc {W W' C T : Pointed} {K : C ->* T} (N : K = ->*.zero C T) (phi : W' ->* C) (w : W ->* W')
+  : pmap (`∘* w) (pmap (`∘* phi) N)
+    = inv (->*.compose-assoc K phi w) *> pmap (`∘* (phi ∘* w)) N *> ->*.compose-assoc (->*.zero C T) phi w \elim N
+  | idp => inv (pmap (inv (->*.compose-assoc K phi w) *>) (idp_*> _) *> inv_*> _)
+
+\func pinlS.{l} {A0 A1 A2 : Pointed.{l}} (u : A0 ->* A1) (v : A0 ->* A2) : A1 ->* cornerQuotient.total.{l} u v
+  => (\lam (b : A1) => (pinl b : PushoutData u.1 v.1), idp)
+
+\func cbG {A : \Type} {x y z w : A} (g : x = y) (pv : y = z) {pvi : z = y} (E : pvi = inv pv) (pu : x = w)
+  : g *> (pv *> (pvi *> (inv g *> pu))) = pu \elim pvi, E
+  | _, idp => gen g pv pu
+  \where
+    \func gen {A : \Type} {x y : A} (g : x = y) {z : A} (pv : y = z) {w : A} (pu : x = w) : g *> (pv *> (inv pv *> (inv g *> pu))) = pu \elim y, g, z, pv, w, pu
+      | _, idp, _, idp, _, idp => idp
+
+\func glP.{l} {A0 A1 A2 : Pointed.{l}} (u : A0 ->* A1) (v : A0 ->* A2) : pinlS u v ∘* u = pinrS u v ∘* v
+  => ->*.ext (\lam a => ppglue a)
+       (cbG (ppglue base) (pmap (\lam (c : A2) => (pinr c : PushoutData u.1 v.1)) v.2)
+            (pmap_inv-comm (\lam (c : A2) => (pinr c : PushoutData u.1 v.1)) v.2) (pmap (\lam (b : A1) => (pinl b : PushoutData u.1 v.1)) u.2))
+
+\func gl.{l} {A0 A1 A2 A3 : Pointed.{l}} (u : A0 ->* A1) (v : A0 ->* A2) (u' : A2 ->* A3) (v' : A1 ->* A3) (S : \Pi (a : A0) -> v'.1 (u.1 a) = u'.1 (v.1 a))
+  : v' = cofTotal.gap.{l} u v u' v' S ∘* pinlS u v
+  => ->*.ext (\lam _ => idp) (idp_*> _ *> idp_*> _)
+
+\func clC.{l} {A0 A1 A2 A3 : Pointed.{l}} (u : A0 ->* A1) (v : A0 ->* A2) (u' : A2 ->* A3) (v' : A1 ->* A3) (S : \Pi (a : A0) -> v'.1 (u.1 a) = u'.1 (v.1 a))
+              {T : Pointed.{l}} (k : A3 ->* T)
+  : k ∘* v' = (k ∘* cofTotal.gap.{l} u v u' v' S) ∘* pinlS u v
+  => pmap (k ∘*) (gl u v u' v' S) *> ->*.compose-assoc k (cofTotal.gap.{l} u v u' v' S) (pinlS u v)
+
+\func EB.{l} {A0 A1 A2 A3 : Pointed.{l}} (u : A0 ->* A1) (v : A0 ->* A2) {T : Pointed.{l}}
+  : ->*.compose-assoc (->*.zero (cornerQuotient.total.{l} u v) T) (pinlS u v) u
+    = ->*.compose-assoc (->*.zero (cornerQuotient.total.{l} u v) T) (pinrS u v) v
+      *> pmap (`∘* v) (->*.ext {A2} {T} { ->*.zero (cornerQuotient.total.{l} u v) T ∘* pinrS u v} { ->*.zero A2 T} (\lam _ => idp) idp)
+  => caZ (pinlS u v) u *> inv (caZ (pinrS u v) v) *> inv (pmap (\lam z => ->*.compose-assoc (->*.zero (cornerQuotient.total.{l} u v) T) (pinrS u v) v *> pmap (`∘* v) z)
+                                                         (->*.ext-happly (idp {A2 ->* T} { ->*.zero A2 T})))
+
+\func constC {C T : \Type} (t : T) {a b : C} (p : a = b) {c : C} (q : b = c) : pmap_*>-comm (\lam (_ : C) => t) p q = idp \elim b, p, c, q
+  | _, idp, _, idp => idp
+
+\func caZ {W W' C T : Pointed} (phi : W' ->* C) (w : W ->* W') : ->*.compose-assoc (->*.zero C T) phi w = idp
+  => pmap (\lam (X : pmap (\lam (_ : C) => (base {T})) (pmap phi.1 w.2 *> phi.2)
+                     = pmap (\lam (_ : C) => (base {T})) (pmap phi.1 w.2) *> pmap (\lam (_ : C) => (base {T})) phi.2) =>
+             ->*.ext {W} {T} { ->*.zero C T ∘* (phi ∘* w)} {(->*.zero C T ∘* phi) ∘* w} (\lam _ => idp)
+                     (idp_*> idp *> inv (pmap (`*> idp) X *> *>-assoc idp idp idp)))
+          (constC (base {T}) (pmap phi.1 w.2) phi.2)
+     *> ->*.ext-happly idp
+
+\func natCaL {W X Z T : Pointed} (k : Z ->* T) {Y Y' : X ->* Z} (P : Y = Y') (v : W ->* X)
+  : ->*.compose-assoc k Y v *> pmap (`∘* v) (pmap (k ∘*) P) = pmap (k ∘*) (pmap (`∘* v) P) *> ->*.compose-assoc k Y' v \elim P
+  | idp => inv (idp_*> _)
+
+\func natCaR {X Y Z T : Pointed} (k : Z ->* T) (g : Y ->* Z) {phi psi : X ->* Y} (G : phi = psi)
+  : pmap ((k ∘* g) ∘*) G = inv (->*.compose-assoc k g phi) *> (pmap (k ∘*) (pmap (g ∘*) G) *> ->*.compose-assoc k g psi) \elim G
+  | idp => inv (pmap (inv (->*.compose-assoc k g phi) *>) (idp_*> _) *> inv_*> _)
+
+\func pent {W : Pointed} {EX EY EZ ET : \Type} {x0 : EX} {y0 : EY} {z0 : EZ} {t0 : ET}
+           (v1 : W -> EX) (v2 : v1 base = x0) (p1 : EX -> EY) (p2 : p1 x0 = y0) (g1 : EY -> EZ) (g2 : g1 y0 = z0) (k1 : EZ -> ET) (k2 : k1 z0 = t0)
+  : ->*.compose-assoc ((k1, k2) : Pointed.make z0 ->* Pointed.make t0) ((g1, g2) : Pointed.make y0 ->* Pointed.make z0)
+                      (((p1, p2) : Pointed.make x0 ->* Pointed.make y0) ∘* ((v1, v2) : W ->* Pointed.make x0))
+    *> ->*.compose-assoc (((k1, k2) : Pointed.make z0 ->* Pointed.make t0) ∘* ((g1, g2) : Pointed.make y0 ->* Pointed.make z0))
+                         ((p1, p2) : Pointed.make x0 ->* Pointed.make y0) ((v1, v2) : W ->* Pointed.make x0)
+    = pmap (((k1, k2) : Pointed.make z0 ->* Pointed.make t0) ∘*)
+           (->*.compose-assoc ((g1, g2) : Pointed.make y0 ->* Pointed.make z0) ((p1, p2) : Pointed.make x0 ->* Pointed.make y0) ((v1, v2) : W ->* Pointed.make x0))
+      *> (->*.compose-assoc ((k1, k2) : Pointed.make z0 ->* Pointed.make t0)
+                            (((g1, g2) : Pointed.make y0 ->* Pointed.make z0) ∘* ((p1, p2) : Pointed.make x0 ->* Pointed.make y0)) ((v1, v2) : W ->* Pointed.make x0)
+      *> pmap (`∘* ((v1, v2) : W ->* Pointed.make x0))
+              (->*.compose-assoc ((k1, k2) : Pointed.make z0 ->* Pointed.make t0) ((g1, g2) : Pointed.make y0 ->* Pointed.make z0) ((p1, p2) : Pointed.make x0 ->* Pointed.make y0)))
+  \elim x0, y0, z0, t0, v2, p2, g2, k2
+  | _, _, _, _, idp, idp, idp, idp =>
+    pmap2 (*>) (->*.ext-happly (idp {W ->* Pointed.make (k1 (g1 (p1 (v1 base))))} {(\lam w => k1 (g1 (p1 (v1 w))), idp)}))
+               (->*.ext-happly (idp {W ->* Pointed.make (k1 (g1 (p1 (v1 base))))} {(\lam w => k1 (g1 (p1 (v1 w))), idp)}))
+    *> inv (pmap2 (\lam a b => pmap (((k1, idp) : Pointed.make (g1 (p1 (v1 base))) ->* Pointed.make (k1 (g1 (p1 (v1 base))))) ∘*) a *> b)
+                  (->*.ext-happly (idp {W ->* Pointed.make (g1 (p1 (v1 base)))} {(\lam w => g1 (p1 (v1 w)), idp)}))
+                  (pmap2 (*>) (->*.ext-happly (idp {W ->* Pointed.make (k1 (g1 (p1 (v1 base))))} {(\lam w => k1 (g1 (p1 (v1 w))), idp)}))
+                              (pmap (pmap (`∘* ((v1, idp) : W ->* Pointed.make (v1 base))))
+                                    (->*.ext-happly (idp {Pointed.make (v1 base) ->* Pointed.make (k1 (g1 (p1 (v1 base))))}
+                                                         {(\lam w => k1 (g1 (p1 w)), idp)})))))
+
+\func pentP {W X Y Z T : Pointed} (k : Z ->* T) (g : Y ->* Z) (p : X ->* Y) (v : W ->* X)
+  : ->*.compose-assoc k g (p ∘* v) *> ->*.compose-assoc (k ∘* g) p v
+    = pmap (k ∘*) (->*.compose-assoc g p v) *> (->*.compose-assoc k (g ∘* p) v *> pmap (`∘* v) (->*.compose-assoc k g p))
+  => pent {W} {X} {Y} {Z} {T} v.1 v.2 p.1 p.2 g.1 g.2 k.1 k.2
+
+\func liftCong2.{l} {W U V Z : Pointed.{l}} {u : W ->* U} {v : W ->* V} {u' : V ->* Z} {v' : U ->* Z} {s : v' ∘* u = u' ∘* v} {T : Pointed.{l}}
+                  {h : Z -> T} {h0 : h base = base} {H1 H1' : \Pi (a : U) -> h (v'.1 a) = base} {H2 H2' : \Pi (a : V) -> h (u'.1 a) = base}
+                  {Hg : \Pi (a : W) -> H1 (u.1 a) = pmap h (->*.happly s a) *> H2 (v.1 a)}
+                  {Hg' : \Pi (a : W) -> H1' (u.1 a) = pmap h (->*.happly s a) *> H2' (v.1 a)}
+                  {c : H1 base = pmap h v'.2 *> h0} {c' : H1' base = pmap h v'.2 *> h0} (E1 : H1 = H1') (E2 : H2 = H2')
+                  (Eg : \Pi (a : W) -> Hg a *> pmap (pmap h (->*.happly s a) *>) (pmap (\lam (F : \Pi (a : V) -> h (u'.1 a) = base) => F (v.1 a)) E2)
+                                       = pmap (\lam (F : \Pi (a : U) -> h (v'.1 a) = base) => F (u.1 a)) E1 *> Hg' a)
+                  (Ec : c = pmap (\lam (F : \Pi (a : U) -> h (v'.1 a) = base) => F base) E1 *> c')
+  : (DP.lift.{l} {W} {U} {V} {Z} {u} {v} {u'} {v'} {s} {T} ((h, h0, H1, H2, Hg, c) : cofTotal.D.{l} u v u' v' (->*.happly s) T)).3
+    = (DP.lift.{l} {W} {U} {V} {Z} {u} {v} {u'} {v'} {s} {T} ((h, h0, H1', H2', Hg', c') : cofTotal.D.{l} u v u' v' (->*.happly s) T)).3 \elim E1
+  | idp => liftCong {W} {U} {V} {Z} {u} {v} {u'} {v'} {s} {T} E2 (\lam a => Eg a *> idp_*> _) (Ec *> idp_*> _)

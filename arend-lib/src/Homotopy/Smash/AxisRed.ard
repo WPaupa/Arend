@@ -1,0 +1,24 @@
+\import Homotopy.Pointed
+\import Homotopy.Smash.OuterBeta
+\import Homotopy.Smash.PostBeta
+\import Paths
+
+\func cncR {A : \Type} {x y z : A} {u v : x = y} {c' : y = z} {c : x = z} (w : u = v) (X : u *> c' = c)
+  : pmap (`*> c') (inv (inv w)) *> (pmap (`*> c') (inv w) *> X) = X \elim w
+  | idp => idp_*> _ *> idp_*> X
+
+\func niG {K T : Pointed} {F F' : K ->* T} (s s' : F = F') {Z : F.1 base = F'.1 base}
+          (Ha : pmap (\lam (G : K ->* T) => G.1 base) s = Z) (Hb : pmap (\lam (G : K ->* T) => G.1 base) s' = Z)
+          (e' : nc s Ha = nc s' Hb)
+  : nc s (Ha *> inv Hb) = nc s' idp
+  => nc.end s Ha (inv Hb)
+     *> pmap (_ *>) (e' *> pmap (nc s') (inv (idp_*> Hb)) *> nc.end s' idp Hb)
+     *> cncR Hb _
+
+\func noG {X W : Pointed} {T : \Type} (E : W -> T) {F F' : X ->* W} (s s' : F = F') {Z : E (F.1 base) = E (F'.1 base)}
+          (Ha : pmap (\lam (G : X ->* W) => E (G.1 base)) s = Z) (Hb : pmap (\lam (G : X ->* W) => E (G.1 base)) s' = Z)
+          (e' : ob E s Ha = ob E s' Hb)
+  : ob E s (Ha *> inv Hb) = ob E s' idp
+  => ob.end E s Ha (inv Hb)
+     *> pmap (_ *>) (e' *> pmap (ob E s') (inv (idp_*> Hb)) *> ob.end E s' idp Hb)
+     *> cncR Hb _

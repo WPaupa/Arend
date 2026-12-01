@@ -1,0 +1,87 @@
+\import Equiv
+\import Homotopy.Cofiber
+\import Homotopy.Cofiber.Null
+\import Homotopy.Cofiber.NullCode
+\import Homotopy.Cofiber.NullCone
+\import Homotopy.Smash.CofCode
+\import Homotopy.Cofiber.TotalPointed
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Smash
+\import Homotopy.Smash.Cofiber
+\import Homotopy.Smash.LeftConeG
+\import Homotopy.Smash.LeftFib
+\import Paths
+
+\open ->* (∘*)
+
+\func coneCong.{u} {X Y M : Pointed.{u}} {v : X ->* Y} {d d' : CofNull.{u} v M} {P P' : d = d'} (r : P = P') (a : X)
+  : cone.{u} P a = cone.{u} P' a *> pmap (\lam (Q : d = d') => ->*.happly (pmap (\lam (n : CofNull.{u} v M) => n.1) Q) (v.1 a) *> ->*.happly d'.2 a) (inv r)
+  \elim r
+  | idp => idp
+
+\func fsCone.{u} {X Y T : Pointed.{u}} {f : X ->* Y} (d : CofCocone f T) {p p' : \Sigma (u : base = {T} base) (d.3 base *> u = pmap d.1 f.2 *> d.2)}
+                 (C : p = p') (w : X)
+  : cone.{u} (pmap (CofNull.fromCocone.{u} {X} {Y} {T} {f}) (pmap (\lam (p : \Sigma (u : base = {T} base) (d.3 base *> u = pmap d.1 f.2 *> d.2)) =>
+                                                                   ((d.1, d.2, \lam x => d.3 x *> p.1, p.2) : CofCocone f T)) C)) w
+    = pmap (\lam (q : \Sigma (u : base = {T} base) (d.3 base *> u = pmap d.1 f.2 *> d.2)) => d.3 w *> q.1) C *> inv (idp_*> _) \elim C
+  | idp => inv (idp_*> _)
+
+\func fs'Cone.{u} {X Y T : Pointed.{u}} {f : X ->* Y} (e : CofNull.{u} f T) (w : X)
+  => cone.snd.{u} {X} {Y} {T} {f} {e.1} (->*.ext-happly e.2) w *> pmap (`*> _) (pext2.eh e.2 w)
+
+\func zW.{u} {X Y : Pointed.{u}} (f : X ->* Y) (K : Pointed.{u})
+  : inv (CofNull.mapsOut.eval.{u} {Smash.{u} X K} {Smash.{u} Y K} {Smash.{u} (Cof.pointed f) K} {Smash.map.{u} f (->*.id {K})} (cK.{u} f K)) *> zeta.{u} f K
+    = pmap (CofNull.fromCocone.{u} {Smash.{u} X K} {Smash.{u} Y K} {Smash.{u} (Cof.pointed f) K} {Smash.map.{u} f (->*.id {K})})
+           (QEquiv.f_sec {Cof.mapsOut {Smash.{u} X K} {Smash.{u} Y K} {Smash.{u} (Cof.pointed f) K} {Smash.map.{u} f (->*.id {K})}}
+                         ((qK.{u} f K).1, (qK.{u} f K).2, ->*.happly (rK.{u} f K), ->*.happly-base (rK.{u} f K)))
+      *> QEquiv.f_sec {CofNull.fromCocone.{u} {Smash.{u} X K} {Smash.{u} Y K} {Smash.{u} (Cof.pointed f) K} {Smash.map.{u} f (->*.id {K})}}
+                      ((qK.{u} f K, rK.{u} f K) : CofNull.{u} (Smash.map.{u} f (->*.id {K})) (Smash.{u} (Cof.pointed f) K))
+  => pmap (inv (CofNull.mapsOut.eval.{u} {Smash.{u} X K} {Smash.{u} Y K} {Smash.{u} (Cof.pointed f) K} {Smash.map.{u} f (->*.id {K})} (cK.{u} f K)) *>)
+          (\peval zeta.{u} f K)
+     *> cofSmashEquiv.concatL.lem (CofNull.mapsOut.eval.{u} {Smash.{u} X K} {Smash.{u} Y K} {Smash.{u} (Cof.pointed f) K} {Smash.map.{u} f (->*.id {K})} (cK.{u} f K)) _
+
+\func ekCone.{u} {X Y : Pointed.{u}} (f : X ->* Y) (K : Pointed.{u}) (x : X) (z : K)
+  => catC (\lam (G : X ->* Map* K (Smash.{u} (Cof.pointed f) K)) => (G.1 x).1 z)
+          (pmap (Ef.{u} f K (Smash.{u} (Cof.pointed f) K))
+                (inv (CofNull.mapsOut.eval.{u} {Smash.{u} X K} {Smash.{u} Y K} {Smash.{u} (Cof.pointed f) K} {Smash.map.{u} f (->*.id {K})} (cK.{u} f K))
+                 *> zeta.{u} f K))
+          (CofNull.ext.{u} {X} {Y} {Map* K (Smash.{u} (Cof.pointed f) K)} {f}
+                           {Smash.adjunction.{u} {Y} {K} {Smash.{u} (Cof.pointed f) K} (qK.{u} f K)} {(dK.{u} f K).1}
+                           {inv (cofSmashEquiv.pre'.{u} {X} {Y} {K} {Smash.{u} (Cof.pointed f) K} f (qK.{u} f K))
+                            *> pmap (Smash.adjunction.{u} {X} {K} {Smash.{u} (Cof.pointed f) K}) (rK.{u} f K)}
+                           {(dK.{u} f K).2} (aK.{u} f K) (coneK.{u} f K)
+           *> CofNull.mapsOut.eval.{u} {X} {Y} {Map* K (Smash.{u} (Cof.pointed f) K)} {f}
+                                       (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id))
+          (efc.{u} f K (Smash.{u} (Cof.pointed f) K)
+               (inv (CofNull.mapsOut.eval.{u} {Smash.{u} X K} {Smash.{u} Y K} {Smash.{u} (Cof.pointed f) K} {Smash.map.{u} f (->*.id {K})} (cK.{u} f K))
+                *> zeta.{u} f K) x z
+           *> pmap (\lam c => _ *> c *> _) (zCone.{u} f K (Smash.proj.1 (x, z))))
+          (catC (\lam (G : X ->* Map* K (Smash.{u} (Cof.pointed f) K)) => (G.1 x).1 z)
+                (CofNull.ext.{u} {X} {Y} {Map* K (Smash.{u} (Cof.pointed f) K)} {f}
+                                 {Smash.adjunction.{u} {Y} {K} {Smash.{u} (Cof.pointed f) K} (qK.{u} f K)} {(dK.{u} f K).1}
+                                 {inv (cofSmashEquiv.pre'.{u} {X} {Y} {K} {Smash.{u} (Cof.pointed f) K} f (qK.{u} f K))
+                                  *> pmap (Smash.adjunction.{u} {X} {K} {Smash.{u} (Cof.pointed f) K}) (rK.{u} f K)}
+                                 {(dK.{u} f K).2} (aK.{u} f K) (coneK.{u} f K))
+                (CofNull.mapsOut.eval.{u} {X} {Y} {Map* K (Smash.{u} (Cof.pointed f) K)} {f}
+                                          (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id))
+                (coneN.{u} (\lam (G : X ->* Map* K (Smash.{u} (Cof.pointed f) K)) => (G.1 x).1 z) (aK.{u} f K) (coneK.{u} f K)
+                 *> pmap (`*> _) (pmap (pmap (pmap (\lam (G : X ->* Map* K (Smash.{u} (Cof.pointed f) K)) => (G.1 x).1 z))) (\peval coneK.{u} f K)))
+                idp)
+
+\func zCone.{u} {X Y : Pointed.{u}} (f : X ->* Y) (K : Pointed.{u}) (w : Smash.{u} X K)
+  => coneCong.{u} (zW.{u} f K) w
+     *> pmap (`*> _)
+          (catN.{u} (pmap (CofNull.fromCocone.{u} {Smash.{u} X K} {Smash.{u} Y K} {Smash.{u} (Cof.pointed f) K} {Smash.map.{u} f (->*.id {K})})
+                          (QEquiv.f_sec {Cof.mapsOut {Smash.{u} X K} {Smash.{u} Y K} {Smash.{u} (Cof.pointed f) K} {Smash.map.{u} f (->*.id {K})}}
+                                        ((qK.{u} f K).1, (qK.{u} f K).2, ->*.happly (rK.{u} f K), ->*.happly-base (rK.{u} f K))))
+                    (QEquiv.f_sec {CofNull.fromCocone.{u} {Smash.{u} X K} {Smash.{u} Y K} {Smash.{u} (Cof.pointed f) K} {Smash.map.{u} f (->*.id {K})}}
+                                  ((qK.{u} f K, rK.{u} f K) : CofNull.{u} (Smash.map.{u} f (->*.id {K})) (Smash.{u} (Cof.pointed f) K)))
+                    w
+                    (fsCone.{u} {Smash.{u} X K} {Smash.{u} Y K} {Smash.{u} (Cof.pointed f) K} {Smash.map.{u} f (->*.id {K})}
+                                ((qK.{u} f K).1, (qK.{u} f K).2, ->*.happly (rK.{u} f K), ->*.happly-base (rK.{u} f K))
+                                (Cof.mapsOut.contract (->*.happly (rK.{u} f K) base)
+                                                      (pmap (qK.{u} f K).1 (Smash.map.{u} f (->*.id {K})).2 *> (qK.{u} f K).2)
+                                                      (->*.happly-base (rK.{u} f K))) w)
+                    (fs'Cone.{u} {Smash.{u} X K} {Smash.{u} Y K} {Smash.{u} (Cof.pointed f) K} {Smash.map.{u} f (->*.id {K})}
+                                 ((qK.{u} f K, rK.{u} f K) : CofNull.{u} (Smash.map.{u} f (->*.id {K})) (Smash.{u} (Cof.pointed f) K)) w))

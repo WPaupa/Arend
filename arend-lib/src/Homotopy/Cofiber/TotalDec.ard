@@ -1,0 +1,46 @@
+\import Equiv
+\import Homotopy.Cofiber
+\import Homotopy.Cofiber.Corner
+\import Homotopy.Cofiber.Null
+\import Homotopy.Cofiber.Total
+\import Homotopy.Pointed
+\import Paths
+
+\open ->* (∘*)
+
+\func RcN.{l} {A0 A1 A2 A3 : Pointed.{l}} (u : A0 ->* A1) (v : A0 ->* A2) (u' : A2 ->* A3) (v' : A1 ->* A3)
+              (S : \Pi (a : A0) -> v'.1 (u.1 a) = u'.1 (v.1 a)) (T : Pointed.{l}) (e : CofNull.{l} (cofTotal.cmap.{l} u v u' v' S) T)
+  : cofTotal.D.{l} u v u' v' S T
+  => cofTotal.Rc.{l} u v u' v' S T
+       (QEquiv.ret {CofNull.fromCocone.{l} {Cof.pointed u} {Cof.pointed u'} {T} {cofTotal.cmap.{l} u v u' v' S}} e)
+
+\func LcN.{l} {A0 A1 A2 A3 : Pointed.{l}} (u : A0 ->* A1) (v : A0 ->* A2) (u' : A2 ->* A3) (v' : A1 ->* A3)
+              (S : \Pi (a : A0) -> v'.1 (u.1 a) = u'.1 (v.1 a)) (T : Pointed.{l}) (e : CofNull.{l} (cofTotal.gap.{l} u v u' v' S) T)
+  : cofTotal.D.{l} u v u' v' S T
+  => cofTotal.Lc.{l} u v u' v' S T
+       (QEquiv.ret {CofNull.fromCocone.{l} {cornerQuotient.total.{l} u v} {A3} {T} {cofTotal.gap.{l} u v u' v' S}} e)
+
+\func decR.{l} {A0 A1 A2 A3 : Pointed.{l}} (u : A0 ->* A1) (v : A0 ->* A2) (u' : A2 ->* A3) (v' : A1 ->* A3)
+               (S : \Pi (a : A0) -> v'.1 (u.1 a) = u'.1 (v.1 a)) (T : Pointed.{l}) (k : Cof.pointed (cofTotal.cmap.{l} u v u' v' S) ->* T)
+  : cofTotal.Rc.{l} u v u' v' S T (Cof.restrict {Cof.pointed u} {Cof.pointed u'} {T} {cofTotal.cmap.{l} u v u' v' S} k)
+    = RcN.{l} u v u' v' S T (CofNull.mapsOut.{l} {Cof.pointed u} {Cof.pointed u'} {T} {cofTotal.cmap.{l} u v u' v' S} k)
+  => pmap (cofTotal.Rc.{l} u v u' v' S T)
+          (inv (QEquiv.ret_f {CofNull.fromCocone.{l} {Cof.pointed u} {Cof.pointed u'} {T} {cofTotal.cmap.{l} u v u' v' S}}
+                             (Cof.restrict {Cof.pointed u} {Cof.pointed u'} {T} {cofTotal.cmap.{l} u v u' v' S} k)))
+     *> pmap (RcN.{l} u v u' v' S T) (inv (CofNull.mapsOut.eval.{l} {Cof.pointed u} {Cof.pointed u'} {T} {cofTotal.cmap.{l} u v u' v' S} k))
+
+\func decL.{l} {A0 A1 A2 A3 : Pointed.{l}} (u : A0 ->* A1) (v : A0 ->* A2) (u' : A2 ->* A3) (v' : A1 ->* A3)
+               (S : \Pi (a : A0) -> v'.1 (u.1 a) = u'.1 (v.1 a)) (T : Pointed.{l}) (k : Cof.pointed (cofTotal.gap.{l} u v u' v' S) ->* T)
+  : cofTotal.Lc.{l} u v u' v' S T (Cof.restrict {cornerQuotient.total.{l} u v} {A3} {T} {cofTotal.gap.{l} u v u' v' S} k)
+    = LcN.{l} u v u' v' S T (CofNull.mapsOut.{l} {cornerQuotient.total.{l} u v} {A3} {T} {cofTotal.gap.{l} u v u' v' S} k)
+  => pmap (cofTotal.Lc.{l} u v u' v' S T)
+          (inv (QEquiv.ret_f {CofNull.fromCocone.{l} {cornerQuotient.total.{l} u v} {A3} {T} {cofTotal.gap.{l} u v u' v' S}}
+                             (Cof.restrict {cornerQuotient.total.{l} u v} {A3} {T} {cofTotal.gap.{l} u v u' v' S} k)))
+     *> pmap (LcN.{l} u v u' v' S T) (inv (CofNull.mapsOut.eval.{l} {cornerQuotient.total.{l} u v} {A3} {T} {cofTotal.gap.{l} u v u' v' S} k))
+
+\func postEv.{l} {X Y T T' : Pointed.{l}} {f : X ->* Y} (k : T ->* T') (d : CofNull.{l} f T) (x : X)
+  : pmap (\lam (G : X ->* T') => G.1 x) (CofNull.post.{l} k d).2 = pmap k.1 (pmap (\lam (G : X ->* T) => G.1 x) d.2) *> k.2
+  => pmap_*>-comm (\lam (G : X ->* T') => G.1 x) (inv (->*.compose-assoc k d.1 f)) (pmap (k ∘*) d.2 *> ->*.compose-zero k)
+     *> pmap2 (*>) (pmap_inv-comm (\lam (G : X ->* T') => G.1 x) (->*.compose-assoc k d.1 f))
+                   (pmap_*>-comm (\lam (G : X ->* T') => G.1 x) (pmap (k ∘*) d.2) (->*.compose-zero k))
+     *> idp_*> _

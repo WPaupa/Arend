@@ -696,7 +696,18 @@
                    {Map*.pre g T ->*.∘* Smash.adjunction.{l} {Y} {B'} {T} d.1}
                    {_} {_}
                    (adjK.{l} g d.1)
-                   (mapLoop*.ext2-base (\lam x b => lhs.{l} f g T d x b *> inv (rhs.{l} f g T d x b)))
+                   (mapLoop*.ext2-base {X} {B} {T} {Smash.adjunction.{l} {Y} {B} {T} (d.1 ->*.∘* Smash.map.{l} (->*.id {Y}) g) ->*.∘* f}
+                     {inv (pre'.{l} f (d.1 ->*.∘* Smash.map.{l} (->*.id {Y}) g))
+                      *> pmap (Smash.adjunction.{l} {X} {B} {T})
+                              (inv (->*.compose-assoc d.1 (Smash.map.{l} (->*.id {Y}) g) (Smash.map.{l} f (->*.id {B})))
+                               *> pmap (d.1 ->*.∘*) (squareK.{l} f g)
+                               *> ->*.compose-assoc d.1 (Smash.map.{l} f (->*.id {B'})) (Smash.map.{l} (->*.id {X}) g)
+                               *> pmap (\lam (h : Smash.{l} X B' ->* T) => h ->*.∘* Smash.map.{l} (->*.id {X}) g) d.2)}
+                     {pmap (\lam (F : Y ->* Map* B T) => F ->*.∘* f) (adjK.{l} g d.1)
+                      *> inv (->*.compose-assoc (Map*.pre g T) (Smash.adjunction.{l} {Y} {B'} {T} d.1) f)
+                      *> pmap (Map*.pre g T ->*.∘*) (inv (pre'.{l} f d.1) *> pmap (Smash.adjunction.{l} {X} {B'} {T}) d.2)
+                      *> ->*.compose-zero (Map*.pre g T)}
+                     (\lam x b => lhs.{l} f g T d x b *> inv (rhs.{l} f g T d x b)))
 
             \func lhs.{l} {X Y B B' : Pointed.{l}} (f : X ->* Y) (g : B ->* B') (T : Pointed.{l}) (d : CofNull.{l} (Smash.map.{l} f (->*.id {B'})) T) (x : X) (b : B)
               : pmap (\lam (G : X ->* Map* B T) => (G.1 x).1 b)

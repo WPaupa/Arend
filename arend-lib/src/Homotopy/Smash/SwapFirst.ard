@@ -1,0 +1,49 @@
+\import Homotopy.Pointed
+\import Homotopy.Smash
+\import Homotopy.Smash.Cofiber
+\import Paths
+
+\open ->* (∘*)
+
+\func coconeF.{l} {X Y Z : Pointed.{l}} (h : Smash.{l} Y X ->* Z) (t : \Sigma X Y)
+  : pmap (\lam (d : SmashCocone.{l} X Y Z) => d.1 t) (Smash.swap.cocone.{l} h) = idp
+  => \let | ev => \lam (d : SmashCocone.{l} X Y Z) => d.1 t
+          | ev' => \lam (d : SmashCocone.{l} Y X Z) => d.1 (t.2, t.1)
+          | A => Smash.restrict-post.{l} h (Smash.swap.{l} X Y)
+          | B => pmap (SmashCocone.post.{l} h) (Smash.mapsOut.f_sec (SmashCocone.flip.{l} (Smash.restrict.{l} (->*.id {Smash.{l} Y X}))))
+          | C => SmashCocone.flip.post.{l} h (Smash.restrict.{l} (->*.id {Smash.{l} Y X}))
+          | E1 => Smash.restrict-post.{l} h (->*.id {Smash.{l} Y X})
+          | E2 => pmap Smash.restrict.{l} (->*.compose-id h)
+     \in pmap_*>-comm ev A (B *> C *> pmap SmashCocone.flip.{l} (inv E1 *> E2))
+         *> pmap2 (*>) (Smash.restrict-post.first.{l} h (Smash.swap.{l} X Y) t)
+              (pmap_*>-comm ev B (C *> pmap SmashCocone.flip.{l} (inv E1 *> E2))
+               *> pmap (_ *>) (pmap_*>-comm ev C (pmap SmashCocone.flip.{l} (inv E1 *> E2))
+                               *> pmap (_ *>) (pmap_*>-comm ev' (inv E1) E2
+                                               *> pmap2 (*>) (pmap_inv-comm ev' E1 *> pmap inv (Smash.restrict-post.first.{l} h (->*.id {Smash.{l} Y X}) (t.2, t.1)))
+                                                             (idp {_} {pmap ev' E2}))))
+
+\func involF.{l} {X Y : Pointed.{l}} (t : \Sigma X Y)
+  : pmap (\lam (h : Smash.{l} X Y ->* Smash.{l} X Y) => h.1 (Smash.proj.1 t)) (Smash.swap.invol.{l} {X} {Y}) = idp
+  => \let | ev => \lam (d : SmashCocone.{l} X Y (Smash.{l} X Y)) => d.1 t
+          | A => Smash.swap.cocone.{l} (Smash.swap.{l} Y X)
+          | B => pmap SmashCocone.flip.{l} (Smash.mapsOut.f_sec (SmashCocone.flip.{l} (Smash.restrict.{l} (->*.id {Smash.{l} X Y}))))
+          | C => SmashCocone.flip.flip.{l} (Smash.restrict.{l} (->*.id {Smash.{l} X Y}))
+     \in cofSmashEquiv.square.ext-first.{l} {X} {Y} {Smash.{l} X Y} {Smash.swap.{l} Y X ∘* Smash.swap.{l} X Y} { ->*.id} (A *> B *> C) t
+         *> pmap_*>-comm ev A (B *> C) *> pmap2 (*>) (coconeF.{l} (Smash.swap.{l} Y X) t) (pmap_*>-comm ev B C)
+
+\func naturalF.{l} {X X' Y Y' : Pointed.{l}} (f : X ->* X') (g : Y ->* Y') (t : \Sigma X Y)
+  : pmap (\lam (h : Smash.{l} X Y ->* Smash.{l} Y' X') => h.1 (Smash.proj.1 t)) (Smash.swap.natural.{l} f g) = idp
+  => \let | ev => \lam (d : SmashCocone.{l} X Y (Smash.{l} Y' X')) => d.1 t
+          | A => Smash.restrict-pre.{l} (Smash.swap.{l} X' Y') f g
+          | B => pmap (SmashCocone.pre.{l} f g) (Smash.mapsOut.f_sec (SmashCocone.flip.{l} (Smash.restrict.{l} (->*.id {Smash.{l} Y' X'}))))
+          | C => SmashCocone.flip.pre.{l} g f (Smash.restrict.{l} (->*.id {Smash.{l} Y' X'}))
+          | D => Smash.swap.cocone.{l} (Smash.map.{l} g f)
+          | E => pmap SmashCocone.flip.{l} (Smash.mapsOut.f_sec (SmashCocone.pre.{l} g f (Smash.restrict.{l} (->*.id {Smash.{l} Y' X'}))))
+     \in cofSmashEquiv.square.ext-first.{l} {X} {Y} {Smash.{l} Y' X'} {Smash.swap.{l} X' Y' ∘* Smash.map.{l} f g} {Smash.map.{l} g f ∘* Smash.swap.{l} X Y}
+           (A *> B *> C *> inv (D *> E)) t
+         *> pmap_*>-comm ev A (B *> C *> inv (D *> E))
+         *> pmap2 (*>) (Smash.restrict-pre.first.{l} (Smash.swap.{l} X' Y') f g t)
+              (pmap_*>-comm ev B (C *> inv (D *> E))
+               *> pmap (_ *>) (pmap_*>-comm ev C (inv (D *> E))
+                               *> pmap (_ *>) (pmap_inv-comm ev (D *> E)
+                                               *> pmap inv (pmap_*>-comm ev D E *> pmap2 (*>) (coconeF.{l} (Smash.map.{l} g f) t) (idp {_} {pmap ev E})))))

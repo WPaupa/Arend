@@ -1,0 +1,37 @@
+\import Homotopy.Cofiber
+\import Homotopy.Cofiber.Null
+\import Homotopy.Cofiber.NullCone
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Smash.LeftConeE
+\import Homotopy.Smash.LeftConeG
+\import Paths
+
+\open ->* (∘*)
+
+\func postC.{l} {X Y T T' : Pointed.{l}} {u : X ->* Y} (k : T ->* T') {W : \Type} (E : (X ->* T') -> W) {d d' : CofNull.{l} u T} (P : d = d')
+                {C : coneT {Y ->* T} {X ->* T} {W} {\lam (h : Y ->* T) => h ∘* u} {base {Map* X T}} (\lam (G : X ->* T) => E (k ∘* G)) P}
+                (c : coneE {Y ->* T} {X ->* T} {W} {\lam (h : Y ->* T) => h ∘* u} {base {Map* X T}} (\lam (G : X ->* T) => E (k ∘* G)) P = C)
+  => postCone.{l} k E P
+     *> pmap (\lam C' => CofNull.mapsOut.pre.dist3 E (inv (->*.compose-assoc k d.1 u)) (pmap (k ∘*) d.2) (->*.compose-zero k)
+                         *> pmap (\lam Z => pmap E (inv (->*.compose-assoc k d.1 u)) *> Z *> pmap E (->*.compose-zero k)) C'
+                         *> postCone.mv k u E (pmap (\lam (e : CofNull.{l} u T) => e.1) P) (pmap (\lam (G : X ->* T) => E (k ∘* G)) d'.2) (pmap E (->*.compose-zero k))
+                         *> pmap (pmap (\lam (m : Y ->* T) => E ((k ∘* m) ∘* u)) (pmap (\lam (e : CofNull.{l} u T) => e.1) P) *>)
+                                 (inv (CofNull.mapsOut.pre.dist3 E (inv (->*.compose-assoc k d'.1 u)) (pmap (k ∘*) d'.2) (->*.compose-zero k)))) c
+
+\func coneEpost {M N W W' : \Type} {t : M -> N} {z : N} (E : N -> W) (h : W -> W') {d d' : \Sigma (m : M) (t m = z)} (P : d = d')
+  : coneE (\lam n => h (E n)) P
+    = pmap (pmap h) (coneE E P) *> pmap_*>-comm h (pmap (\lam m => E (t m)) (pmap (\lam (e : \Sigma (m : M) (t m = z)) => e.1) P)) (pmap E d'.2) \elim P
+  | idp => cE2.lem h (pmap E d.2)
+
+\func invC {M N W : \Type} {t : M -> N} {z : N} (E : N -> W) {d d' : \Sigma (m : M) (t m = z)} (P : d = d')
+           {C : coneT E P} (c : coneE E P = C)
+  => coneE.inverse E P
+     *> pmap (\lam C' => inv (pmap (pmap (\lam m => E (t m)) (pmap (\lam (e : \Sigma (m : M) (t m = z)) => e.1) (inv P)) *>) C'
+                              *> inv (*>-assoc _ _ _)
+                              *> pmap (`*> pmap E d'.2)
+                                      (inv (pmap_*>-comm (\lam m => E (t m)) (pmap (\lam (e : \Sigma (m : M) (t m = z)) => e.1) (inv P))
+                                                         (pmap (\lam (e : \Sigma (m : M) (t m = z)) => e.1) P))
+                                       *> pmap (pmap (\lam m => E (t m))) (inv (pmap_*>-comm (\lam (e : \Sigma (m : M) (t m = z)) => e.1) (inv P) P)
+                                                                         *> pmap (pmap (\lam (e : \Sigma (m : M) (t m = z)) => e.1)) (inv_*> P)))
+                              *> idp_*> _)) c

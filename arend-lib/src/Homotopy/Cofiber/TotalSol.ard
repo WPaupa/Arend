@@ -1,0 +1,229 @@
+\import Equiv
+\import Homotopy.Cofiber
+\import Homotopy.Cofiber.ConePoint
+\import Homotopy.Cofiber.Corner
+\import Homotopy.Cofiber.Null
+\import Homotopy.Cofiber.Total
+\import Homotopy.Cofiber.TotalDec
+\import Homotopy.Cofiber.TotalPointed
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Pushout \hiding (PushoutPointed)
+\import Paths
+
+\open ->* (∘*)
+\open PushoutData (ppglue)
+\open PushoutData.homotopy-equiv (square)
+
+\func natD {Y T : \Type} {F G : Y -> T} (H : \Pi (y : Y) -> F y = G y) {y y' : Y} (p : y = y')
+  : H y *> pmap G p = pmap F p *> H y' \elim p
+  | idp => (square F G idp (H y) (H y)).f idp
+
+\func sqN {Y T : \Type} (F G : Y -> T) (H : \Pi (y : Y) -> F y = G y) {y y' : Y} (p : y = y')
+  : (square F G p (H y) (H y')).f (path (\lam i => H (p @ i))) = natD H p \elim p
+  | idp => idp
+
+\func wrH {T : \Type} {a b c : T} (P : a = b) (n : b = c) {W : a = c} (q : P *> n = W) : n = inv P *> W \elim W, q
+  | _, idp => inv (iL P n)
+
+\func wrB {T : \Type} {a b c : T} (P : a = b) (n : b = c) {W : a = c} (q : P *> n = W)
+  : pmap (`*> idp) (pmap (P *>) (wrH P n q)) *> Cof.restrict.cancel P W = q \elim W, q
+  | _, idp => gen P n
+  \where
+    \func gen {T : \Type} {a b : T} (P : a = b) {c : T} (n : b = c)
+      : pmap (`*> idp) (pmap (P *>) (inv (iL P n))) *> Cof.restrict.cancel P (P *> n) = idp \elim b, P, c, n
+      | _, idp, _, idp => idp
+
+\func WR.{l} {A0 A1 A2 A3 : Pointed.{l}} (u : A0 ->* A1) (v : A0 ->* A2) (u' : A2 ->* A3) (v' : A1 ->* A3) (s : v' ∘* u = u' ∘* v)
+             {T : Pointed.{l}} (e : CofNull.{l} (cofTotal.cmap.{l} u v u' v' (->*.happly s)) T)
+  : (DP.lift.{l} {A0} {A1} {A2} {A3} {u} {v} {u'} {v'} {s} {T} (RcN.{l} u v u' v' (->*.happly s) T e)).3
+    = (CofNull.fromCocone.{l} {A2} {A3} {T} {u'} (Cof.restrict e.1)).2
+  => pext2.ext-eq {A2} {T} {((\lam x => e.1.1 (pinl x), e.1.2) : A3 ->* T) ∘* u'} { ->*.zero A2 T}
+       (\lam a => pmap (pmap e.1.1 (ppglue a) *>)
+                       (wrH (pmap e.1.1 (ppglue base)) (->*.happly e.2 (pinr ()))
+                            (DP.sol.{l} {A0} {A1} {A2} {A3} {u} {v} {u'} {v'} {s} {T} (RcN.{l} u v u' v' (->*.happly s) T e)).1))
+       (wrB (pmap e.1.1 (ppglue base)) (->*.happly e.2 (pinr ()))
+            (DP.sol.{l} {A0} {A1} {A2} {A3} {u} {v} {u'} {v'} {s} {T} (RcN.{l} u v u' v' (->*.happly s) T e)).1)
+
+\func rcn5.{l} {A0 A1 A2 A3 : Pointed.{l}} (u : A0 ->* A1) (v : A0 ->* A2) (u' : A2 ->* A3) (v' : A1 ->* A3)
+               (S : \Pi (a : A0) -> v'.1 (u.1 a) = u'.1 (v.1 a)) (T : Pointed.{l}) (d : CofCocone (cofTotal.cmap.{l} u v u' v' S) T) (a : A0)
+  : (cofTotal.Rc.{l} u v u' v' S T d).5 a
+    = natD {_} {_} {\lam w => d.1 ((cofTotal.cmap.{l} u v u' v' S).1 w)} {\lam _ => base} d.3 (ppglue a)
+      *> cofTotal.ra d.1 pinl (S a) (ppglue (v.1 a)) (d.3 (pinr ()))
+  => pmap (`*> cofTotal.ra d.1 pinl (S a) (ppglue (v.1 a)) (d.3 (pinr ())))
+          (sqN (\lam w => d.1 ((cofTotal.cmap.{l} u v u' v' S).1 w)) (\lam _ => base) d.3 (ppglue a))
+
+\func iL {A : \Type} {x y : A} (p : x = y) {z : A} (q : y = z) : inv p *> (p *> q) = q \elim p, q
+  | idp, idp => idp
+
+\func tS {W V T : Pointed} (v : W ->* V) {k : V ->* T} {m : W ->* T} (s : m = k ∘* v) (L : m = ->*.zero W T)
+         (H2 : \Pi (y : V) -> k.1 y = base) (Hx : \Pi (w : W) -> ->*.happly L w = ->*.happly s w *> H2 (v.1 w))
+  : H2 (v.1 base) = pmap k.1 v.2 *> k.2
+  => tS0 v s L H2 (Hx base)
+
+\func tS0 {W V T : Pointed} (v : W ->* V) {k : V ->* T} {m : W ->* T} (s : m = k ∘* v) (L : m = ->*.zero W T)
+          (H2 : \Pi (y : V) -> k.1 y = base) (Hb : ->*.happly L base = ->*.happly s base *> H2 (v.1 base))
+  : H2 (v.1 base) = pmap k.1 v.2 *> k.2
+  => inv (iL (->*.happly s base) (H2 (v.1 base)))
+     *> pmap (inv (->*.happly s base) *>) (inv Hb *> ->*.happly-base L *> inv (->*.happly-base s))
+     *> iL (->*.happly s base) (k ∘* v).2
+
+\func Tg {A : \Type} {x y : A} (h : x = y) {P0 : x = y} (a : P0 = idp *> h) {mv : x = y} (b : P0 = mv)
+  : inv (a *> idp_*> h) *> b = inv (iL idp h) *> pmap (inv idp *>) (inv a *> b *> inv (idp_*> mv)) *> iL idp mv
+  \elim y, h, P0, a, mv, b
+  | _, idp, _, idp, _, idp => idp
+
+\func solveEq {W V T : Pointed} (v : W ->* V) {k : V ->* T} {m : W ->* T} (s : m = k ∘* v) (L : m = ->*.zero W T)
+              (H2 : \Pi (y : V) -> k.1 y = base) (Hx : \Pi (w : W) -> ->*.happly L w = ->*.happly s w *> H2 (v.1 w))
+  : mapLoop*.preCoh v.2 {k.1} {\lam _ => base} H2 {base} {k.2} {idp} (solve v s L H2 Hx).1 = tS v s L H2 Hx \elim s
+  | idp => (preSol v.2 H2 (inv (Hx base *> idp_*> (H2 (v.1 base))) *> ->*.happly-base L)).2 *> Tg (H2 (v.1 base)) (Hx base) (->*.happly-base L)
+
+\func solveIdG {W V T : Pointed} (v : W ->* V) {m : V ->* T} (Q : m = ->*.zero V T) {M : W ->* T} (s : M = m ∘* v)
+               {L : M = ->*.zero W T} (G : L = s *> pmap (`∘* v) Q)
+  : mapLoop*.preCoh v.2 {m.1} {\lam _ => base} (->*.happly Q) {base} {m.2} {idp} (->*.happly-base Q)
+    = tS v s L (->*.happly Q) (\lam w => pmap (\lam (e : M = ->*.zero W T) => ->*.happly e w) G
+                                          *> pmap_*>-comm (\lam (k : W ->* T) => k.1 w) s (pmap (`∘* v) Q)) \elim Q, s, G
+  | idp, idp, idp => inv (mapLoop*.preCoh-idp v.2 (\lam _ => (base {T})) idp)
+
+\func cnc {T : \Type} {a b c d : T} (x : a = b) (y : b = c) (r : c = d) : (x *> (y *> r)) *> inv r = x *> y \elim r
+  | idp => idp
+
+\func lf3.{l} {W U V Z : Pointed.{l}} {u : W ->* U} {v : W ->* V} {u' : V ->* Z} {v' : U ->* Z} {s : v' ∘* u = u' ∘* v} {T : Pointed.{l}}
+              (X : DP.{l} u v u' v' s T)
+  : (DP.lift.{l} (DP.forget.{l} X)).3 = X.3
+  => pext2.ext-eq {V} {T} {X.1 ∘* u'} { ->*.zero V T} { ->*.happly X.3} { ->*.happly X.3}
+                  {(DP.sol.{l} (DP.forget.{l} X)).1} { ->*.happly-base X.3} (\lam _ => idp)
+       (idp_*> _ *> preCohInj v.2 (->*.happly X.3)
+          (solveIdG v X.3 (DP.sh X.1 u v u' v' s)
+                    (pmap (pmap (`∘* u)) (->*.ext-happly X.2) *> X.4)
+           *> pmap (tS0 v {X.1 ∘* u'} {(X.1 ∘* v') ∘* u} (DP.sh X.1 u v u' v' s)
+                        (pmap (`∘* u) (->*.ext {U} {T} {X.1 ∘* v'} { ->*.zero U T} (->*.happly X.2) (->*.happly-base X.2))) (->*.happly X.3))
+                   (pmap (`*> pmap_*>-comm (\lam (k : W ->* T) => k.1 base) (DP.sh X.1 u v u' v' s) (pmap (`∘* v) X.3))
+                         (pmap_*>-comm (\lam (e : (X.1 ∘* v') ∘* u = ->*.zero W T) => ->*.happly e base)
+                                       (pmap (pmap (`∘* u)) (->*.ext-happly X.2)) X.4
+                          *> pmap (`*> pmap (\lam (e : (X.1 ∘* v') ∘* u = ->*.zero W T) => ->*.happly e base) X.4)
+                                  (pext2.eh X.2 (u.1 base))
+                          *> idp_*> _)
+                    *> inv (cnc (pmap (\lam (e : (X.1 ∘* v') ∘* u = ->*.zero W T) => ->*.happly e base) X.4)
+                                (pmap_*>-comm (\lam (k : W ->* T) => k.1 base) (DP.sh X.1 u v u' v' s) (pmap (`∘* v) X.3))
+                                (pmap (`*> ->*.happly X.3 (v.1 base)) (DP.sh-ev X.1 u v u' v' s base))))
+           *> inv (solveEq v {X.1 ∘* u'} {(X.1 ∘* v') ∘* u} (DP.sh X.1 u v u' v' s)
+                           (pmap (`∘* u) (->*.ext {U} {T} {X.1 ∘* v'} { ->*.zero U T} (->*.happly X.2) (->*.happly-base X.2))) (->*.happly X.3)
+                           (\lam a => (pmap (\lam (e : (X.1 ∘* v') ∘* u = ->*.zero W T) => ->*.happly e a) X.4
+                                       *> DP.conv X.1 u v u' v' s X.3 a)
+                                      *> inv (pmap (`*> ->*.happly X.3 (v.1 a)) (DP.sh-ev X.1 u v u' v' s a))))))
+     *> ->*.ext-happly X.3
+
+\func liftCong.{l} {W U V Z : Pointed.{l}} {u : W ->* U} {v : W ->* V} {u' : V ->* Z} {v' : U ->* Z} {s : v' ∘* u = u' ∘* v} {T : Pointed.{l}}
+                 {h : Z -> T} {h0 : h base = base} {H1 : \Pi (a : U) -> h (v'.1 a) = base} {H2 H2' : \Pi (a : V) -> h (u'.1 a) = base}
+                 {Hg : \Pi (a : W) -> H1 (u.1 a) = pmap h (->*.happly s a) *> H2 (v.1 a)}
+                 {Hg' : \Pi (a : W) -> H1 (u.1 a) = pmap h (->*.happly s a) *> H2' (v.1 a)}
+                 {c c' : H1 base = pmap h v'.2 *> h0} (E2 : H2 = H2')
+                 (Eg : \Pi (a : W) -> Hg a *> pmap (pmap h (->*.happly s a) *>) (pmap (\lam (F : \Pi (a : V) -> h (u'.1 a) = base) => F (v.1 a)) E2) = Hg' a)
+                 (Ec : c = c')
+  : (DP.lift.{l} {W} {U} {V} {Z} {u} {v} {u'} {v'} {s} {T} ((h, h0, H1, H2, Hg, c) : cofTotal.D.{l} u v u' v' (->*.happly s) T)).3
+    = (DP.lift.{l} {W} {U} {V} {Z} {u} {v} {u'} {v'} {s} {T} ((h, h0, H1, H2', Hg', c') : cofTotal.D.{l} u v u' v' (->*.happly s) T)).3 \elim E2
+  | idp => path (\lam i => (DP.lift.{l} {W} {U} {V} {Z} {u} {v} {u'} {v'} {s} {T}
+                              ((h, h0, H1, H2, \lam a => Eg a @ i, Ec @ i) : cofTotal.D.{l} u v u' v' (->*.happly s) T)).3)
+
+\func ecn {T : \Type} {a b c d : T} (x : a = b) (p : b = c) (r : d = c) : (x *> (p *> inv r)) *> r = x *> p \elim r
+  | idp => idp
+
+\func liftEq.{l} {W U V Z : Pointed.{l}} {u : W ->* U} {v : W ->* V} {u' : V ->* Z} {v' : U ->* Z} {s : v' ∘* u = u' ∘* v} {T : Pointed.{l}}
+                (d : cofTotal.D.{l} u v u' v' (->*.happly s) T)
+                (R : ((d.1, d.2) : Z ->* T) ∘* u' = ->*.zero V T) (E4 : \Pi (c : V) -> ->*.happly R c = d.4 c)
+                (hb : pmap (`*> idp)
+                           (d.5 base *> pmap (pmap d.1 (->*.happly s base) *>) (inv (E4 (v.1 base)))
+                            *> inv (DP.conv ((d.1, d.2) : Z ->* T) u v u' v' s R base))
+                      *> ->*.happly-base (DP.sh ((d.1, d.2) : Z ->* T) u v u' v' s *> pmap (`∘* v) R)
+                      = ->*.happly-base (pmap (`∘* u) (->*.ext {U} {T} {((d.1, d.2) : Z ->* T) ∘* v'} { ->*.zero U T} d.3 d.6)))
+  : (DP.lift.{l} {W} {U} {V} {Z} {u} {v} {u'} {v'} {s} {T} d).3 = R
+  => liftCong {W} {U} {V} {Z} {u} {v} {u'} {v'} {s} {T} (path (\lam i c => inv (E4 c) @ i))
+       (\lam a => inv (pmap (`*> DP.conv ((d.1, d.2) : Z ->* T) u v u' v' s R a)
+                            (pext2.ev {W} {T} {_} {_} {pmap (`∘* u) (->*.ext {U} {T} {((d.1, d.2) : Z ->* T) ∘* v'} { ->*.zero U T} d.3 d.6)}
+                                      {DP.sh ((d.1, d.2) : Z ->* T) u v u' v' s *> pmap (`∘* v) R}
+                                      (\lam a' => d.5 a' *> pmap (pmap d.1 (->*.happly s a') *>) (inv (E4 (v.1 a')))
+                                                  *> inv (DP.conv ((d.1, d.2) : Z ->* T) u v u' v' s R a')) hb a)
+                       *> ecn (d.5 a) (pmap (pmap d.1 (->*.happly s a) *>) (inv (E4 (v.1 a)))) (DP.conv ((d.1, d.2) : Z ->* T) u v u' v' s R a)))
+       (inv (->*.happly-base-ext {U} {T} {((d.1, d.2) : Z ->* T) ∘* v'} { ->*.zero U T} d.3 d.6))
+     *> lf3 {W} {U} {V} {Z} {u} {v} {u'} {v'} {s} {T}
+            (((d.1, d.2) : Z ->* T), ->*.ext {U} {T} {((d.1, d.2) : Z ->* T) ∘* v'} { ->*.zero U T} d.3 d.6, R,
+             pext2 {W} {T} {_} {_} {pmap (`∘* u) (->*.ext {U} {T} {((d.1, d.2) : Z ->* T) ∘* v'} { ->*.zero U T} d.3 d.6)}
+                   {DP.sh ((d.1, d.2) : Z ->* T) u v u' v' s *> pmap (`∘* v) R}
+                   (\lam a' => d.5 a' *> pmap (pmap d.1 (->*.happly s a') *>) (inv (E4 (v.1 a')))
+                               *> inv (DP.conv ((d.1, d.2) : Z ->* T) u v u' v' s R a')) hb)
+
+\func pinrS.{l} {A0 A1 A2 : Pointed.{l}} (u : A0 ->* A1) (v : A0 ->* A2) : A2 ->* cornerQuotient.total.{l} u v
+  => (\lam (c : A2) => (pinr c : PushoutData u.1 v.1),
+      pmap (\lam (c : A2) => (pinr c : PushoutData u.1 v.1)) (inv v.2) *> inv (ppglue base) *> pmap (\lam (b : A1) => (pinl b : PushoutData u.1 v.1)) u.2)
+
+\func cgG' {A : \Type} {a b c d e : A} (PV : a = b) (Sb : c = a) (PU : c = d) (V2 : d = e) {U2 : b = e}
+           (hs2 : U2 = inv PV *> (inv Sb *> (PU *> V2)))
+  : idp *> U2 = (inv PV *> (inv Sb *> PU)) *> V2 \elim e, V2, hs2
+  | _, idp, idp => idp_*> _
+
+\func cgG {A : \Type} {a b c d e : A} (U2 : b = e) (PV : a = b) (Sb : c = a) (PU : c = d) (V2 : d = e) (hs : Sb *> (PV *> U2) = PU *> V2)
+  : idp *> U2 = (inv PV *> (inv Sb *> PU)) *> V2
+  => cgG' PV Sb PU V2 (inv (iL PV U2) *> pmap (inv PV *>) (inv (iL Sb (PV *> U2)) *> pmap (inv Sb *>) hs))
+
+\func gpr.{l} {A0 A1 A2 A3 : Pointed.{l}} (u : A0 ->* A1) (v : A0 ->* A2) (u' : A2 ->* A3) (v' : A1 ->* A3) (s : v' ∘* u = u' ∘* v)
+  : cofTotal.gap.{l} u v u' v' (->*.happly s) ∘* pinrS u v = u'
+  => ->*.ext (\lam _ => idp)
+       (cgG u'.2 (pmap u'.1 v.2) (->*.happly s base) (pmap v'.1 u.2) v'.2 (->*.happly-base s)
+        *> pmap (`*> v'.2)
+                (inv (CofNull.mapsOut.pre.dist3 (cofTotal.gap.{l} u v u' v' (->*.happly s)).1
+                        (pmap (\lam c => (pinr c : PushoutData u.1 v.1)) (inv v.2)) (inv (ppglue base))
+                        (pmap (\lam b => (pinl b : PushoutData u.1 v.1)) u.2)
+                      *> pmap2 (*>) (pmap_inv-comm u'.1 v.2)
+                           (pmap2 (*>) (pmap_inv-comm (cofTotal.gap.{l} u v u' v' (->*.happly s)).1 (ppglue base)) idp))))
+
+\func R0.{l} {A0 A1 A2 A3 : Pointed.{l}} (u : A0 ->* A1) (v : A0 ->* A2) (u' : A2 ->* A3) (v' : A1 ->* A3) (s : v' ∘* u = u' ∘* v)
+             {T : Pointed.{l}} (e : CofNull.{l} (cofTotal.gap.{l} u v u' v' (->*.happly s)) T)
+  : e.1 ∘* u' = ->*.zero A2 T
+  => pmap (e.1 ∘*) (inv (gpr u v u' v' s)) *> ->*.compose-assoc e.1 (cofTotal.gap.{l} u v u' v' (->*.happly s)) (pinrS u v)
+     *> pmap (`∘* pinrS u v) e.2 *> ->*.ext (\lam _ => idp) idp
+
+\func E4R.{l} {A0 A1 A2 A3 : Pointed.{l}} (u : A0 ->* A1) (v : A0 ->* A2) (u' : A2 ->* A3) (v' : A1 ->* A3) (s : v' ∘* u = u' ∘* v)
+              {T : Pointed.{l}} (e : CofNull.{l} (cofTotal.gap.{l} u v u' v' (->*.happly s)) T) (c : A2)
+  : ->*.happly (R0 u v u' v' s e) c = ->*.happly e.2 (pinr c)
+  => CofNull.mapsOut.pre.ev4 (\lam (k : A2 ->* T) => k.1 c)
+       (pmap (e.1 ∘*) (inv (gpr u v u' v' s))) (->*.compose-assoc e.1 (cofTotal.gap.{l} u v u' v' (->*.happly s)) (pinrS u v))
+       (pmap (`∘* pinrS u v) e.2) (->*.ext {A2} {T} { ->*.zero (cornerQuotient.total.{l} u v) T ∘* pinrS u v} { ->*.zero A2 T} (\lam _ => idp) idp)
+     *> pmap (`*> (idp *> ->*.happly e.2 (pinr c)))
+             (pmap_inv-comm (\lam (k : A2 ->* A3) => e.1.1 (k.1 c)) (gpr u v u' v' s))
+     *> idp_*> _ *> idp_*> _
+
+\func HBT.{l} {A0 A1 A2 A3 : Pointed.{l}} (u : A0 ->* A1) (v : A0 ->* A2) (u' : A2 ->* A3) (v' : A1 ->* A3) (s : v' ∘* u = u' ∘* v)
+             {T : Pointed.{l}} (e : CofNull.{l} (cofTotal.gap.{l} u v u' v' (->*.happly s)) T) : \Type l
+  => pmap (`*> idp)
+          ((LcN.{l} u v u' v' (->*.happly s) T e).5 base
+           *> pmap (pmap e.1.1 (->*.happly s base) *>) (inv (E4R u v u' v' s e (v.1 base)))
+           *> inv (DP.conv e.1 u v u' v' s (R0 u v u' v' s e) base))
+     *> ->*.happly-base (DP.sh e.1 u v u' v' s *> pmap (`∘* v) (R0 u v u' v' s e))
+     = ->*.happly-base (pmap (`∘* u) (->*.ext {A1} {T} {e.1 ∘* v'} { ->*.zero A1 T}
+                                              (LcN.{l} u v u' v' (->*.happly s) T e).3 (LcN.{l} u v u' v' (->*.happly s) T e).6))
+
+\func hbPreExt {X Y W : Pointed} (f : X ->* Y) {F G : Y ->* W} (p : \Pi (y : Y) -> F.1 y = G.1 y) (q : p base *> G.2 = F.2)
+  : ->*.happly-base (pmap (`∘* f) (->*.ext p q)) = mapLoop*.preCoh f.2 p q
+  => mapLoop*.happly-base_pre f (->*.ext p q) *> pmap (mapLoop*.preCoh f.2 p) (->*.happly-base-ext p q)
+
+\func hbInv {X W : Pointed} {F G : X ->* W} (a : F = G)
+  : ->*.happly-base (inv a) = pmap (`*> F.2) (pmap_inv-comm (\lam (k : X ->* W) => k.1 base) a) *> iLr (->*.happly a base) (->*.happly-base a) \elim a
+  | idp => inv (iLr0 F.2)
+  \where {
+    \func iLr {T : \Type} {x y z : T} (p : x = y) {f2 : x = z} {g2 : y = z} (c : p *> g2 = f2) : inv p *> f2 = g2 \elim p, c
+      | idp, idp => idp_*> _ *> idp_*> _
+
+    \func iLr0 {T : \Type} {y z : T} (g2 : y = z) : idp *> iLr idp (idp_*> g2) = idp_*> g2 \elim g2
+      | idp => idp
+  }
+
+\func preCohInj {E W : \Type} {y x0 : E} (v : y = x0) {f1 : E -> W} {w : W} (H : \Pi (e : E) -> f1 e = w) {f2 : f1 x0 = w}
+                {c c' : H x0 = f2}
+                (e : mapLoop*.preCoh v {f1} {\lam _ => w} H {w} {f2} {idp} c = mapLoop*.preCoh v {f1} {\lam _ => w} H {w} {f2} {idp} c')
+  : c = c' \elim v
+  | idp => inv (canc (H y) f2 c) *> pmap (\lam z => inv (pmap (H y *>) (idp_*> idp)) *> z *> idp_*> f2) e *> canc (H y) f2 c'
+  \where
+    \func canc {W : \Type} {a b : W} (p : a = b) (f2 : a = b) (c : p *> idp = f2)
+      : inv (pmap (p *>) (idp_*> idp)) *> (pmap (p *>) (idp_*> idp) *> c *> inv (idp_*> f2)) *> idp_*> f2 = c \elim b, p, f2, c
+      | _, idp, _, idp => idp

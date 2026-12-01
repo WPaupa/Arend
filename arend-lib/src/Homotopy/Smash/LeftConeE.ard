@@ -1,0 +1,52 @@
+\import Homotopy.Cofiber
+\import Homotopy.Cofiber.Null
+\import Homotopy.Cofiber.NullCode
+\import Homotopy.Cofiber.NullCone
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Paths
+
+\open ->* (∘*)
+
+\func hnat {M C : \Type} {h : M -> C} {c : C} (F : \Pi (m : M) -> h m = c) {m1 m2 : M} (A : m1 = m2) : F m1 = pmap h A *> F m2 \elim A
+  | idp => inv (idp_*> _)
+
+\func postCone.{l} {X Y T T' : Pointed.{l}} {u : X ->* Y} (k : T ->* T') {W : \Type} (E : (X ->* T') -> W) {d d' : CofNull.{l} u T} (P : d = d')
+  : coneE {Y ->* T'} {X ->* T'} {W} {\lam (h : Y ->* T') => h ∘* u} {base {Map* X T'}} E (pmap (CofNull.post.{l} {X} {Y} {T} {T'} {u} k) P)
+    = CofNull.mapsOut.pre.dist3 E (inv (->*.compose-assoc k d.1 u)) (pmap (k ∘*) d.2) (->*.compose-zero k)
+      *> pmap (\lam Z => pmap E (inv (->*.compose-assoc k d.1 u)) *> Z *> pmap E (->*.compose-zero k))
+              (coneE {Y ->* T} {X ->* T} {W} {\lam (h : Y ->* T) => h ∘* u} {base {Map* X T}} (\lam (G : X ->* T) => E (k ∘* G)) P)
+      *> mv k u E (pmap (\lam (e : CofNull.{l} u T) => e.1) P) (pmap (\lam (G : X ->* T) => E (k ∘* G)) d'.2) (pmap E (->*.compose-zero k))
+      *> pmap (pmap (\lam (m : Y ->* T) => E ((k ∘* m) ∘* u)) (pmap (\lam (e : CofNull.{l} u T) => e.1) P) *>)
+              (inv (CofNull.mapsOut.pre.dist3 E (inv (->*.compose-assoc k d'.1 u)) (pmap (k ∘*) d'.2) (->*.compose-zero k))) \elim P
+  | idp => lem E (inv (->*.compose-assoc k d.1 u)) (pmap (k ∘*) d.2) (->*.compose-zero k)
+  \where {
+    \func mv {X Y T T' : Pointed} (k : T ->* T') (u : X ->* Y) {W : \Type} (E : (X ->* T') -> W) {m m' : Y ->* T} (I : m = m')
+             {w w' : W} (Z : E (k ∘* (m' ∘* u)) = w) (C : w = w')
+      : pmap E (inv (->*.compose-assoc k m u)) *> (pmap (\lam (m : Y ->* T) => E (k ∘* (m ∘* u))) I *> Z) *> C
+        = pmap (\lam (m : Y ->* T) => E ((k ∘* m) ∘* u)) I *> (pmap E (inv (->*.compose-assoc k m' u)) *> Z *> C) \elim I
+      | idp => pmap (\lam V => pmap E (inv (->*.compose-assoc k m u)) *> V *> C) (idp_*> Z) *> inv (idp_*> _)
+
+    \func lem {A W : \Type} (E : A -> W) {x0 x1 x2 x3 : A} (a : x0 = x1) (b : x1 = x2) (c : x2 = x3)
+      : inv (idp_*> (pmap E (a *> b *> c)))
+        = CofNull.mapsOut.pre.dist3 E a b c *> pmap (\lam Z => pmap E a *> Z *> pmap E c) (inv (idp_*> (pmap E b)))
+          *> (pmap (\lam V => pmap E a *> V *> pmap E c) (idp_*> (pmap E b)) *> inv (idp_*> _))
+          *> pmap (idp *>) (inv (CofNull.mapsOut.pre.dist3 E a b c)) \elim a, b, c
+      | idp, idp, idp => idp
+  }
+
+\func cE2.{l} {X Y K T : Pointed.{l}} {u : X ->* Y} {d d' : CofNull.{l} u (Map* K T)} (P : d = d') (a : X) (b : K)
+  : coneE {Y ->* Map* K T} {X ->* Map* K T} {T} {\lam (h : Y ->* Map* K T) => h ∘* u} {base {Map* X (Map* K T)}} (\lam (G : X ->* Map* K T) => (G.1 a).1 b) P
+    = pmap (pmap (\lam (h : K ->* T) => h.1 b)) (cone.{l} P a)
+      *> pmap_*>-comm (\lam (h : K ->* T) => h.1 b) (->*.happly (pmap (\lam (n : CofNull.{l} u (Map* K T)) => n.1) P) (u.1 a)) (->*.happly d'.2 a) \elim P
+  | idp => lem (\lam (h : K ->* T) => h.1 b) (->*.happly d.2 a)
+  \where
+    \func lem {A C : \Type} (ev : A -> C) {x y : A} (q : x = y) : inv (idp_*> (pmap ev q)) = pmap (pmap ev) (inv (idp_*> q)) *> pmap_*>-comm ev idp q \elim q
+      | idp => idp
+
+\func rCone.{l} {X Y M : Pointed.{l}} {u : X ->* Y} {W : \Type} (E : (X ->* M) -> W) {m1 m2 : Cof.pointed u ->* M} (A : m1 = m2)
+  : coneE {Y ->* M} {X ->* M} {W} {\lam (h : Y ->* M) => h ∘* u} {base {Map* X M}} E
+          (pmap (\lam (m : Cof.pointed u ->* M) => CofNull.fromCocone.{l} {X} {Y} {M} {u} (Cof.restrict {X} {Y} {M} {u} m)) A)
+    = hnat {Cof.pointed u ->* M} {W} {\lam m => E ((CofNull.fromCocone.{l} {X} {Y} {M} {u} (Cof.restrict {X} {Y} {M} {u} m)).1 ∘* u)}
+           (\lam m => pmap E (CofNull.fromCocone.{l} {X} {Y} {M} {u} (Cof.restrict {X} {Y} {M} {u} m)).2) A \elim A
+  | idp => idp

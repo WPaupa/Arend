@@ -1,0 +1,31 @@
+\import Equiv
+\import Equiv.Path
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Smash
+\import Logic
+\import Paths
+
+\open ->* (∘*)
+
+\func curryExt3.{u} {A B T : Pointed.{u}} {F : A ->* Map* B T} {p q : F = base {Map* A (Map* B T)}} {al be : p = q}
+                    (H : \Pi (a : A) (b : B) -> pmap (pmap (\lam (G : A ->* Map* B T) => (G.1 a).1 b)) al = pmap (pmap (\lam (G : A ->* Map* B T) => (G.1 a).1 b)) be)
+  : al = be \elim q, be
+  | idp, idp => loop2 al H
+  \where
+    \func loop2.{u} {A B T : Pointed.{u}} (al : idp {Map* A (Map* B T)} {base {Map* A (Map* B T)}} = idp)
+                    (H : \Pi (a : A) (b : B) -> pmap (pmap (\lam (G : A ->* Map* B T) => (G.1 a).1 b)) al = idp)
+      : al = idp
+      => pmap (\lam (e : base {Map* A (Map* B (Loop T))} = base) =>
+                 pmap mapLoop*.fromHom (pmap (((mapLoop*.fromHom, idp) : Map* B (Loop T) ->* Loop (Map* B T)) ∘*) e))
+              (mapLoop*.ext2 {A} {B} {Loop T}
+                             {pmap (((mapLoop*.toHom, idp) : Loop (Map* B T) ->* Map* B (Loop T)) ∘*) (pmap mapLoop*.toHom al)} {idp} H)
+
+\func smashExt3.{u} {A B T : Pointed.{u}} {F : Smash.{u} A B ->* T} {p q : F = ->*.zero (Smash.{u} A B) T} {al be : p = q}
+                    (H : \Pi (a : A) (b : B) -> pmap (pmap (\lam (k : Smash.{u} A B ->* T) => k.1 ((Smash.proj.{u} {A} {B}).1 (a, b)))) al
+                                               = pmap (pmap (\lam (k : Smash.{u} A B ->* T) => k.1 ((Smash.proj.{u} {A} {B}).1 (a, b)))) be)
+  : al = be
+  => IsEquiv.isInj (pmapIsEquiv (pmapIsEquiv (inP (Smash.adjunction.{u} {A} {B} {T}))))
+                   (curryExt3.{u} {A} {B} {T} {Smash.adjunction F} {pmap Smash.adjunction p} {pmap Smash.adjunction q}
+                                  {pmap (pmap Smash.adjunction) al} {pmap (pmap Smash.adjunction) be} H)

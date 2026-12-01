@@ -1,0 +1,81 @@
+\import Homotopy.Cofiber
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Pushout \hiding (PushoutPointed)
+\import Homotopy.Smash
+\import Homotopy.Smash.CoreBeta
+\import Homotopy.Smash.LeftEU
+\import Homotopy.Smash.LeftFib
+\import Homotopy.Smash.LeftNS
+\import Homotopy.Smash.LeftRA
+\import Homotopy.Smash.LeftUi
+\import Homotopy.Smash.LeftUi3
+\import Homotopy.Smash.LeftUi4
+\import Homotopy.Smash.PostBeta
+\import Homotopy.Smash.PreKScalar
+\import Homotopy.Smash.PushoutLeft
+\import Paths
+
+\open ->* (∘*)
+\open PushoutData (ppglue)
+
+\func solveR {A : \Type} {a b c : A} {x : a = b} {y : b = c} {z : a = c} (E : x *> y = z) : x = z *> inv y \elim y
+  | idp => E
+
+\func RTA.{u} {A X B : Pointed.{u}} {Yt : \Type u} (f : A ->* X) (g1 : B -> Yt) (x : X)
+  => \let | g => ((g1, idp) : B ->* Pointed.make (g1 base))
+     \in RA (qK.{u} f (Cof.pointed g)).1
+         (pmap (\lam (c : Cof g.1) => (Smash.proj.{u} {X} {Cof.pointed g}).1 (x, c)) (->*.happly (Cof.inc-null g) base))
+         (pmap (pmap (\lam (c : Cof g.1) => (Smash.proj.{u} {X} {Cof.pointed g}).1 (x, c))) (cancL (ppglue base) (pmap pinl g.2)))
+         (ppglue (pinl x) : (pinl (x, base) : Smash.{u} X (Cof.pointed g)) = pinr ())
+         (ppglue (pinl base) : (pinl (base, base) : Smash.{u} X (Cof.pointed g)) = pinr ())
+         _ (cvV (Smash.map.{u} (->*.id {X}) (Cof.inc g)).1 (pmap (\lam (b : Pointed.make (g1 base)) => (pinl ((->*.id {X}).1 x, b) : Smash.{u} X (Pointed.make (g1 base)))) g.2)
+                (ppglue (pinl ((->*.id {X}).1 x))) (ppglue (pinl base)))
+         _ (cvV (Smash.map.{u} (->*.id {X}) (Cof.inc g)).1 (pmap (\lam (b : Pointed.make (g1 base)) => (pinl ((->*.id {X}).1 base, b) : Smash.{u} X (Pointed.make (g1 base)))) g.2)
+                (ppglue (pinl ((->*.id {X}).1 base))) (ppglue (pinl base)))
+         ((Smash.restrict.{u} (->*.id {Smash.{u} (Cof.pointed f) (Cof.pointed g)})).2 (pinl x))
+         (mapAx.{u} {X} {Cof.pointed f} {Cof.pointed g} (Cof.inc f) x *> idp_*> _)
+         (nc (->*.happly (pmap (Smash.adjunction.{u} {X} {B} {Smash.{u} (Cof.pointed f) (Cof.pointed g)})
+                               (->*.compose-zero {Smash.{u} X B} {Smash.{u} X (Cof.pointed g)} {Smash.{u} (Cof.pointed f) (Cof.pointed g)} (qK.{u} f (Cof.pointed g)))) x) idp)
+         (nzk.{u} {X} {B} {Smash.{u} X (Cof.pointed g)} (qK.{u} f (Cof.pointed g)).1 (qK.{u} f (Cof.pointed g)).2 x)
+         (nc (->*.happly (pmap (Smash.adjunction.{u} {X} {B} {Smash.{u} X (Cof.pointed g)}) (pushoutLeft.null.{u} X g)) x) (pushoutLeft.nullEv.{u} X g x base))
+         (solveR (nNS.{u} X g x))
+         (cRV {Smash.{u} X (Pointed.make (g1 base))} (pmap (\lam (b : Pointed.make (g1 base)) => (pinl ((->*.id {X}).1 x, b) : Smash.{u} X (Pointed.make (g1 base)))) g.2)
+              (pmap (\lam (b : Pointed.make (g1 base)) => (pinl ((->*.id {X}).1 base, b) : Smash.{u} X (Pointed.make (g1 base)))) g.2)
+              (ppglue (pinl ((->*.id {X}).1 x))) (ppglue (pinl ((->*.id {X}).1 base))) (ppglue (pinl base))
+              (qK.{u} f (Cof.pointed g) ∘* Smash.map.{u} (->*.id {X}) (Cof.inc g)).1 (qK.{u} f (Cof.pointed g) ∘* Smash.map.{u} (->*.id {X}) (Cof.inc g)).2)
+         (cRVn (Smash.map.{u} (->*.id {X}) (Cof.inc g)).1 (qK.{u} f (Cof.pointed g)).1
+               (pmap (\lam (b : Pointed.make (g1 base)) => (pinl ((->*.id {X}).1 x, b) : Smash.{u} X (Pointed.make (g1 base)))) g.2)
+               (pmap (\lam (b : Pointed.make (g1 base)) => (pinl ((->*.id {X}).1 base, b) : Smash.{u} X (Pointed.make (g1 base)))) g.2)
+               (ppglue (pinl ((->*.id {X}).1 x))) (ppglue (pinl ((->*.id {X}).1 base))) (ppglue (pinl base))
+               (qK.{u} f (Cof.pointed g) ∘* Smash.map.{u} (->*.id {X}) (Cof.inc g)).2)
+
+\func RTB.{u} {A X B : Pointed.{u}} {Yt : \Type u} (f : A ->* X) (g1 : B -> Yt) (x : X)
+  => \let | g => ((g1, idp) : B ->* Pointed.make (g1 base))
+     \in RB (pmap (\lam (c : Cof g.1) => (Smash.proj.{u} {Cof.pointed f} {Cof.pointed g}).1 (pinl x, c)) (->*.happly (Cof.inc-null g) base))
+            (pmap (pmap (\lam (c : Cof g.1) => (Smash.proj.{u} {Cof.pointed f} {Cof.pointed g}).1 (pinl x, c))) (cancL (ppglue base) (pmap pinl g.2)))
+            ((Smash.restrict.{u} (->*.id {Smash.{u} (Cof.pointed f) (Cof.pointed g)})).2 (pinl x))
+            (mapAx.{u} {X} {Cof.pointed f} {Cof.pointed g} (Cof.inc f) x)
+            (nfK (qK.{u} f (Cof.pointed g)).1 (ppglue (pinl x) : (pinl (x, base) : Smash.{u} X (Cof.pointed g)) = pinr ())
+                 (ppglue (pinl base) : (pinl (base, base) : Smash.{u} X (Cof.pointed g)) = pinr ()))
+            (nfM (qK.{u} f (Cof.pointed g)).1 (ppglue (pinl x) : (pinl (x, base) : Smash.{u} X (Cof.pointed g)) = pinr ())
+                 (ppglue (pinl base) : (pinl (base, base) : Smash.{u} X (Cof.pointed g)) = pinr ()))
+            (ua1.{u} {A} {X} {B} {Pointed.make (g1 base)} f g x)
+            (uc0.{u} {A} {X} {B} {Pointed.make (g1 base)} f g x)
+            (RTA.{u} f g1 x)
+
+\func RTg.{u} {A X B : Pointed.{u}} {Yt : \Type u} {y0 : Yt} (f : A ->* X) (g1 : B -> Yt) (g2 : g1 base = y0) (x : X)
+  : AxR.{u} {A} {X} {B} {Pointed.make y0} f (g1, g2) x
+    = uPsi.{u} {A} {X} {B} {Pointed.make y0} f (g1, g2) x *> uT0.{u} {A} {X} {B} {Pointed.make y0} f (g1, g2) x \elim y0, g2
+  | _, idp => AxR3.{u} {A} {X} {B} {Pointed.make (g1 base)} f (g1, idp) x *> RTB.{u} f g1 x
+
+\sfunc UiR.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y) (x : X) : \Type u
+  => AxR.{u} f g x = uPsi.{u} f g x *> uT0.{u} f g x
+
+\func uiRm.{u} {A X B : Pointed.{u}} {Yt : \Type u} {y0 : Yt} (f : A ->* X) (g1 : B -> Yt) (g2 : g1 base = y0) (x : X)
+  : UiR.{u} {A} {X} {B} {Pointed.make y0} f (g1, g2) x
+  => transport (\lam (T : \Type u) => T) (inv (\peval UiR.{u} {A} {X} {B} {Pointed.make y0} f (g1, g2) x)) (RTg.{u} f g1 g2 x)
+
+\func uiR.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y) (x : X)
+  : AxR.{u} f g x = uPsi.{u} f g x *> uT0.{u} f g x
+  => transport (\lam (T : \Type u) => T) (\peval UiR.{u} f g x) (uiRm.{u} {A} {X} {B} {Y} {base {Y}} f g.1 g.2 x)

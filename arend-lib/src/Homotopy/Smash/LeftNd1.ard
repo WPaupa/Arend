@@ -1,0 +1,30 @@
+\import Homotopy.Cofiber
+\import Homotopy.Cofiber.Null
+\import Homotopy.Cofiber.NullCone
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Smash
+\import Homotopy.Smash.Cofiber
+\import Homotopy.Smash.LeftConeA
+\import Homotopy.Smash.LeftConeM
+\import Homotopy.Smash.LeftConeN
+\import Homotopy.Smash.LeftNm
+\import Paths
+
+\open ->* (∘*)
+
+\func laCP.{u} {X Y B B' : Pointed.{u}} (f : X ->* Y) (g : B ->* B') (T : Pointed.{u}) (k : Cof.pointed (Smash.map.{u} f (->*.id {B'})) ->* T) (x : X) (z : B)
+  => pack {Y ->* Map* B T} {X ->* Map* B T} {T} {\lam (h : Y ->* Map* B T) => h ∘* f} {base {Map* X (Map* B T)}}
+          (\lam (G : X ->* Map* B T) => (G.1 x).1 z) (laY.{u} f g T k) (laCone.{u} f g T k x z)
+
+\func unCP.{u} {X Y : Pointed.{u}} (f : X ->* Y) (K T : Pointed.{u}) (b : Smash.{u} (Cof.pointed f) K ->* T) (x : X) (z : K)
+  => pack {Y ->* Map* K T} {X ->* Map* K T} {T} {\lam (h : Y ->* Map* K T) => h ∘* f} {base {Map* X (Map* K T)}}
+          (\lam (G : X ->* Map* K T) => (G.1 x).1 z) (unY.{u} f K T b)
+          (rConeC.{u} {X} {Y} {Map* K T} {f} (\lam (G : X ->* Map* K T) => (G.1 x).1 z)
+                  (\lam (h : Smash.{u} (Cof.pointed f) K ->* T) => Smash.adjunction.{u} {Cof.pointed f} {K} {T} h) (inv (->*.compose-id b)))
+
+\func rpCP.{u} {X Y : Pointed.{u}} (f : X ->* Y) (K : Pointed.{u}) {T T' : Pointed.{u}} (k : T ->* T') (g : Smash.{u} (Cof.pointed f) K ->* T) (x : X) (z : K)
+  => pack {Y ->* Map* K T'} {X ->* Map* K T'} {T'} {\lam (h : Y ->* Map* K T') => h ∘* f} {base {Map* X (Map* K T')}}
+          (\lam (G : X ->* Map* K T') => (G.1 x).1 z) (rpY.{u} f K k g)
+          (rpcC.{u} f {K} {Map* K T} {T'} (Map*.post K k) (Smash.adjunction.{u} {Cof.pointed f} {K} {T} g)
+                (Smash.adjunction.post.{u} {Cof.pointed f} {K} {T} {T'} k g) x z)

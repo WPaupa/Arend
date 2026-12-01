@@ -1,0 +1,148 @@
+\import Homotopy.Cofiber
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Pushout \hiding (PushoutPointed)
+\import Homotopy.Smash
+\import Homotopy.Smash.Code
+\import Homotopy.Smash.Cofiber
+\import Homotopy.Smash.CoreScalar
+\import Homotopy.Smash.LeftNull
+\import Homotopy.Smash.Normal
+\import Homotopy.Smash.PostBeta
+\import Homotopy.Smash.PreKInner
+\import Homotopy.Smash.PreKScalar
+\import Homotopy.Smash.PushoutLeft
+\import Paths
+
+\open ->* (∘*)
+\open PushoutData (ppglue)
+
+\func Ycanc {X : \Type} {p0 p1 : X} {l n m e : p0 = p1} (a1 : l = m) (K : m = n) (a2 : e = n)
+  : (pmap (inv idp *>) (inv (idp_*> e *> inv (a1 *> (K *> inv a2)))) *> nc.inverse.lem idp e) *> a2
+    = pmap (inv idp *>) (a1 *> K) *> idp_*> n \elim a2
+  | idp => Ycanc0 a1 K
+  \where {
+    \func Ycanc0 {X : \Type} {p0 p1 : X} {l m n : p0 = p1} (a1 : l = m) (K : m = n)
+      : pmap (inv idp *>) (inv (idp_*> n *> inv (a1 *> K))) *> nc.inverse.lem idp n = pmap (inv idp *>) (a1 *> K) *> idp_*> n \elim K
+      | idp => Ycanc1 a1
+
+    \func Ycanc1 {X : \Type} {p0 p1 : X} {l m : p0 = p1} (a1 : l = m)
+      : pmap (inv idp *>) (inv (idp_*> m *> inv (a1 *> idp))) *> nc.inverse.lem idp m = pmap (inv idp *>) (a1 *> idp) *> idp_*> m \elim a1
+      | idp => Ycanc2 l
+
+    \func Ycanc2 {X : \Type} {p0 p1 : X} (l : p0 = p1)
+      : pmap (inv idp *>) (inv (idp_*> l *> inv idp)) *> nc.inverse.lem idp l = pmap (inv idp *>) idp *> idp_*> l \elim l
+      | idp => idp
+  }
+
+\func cancL {A : \Type} {a b c : A} (p : a = b) (q : a = c) : p *> (inv p *> q) = q \elim p, q
+  | idp, idp => idp
+
+\func nGh {Yt C S : \Type} (g1 : Yt -> C) (j jb : C -> S) {y1 y0 : Yt} (a : y1 = y0) {z : C} (GG0 : g1 y1 = z)
+          {zS : S} (GSx : j (g1 y0) = zS) (GS0 : jb (g1 y0) = zS)
+          (hn : (GG0 *> inv GG0 *> pmap g1 a) *> idp = pmap g1 a)
+          (E : hn = inv (*>-assoc GG0 (inv GG0) (pmap g1 a)) *> pmap (`*> pmap g1 a) (*>_inv GG0) *> idp_*> (pmap g1 a))
+  : pmap (`*> idp) (inv (idp_*> (pmap j (GG0 *> inv GG0 *> pmap g1 a) *> (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp))))
+    *> (*>-assoc (inv idp) (pmap j (GG0 *> inv GG0 *> pmap g1 a) *> (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp)) idp
+        *> (pmap (inv idp *>)
+              (*>-assoc (pmap j (GG0 *> inv GG0 *> pmap g1 a)) (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp) idp
+               *> (pmap (pmap j (GG0 *> inv GG0 *> pmap g1 a) *>)
+                        (ZR (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp) (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)))
+                   *> pM j jb (pmap g1 a) idp (GG0 *> inv GG0 *> pmap g1 a) hn
+                         (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp) (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)))
+            *> ((pmap (inv idp *>)
+                      (pmap (\lam w => (pmap j (pmap g1 a) *> (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp)) *> w)
+                            (inv_*> (pmap jb (pmap g1 a) *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)))
+                       *> (SmashCocone.pre.comp-axis j g1 a idp (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp)
+                           *> idp_*> (pmap (\lam b => j (g1 b)) a *> (idp *> (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp)))))
+                 *> idp_*> (pmap (\lam b => j (g1 b)) a *> (idp *> (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp))))
+                *> pmap (pmap (\lam b => j (g1 b)) a *>) (idp_*> (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp)))))
+    = pmap (`*> (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp)) (pmap (pmap j) (cancL GG0 (pmap g1 a))) \elim E
+  | idp => nG g1 j jb a GG0 GSx GS0
+
+\func in3 {A : \Type} {a0 a1 a2 a3 a4 : A} {a : a0 = a1} {b : a1 = a2} {c : a2 = a3} {y y' : a3 = a4} (E : y = y')
+  : a *> (b *> (c *> y)) = a *> (b *> (c *> y'))
+  => pmap (\lam z => a *> (b *> (c *> z))) E
+
+\func reas {A : \Type} {a0 a1 a2 a3 a4 a5 : A} (a : a0 = a1) (b : a1 = a2) (c : a2 = a3) (y : a3 = a4) (d : a4 = a5)
+  : (a *> (b *> (c *> y))) *> d = a *> (b *> (c *> (y *> d))) \elim d
+  | idp => idp
+
+\func nG {Yt C S : \Type} (g1 : Yt -> C) (j jb : C -> S) {y1 y0 : Yt} (a : y1 = y0) {z : C} (GG0 : g1 y1 = z)
+         {zS : S} (GSx : j (g1 y0) = zS) (GS0 : jb (g1 y0) = zS)
+  : pmap (`*> idp) (inv (idp_*> (pmap j (GG0 *> inv GG0 *> pmap g1 a) *> (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp))))
+    *> (*>-assoc (inv idp) (pmap j (GG0 *> inv GG0 *> pmap g1 a) *> (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp)) idp
+        *> (pmap (inv idp *>)
+              (*>-assoc (pmap j (GG0 *> inv GG0 *> pmap g1 a)) (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp) idp
+               *> (pmap (pmap j (GG0 *> inv GG0 *> pmap g1 a) *>)
+                        (ZR (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp) (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)))
+                   *> pM j jb (pmap g1 a) idp (GG0 *> inv GG0 *> pmap g1 a)
+                         (inv (*>-assoc GG0 (inv GG0) (pmap g1 a)) *> pmap (`*> pmap g1 a) (*>_inv GG0) *> idp_*> (pmap g1 a))
+                         (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp) (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)))
+            *> ((pmap (inv idp *>)
+                      (pmap (\lam w => (pmap j (pmap g1 a) *> (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp)) *> w)
+                            (inv_*> (pmap jb (pmap g1 a) *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)))
+                       *> (SmashCocone.pre.comp-axis j g1 a idp (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp)
+                           *> idp_*> (pmap (\lam b => j (g1 b)) a *> (idp *> (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp)))))
+                 *> idp_*> (pmap (\lam b => j (g1 b)) a *> (idp *> (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp))))
+                *> pmap (pmap (\lam b => j (g1 b)) a *>) (idp_*> (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp)))))
+    = pmap (`*> (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp)) (pmap (pmap j) (cancL GG0 (pmap g1 a))) \elim a, GG0
+  | idp, idp => nG2 GSx GS0
+
+\func nG2 {S : \Type} {zS px : S} (GSx : px = zS) {p0 : S} (GS0 : p0 = zS)
+  : pmap (`*> idp) (inv (idp_*> (idp *> (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp))))
+    *> (*>-assoc (inv idp) (idp *> (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp)) idp
+        *> (pmap (inv idp *>)
+              (*>-assoc idp (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp) idp
+               *> (pmap (idp *>)
+                        (ZR (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp) (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)))
+                   *> idp_*> ((idp *> (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp))
+                              *> inv (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp))
+                              *> (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)))))
+            *> ((pmap (inv idp *>)
+                      (pmap (\lam w => (idp *> (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp)) *> w)
+                            (inv_*> (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)))
+                       *> (SmashCocone.pre.comp-axis0 (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp)
+                           *> idp_*> (idp *> (idp *> (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp)))))
+                 *> idp_*> (idp *> (idp *> (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp))))
+                *> pmap (idp *>) (idp_*> (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp)))))
+    = idp {px = p0} {idp *> (pmap (\lam s => s) GSx *> inv (pmap (\lam s => s) GS0) *> idp)} \elim px, GSx, p0, GS0
+  | _, idp, _, idp => idp
+
+\func nNS.{u} (K : Pointed.{u}) {B Y : Pointed.{u}} (g : B ->* Y) (x : K)
+  : nc (->*.happly (pmap (Smash.adjunction.{u} {K} {B} {Smash.{u} K (Cof.pointed g)}) (pushoutLeft.null.{u} K g)) x) (pushoutLeft.nullEv.{u} K g x base)
+    *> (amv.{u} K g x
+        *> pmap (pmap (\lam (y : Y) => (Smash.restrict.{u} (Smash.map.{u} (->*.id {K}) (Cof.inc g))).1 ((->*.id {K}).1 x, y)) g.2 *>)
+                (idp_*> ((Smash.restrict.{u} (->*.id {Smash.{u} K (Cof.pointed g)})).2 x)))
+    = pmap (`*> (Smash.restrict.{u} (->*.id {Smash.{u} K (Cof.pointed g)})).2 x)
+           (pmap (pmap (\lam (c : Cof g.1) => (Smash.proj.{u} {K} {Cof.pointed g}).1 (x, c))) (cancL (ppglue base) (pmap pinl g.2)))
+  => pmap (`*> (amv.{u} K g x
+                *> pmap (pmap (\lam (y : Y) => (Smash.restrict.{u} (Smash.map.{u} (->*.id {K}) (Cof.inc g))).1 ((->*.id {K}).1 x, y)) g.2 *>)
+                        (idp_*> ((Smash.restrict.{u} (->*.id {Smash.{u} K (Cof.pointed g)})).2 x))))
+          (nnull.{u} K g x)
+     *> reas _ _ _ _ _
+     *> in3 (inv (*>-assoc _ _ _) *> pmap (`*> _) (Ycanc _ _ _))
+     *> nGh (\lam (y : Y) => (pinl y : Cof g.1)) (\lam (c : Cof g.1) => (Smash.proj.{u} {K} {Cof.pointed g}).1 (x, c))
+            (\lam (c : Cof g.1) => (Smash.proj.{u} {K} {Cof.pointed g}).1 (base, c)) g.2 (ppglue base)
+            (ppglue (pinl x) : (pinl (x, base) : Smash.{u} K (Cof.pointed g)) = pinr ())
+            (ppglue (pinl base) : (pinl (base, base) : Smash.{u} K (Cof.pointed g)) = pinr ())
+            (->*.happly-base (Cof.inc-null g))
+            (->*.happly-base-ext {B} {Cof.pointed g} {Cof.inc g ∘* g} { ->*.zero B (Cof.pointed g)}
+                                 (\lam b => ppglue b *> inv (ppglue (base {B})) *> pmap pinl g.2)
+                                 (inv (*>-assoc _ _ _) *> pmap (`*> _) (*>_inv (ppglue (base {B}))) *> idp_*> _))
+
+\func amv.{u} (K : Pointed.{u}) {B Y : Pointed.{u}} (g : B ->* Y) (x : K)
+  => (pmap2 (\lam u v => pmap (\lam s => s) u *> inv (pmap (\lam s => s) v) *> (pmap (\lam s => s) v *> (Smash.map.{u} (->*.id {K}) (Cof.inc g)).2))
+            (cvV (Smash.map.{u} (->*.id {K}) (Cof.inc g)).1 (pmap (\lam (b : Y) => (pinl ((->*.id {K}).1 x, b) : Smash.{u} K Y)) g.2)
+                 (ppglue (pinl ((->*.id {K}).1 x))) (ppglue (pinl base)))
+            (cvV (Smash.map.{u} (->*.id {K}) (Cof.inc g)).1 (pmap (\lam (b : Y) => (pinl ((->*.id {K}).1 base, b) : Smash.{u} K Y)) g.2)
+                 (ppglue (pinl ((->*.id {K}).1 base))) (ppglue (pinl base)))
+      *> cRV {Smash.{u} K (Cof.pointed g)}
+             (pmap (Smash.map.{u} (->*.id {K}) (Cof.inc g)).1 (pmap (\lam (b : Y) => (pinl ((->*.id {K}).1 x, b) : Smash.{u} K Y)) g.2))
+             (pmap (Smash.map.{u} (->*.id {K}) (Cof.inc g)).1 (pmap (\lam (b : Y) => (pinl ((->*.id {K}).1 base, b) : Smash.{u} K Y)) g.2))
+             (pmap (Smash.map.{u} (->*.id {K}) (Cof.inc g)).1 (ppglue (pinl ((->*.id {K}).1 x))))
+             (pmap (Smash.map.{u} (->*.id {K}) (Cof.inc g)).1 (ppglue (pinl ((->*.id {K}).1 base))))
+             (pmap (Smash.map.{u} (->*.id {K}) (Cof.inc g)).1 (ppglue (pinl base))) (\lam s => s) (Smash.map.{u} (->*.id {K}) (Cof.inc g)).2)
+     *> pmap (pmap (\lam (y : Y) => (Smash.restrict.{u} (Smash.map.{u} (->*.id {K}) (Cof.inc g))).1 ((->*.id {K}).1 x, y)) g.2 *>)
+             (pmap (\lam w => (SmashCocone.pre.{u} (->*.id {K}) (Cof.inc g) (Smash.restrict.{u} (->*.id {Smash.{u} K (Cof.pointed g)}))).2 ((->*.id {K}).1 x) *> w)
+                   (inv_*> ((SmashCocone.pre.{u} (->*.id {K}) (Cof.inc g) (Smash.restrict.{u} (->*.id {Smash.{u} K (Cof.pointed g)}))).2 base)))

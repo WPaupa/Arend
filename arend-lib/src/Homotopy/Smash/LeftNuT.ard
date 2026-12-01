@@ -1,0 +1,35 @@
+\import Homotopy.Cofiber
+\import Homotopy.Cofiber.Null
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Pushout \hiding (PushoutPointed)
+\import Homotopy.Smash
+\import Homotopy.Smash.CofCode
+\import Homotopy.Smash.Cofiber
+\import Homotopy.Smash.LeftData
+\import Homotopy.Smash.LeftFib
+\import Homotopy.Smash.LeftMain
+\import Homotopy.Smash.LeftNm
+\import Homotopy.Smash.LeftNuP
+\import Homotopy.Smash.LeftNuQ
+\import Homotopy.Smash.LeftNuR
+\import Homotopy.Smash.LeftNuS
+\import Paths
+
+\open ->* (∘*)
+
+\func nuZ.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y) (x : X) (b : B)
+  : ->*.happly (NatG.{u} f g (cK.{u} f B) (eK.{u} f B) (cK.{u} f Y) (eK.{u} f Y)) (pinl (Smash.proj.1 (x, b))) = idp
+  => nuPe.{u} f g x b
+     *> nuP.{u} f g x b
+     *> pmap2 (*>) (laP.{u} f g (Smash.{u} (Cof.pointed f) Y) (cK.{u} f Y) x b)
+          (pmap2 (*>) (ekP.{u} f Y x (g.1 b))
+            (pmap2 (*>) (pmap inv (rbP.{u} f g x b))
+              (pmap2 (*>) (unP.{u} f B (Smash.{u} (Cof.pointed f) Y) (Smash.map.{u} (->*.id {Cof.pointed f}) g) x b)
+                (pmap2 (*>) (rpP.{u} f B (Smash.map.{u} (->*.id {Cof.pointed f}) g) ->*.id x b)
+                  (pmap2 (*>) (pmap inv (pmap (pmap (Smash.map.{u} (->*.id {Cof.pointed f}) g).1) (ekP.{u} f B x b)))
+                              (pmap inv (lpP.{u} f B (Smash.map.{u} (->*.id {Cof.pointed f}) g) (cK.{u} f B) x b)))))))
+
+\func nuKZ.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y) (x : X) (b : B)
+  : ->*.happly (nuK.{u} f g) (pinl (Smash.proj.1 (x, b))) = idp
+  => nuZ.{u} f g x b

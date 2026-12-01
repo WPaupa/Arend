@@ -1,0 +1,85 @@
+\import Homotopy.Cofiber
+\import Homotopy.Cofiber.Null
+\import Homotopy.Cofiber.NullCode
+\import Homotopy.Cofiber.NullCone
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Smash.LeftConeE
+\import Homotopy.Smash.LeftConeF
+\import Homotopy.Smash.LeftConeG
+\import Paths
+
+\open ->* (∘*)
+
+\func fold7C.{l} {X Y T0 T1 T3 : Pointed.{l}} {u : X ->* Y} {W : \Type} (E : (X ->* T0) -> W) (k1 : T1 ->* T0) (k3 : T3 ->* T0)
+              {a0 a3 a4 a7 : CofNull.{l} u T0} {x1 x2 : CofNull.{l} u T1} {z5 z6 : CofNull.{l} u T3}
+              (X1 : a0 = CofNull.post.{l} k1 x1) (X2 : x1 = x2) (X3 : a3 = CofNull.post.{l} k1 x2) (X4 : a3 = a4)
+              (X5 : a4 = CofNull.post.{l} k3 z5) (X6 : z6 = z5) (X7 : a7 = CofNull.post.{l} k3 z6)
+              {A1 : coneT {Y ->* T0} {X ->* T0} {W} {\lam (h : Y ->* T0) => h ∘* u} {base {Map* X T0}} E X1}
+              (c1 : coneE {Y ->* T0} {X ->* T0} {W} {\lam (h : Y ->* T0) => h ∘* u} {base {Map* X T0}} E X1 = A1)
+              {A2 : coneT {Y ->* T1} {X ->* T1} {W} {\lam (h : Y ->* T1) => h ∘* u} {base {Map* X T1}} (\lam (G : X ->* T1) => E (k1 ∘* G)) X2}
+              (c2 : coneE {Y ->* T1} {X ->* T1} {W} {\lam (h : Y ->* T1) => h ∘* u} {base {Map* X T1}} (\lam (G : X ->* T1) => E (k1 ∘* G)) X2 = A2)
+              {A3 : coneT {Y ->* T0} {X ->* T0} {W} {\lam (h : Y ->* T0) => h ∘* u} {base {Map* X T0}} E X3}
+              (c3 : coneE {Y ->* T0} {X ->* T0} {W} {\lam (h : Y ->* T0) => h ∘* u} {base {Map* X T0}} E X3 = A3)
+              {A4 : coneT {Y ->* T0} {X ->* T0} {W} {\lam (h : Y ->* T0) => h ∘* u} {base {Map* X T0}} E X4}
+              (c4 : coneE {Y ->* T0} {X ->* T0} {W} {\lam (h : Y ->* T0) => h ∘* u} {base {Map* X T0}} E X4 = A4)
+              {A5 : coneT {Y ->* T0} {X ->* T0} {W} {\lam (h : Y ->* T0) => h ∘* u} {base {Map* X T0}} E X5}
+              (c5 : coneE {Y ->* T0} {X ->* T0} {W} {\lam (h : Y ->* T0) => h ∘* u} {base {Map* X T0}} E X5 = A5)
+              {A6 : coneT {Y ->* T3} {X ->* T3} {W} {\lam (h : Y ->* T3) => h ∘* u} {base {Map* X T3}} (\lam (G : X ->* T3) => E (k3 ∘* G)) X6}
+              (c6 : coneE {Y ->* T3} {X ->* T3} {W} {\lam (h : Y ->* T3) => h ∘* u} {base {Map* X T3}} (\lam (G : X ->* T3) => E (k3 ∘* G)) X6 = A6)
+              {A7 : coneT {Y ->* T0} {X ->* T0} {W} {\lam (h : Y ->* T0) => h ∘* u} {base {Map* X T0}} E X7}
+              (c7 : coneE {Y ->* T0} {X ->* T0} {W} {\lam (h : Y ->* T0) => h ∘* u} {base {Map* X T0}} E X7 = A7)
+  => catC E X1 _ c1
+       (catC E (pmap (CofNull.post.{l} k1) X2) _ (postC.{l} k1 E X2 c2)
+          (catC E (inv X3) _ (invC E X3 c3)
+             (catC E X4 _ c4
+                (catC E X5 _ c5
+                   (catC E (pmap (CofNull.post.{l} k3) (inv X6)) (inv X7)
+                      (postC.{l} k3 E (inv X6) (invC (\lam (G : X ->* T3) => E (k3 ∘* G)) X6 c6))
+                      (invC E X7 c7))))))
+
+\func fold7N.{l} {X Y T0 T1 T3 : Pointed.{l}} {u : X ->* Y} {W : \Type} (E : (X ->* T0) -> W) (k1 : T1 ->* T0) (k3 : T3 ->* T0)
+              {a0 a3 a4 a7 : CofNull.{l} u T0} {x1 x2 : CofNull.{l} u T1} {z5 z6 : CofNull.{l} u T3}
+              (X1 : a0 = CofNull.post.{l} k1 x1) (X2 : x1 = x2) (X3 : a3 = CofNull.post.{l} k1 x2) (X4 : a3 = a4)
+              (X5 : a4 = CofNull.post.{l} k3 z5) (X6 : z6 = z5) (X7 : a7 = CofNull.post.{l} k3 z6) {P : a0 = a7}
+              (r : P = X1 *> pmap (CofNull.post.{l} k1) X2 *> inv X3 *> X4 *> X5 *> pmap (CofNull.post.{l} k3) (inv X6) *> inv X7)
+              {A1 : coneT {Y ->* T0} {X ->* T0} {W} {\lam (h : Y ->* T0) => h ∘* u} {base {Map* X T0}} E X1}
+              (c1 : coneE {Y ->* T0} {X ->* T0} {W} {\lam (h : Y ->* T0) => h ∘* u} {base {Map* X T0}} E X1 = A1)
+              {A2 : coneT {Y ->* T1} {X ->* T1} {W} {\lam (h : Y ->* T1) => h ∘* u} {base {Map* X T1}} (\lam (G : X ->* T1) => E (k1 ∘* G)) X2}
+              (c2 : coneE {Y ->* T1} {X ->* T1} {W} {\lam (h : Y ->* T1) => h ∘* u} {base {Map* X T1}} (\lam (G : X ->* T1) => E (k1 ∘* G)) X2 = A2)
+              {A3 : coneT {Y ->* T0} {X ->* T0} {W} {\lam (h : Y ->* T0) => h ∘* u} {base {Map* X T0}} E X3}
+              (c3 : coneE {Y ->* T0} {X ->* T0} {W} {\lam (h : Y ->* T0) => h ∘* u} {base {Map* X T0}} E X3 = A3)
+              {A4 : coneT {Y ->* T0} {X ->* T0} {W} {\lam (h : Y ->* T0) => h ∘* u} {base {Map* X T0}} E X4}
+              (c4 : coneE {Y ->* T0} {X ->* T0} {W} {\lam (h : Y ->* T0) => h ∘* u} {base {Map* X T0}} E X4 = A4)
+              {A5 : coneT {Y ->* T0} {X ->* T0} {W} {\lam (h : Y ->* T0) => h ∘* u} {base {Map* X T0}} E X5}
+              (c5 : coneE {Y ->* T0} {X ->* T0} {W} {\lam (h : Y ->* T0) => h ∘* u} {base {Map* X T0}} E X5 = A5)
+              {A6 : coneT {Y ->* T3} {X ->* T3} {W} {\lam (h : Y ->* T3) => h ∘* u} {base {Map* X T3}} (\lam (G : X ->* T3) => E (k3 ∘* G)) X6}
+              (c6 : coneE {Y ->* T3} {X ->* T3} {W} {\lam (h : Y ->* T3) => h ∘* u} {base {Map* X T3}} (\lam (G : X ->* T3) => E (k3 ∘* G)) X6 = A6)
+              {A7 : coneT {Y ->* T0} {X ->* T0} {W} {\lam (h : Y ->* T0) => h ∘* u} {base {Map* X T0}} E X7}
+              (c7 : coneE {Y ->* T0} {X ->* T0} {W} {\lam (h : Y ->* T0) => h ∘* u} {base {Map* X T0}} E X7 = A7)
+  => coneECong E r *> pmap (`*> _) (fold7C.{l} E k1 k3 X1 X2 X3 X4 X5 X6 X7 c1 c2 c3 c4 c5 c6 c7)
+
+\func coneSw {M N W : \Type} {t : M -> N} {z : N} (E : N -> W) {d d' : \Sigma (m : M) (t m = z)} (P P' : d = d') (r : P = P')
+             {A : coneT E P'} (c : coneE E P' = A)
+  => coneECong E r *> pmap (`*> _) c
+
+\func postE {M N W W' : \Type} {t : M -> N} {z : N} (E : N -> W) (h : W -> W') {d d' : \Sigma (m : M) (t m = z)} (P : d = d')
+            {A : coneT E P} (c : coneE E P = A)
+  => coneEpost E h P
+     *> pmap (\lam C => pmap (pmap h) C *> pmap_*>-comm h (pmap (\lam m => E (t m)) (pmap (\lam (e : \Sigma (m : M) (t m = z)) => e.1) P)) (pmap E d'.2)) c
+
+\func pack {M N W : \Type} {t : M -> N} {z : N} (E : N -> W) {d d' : \Sigma (m : M) (t m = z)} (P : d = d') {A : coneT E P} (c : coneE E P = A)
+  : \Sigma (A' : coneT E P) (coneE E P = A')
+  => (A, c)
+
+\func coneRe {M N W : \Type} {t : M -> N} {z : N} (E : N -> W) {E' : N -> W} (h : E = E') {d d' : \Sigma (m : M) (t m = z)} (P : d = d')
+              {A : coneT E P} (c : coneE E P = A)
+  : coneE E' P = transport (\lam (e : N -> W) => coneT e P) h A \elim h
+  | idp => c
+
+\func rConeC.{l} {X Y M : Pointed.{l}} {u : X ->* Y} {W : \Type} (E : (X ->* M) -> W) {S : \Type} (F : S -> Cof.pointed u ->* M) {s1 s2 : S} (A : s1 = s2)
+  : coneE {Y ->* M} {X ->* M} {W} {\lam (h : Y ->* M) => h ∘* u} {base {Map* X M}} E
+          (pmap (\lam (s : S) => CofNull.fromCocone.{l} {X} {Y} {M} {u} (Cof.restrict {X} {Y} {M} {u} (F s))) A)
+    = hnat {S} {W} {\lam s => E ((CofNull.fromCocone.{l} {X} {Y} {M} {u} (Cof.restrict {X} {Y} {M} {u} (F s))).1 ∘* u)}
+           (\lam s => pmap E (CofNull.fromCocone.{l} {X} {Y} {M} {u} (Cof.restrict {X} {Y} {M} {u} (F s))).2) A \elim A
+  | idp => idp

@@ -1,0 +1,88 @@
+\import Homotopy.Cofiber.TotalPointed
+\import Homotopy.Pointed
+\import Paths
+
+\open ->* (∘*)
+
+\func sqN {M T : \Type} {F G : M -> T} (E : \Pi (m : M) -> F m = G m) {m m' : M} (S : m = m') {t : T} (Y : F m' = t)
+  : inv (E m) *> (pmap F S *> Y) = pmap G S *> (inv (E m') *> Y) \elim S, Y
+  | idp, idp => inv (idp_*> (inv (E m)))
+
+\func bsqN {M T : \Type} {F G : M -> T} (E : \Pi (m : M) -> F m = G m) {m b : M} (w : m = b) {t : T} {h2 : F b = t} {g2 : G b = t}
+           (hb : E b *> g2 = h2)
+  : inv (E m) *> (pmap F w *> h2) = pmap G w *> g2
+  => sqN {M} {T} {F} {G} E w h2 *> pmap (pmap G w *>) (lem (E b) hb)
+  \where {
+    \func lem {T : \Type} {y1 y2 t : T} (q : y1 = y2) {g2 : y2 = t} {h2 : y1 = t} (hb : q *> g2 = h2) : inv q *> h2 = g2 \elim hb
+      | idp => lem2 q g2
+
+    \func lem2 {T : \Type} {y1 y2 t : T} (q : y1 = y2) (g2 : y2 = t) : inv q *> (q *> g2) = g2 \elim q, g2
+      | idp, idp => idp
+  }
+
+\func mvL {M T : \Type} (F : M -> T) {m m' : M} (S : m = m') {t : T} (B : F m' = t) {A : F m = t} (row : A = pmap F S *> B)
+  : row = inv (idp_*> A) *> pmap (idp *>) row *> sqN {M} {T} {F} {F} (\lam m => idp) S B *> inv (pmap (pmap F S *>) (inv (idp_*> B))) \elim row
+  | idp => lem F S B
+  \where
+    \func lem {M T : \Type} (F : M -> T) {m m' : M} (S : m = m') {t : T} (B : F m' = t)
+      : idp = inv (idp_*> (pmap F S *> B)) *> idp *> sqN {M} {T} {F} {F} (\lam m => idp) S B *> inv (pmap (pmap F S *>) (inv (idp_*> B))) \elim S, B
+      | idp, idp => idp
+
+\func mvB {M T : \Type} (F : M -> T) {m b : M} (w : m = b) {t : T} (h2 : F b = t) {A : F m = t} (row : A = pmap F w *> h2)
+  : row = inv (idp_*> A) *> pmap (idp *>) row *> bsqN {M} {T} {F} {F} (\lam m => idp) w (idp_*> h2) \elim row
+  | idp => lem F w h2
+  \where
+    \func lem {M T : \Type} (F : M -> T) {m b : M} (w : m = b) {t : T} (h2 : F b = t)
+      : idp = inv (idp_*> (pmap F w *> h2)) *> idp *> bsqN {M} {T} {F} {F} (\lam m => idp) w (idp_*> h2) \elim w, h2
+      | idp, idp => idp
+
+\func mv2.{l} {W U V Z : Pointed.{l}} {u : W ->* U} {v : W ->* V} {u' : V ->* Z} {v' : U ->* Z} {s : v' ∘* u = u' ∘* v} {T : Pointed.{l}}
+          (d : DP.{l} u v u' v' s T) {h' : Z ->* T} (e : d.1 = h') : h' ∘* v' = ->*.zero U T \elim e
+  | idp => d.2
+
+\func mv3.{l} {W U V Z : Pointed.{l}} {u : W ->* U} {v : W ->* V} {u' : V ->* Z} {v' : U ->* Z} {s : v' ∘* u = u' ∘* v} {T : Pointed.{l}}
+          (d : DP.{l} u v u' v' s T) {h' : Z ->* T} (e : d.1 = h') : h' ∘* u' = ->*.zero V T \elim e
+  | idp => d.3
+
+\func mv4.{l} {W U V Z : Pointed.{l}} {u : W ->* U} {v : W ->* V} {u' : V ->* Z} {v' : U ->* Z} {s : v' ∘* u = u' ∘* v} {T : Pointed.{l}}
+          (d : DP.{l} u v u' v' s T) {h' : Z ->* T} (e : d.1 = h')
+  : pmap (`∘* u) (mv2 d e) = DP.sh h' u v u' v' s *> pmap (`∘* v) (mv3 d e) \elim e
+  | idp => d.4
+
+\func mv.{l} {W U V Z : Pointed.{l}} {u : W ->* U} {v : W ->* V} {u' : V ->* Z} {v' : U ->* Z} {s : v' ∘* u = u' ∘* v} {T : Pointed.{l}}
+         (d : DP.{l} u v u' v' s T) {h' : Z ->* T} (e : d.1 = h') : DP.{l} u v u' v' s T
+  => (h', mv2 d e, mv3 d e, mv4 d e)
+
+\func mvE.{l} {W U V Z : Pointed.{l}} {u : W ->* U} {v : W ->* V} {u' : V ->* Z} {v' : U ->* Z} {s : v' ∘* u = u' ∘* v} {T : Pointed.{l}}
+          (d : DP.{l} u v u' v' s T) {h' : Z ->* T} (e : d.1 = h') : d = mv d e \elim e
+  | idp => idp
+
+\func row.{l} {W U V Z : Pointed.{l}} {u : W ->* U} {v : W ->* V} {u' : V ->* Z} {v' : U ->* Z} {s : v' ∘* u = u' ∘* v} {T : Pointed.{l}}
+          (d : DP.{l} u v u' v' s T) (a : W)
+  : ->*.happly d.2 (u.1 a) = pmap d.1.1 (->*.happly s a) *> ->*.happly d.3 (v.1 a)
+  => pmap (\lam (E : (d.1 ∘* v') ∘* u = ->*.zero W T) => ->*.happly E a) d.4 *> DP.conv d.1 u v u' v' s d.3 a
+
+\func mv2r.{l} {W U V Z : Pointed.{l}} {u : W ->* U} {v : W ->* V} {u' : V ->* Z} {v' : U ->* Z} {s : v' ∘* u = u' ∘* v} {T : Pointed.{l}}
+           (d : DP.{l} u v u' v' s T) {h' : Z ->* T} (e : d.1 = h') (x : U)
+  : ->*.happly (mv2 d e) x = inv (->*.happly e (v'.1 x)) *> ->*.happly d.2 x \elim e
+  | idp => inv (idp_*> _)
+
+\func mv3r.{l} {W U V Z : Pointed.{l}} {u : W ->* U} {v : W ->* V} {u' : V ->* Z} {v' : U ->* Z} {s : v' ∘* u = u' ∘* v} {T : Pointed.{l}}
+           (d : DP.{l} u v u' v' s T) {h' : Z ->* T} (e : d.1 = h') (y : V)
+  : ->*.happly (mv3 d e) y = inv (->*.happly e (u'.1 y)) *> ->*.happly d.3 y \elim e
+  | idp => inv (idp_*> _)
+
+\func mv5r.{l} {W U V Z : Pointed.{l}} {u : W ->* U} {v : W ->* V} {u' : V ->* Z} {v' : U ->* Z} {s : v' ∘* u = u' ∘* v} {T : Pointed.{l}}
+           (d : DP.{l} u v u' v' s T) {h' : Z ->* T} (e : d.1 = h') (a : W)
+  : row (mv d e) a
+    = mv2r d e (u.1 a) *> pmap (inv (->*.happly e (v'.1 (u.1 a))) *>) (row d a)
+      *> sqN {Z} {T} {d.1.1} {h'.1} (->*.happly e) (->*.happly s a) (->*.happly d.3 (v.1 a))
+      *> inv (pmap (pmap h'.1 (->*.happly s a) *>) (mv3r d e (v.1 a))) \elim e
+  | idp => mvL d.1.1 (->*.happly s a) (->*.happly d.3 (v.1 a)) (row d a)
+
+\func mv6r.{l} {W U V Z : Pointed.{l}} {u : W ->* U} {v : W ->* V} {u' : V ->* Z} {v' : U ->* Z} {s : v' ∘* u = u' ∘* v} {T : Pointed.{l}}
+           (d : DP.{l} u v u' v' s T) {h' : Z ->* T} (e : d.1 = h')
+  : ->*.happly-base (mv2 d e)
+    = mv2r d e base *> pmap (inv (->*.happly e (v'.1 base)) *>) (->*.happly-base d.2)
+      *> bsqN {Z} {T} {d.1.1} {h'.1} (->*.happly e) v'.2 (->*.happly-base e) \elim e
+  | idp => mvB d.1.1 v'.2 d.1.2 (->*.happly-base d.2)

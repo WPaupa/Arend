@@ -1,0 +1,80 @@
+\import Homotopy.Cofiber
+\import Homotopy.Cofiber.Corner
+\import Homotopy.Cofiber.Null
+\import Homotopy.Cofiber.Total
+\import Homotopy.Cofiber.TotalDec
+\import Homotopy.Cofiber.TotalEA
+\import Homotopy.Cofiber.TotalEA2
+\import Homotopy.Cofiber.TotalHB
+\import Homotopy.Cofiber.TotalPointed
+\import Homotopy.Cofiber.TotalSol
+\import Homotopy.Pointed
+\import Homotopy.Pushout \hiding (PushoutPointed)
+\import Paths
+
+\open ->* (∘*)
+
+\func QTy.{l} {A0 A1 A2 A3 : Pointed.{l}} (u : A0 ->* A1) (v : A0 ->* A2) (u' : A2 ->* A3) (v' : A1 ->* A3) (s : v' ∘* u = u' ∘* v) : \Type (\suc l)
+  => \Pi {T : Pointed.{l}} (e : CofNull.{l} (cofTotal.gap.{l} u v u' v' (->*.happly s)) T)
+       -> (DP.lift.{l} {A0} {A1} {A2} {A3} {u} {v} {u'} {v'} {s} {T} (LcN.{l} u v u' v' (->*.happly s) T e)).3 = R0 u v u' v' s e
+
+\func QRa.{l} {A0 : Pointed.{l}} {E1 E2 E3 : \Type l} (u1 : A0 -> E1) (v1 : A0 -> E2) (u'1 : E2 -> E3) (v'1 : E1 -> E3)
+              (S : \Pi (a : A0) -> v'1 (u1 a) = u'1 (v1 a)) {T0 : \Type l} {t0 : T0} (k1 : E3 -> T0) (k2 : k1 (u'1 (v1 base)) = t0)
+              (H : \Pi (p : PushoutData u1 v1) -> k1 ((gQ u1 v1 u'1 v'1 S).1 p) = t0) (c : H (pinl (u1 base)) = pmap k1 (S base) *> k2)
+  : (DP.lift.{l} {A0} {Pointed.make (u1 base)} {Pointed.make (v1 base)} {Pointed.make (u'1 (v1 base))} {mU u1} {mU v1} {mQ u'1 idp} {mQ v'1 (S base)}
+                 {sQ u1 v1 u'1 v'1 S} {Pointed.make t0} (dQ u1 v1 u'1 v'1 S k1 k2 H c)).3
+    = R0 (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 (S base)) (sQ u1 v1 u'1 v'1 S) (eQ u1 v1 u'1 v'1 S k1 k2 H c)
+  => liftEqH {A0} {Pointed.make (u1 base)} {Pointed.make (v1 base)} {Pointed.make (u'1 (v1 base))} {mU u1} {mU v1} {mQ u'1 idp} {mQ v'1 (S base)}
+             {sQ u1 v1 u'1 v'1 S} {Pointed.make t0} (kQ k1 k2) (\lam b => H (pinl b)) (\lam c' => H (pinr c')) (dQ u1 v1 u'1 v'1 S k1 k2 H c).5
+             (->*.happly-base (nQ u1 v1 u'1 v'1 S k1 k2 H c)) (rQ u1 v1 u'1 v'1 S k1 k2 H c) (e4Q u1 v1 u'1 v'1 S k1 k2 H c) (HBa u1 v1 u'1 v'1 S k1 k2 H c)
+     *> rQe u1 v1 u'1 v'1 S k1 k2 H c
+
+\func QRb.{l} {A0 : Pointed.{l}} {E1 E2 E3 : \Type l} (u1 : A0 -> E1) (v1 : A0 -> E2) (u'1 : E2 -> E3) (v'1 : E1 -> E3)
+              (S : \Pi (a : A0) -> v'1 (u1 a) = u'1 (v1 a)) {T0 : \Type l} {t0 : T0} (k1 : E3 -> T0) (k2 : k1 (u'1 (v1 base)) = t0)
+              (N : kQ k1 k2 ∘* gQ u1 v1 u'1 v'1 S = ->*.zero (cornerQuotient.total.{l} (mU u1) (mU v1)) (Pointed.make t0))
+  : (DP.lift.{l} {A0} {Pointed.make (u1 base)} {Pointed.make (v1 base)} {Pointed.make (u'1 (v1 base))} {mU u1} {mU v1} {mQ u'1 idp} {mQ v'1 (S base)}
+                 {sQ u1 v1 u'1 v'1 S} {Pointed.make t0}
+                 (LcN.{l} (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 (S base)) (->*.happly (sQ u1 v1 u'1 v'1 S)) (Pointed.make t0) (kQ k1 k2, N))).3
+    = R0 (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 (S base)) (sQ u1 v1 u'1 v'1 S) (kQ k1 k2, N)
+  => transport (\lam (N0 : kQ k1 k2 ∘* gQ u1 v1 u'1 v'1 S = ->*.zero (cornerQuotient.total.{l} (mU u1) (mU v1)) (Pointed.make t0)) =>
+                  (DP.lift.{l} {A0} {Pointed.make (u1 base)} {Pointed.make (v1 base)} {Pointed.make (u'1 (v1 base))} {mU u1} {mU v1} {mQ u'1 idp} {mQ v'1 (S base)}
+                               {sQ u1 v1 u'1 v'1 S} {Pointed.make t0}
+                               (LcN.{l} (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 (S base)) (->*.happly (sQ u1 v1 u'1 v'1 S)) (Pointed.make t0) (kQ k1 k2, N0))).3
+                  = R0 (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 (S base)) (sQ u1 v1 u'1 v'1 S) (kQ k1 k2, N0))
+               (->*.ext-happly N) (QRa u1 v1 u'1 v'1 S k1 k2 (->*.happly N) (->*.happly-base N))
+
+\func QRc.{l} {A0 : Pointed.{l}} {E1 E2 E3 : \Type l} (u1 : A0 -> E1) (v1 : A0 -> E2) (u'1 : E2 -> E3) (v'1 : E1 -> E3)
+              (S : \Pi (a : A0) -> v'1 (u1 a) = u'1 (v1 a))
+  : QTy (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 (S base)) (sQ u1 v1 u'1 v'1 S)
+  => \lam {T} e => QRb {A0} {E1} {E2} {E3} u1 v1 u'1 v'1 S {T} {base} e.1.1 e.1.2 e.2
+
+\func QRf.{l} {A0 : Pointed.{l}} {E1 E2 E3 : \Type l} (u1 : A0 -> E1) (v1 : A0 -> E2) (u'1 : E2 -> E3) (v'1 : E1 -> E3)
+              (S : \Pi (a : A0) -> v'1 (u1 a) = u'1 (v1 a)) {v'2 : v'1 (u1 base) = u'1 (v1 base)} (q' : v'2 = S base)
+  : QTy (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 v'2)
+        (->*.ext {A0} {Pointed.make (u'1 (v1 base))} {mQ v'1 v'2 ∘* mU u1} {mQ u'1 idp ∘* mU v1} S (inv (idp_*> v'2 *> q'))) \elim v'2, q'
+  | _, idp => QRc u1 v1 u'1 v'1 S
+
+\func QRe.{l} {A0 : Pointed.{l}} {E1 E2 E3 : \Type l} (u1 : A0 -> E1) (v1 : A0 -> E2) (u'1 : E2 -> E3) (v'1 : E1 -> E3)
+              (S : \Pi (a : A0) -> v'1 (u1 a) = u'1 (v1 a)) {v'2 : v'1 (u1 base) = u'1 (v1 base)} (q : S base = idp *> v'2)
+  : QTy (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 v'2) (->*.ext {A0} {Pointed.make (u'1 (v1 base))} {mQ v'1 v'2 ∘* mU u1} {mQ u'1 idp ∘* mU v1} S q)
+  => transport (\lam q0 => QTy (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 v'2)
+                             (->*.ext {A0} {Pointed.make (u'1 (v1 base))} {mQ v'1 v'2 ∘* mU u1} {mQ u'1 idp ∘* mU v1} S q0))
+               (qL q (idp_*> v'2)) (QRf u1 v1 u'1 v'1 S (inv (idp_*> v'2) *> inv q))
+
+\func QRd.{l} {A0 : Pointed.{l}} {E1 E2 E3 : \Type l} (u1 : A0 -> E1) (v1 : A0 -> E2) (u'1 : E2 -> E3) (v'1 : E1 -> E3)
+              (v'2 : v'1 (u1 base) = u'1 (v1 base)) (s : mQ v'1 v'2 ∘* mU u1 = mQ u'1 idp ∘* mU v1)
+  : QTy (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 v'2) s
+  => transport (QTy (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 v'2)) (->*.ext-happly s)
+               (QRe u1 v1 u'1 v'1 (->*.happly s) (->*.happly-base s))
+
+\func QRg.{l} {A0 : Pointed.{l}} {E1 E2 E3 : \Type l} {a1 : E1} (u1 : A0 -> E1) (u2 : u1 base = a1) {a2 : E2} (v1 : A0 -> E2) (v2 : v1 base = a2)
+              {a3 : E3} (u'1 : E2 -> E3) (u'2 : u'1 a2 = a3) (v'1 : E1 -> E3) (v'2 : v'1 a1 = a3)
+              (s : ((v'1, v'2) : Pointed.make a1 ->* Pointed.make a3) ∘* ((u1, u2) : A0 ->* Pointed.make a1)
+                   = ((u'1, u'2) : Pointed.make a2 ->* Pointed.make a3) ∘* ((v1, v2) : A0 ->* Pointed.make a2))
+  : QTy {A0} {Pointed.make a1} {Pointed.make a2} {Pointed.make a3} (u1, u2) (v1, v2) (u'1, u'2) (v'1, v'2) s \elim a1, u2, a2, v2, a3, u'2
+  | _, idp, _, idp, _, idp => QRd u1 v1 u'1 v'1 v'2 s
+
+\func QR.{l} {A0 A1 A2 A3 : Pointed.{l}} (u : A0 ->* A1) (v : A0 ->* A2) (u' : A2 ->* A3) (v' : A1 ->* A3) (s : v' ∘* u = u' ∘* v)
+             {T : Pointed.{l}} (e : CofNull.{l} (cofTotal.gap.{l} u v u' v' (->*.happly s)) T)
+  : (DP.lift.{l} {A0} {A1} {A2} {A3} {u} {v} {u'} {v'} {s} {T} (LcN.{l} u v u' v' (->*.happly s) T e)).3 = R0 u v u' v' s e
+  => QRg {A0} {A1} {A2} {A3} u.1 u.2 v.1 v.2 u'.1 u'.2 v'.1 v'.2 s e

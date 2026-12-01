@@ -1,0 +1,107 @@
+\import Homotopy.Cofiber.Null
+\import Homotopy.Cofiber.TotalEA
+\import Homotopy.Cofiber.TotalSol
+\import Homotopy.Pushout \hiding (PushoutPointed)
+\import Paths
+
+\func cat2 {E : \Type} {x0 x1 x2 b : E} (a1 : x0 = x1) (a2 : x1 = x2) {b0 : x0 = b} {b1 : x1 = b} {b2 : x2 = b}
+           (c1 : a1 *> b1 = b0) (c2 : a2 *> b2 = b1)
+  : (a1 *> a2) *> b2 = b0
+  => *>-assoc a1 a2 b2 *> (pmap (a1 *>) c2 *> c1)
+
+\func ev4S {S T : \Type} (F : S -> T) {s0 s1 s2 s3 s4 : S} (a : s0 = s1) (b : s1 = s2) (c : s2 = s3) (d : s3 = s4)
+  : CofNull.mapsOut.pre.ev4 F a b c d
+    = pmap_*>-comm F a (b *> (c *> d)) *> pmap (pmap F a *>) (pmap_*>-comm F b (c *> d) *> pmap (pmap F b *>) (pmap_*>-comm F c d))
+  \elim s2, s3, s4, b, c, d
+  | _, _, _, idp, idp, idp => idp
+
+\func lPI {A B C : \Type} (k1 : B -> C) (F : A -> B) {a a' : A} (p : a = a')
+  : pmap_inv-comm (\lam x => k1 (F x)) p = pmap (pmap k1) (pmap_inv-comm F p) *> pmap_inv-comm k1 (pmap F p) \elim a', p
+  | _, idp => idp
+
+\func HBty {E3 Tt T0 : \Type} (G : Tt -> E3) {tl tr : Tt} (gm : tl = tr) (k1 : E3 -> T0) {t0 : T0} (k2 : k1 (G tr) = t0)
+           (hl : k1 (G tl) = t0) (hr : k1 (G tr) = t0) (c : hl = pmap k1 (pmap G gm) *> k2)
+           {ai1 : k1 (G tl) = k1 (G tl)} (i1 : ai1 = idp)
+           {aj : k1 (G tl) = k1 (G tr)} (w2 : aj = pmap k1 (pmap G gm))
+           {ash : k1 (G tl) = k1 (G tr)} (w1 : ash = ai1 *> aj)
+           {gi : G tr = G tr} (i2 : gi = idp)
+           {a3 : k1 (G tr) = t0} (w4 : a3 = idp *> hr)
+           {rp : k1 (G tr) = t0} (w3 : rp = pmap k1 gi *> a3)
+           {r : k1 (G tr) = t0} (ep : r = rp)
+           {P0 : k1 (G tl) = t0} (w0 : P0 = ash *> r)
+           (e4 : rp = pmap k1 gi *> (idp *> hr)) (i2p : pmap k1 gi = idp)
+           (pF : hr = pmap k1 (pmap G (idp *> inv gm)) *> (pmap k1 (pmap G gm) *> k2))
+           (D5 : hl = pmap k1 (pmap G gm) *> hr)
+           (c6 : hl = pmap k1 (pmap G gm) *> k2) (hs : pmap G gm = idp *> pmap G gm) : \Type
+  => (D5 *> (pmap (pmap k1 (pmap G gm) *>)
+                  (inv (ep *> (e4 *> (pmap (`*> (idp *> hr)) i2p *> (idp_*> (idp *> hr) *> idp_*> hr)))))
+             *> inv (w0 *> pmap (`*> r) (w1 *> (pmap2 (*>) i1 w2 *> idp_*> (pmap k1 (pmap G gm)))))))
+     *> (w0 *> cat2 ash r {idp *> (pmap k1 (pmap G gm) *> k2)} {idp *> (idp *> k2)} {idp}
+                    (pmap (`*> (idp *> (idp *> k2))) w1
+                      *> cat2 ai1 aj {idp *> (pmap k1 (pmap G gm) *> k2)} {pmap k1 (idp *> pmap G gm) *> k2} {idp *> (idp *> k2)}
+                              (pmap (`*> (pmap k1 (idp *> pmap G gm) *> k2)) i1
+                                *> invL idp (idp_*> (idp *> (pmap k1 (pmap G gm) *> k2))
+                                             *> inv (pmap (`*> k2) (pmap_*>-comm k1 idp (pmap G gm)) *> *>-assoc idp (pmap k1 (pmap G gm)) k2)))
+                              (pmap (`*> (idp *> (idp *> k2))) w2
+                                *> cat2 (pmap k1 (pmap G gm)) idp {pmap k1 (idp *> pmap G gm) *> k2} {idp *> k2} {idp *> (idp *> k2)}
+                                        (postF k1 k2 (pmap G gm) {idp} {idp *> pmap G gm} (inv (idp_*> (pmap G gm))))
+                                        (idp_*> (idp *> (idp *> k2)) *> inv (pmap (`*> k2) (pmap_*>-comm k1 idp idp) *> *>-assoc idp idp k2))))
+                    (pmap (r *>) (idp {t0 = t0} {idp})
+                      *> ((ep *> (w3 *> cat2 (pmap k1 gi) a3 {idp *> k2} {pmap k1 (pmap G (idp *> inv gm) *> pmap G gm) *> k2} {idp}
+                                         (postF k1 k2 gi {pmap G (idp *> inv gm) *> pmap G gm} {idp}
+                                                         (pmap (`*> (pmap G (idp *> inv gm) *> pmap G gm)) i2
+                                                           *> invL idp {idp} {pmap G (idp *> inv gm) *> pmap G gm} (cgG idp idp (pmap G gm) idp (pmap G gm) hs
+                                                                        *> pmap (`*> pmap G gm)
+                                                                                (inv (CofNull.mapsOut.pre.dist3 G idp (inv gm) idp
+                                                                                      *> pmap2 (*>) (idp {G tr = G tr} {idp})
+                                                                                               (pmap2 (*>) (pmap_inv-comm G gm) (idp {G tl = G tl} {pmap G idp})))))))
+                                         (w4 *> cat2 idp hr {pmap k1 (pmap G (idp *> inv gm) *> pmap G gm) *> k2}
+                                                             {pmap k1 (pmap G (idp *> inv gm)) *> (pmap k1 (pmap G gm) *> k2)} {idp}
+                                                     (idp_*> (pmap k1 (pmap G (idp *> inv gm)) *> (pmap k1 (pmap G gm) *> k2))
+                                                      *> inv (pmap (`*> k2) (pmap_*>-comm k1 (pmap G (idp *> inv gm)) (pmap G gm))
+                                                              *> *>-assoc (pmap k1 (pmap G (idp *> inv gm))) (pmap k1 (pmap G gm)) k2))
+                                                     (idp *> cat2 hr idp {pmap k1 (pmap G (idp *> inv gm)) *> (pmap k1 (pmap G gm) *> k2)} {idp} {idp} pF idp))))
+                          *> inv (idp_*> (idp *> k2)))))
+     = pmap (hl *>) (idp {t0 = t0} {idp}) *> (c6 *> inv (idp_*> (pmap k1 (pmap G gm) *> k2)))
+
+\func HBg4 {E3 Tt T0 : \Type} (G : Tt -> E3) {tl : Tt} (k1 : E3 -> T0) {t0 : T0} (k2 : k1 (G tl) = t0)
+  : HBty G (idp {Tt} {tl}) k1 k2 (idp *> k2) (idp *> k2) idp idp idp idp idp idp idp idp idp idp idp
+         (pmap ((idp *> k2) *>) (idp {t0 = t0} {idp}) *> (idp *> inv (idp_*> (idp *> k2))))
+         ((PushoutData.homotopy-equiv.square (\lam p => k1 (G p)) (\lam _ => t0) (idp {Tt} {tl}) (idp *> k2) (idp *> k2)).f idp)
+         idp (inv (idp_*> idp)) \elim t0, k2
+  | _, idp => idp
+
+\func HBg3 {E3 Tt T0 : \Type} (G : Tt -> E3) {tl : Tt} (k1 : E3 -> T0) {t0 : T0} (k2 : k1 (G tl) = t0) (h : k1 (G tl) = t0)
+           (c : h = pmap k1 (pmap G (idp {Tt} {tl})) *> k2)
+  : HBty G (idp {Tt} {tl}) k1 k2 h h c idp idp idp idp idp idp idp idp idp idp
+         (pmap (h *>) (idp {t0 = t0} {idp}) *> (c *> inv (idp_*> (idp *> k2))))
+         ((PushoutData.homotopy-equiv.square (\lam p => k1 (G p)) (\lam _ => t0) (idp {Tt} {tl}) h h).f idp)
+         c (inv (idp_*> idp)) \elim h, c
+  | _, idp => HBg4 G k1 k2
+
+\func HBg2 {E3 Tt T0 : \Type} (G : Tt -> E3) {tl tr : Tt} (gm : tl = tr) (k1 : E3 -> T0) {t0 : T0} (k2 : k1 (G tr) = t0)
+           (H : \Pi (p : Tt) -> k1 (G p) = t0) (c : H tl = pmap k1 (pmap G gm) *> k2)
+  : HBty G gm k1 k2 (H tl) (H tr) c idp idp idp idp idp idp idp idp idp idp
+         (preF {Tt} {T0} {\lam p => k1 (G p)} {\lam _ => t0} H (idp *> inv gm) {t0} {idp} c) (natD H gm) c (inv (idp_*> (pmap G gm)))
+  \elim tr, gm
+  | _, idp => HBg3 G k1 k2 (H tl) c
+
+\func HBg1 {E3 Tt T0 : \Type} (G : Tt -> E3) {tl tr : Tt} (gm : tl = tr) (k1 : E3 -> T0) {t0 : T0} (k2 : k1 (G tr) = t0)
+           (H : \Pi (p : Tt) -> k1 (G p) = t0) (c : H tl = pmap k1 (pmap G gm) *> k2)
+           {ai1 : k1 (G tl) = k1 (G tl)} (i1 : ai1 = idp)
+           {aj : k1 (G tl) = k1 (G tr)} (w2 : aj = pmap k1 (pmap G gm))
+           {ash : k1 (G tl) = k1 (G tr)} (w1 : ash = ai1 *> aj)
+           {gi : G tr = G tr} (i2 : gi = idp)
+           {a3 : k1 (G tr) = t0} (w4 : a3 = idp *> H tr)
+           {rp : k1 (G tr) = t0} (w3 : rp = pmap k1 gi *> a3)
+           {r : k1 (G tr) = t0} (ep : r = rp)
+           {P0 : k1 (G tl) = t0} (w0 : P0 = ash *> r)
+           {e4 : rp = pmap k1 gi *> (idp *> H tr)} (Ee4 : e4 = w3 *> pmap (pmap k1 gi *>) w4)
+           {i2p : pmap k1 gi = idp} (Ei : i2p = pmap (pmap k1) i2)
+           {D5 : H tl = pmap k1 (pmap G gm) *> H tr} (ED : D5 = natD H gm)
+           {c6 : H tl = pmap k1 (pmap G gm) *> k2} (Ec : c6 = c)
+           {hs : pmap G gm = idp *> pmap G gm} (Eh : hs = inv (idp_*> (pmap G gm)))
+  : HBty G gm k1 k2 (H tl) (H tr) c i1 w2 w1 i2 w4 w3 ep w0 e4 i2p
+         (preF {Tt} {T0} {\lam p => k1 (G p)} {\lam _ => t0} H (idp *> inv gm) {t0} {idp} c) D5 c6 hs
+  \elim ai1, i1, aj, w2, ash, w1, gi, i2, a3, w4, rp, w3, r, ep, P0, w0, e4, Ee4, i2p, Ei, D5, ED, c6, Ec, hs, Eh
+  | _, idp, _, idp, _, idp, _, idp, _, idp, _, idp, _, idp, _, idp, _, idp, _, idp, _, idp, _, idp, _, idp => HBg2 G gm k1 k2 H c

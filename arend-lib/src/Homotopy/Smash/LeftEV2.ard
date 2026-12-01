@@ -1,0 +1,59 @@
+\import Equiv
+\import Homotopy.Cofiber
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Smash
+\import Homotopy.Smash.LeftCoh
+\import Homotopy.Smash.AxisRed
+\import Homotopy.Smash.LeftQ0
+\import Homotopy.Smash.LeftV
+\import Homotopy.Smash.OuterBeta
+\import Homotopy.Smash.PostBeta
+\import Homotopy.Smash.PushoutLeft
+\import Paths
+
+\open ->* (∘*)
+
+\func EV.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y) : (DLb.{u} f g).3 = (DRb.{u} f g).3
+  => pushoutLeft.smashExt2.{u} {A} {Y} {Smash.{u} (Cof.pointed f) (Cof.pointed g)}
+       {Smash.map.{u} (Cof.inc f) (Cof.inc g) ∘* Smash.map.{u} f (->*.id {Y})} { ->*.zero (Smash.{u} A Y) (Smash.{u} (Cof.pointed f) (Cof.pointed g))}
+       {(DLb.{u} f g).3} {(DRb.{u} f g).3} idp (\lam a y => eV.{u} f g a y)
+
+\func EVb.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y)
+              (vi : \Pi (a : A) -> nc (->*.happly (pmap (Smash.adjunction.{u} {A} {Y} {Smash.{u} (Cof.pointed f) (Cof.pointed g)}).f (DLb.{u} f g).3) a)
+                                    (eV.{u} f g a base)
+                                 = nc (->*.happly (pmap (Smash.adjunction.{u} {A} {Y} {Smash.{u} (Cof.pointed f) (Cof.pointed g)}).f (DRb.{u} f g).3) a) idp)
+              (vo : \Pi (y : Y) -> ob (\lam (G : Y ->* Smash.{u} (Cof.pointed f) (Cof.pointed g)) => G.1 y)
+                                      (pmap (Smash.adjunction.{u} {A} {Y} {Smash.{u} (Cof.pointed f) (Cof.pointed g)}).f (DLb.{u} f g).3) (eV.{u} f g base y)
+                                 = ob (\lam (G : Y ->* Smash.{u} (Cof.pointed f) (Cof.pointed g)) => G.1 y)
+                                      (pmap (Smash.adjunction.{u} {A} {Y} {Smash.{u} (Cof.pointed f) (Cof.pointed g)}).f (DRb.{u} f g).3) idp)
+              (a : A) (y : Y)
+  : pmap (\lam (s : Smash.map.{u} (Cof.inc f) (Cof.inc g) ∘* Smash.map.{u} f (->*.id {Y}) = ->*.zero (Smash.{u} A Y) (Smash.{u} (Cof.pointed f) (Cof.pointed g))) =>
+            ->*.happly s (Smash.proj.1 (a, y))) (EV.{u} f g)
+    = eV.{u} f g a y
+  => smashExt2-comp.{u} {A} {Y} {Smash.{u} (Cof.pointed f) (Cof.pointed g)}
+       {Smash.map.{u} (Cof.inc f) (Cof.inc g) ∘* Smash.map.{u} f (->*.id {Y})} { ->*.zero (Smash.{u} A Y) (Smash.{u} (Cof.pointed f) (Cof.pointed g))}
+       {(DLb.{u} f g).3} {(DRb.{u} f g).3} idp (\lam a y => eV.{u} f g a y) vi vo a y
+
+\func EVc.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y)
+              (vi : \Pi (a : A) -> nc (->*.happly (pmap (Smash.adjunction.{u} {A} {Y} {Smash.{u} (Cof.pointed f) (Cof.pointed g)}).f (DLb.{u} f g).3) a)
+                                    (QLp.{u} f g a base)
+                                 = nc (->*.happly (pmap (Smash.adjunction.{u} {A} {Y} {Smash.{u} (Cof.pointed f) (Cof.pointed g)}).f (DRb.{u} f g).3) a)
+                                      (QRp.{u} f g a base))
+              (vo : \Pi (y : Y) -> ob (\lam (G : Y ->* Smash.{u} (Cof.pointed f) (Cof.pointed g)) => G.1 y)
+                                      (pmap (Smash.adjunction.{u} {A} {Y} {Smash.{u} (Cof.pointed f) (Cof.pointed g)}).f (DLb.{u} f g).3) (QLp.{u} f g base y)
+                                 = ob (\lam (G : Y ->* Smash.{u} (Cof.pointed f) (Cof.pointed g)) => G.1 y)
+                                      (pmap (Smash.adjunction.{u} {A} {Y} {Smash.{u} (Cof.pointed f) (Cof.pointed g)}).f (DRb.{u} f g).3) (QRp.{u} f g base y))
+              (a : A) (y : Y)
+  : pmap (\lam (s : Smash.map.{u} (Cof.inc f) (Cof.inc g) ∘* Smash.map.{u} f (->*.id {Y}) = ->*.zero (Smash.{u} A Y) (Smash.{u} (Cof.pointed f) (Cof.pointed g))) =>
+            ->*.happly s (Smash.proj.1 (a, y))) (EV.{u} f g)
+    = eV.{u} f g a y
+  => EVb.{u} f g
+       (\lam a' => niG (->*.happly (pmap (Smash.adjunction.{u} {A} {Y} {Smash.{u} (Cof.pointed f) (Cof.pointed g)}).f (DLb.{u} f g).3) a')
+                       (->*.happly (pmap (Smash.adjunction.{u} {A} {Y} {Smash.{u} (Cof.pointed f) (Cof.pointed g)}).f (DRb.{u} f g).3) a')
+                       (QLp.{u} f g a' base) (QRp.{u} f g a' base) (vi a'))
+       (\lam y' => noG (\lam (G : Y ->* Smash.{u} (Cof.pointed f) (Cof.pointed g)) => G.1 y')
+                       (pmap (Smash.adjunction.{u} {A} {Y} {Smash.{u} (Cof.pointed f) (Cof.pointed g)}).f (DLb.{u} f g).3)
+                       (pmap (Smash.adjunction.{u} {A} {Y} {Smash.{u} (Cof.pointed f) (Cof.pointed g)}).f (DRb.{u} f g).3)
+                       (QLp.{u} f g base y') (QRp.{u} f g base y') (vo y'))
+       a y

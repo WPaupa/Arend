@@ -1,0 +1,138 @@
+\import Homotopy.Cofiber.Corner
+\import Homotopy.Cofiber.Null
+\import Homotopy.Cofiber.Total
+\import Homotopy.Cofiber.TotalEA
+\import Homotopy.Cofiber.TotalEA2
+\import Homotopy.Cofiber.TotalPointed
+\import Homotopy.Cofiber.TotalSol
+\import Homotopy.Cofiber.TotalSol2
+\import Homotopy.Pointed
+\import Paths
+
+\open ->* (∘*)
+
+\func EAty {O I : \Type} (F : I -> O) {iA iB iC iD iE iF : I} (x1 : iA = iB) (y1 : iC = iB) (z1 : iC = iD) (s : iA = iF) (x2 : iF = iE) (y2 : iD = iE)
+           {oA oB oC oQ oD oR oF oE : O} (a : F iA = oA) (c1 : F iB = oB) (cl : F iC = oC) (Cl : oC = oQ) (cr : F iD = oD) (Cr : oD = oR)
+           (b : F iF = oF) (c2 : F iE = oE) : \Type
+  => (inv a *> (pmap F x1 *> c1)) *> ((inv c1 *> (inv (pmap F y1) *> (cl *> Cl))) *> (inv Cl *> (inv cl *> (pmap F z1 *> cr))))
+     = (inv a *> (pmap F s *> b)) *> ((inv b *> (pmap F x2 *> c2)) *> ((inv c2 *> (inv (pmap F y2) *> (cr *> Cr))) *> inv Cr))
+
+\func EAm {O I : \Type} (F : I -> O) {iA iB : I} (x1 : iA = iB)
+  : EAty F x1 idp idp x1 idp idp idp idp idp idp idp idp idp idp \elim iB, x1
+  | _, idp => idp
+
+\func EAk {O I : \Type} (F : I -> O) {iA iB : I} (x1 : iA = iB) {iC : I} (y1 : iC = iB) {iD : I} (z1 : iC = iD) {iE : I} (y2 : iD = iE)
+          {iF : I} (x2 : iF = iE) (s : iA = iF) (hE : x1 *> (inv y1 *> z1) = s *> (x2 *> inv y2))
+  : EAty F x1 y1 z1 s x2 y2 idp idp idp idp idp idp idp idp \elim iC, y1, iD, z1, iE, y2, iF, x2, s, hE
+  | _, idp, _, idp, _, idp, _, idp, _, idp => EAm F x1
+
+\func EAh {O I : \Type} (F : I -> O) {iA iB iC iD iE iF : I} (x1 : iA = iB) (y1 : iC = iB) (z1 : iC = iD) (s : iA = iF) (x2 : iF = iE) (y2 : iD = iE)
+          (hE : x1 *> (inv y1 *> z1) = s *> (x2 *> inv y2))
+          {oA : O} (a : F iA = oA) {oB : O} (c1 : F iB = oB) {oC : O} (cl : F iC = oC) {oQ : O} (Cl : oC = oQ)
+          {oD : O} (cr : F iD = oD) {oR : O} (Cr : oD = oR) {oF : O} (b : F iF = oF) {oE : O} (c2 : F iE = oE)
+  : EAty F x1 y1 z1 s x2 y2 a c1 cl Cl cr Cr b c2 \elim oA, a, oB, c1, oC, cl, oQ, Cl, oD, cr, oR, Cr, oF, b, oE, c2
+  | _, idp, _, idp, _, idp, _, idp, _, idp, _, idp, _, idp, _, idp => EAk F x1 y1 z1 y2 x2 s hE
+
+\func EAg {O I : \Type} (F : I -> O) {iA iB iC iD iE iF : I} (x1 : iA = iB) (y1 : iC = iB) (z1 : iC = iD) (s : iA = iF) (x2 : iF = iE) (y2 : iD = iE)
+          (hE : x1 *> (inv y1 *> z1) = s *> (x2 *> inv y2))
+          {oA oB oC oQ oD oR oF oE : O} (a : F iA = oA) (c1 : F iB = oB) (cl : F iC = oC) (Cl : oC = oQ) (cr : F iD = oD) (Cr : oD = oR)
+          (b : F iF = oF) (c2 : F iE = oE)
+          {L1 : oA = oB} (hL1 : L1 = inv a *> (pmap F x1 *> c1))
+          {Q : oB = oQ} (hQ : Q = inv c1 *> (inv (pmap F y1) *> (cl *> Cl)))
+          {Nr : oC = oD} (hN : Nr = inv cl *> (pmap F z1 *> cr))
+          {R2 : oF = oE} (hR2 : R2 = inv b *> (pmap F x2 *> c2))
+          {R3 : oE = oR} (hR3 : R3 = inv c2 *> (inv (pmap F y2) *> (cr *> Cr)))
+  : L1 *> (Q *> (inv Cl *> Nr)) = (inv a *> (pmap F s *> b)) *> (R2 *> (R3 *> inv Cr)) \elim L1, hL1, Q, hQ, Nr, hN, R2, hR2, R3, hR3
+  | _, idp, _, idp, _, idp, _, idp, _, idp => EAh F x1 y1 z1 s x2 y2 hE a c1 cl Cl cr Cr b c2
+
+\func solL {A : \Type} {x y z : A} (a : x = y) {L : y = z} {R : x = z} (e : a *> L = R) : L = inv a *> R \elim y, a
+  | _, idp => inv (idp_*> L) *> e *> inv (idp_*> R)
+
+\func solQ {A : \Type} {x c w : A} (X : x = c) (Cl : c = w) {m : A} (P : x = m) {n : A} (C : m = n) {Q : n = w} (e : X *> Cl = P *> (C *> Q))
+  : Q = inv C *> (inv P *> (X *> Cl)) \elim m, P, n, C
+  | _, idp, _, idp => inv (idp_*> _ *> idp_*> Q) *> inv e *> inv (idp_*> _ *> idp_*> _)
+
+\func EA.{l} {A0 A1 A2 A3 : Pointed.{l}} (u : A0 ->* A1) (v : A0 ->* A2) (u' : A2 ->* A3) (v' : A1 ->* A3) (s : v' ∘* u = u' ∘* v)
+             {T : Pointed.{l}} (k : A3 ->* T)
+  : pmap (`∘* u) (pmap (k ∘*) (gl u v u' v' (->*.happly s)))
+    *> (pmap (`∘* u) (->*.compose-assoc k (cofTotal.gap.{l} u v u' v' (->*.happly s)) (pinlS u v))
+    *> (inv (->*.compose-assoc (k ∘* cofTotal.gap.{l} u v u' v' (->*.happly s)) (pinlS u v) u)
+    *> pmap ((k ∘* cofTotal.gap.{l} u v u' v' (->*.happly s)) ∘*) (glP u v)))
+    = DP.sh k u v u' v' s
+      *> (pmap (`∘* v) (pmap (k ∘*) (inv (gpr u v u' v' s)))
+      *> (pmap (`∘* v) (->*.compose-assoc k (cofTotal.gap.{l} u v u' v' (->*.happly s)) (pinrS u v))
+      *> inv (->*.compose-assoc (k ∘* cofTotal.gap.{l} u v u' v' (->*.happly s)) (pinrS u v) v)))
+  => EAg (k ∘*) (pmap (`∘* u) (gl u v u' v' (->*.happly s))) (->*.compose-assoc (cofTotal.gap.{l} u v u' v' (->*.happly s)) (pinlS u v) u)
+         (pmap (cofTotal.gap.{l} u v u' v' (->*.happly s) ∘*) (glP u v)) s (pmap (`∘* v) (inv (gpr u v u' v' s)))
+         (->*.compose-assoc (cofTotal.gap.{l} u v u' v' (->*.happly s)) (pinrS u v) v)
+         (EA3 u v u' v' s)
+         (->*.compose-assoc k v' u) (->*.compose-assoc k (cofTotal.gap.{l} u v u' v' (->*.happly s) ∘* pinlS u v) u)
+         (->*.compose-assoc k (cofTotal.gap.{l} u v u' v' (->*.happly s)) (pinlS u v ∘* u))
+         (->*.compose-assoc (k ∘* cofTotal.gap.{l} u v u' v' (->*.happly s)) (pinlS u v) u)
+         (->*.compose-assoc k (cofTotal.gap.{l} u v u' v' (->*.happly s)) (pinrS u v ∘* v))
+         (->*.compose-assoc (k ∘* cofTotal.gap.{l} u v u' v' (->*.happly s)) (pinrS u v) v)
+         (->*.compose-assoc k u' v) (->*.compose-assoc k (cofTotal.gap.{l} u v u' v' (->*.happly s) ∘* pinrS u v) v)
+         (solL _ (natCaL k (gl u v u' v' (->*.happly s)) u))
+         (solQ _ _ _ _ (pentP k (cofTotal.gap.{l} u v u' v' (->*.happly s)) (pinlS u v) u))
+         (natCaR k (cofTotal.gap.{l} u v u' v' (->*.happly s)) (glP u v))
+         (solL _ (natCaL k (inv (gpr u v u' v' s)) v))
+         (solQ _ _ _ _ (pentP k (cofTotal.gap.{l} u v u' v' (->*.happly s)) (pinrS u v) v))
+
+\func GTy {M : \Type} {z p0 p1 p2 p3 p4 r1 r2 r3 : M} (c0r zv : z = z) (l1 : p0 = p1) (l2 : p1 = p2) (cKl : p3 = p2) (nK : p3 = p4) (Npr : p4 = z)
+          (sh : p0 = r1) (X2 : r1 = r2) (X3 : r2 = r3) (cKr : p4 = r3) : \Type
+  => (l1 *> l2) *> (inv cKl *> ((nK *> Npr) *> (c0r *> zv))) = sh *> (X2 *> (X3 *> ((inv cKr *> (Npr *> c0r)) *> zv)))
+
+\func GG6 {M : \Type} {z : M} (c0r zv : z = z) : GTy c0r zv idp idp idp idp idp idp idp idp idp
+  => idp_*> _ *> idp_*> _ *> idp_*> _ *> inv (idp_*> _ *> idp_*> _ *> idp_*> _ *> pmap (`*> zv) (idp_*> _ *> idp_*> c0r))
+
+\func GG5 {M : \Type} {z : M} (c0r zv : z = z) {p0 : M} (l1 : p0 = z) : GTy c0r zv l1 idp idp idp idp l1 idp idp idp \elim p0, l1
+  | _, idp => GG6 c0r zv
+
+\func GG4 {M : \Type} {z : M} (c0r zv : z = z) {p0 p1 : M} (l1 : p0 = p1) (l2 : p1 = z)
+  : GTy c0r zv l1 l2 idp idp idp (l1 *> l2) idp idp idp \elim p1, l2
+  | _, idp => GG5 c0r zv l1
+
+\func GG3 {M : \Type} {z : M} (c0r zv : z = z) {p0 p1 p2 : M} (l1 : p0 = p1) (l2 : p1 = p2) (cKl : z = p2)
+  : GTy c0r zv l1 l2 cKl idp idp (l1 *> (l2 *> inv cKl)) idp idp idp \elim p2, cKl
+  | _, idp => GG4 c0r zv l1 l2
+
+\func GG2 {M : \Type} {z : M} (c0r zv : z = z) {p0 p1 p2 : M} (l1 : p0 = p1) (l2 : p1 = p2) {p3 : M} (cKl : p3 = p2) (nK : p3 = z)
+  : GTy c0r zv l1 l2 cKl nK idp (l1 *> (l2 *> (inv cKl *> nK))) idp idp idp \elim p3, nK
+  | _, idp => GG3 c0r zv l1 l2 cKl
+
+\func GG1 {M : \Type} {z : M} (c0r zv : z = z) {p0 p1 p2 : M} (l1 : p0 = p1) (l2 : p1 = p2) {p3 : M} (cKl : p3 = p2) {p4 : M} (nK : p3 = p4)
+          (Npr : p4 = z) {r3 : M} (cKr : p4 = r3) {r2 : M} (X3 : r2 = r3) {r1 : M} (X2 : r1 = r2) (sh : p0 = r1)
+          (EA : l1 *> (l2 *> (inv cKl *> nK)) = sh *> (X2 *> (X3 *> inv cKr)))
+  : GTy c0r zv l1 l2 cKl nK Npr sh X2 X3 cKr \elim p4, Npr, r3, cKr, r2, X3, r1, X2, sh, EA
+  | _, idp, _, idp, _, idp, _, idp, _, idp => GG2 c0r zv l1 l2 cKl nK
+
+\func GG0 {M : \Type} {z p0 p1 p2 p3 p4 r1 r2 r3 : M} {l1 : p0 = p1} {l2 : p1 = p2} {cKl : p3 = p2} {nK : p3 = p4} {Npr : p4 = z}
+          {sh : p0 = r1} {X2 : r1 = r2} {X3 : r2 = r3} {cKr : p4 = r3}
+          (EA : l1 *> (l2 *> (inv cKl *> nK)) = sh *> (X2 *> (X3 *> inv cKr)))
+          {Nl : p3 = z} (hN : Nl = nK *> Npr) (c0r zv : z = z) {c0l : z = z} (EB : c0l = c0r *> zv)
+  : (l1 *> l2) *> (inv cKl *> (Nl *> c0l)) = sh *> (X2 *> (X3 *> ((inv cKr *> (Npr *> c0r)) *> zv))) \elim Nl, hN, c0l, EB
+  | _, idp, _, idp => GG1 c0r zv l1 l2 cKl nK Npr cKr X3 X2 sh EA
+
+\func Gk.{l} {A0 A1 A2 A3 : Pointed.{l}} (u : A0 ->* A1) (v : A0 ->* A2) (u' : A2 ->* A3) (v' : A1 ->* A3) (s : v' ∘* u = u' ∘* v)
+             {T : Pointed.{l}} (k : A3 ->* T) (N : k ∘* cofTotal.gap.{l} u v u' v' (->*.happly s) = ->*.zero (cornerQuotient.total.{l} u v) T)
+  : pmap (`∘* u) (clC u v u' v' (->*.happly s) k *> pmap (`∘* pinlS u v) N)
+    = DP.sh k u v u' v' s *> pmap (`∘* v) (R0 u v u' v' s ((k, N) : CofNull.{l} (cofTotal.gap.{l} u v u' v' (->*.happly s)) T))
+  => pmap_*>-comm (`∘* u) (clC u v u' v' (->*.happly s) k) (pmap (`∘* pinlS u v) N)
+     *> pmap2 (*>) (pmap_*>-comm (`∘* u) (pmap (k ∘*) (gl u v u' v' (->*.happly s))) (->*.compose-assoc k (cofTotal.gap.{l} u v u' v' (->*.happly s)) (pinlS u v)))
+                   (preAssoc N (pinlS u v) u)
+     *> GG0 (EA u v u' v' s k) (inv (resNat N (glP u v)))
+            (->*.compose-assoc (->*.zero (cornerQuotient.total.{l} u v) T) (pinrS u v) v)
+            (pmap (`∘* v) (->*.ext {A2} {T} { ->*.zero (cornerQuotient.total.{l} u v) T ∘* pinrS u v} { ->*.zero A2 T} (\lam _ => idp) idp))
+            (EB {A0} {A1} {A2} {A3} u v {T})
+     *> inv (pmap (DP.sh k u v u' v' s *>)
+                  (pmap_*>-comm (`∘* v) (pmap (k ∘*) (inv (gpr u v u' v' s))) _
+                   *> pmap (pmap (`∘* v) (pmap (k ∘*) (inv (gpr u v u' v' s))) *>)
+                           (pmap_*>-comm (`∘* v) (->*.compose-assoc k (cofTotal.gap.{l} u v u' v' (->*.happly s)) (pinrS u v))
+                                         (pmap (`∘* pinrS u v) N
+                                          *> ->*.ext {A2} {T} { ->*.zero (cornerQuotient.total.{l} u v) T ∘* pinrS u v} { ->*.zero A2 T} (\lam _ => idp) idp)
+                            *> pmap (pmap (`∘* v) (->*.compose-assoc k (cofTotal.gap.{l} u v u' v' (->*.happly s)) (pinrS u v)) *>)
+                                    (pmap_*>-comm (`∘* v) (pmap (`∘* pinrS u v) N)
+                                                  (->*.ext {A2} {T} { ->*.zero (cornerQuotient.total.{l} u v) T ∘* pinrS u v} { ->*.zero A2 T} (\lam _ => idp) idp)
+                                     *> pmap (`*> pmap (`∘* v) (->*.ext {A2} {T} { ->*.zero (cornerQuotient.total.{l} u v) T ∘* pinrS u v} { ->*.zero A2 T}
+                                                                          (\lam _ => idp) idp))
+                                             (preAssoc N (pinrS u v) v)))))

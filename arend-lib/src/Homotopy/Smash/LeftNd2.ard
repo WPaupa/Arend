@@ -1,0 +1,18 @@
+\import Homotopy.Cofiber
+\import Homotopy.Cofiber.Null
+\import Homotopy.Cofiber.NullCone
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Smash
+\import Homotopy.Smash.Cofiber
+\import Homotopy.Smash.LeftConeK
+\import Homotopy.Smash.LeftConeM
+\import Homotopy.Smash.LeftNm
+\import Paths
+
+\open ->* (∘*)
+
+\func ekCP.{u} {X Y : Pointed.{u}} (f : X ->* Y) (K : Pointed.{u}) (x : X) (z : K)
+  => pack {Y ->* Map* K (Smash.{u} (Cof.pointed f) K)} {X ->* Map* K (Smash.{u} (Cof.pointed f) K)} {Smash.{u} (Cof.pointed f) K}
+          {\lam (h : Y ->* Map* K (Smash.{u} (Cof.pointed f) K)) => h ∘* f} {base {Map* X (Map* K (Smash.{u} (Cof.pointed f) K))}}
+          (\lam (G : X ->* Map* K (Smash.{u} (Cof.pointed f) K)) => (G.1 x).1 z) (ekY.{u} f K) (ekCone.{u} f K x z)

@@ -1,0 +1,74 @@
+\import Homotopy.Cofiber
+\import Homotopy.Cofiber.Corner
+\import Homotopy.Cofiber.TotalMove
+\import Homotopy.Cofiber.TotalPointed
+\import Homotopy.Pointed
+\import Homotopy.Pushout \hiding (PushoutPointed)
+\import Paths
+
+\open ->* (∘*)
+
+\func mv2w.{l} {W U V Z : Pointed.{l}} {u : W ->* U} {v : W ->* V} {u' : V ->* Z} {v' : U ->* Z} {s : v' ∘* u = u' ∘* v} {T : Pointed.{l}}
+               (d : DP.{l} u v u' v' s T) {h' : Z ->* T} (e : d.1 = h')
+  : mv2.{l} d e = inv (pmap (`∘* v') e) *> d.2 \elim e
+  | idp => inv (idp_*> d.2)
+
+\func mv3w.{l} {W U V Z : Pointed.{l}} {u : W ->* U} {v : W ->* V} {u' : V ->* Z} {v' : U ->* Z} {s : v' ∘* u = u' ∘* v} {T : Pointed.{l}}
+               (d : DP.{l} u v u' v' s T) {h' : Z ->* T} (e : d.1 = h')
+  : mv3.{l} d e = inv (pmap (`∘* u') e) *> d.3 \elim e
+  | idp => inv (idp_*> d.3)
+
+\func rs {X Y T : Pointed} {u : X ->* Y} (k : Cof.pointed u ->* T) : Y ->* T
+  => (\lam y => k.1 (pinl y), k.2)
+
+\func hbR {X Y T : Pointed} {u : X ->* Y} {k k' : Cof.pointed u ->* T} (N : k = k')
+  : ->*.happly-base (pmap (rs {X} {Y} {T} {u}) N) = ->*.happly-base N \elim N
+  | idp => idp
+
+\func extR {X Y T : Pointed} {u : X ->* Y} {k k' : Cof.pointed u ->* T} (N : k = k')
+  : ->*.ext {Y} {T} {rs k} {rs k'} (\lam y => ->*.happly N (pinl y)) (->*.happly-base N) = pmap (rs {X} {Y} {T} {u}) N
+  => pmap (->*.ext {Y} {T} {rs k} {rs k'} (\lam y => ->*.happly N (pinl y))) (inv (hbR N)) *> ->*.ext-happly (pmap (rs {X} {Y} {T} {u}) N)
+
+\func rsL.{l} {W U V T : Pointed.{l}} {u : W ->* U} {v : W ->* V} (k : cornerQuotient.total.{l} u v ->* T) : U ->* T
+  => (\lam y => k.1 (pinl y), k.2)
+
+\func hbL.{l} {W U V T : Pointed.{l}} {u : W ->* U} {v : W ->* V} {k k' : cornerQuotient.total.{l} u v ->* T} (N : k = k')
+  : ->*.happly-base (pmap (rsL.{l} {W} {U} {V} {T} {u} {v}) N) = ->*.happly-base N \elim N
+  | idp => idp
+
+\func extL.{l} {W U V T : Pointed.{l}} {u : W ->* U} {v : W ->* V} {k k' : cornerQuotient.total.{l} u v ->* T} (N : k = k')
+  : ->*.ext {U} {T} {rsL.{l} k} {rsL.{l} k'} (\lam y => ->*.happly N (pinl y)) (->*.happly-base N) = pmap (rsL.{l} {W} {U} {V} {T} {u} {v}) N
+  => pmap (->*.ext {U} {T} {rsL.{l} k} {rsL.{l} k'} (\lam y => ->*.happly N (pinl y))) (inv (hbL.{l} {W} {U} {V} {T} {u} {v} N))
+     *> ->*.ext-happly (pmap (rsL.{l} {W} {U} {V} {T} {u} {v}) N)
+
+\func rsExt.{l} {W U V T : Pointed.{l}} {u : W ->* U} {v : W ->* V} {k k' : cornerQuotient.total.{l} u v ->* T}
+                (p : \Pi (z : cornerQuotient.total.{l} u v) -> k.1 z = k'.1 z) (q : p base *> k'.2 = k.2)
+  : pmap (rsL.{l} {W} {U} {V} {T} {u} {v}) (->*.ext {cornerQuotient.total.{l} u v} {T} {k} {k'} p q)
+    = ->*.ext {U} {T} {rsL.{l} k} {rsL.{l} k'} (\lam y => p (pinl y)) q
+  => inv (extL.{l} {W} {U} {V} {T} {u} {v} (->*.ext {cornerQuotient.total.{l} u v} {T} {k} {k'} p q))
+     *> pmap (->*.ext {U} {T} {rsL.{l} k} {rsL.{l} k'} (\lam y => p (pinl y))) (->*.happly-base-ext {cornerQuotient.total.{l} u v} {T} {k} {k'} p q)
+
+\func czc {W C D T : Pointed} (k : D ->* T) (u : C ->* D)
+  : pmap (k ∘*) (inv (->*.compose-zero {W} {C} {D} u))
+    *> (->*.compose-assoc k u (->*.zero W C) *> ->*.compose-zero {W} {C} {T} (k ∘* u))
+    = ->*.compose-zero {W} {D} {T} k
+  => gen {W} {C} u.1 u.2 k.1 k.2
+  \where
+    \func gen {W C : Pointed} {Dt : \Type} {d : Dt} (u1 : C -> Dt) (u2 : u1 base = d) {E : \Type} {e : E} (k1 : Dt -> E) (k2 : k1 d = e)
+      : pmap (((k1, k2) : Pointed.make d ->* Pointed.make e) ∘*) (inv (->*.compose-zero {W} {C} {Pointed.make d} (u1, u2)))
+        *> (->*.compose-assoc ((k1, k2) : Pointed.make d ->* Pointed.make e) (u1, u2) (->*.zero W C)
+            *> ->*.compose-zero {W} {C} {Pointed.make e} (((k1, k2) : Pointed.make d ->* Pointed.make e) ∘* (u1, u2)))
+        = ->*.compose-zero {W} {Pointed.make d} {Pointed.make e} (k1, k2) \elim d, u2, e, k2
+      | _, idp, _, idp => inv (->*.ext-happly.ext-idp {W} {Pointed.make (k1 (u1 base))} (\lam _ => k1 (u1 base)) idp)
+
+\func preZ {X Y Z : Pointed} {k : Y ->* Z} (r : k = ->*.zero Y Z)
+  : pmap (`∘* ->*.zero X Y) r = ->*.compose-zero {X} {Y} {Z} k \elim r
+  | idp => inv (->*.ext-happly.ext-idp {X} {Z} (\lam _ => base) idp)
+
+\func tailG {W C D T : Pointed} (k : D ->* T) (u : C ->* D) {a : W ->* D} {s : a = u ∘* ->*.zero W C}
+            (N : a = ->*.zero W D) (S : s = N *> inv (->*.compose-zero {W} {C} {D} u)) (r : k ∘* u = ->*.zero C T)
+  : pmap (k ∘*) s *> (->*.compose-assoc k u (->*.zero W C) *> pmap (`∘* ->*.zero W C) r) = pmap (k ∘*) N *> ->*.compose-zero {W} {D} {T} k
+  => pmap2 (*>) (pmap (pmap (k ∘*)) S) (pmap (->*.compose-assoc k u (->*.zero W C) *>) (preZ {W} {C} {T} r))
+     *> pmap (`*> (->*.compose-assoc k u (->*.zero W C) *> ->*.compose-zero {W} {C} {T} (k ∘* u))) (pmap_*>-comm (k ∘*) N (inv (->*.compose-zero {W} {C} {D} u)))
+     *> *>-assoc _ _ _
+     *> pmap (pmap (k ∘*) N *>) (czc {W} {C} {D} {T} k u)

@@ -1,0 +1,126 @@
+\import Homotopy.Cofiber
+\import Homotopy.Cofiber.Null
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Pushout \hiding (PushoutPointed)
+\import Homotopy.Smash
+\import Homotopy.Smash.Cofiber
+\import Homotopy.Smash.CoreBeta
+\import Homotopy.Smash.LeftFib
+\import Homotopy.Smash.LeftNS
+\import Homotopy.Smash.LeftNullO
+\import Homotopy.Smash.LeftRK
+\import Homotopy.Smash.PostBeta
+\import Paths
+
+\open ->* (∘*)
+\open PushoutData (ppglue)
+
+\func sigc.{u} {X Y T : Pointed.{u}} {f : X ->* Y} {h0 h1 : Y ->* T} {d d' : CofNull.{u} f T} (e : d = d') (P1 : h0 = h1) (P2 : h1 = d'.1)
+  : pmap (\lam (h : Y ->* T) => h ∘* f) (P1 *> (P2 *> pmap (\lam (c : CofNull.{u} f T) => c.1) (inv e))) *> d.2
+    = pmap (\lam (h : Y ->* T) => h ∘* f) (P1 *> P2) *> d'.2 \elim e
+  | idp => idp
+
+\func bKw.{u} {X Y : Pointed.{u}} (f : X ->* Y) (K : Pointed.{u})
+  : bK.{u} f K
+    = cofSmashEquiv.pre'.{u} {X} {Y} {K} {Smash.{u} (Cof.pointed f) K} f (qK.{u} f K)
+      *> (pmap (\lam (h : Y ->* Map* K (Smash.{u} (Cof.pointed f) K)) => h ∘* f)
+               (cofSmashEquiv.pre'.{u} {Y} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} (Cof.inc f) ->*.id
+                *> inv (CofNull.mapsOut.star {X} {Y} {Map* K (Smash.{u} (Cof.pointed f) K)} {f}
+                                             (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id)))
+          *> (CofNull.fromCocone.{u} {X} {Y} {Map* K (Smash.{u} (Cof.pointed f) K)} {f}
+                (Cof.restrict (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id))).2)
+  => (\peval bK.{u} f K)
+     *> pmap (cofSmashEquiv.pre'.{u} {X} {Y} {K} {Smash.{u} (Cof.pointed f) K} f (qK.{u} f K) *>)
+             (pmap (`*> (dK.{u} f K).2) (pmap (pmap (\lam (h : Y ->* Map* K (Smash.{u} (Cof.pointed f) K)) => h ∘* f)) (\peval aK.{u} f K))
+              *> sigc (CofNull.mapsOut.eval.{u} {X} {Y} {Map* K (Smash.{u} (Cof.pointed f) K)} {f}
+                                                (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id))
+                      (cofSmashEquiv.pre'.{u} {Y} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} (Cof.inc f) ->*.id)
+                      (inv (CofNull.mapsOut.star {X} {Y} {Map* K (Smash.{u} (Cof.pointed f) K)} {f}
+                                                 (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id))))
+
+\func rKwC.{u} {X Y : Pointed.{u}} (f : X ->* Y) (K : Pointed.{u}) (x : X) (z : K)
+  => pmap_*>-comm (\lam (G : K ->* Smash.{u} (Cof.pointed f) K) => G.1 z)
+       (pmap (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).1 (ppglue x))
+       (inv (pmap (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).1 (ppglue base))
+        *> pmap (\lam y => (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).1 (pinl y)) f.2
+        *> (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).2)
+     *> pmap2 (*>) idp (rKwC2.{u} f K z)
+
+\func rKwC2.{u} {X Y : Pointed.{u}} (f : X ->* Y) (K : Pointed.{u}) (z : K)
+  => pmap_*>-comm (\lam (G : K ->* Smash.{u} (Cof.pointed f) K) => G.1 z)
+       (inv (pmap (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).1 (ppglue base)))
+       (pmap (\lam y => (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).1 (pinl y)) f.2
+        *> (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).2)
+     *> pmap2 (*>)
+          (pmap_inv-comm (\lam (G : K ->* Smash.{u} (Cof.pointed f) K) => G.1 z)
+                         (pmap (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).1 (ppglue base)))
+          (pmap_*>-comm (\lam (G : K ->* Smash.{u} (Cof.pointed f) K) => G.1 z)
+             (pmap (\lam y => (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).1 (pinl y)) f.2)
+             (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).2
+           *> pmap2 (*>) idp idp)
+
+\func rKFg {C S : \Type} (F : C -> S) {a r : C} (Gx : a = r) {b0 : C} (Gb : b0 = r) {b1 : C} (F2 : b0 = b1) {s : S} (R : F b1 = s)
+  : idp *> ((idp *> inv idp) *> (pmap F Gx *> (inv (pmap F Gb) *> (pmap F F2 *> R)))) = pmap F (Gx *> inv Gb *> F2) *> R
+  \elim a, Gx, b0, Gb, b1, F2, s, R
+  | _, idp, _, idp, _, idp, _, idp => idp
+
+\func ncX {K T : Pointed} {f g : K ->* T} (p : \Pi (x : K) -> f.1 x = g.1 x) (q : p base *> g.2 = f.2)
+  : nc (->*.ext p q) idp = idp *> q
+  => nc.ev (->*.ext p q) idp *> pmap (idp *>) (->*.happly-base-ext p q)
+
+\func nfn {C K T : Pointed} (m : C -> K ->* T) {c c' : C} (q : c = c')
+  : nc (pmap m q) idp = zn (\lam (e : C) => (m e).1 base) (\lam (e : C) => (m e).2) q
+  => nc.ev (pmap m q) idp *> gen m q
+  \where
+    \func gen {C K T : Pointed} (m : C -> K ->* T) {c c' : C} (q : c = c')
+      : nb (pmap m q) idp = zn (\lam (e : C) => (m e).1 base) (\lam (e : C) => (m e).2) q \elim q
+      | idp => idp_*> _
+
+\func s2 {T : \Type} {a b d : T} {h : a = b} {X1 X2 : b = d} {X0 Y0 : a = d} {A : X0 = h *> X1} {u u' : X1 = X2} (e1 : u = u')
+         {v v' : h *> X2 = Y0} (e2 : v = v')
+  : A *> pmap (h *>) u *> v = A *> pmap (h *>) u' *> v'
+  => pmap2 (\lam p q => A *> pmap (h *>) p *> q) e1 e2
+
+\func sb1 {T : \Type} {a b c : T} {h : a = b} {X1 : b = c} {X2 : a = c} {Y0 : b = c} {L : inv h *> (h *> X1) = Y0} {u u' : h *> X1 = X2} (e : u = u')
+  : pmap (inv h *>) (inv u) *> L = pmap (inv h *>) (inv u') *> L
+  => pmap (\lam p => pmap (inv h *>) (inv p) *> L) e
+
+\func cCk.{u} {X Y : Pointed.{u}} (f : X ->* Y) (K : Pointed.{u}) (x : X)
+  => nc.cat (pmap (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).1 (ppglue x))
+            (inv (pmap (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).1 (ppglue base))
+             *> pmap (\lam y => (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).1 (pinl y)) f.2
+             *> (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).2)
+            idp (rKwC2.{u} f K base)
+     *> s2 (nc.cat (inv (pmap (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).1 (ppglue base)))
+                   (pmap (\lam y => (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).1 (pinl y)) f.2
+                    *> (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).2)
+                   (pmap_inv-comm (\lam (G : K ->* Smash.{u} (Cof.pointed f) K) => G.1 base)
+                                  (pmap (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).1 (ppglue base)))
+                   (pmap_*>-comm (\lam (G : K ->* Smash.{u} (Cof.pointed f) K) => G.1 base)
+                      (pmap (\lam y => (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).1 (pinl y)) f.2)
+                      (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).2
+                    *> pmap2 (*>) idp idp)
+            *> s2 (nc.cat (pmap (\lam y => (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).1 (pinl y)) f.2)
+                          (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).2 idp idp
+                   *> s2 (ncX {K} {Smash.{u} (Cof.pointed f) K}
+                              {(\lam (k : K) => (Smash.restrict.{u} (->*.id {Smash.{u} (Cof.pointed f) K})).1 (base, k),
+                                (Smash.restrict.{u} (->*.id {Smash.{u} (Cof.pointed f) K})).2 base)}
+                              { ->*.zero K (Smash.{u} (Cof.pointed f) K)}
+                              (Smash.restrict.{u} (->*.id {Smash.{u} (Cof.pointed f) K})).3 (inv (Smash.restrict.{u} (->*.id {Smash.{u} (Cof.pointed f) K})).4))
+                         (nfn (\lam y => (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).1 (pinl y)) f.2))
+                  (nc.inverse (pmap (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).1 (ppglue base)) idp
+                   *> sb1 (nfn (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).1 (ppglue base))))
+           (nfn (Smash.adjunction.{u} {Cof.pointed f} {K} {Smash.{u} (Cof.pointed f) K} ->*.id).1 (ppglue x))
+
+\func ncpre.{u} {X Y K T : Pointed.{u}} (f : X ->* Y) {F F' : Y ->* Map* K T} (P : F = F') (x : X) {h : (F.1 (f.1 x)).1 base = (F'.1 (f.1 x)).1 base}
+            (w : pmap (\lam (G : Y ->* Map* K T) => (G.1 (f.1 x)).1 base) P = h)
+  : nc (->*.happly (pmap (\lam (h : Y ->* Map* K T) => h ∘* f) P) x) w = nc (->*.happly P (f.1 x)) w
+  => idp
+
+\func ncext.{u} {X K T : Pointed.{u}} {F F' : X ->* Map* K T} (H : \Pi (x : X) -> F.1 x = F'.1 x) (c : H base *> F'.2 = F.2) (x : X)
+            {h : (F.1 x).1 base = (F'.1 x).1 base} (w : pmap (\lam (G : K ->* T) => G.1 base) (H x) = h)
+  : nc (->*.happly (->*.ext H c) x) w = nc (H x) w
+  => idp
+
+

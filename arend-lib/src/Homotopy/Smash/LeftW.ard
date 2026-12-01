@@ -1,0 +1,126 @@
+\import Homotopy.Cofiber
+\import Homotopy.Cofiber.Total
+\import Homotopy.Cofiber.TotalDec
+\import Homotopy.Cofiber.TotalMove
+\import Homotopy.Cofiber.TotalPointed
+\import Homotopy.Cofiber.TotalWhole
+\import Homotopy.Pointed
+\import Homotopy.Smash
+\import Homotopy.Smash.Cofiber
+\import Homotopy.Smash.LeftData
+\import Homotopy.Smash.LeftDec
+\import Homotopy.Smash.LeftFib
+\import Homotopy.Smash.LeftQ0
+\import Homotopy.Smash.PushoutLeft
+\import Homotopy.Smash.PushoutProduct
+\import Paths
+
+\open ->* (∘*)
+
+\func dist4 {A B : \Type} (F : A -> B) {a0 a1 a2 a3 a4 : A} (p : a1 = a0) (q : a1 = a2) (r : a2 = a3) (s : a3 = a4)
+  : pmap F (inv p *> (q *> (r *> s))) = inv (pmap F p) *> (pmap F q *> (pmap F r *> pmap F s)) \elim p, q, r, s
+  | idp, idp, idp, idp => idp
+
+\func PLw.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y)
+  : (DLb.{u} f g).2
+    = inv (pmap (`∘* Smash.map.{u} (->*.id {X}) g) (eL.{u} f g))
+      *> (inv (pmap (rs {Smash.{u} A B} {Smash.{u} X B} {Smash.{u} (Cof.pointed f) (Cof.pointed g)} {Smash.map.{u} f (->*.id {B})})
+                    (->*.compose-assoc (nLi.{u} f g).1 (cK.{u} f Y)
+                       (cofTotal.cmap.{u} (Smash.map.{u} f (->*.id {B})) (Smash.map.{u} (->*.id {A}) g) (Smash.map.{u} f (->*.id {Y}))
+                                          (Smash.map.{u} (->*.id {X}) g) (->*.happly (cofSmashEquiv.naturalK.squareK.{u} f g)))))
+          *> (pmap (\lam (k : Smash.{u} X B ->* Smash.{u} (Cof.pointed f) Y) => (nLi.{u} f g).1 ∘* k)
+                   (pmap (rs {Smash.{u} A B} {Smash.{u} X B} {Smash.{u} (Cof.pointed f) Y} {Smash.map.{u} f (->*.id {B})}) (nuK.{u} f g))
+              *> (pmap (rs {Smash.{u} A B} {Smash.{u} X B} {Smash.{u} (Cof.pointed f) (Cof.pointed g)} {Smash.map.{u} f (->*.id {B})})
+                       (->*.compose-assoc (nLi.{u} f g).1 (Smash.map.{u} (->*.id {Cof.pointed f}) g) (cK.{u} f B))
+                  *> pmap (`∘* qK.{u} f B) (nLi.{u} f g).2)))
+  => mv2w.{u} {Smash.{u} A B} {Smash.{u} X B} {Smash.{u} A Y} {Smash.{u} X Y} {Smash.map.{u} f (->*.id {B})} {Smash.map.{u} (->*.id {A}) g}
+              {Smash.map.{u} f (->*.id {Y})} {Smash.map.{u} (->*.id {X}) g} {cofSmashEquiv.naturalK.squareK.{u} f g}
+              {Smash.{u} (Cof.pointed f) (Cof.pointed g)}
+              (DP.lift.{u} {Smash.{u} A B} {Smash.{u} X B} {Smash.{u} A Y} {Smash.{u} X Y} {Smash.map.{u} f (->*.id {B})} {Smash.map.{u} (->*.id {A}) g}
+                           {Smash.map.{u} f (->*.id {Y})} {Smash.map.{u} (->*.id {X}) g} {cofSmashEquiv.naturalK.squareK.{u} f g}
+                           {Smash.{u} (Cof.pointed f) (Cof.pointed g)}
+                           (RcN.{u} (Smash.map.{u} f (->*.id {B})) (Smash.map.{u} (->*.id {A}) g) (Smash.map.{u} f (->*.id {Y})) (Smash.map.{u} (->*.id {X}) g)
+                                    (->*.happly (cofSmashEquiv.naturalK.squareK.{u} f g)) (Smash.{u} (Cof.pointed f) (Cof.pointed g)) (nL.{u} f g)))
+              {Smash.map.{u} (Cof.inc f) (Cof.inc g)} (eL.{u} f g)
+     *> pmap (inv (pmap (`∘* Smash.map.{u} (->*.id {X}) g) (eL.{u} f g)) *>)
+             (extR {Smash.{u} A B} {Smash.{u} X B} {Smash.{u} (Cof.pointed f) (Cof.pointed g)} {Smash.map.{u} f (->*.id {B})} (nL.{u} f g).2
+              *> dist4 (rs {Smash.{u} A B} {Smash.{u} X B} {Smash.{u} (Cof.pointed f) (Cof.pointed g)} {Smash.map.{u} f (->*.id {B})})
+                       (->*.compose-assoc (nLi.{u} f g).1 (cK.{u} f Y)
+                          (cofTotal.cmap.{u} (Smash.map.{u} f (->*.id {B})) (Smash.map.{u} (->*.id {A}) g) (Smash.map.{u} f (->*.id {Y}))
+                                             (Smash.map.{u} (->*.id {X}) g) (->*.happly (cofSmashEquiv.naturalK.squareK.{u} f g))))
+                       (pmap (\lam (k : Cof.pointed (Smash.map.{u} f (->*.id {B})) ->* Smash.{u} (Cof.pointed f) Y) => (nLi.{u} f g).1 ∘* k) (nuK.{u} f g))
+                       (->*.compose-assoc (nLi.{u} f g).1 (Smash.map.{u} (->*.id {Cof.pointed f}) g) (cK.{u} f B))
+                       (pmap (`∘* cK.{u} f B) (nLi.{u} f g).2))
+
+\func nullcz {W D : Pointed} {Ct : \Type} {c : Ct} (u1 : D -> Ct) (u2 : u1 base = c) {a : W ->* Pointed.make c}
+              (N : a = ->*.zero W (Pointed.make c))
+  : ->*.ext {W} {Pointed.make c} {a} {((u1, u2) : D ->* Pointed.make c) ∘* ->*.zero W D} (\lam y => ->*.happly N y *> inv u2)
+            (qa (->*.happly N base) u2 *> ->*.happly-base N)
+    = N *> inv (->*.compose-zero {W} {D} {Pointed.make c} (u1, u2)) \elim c, u2, N
+  | _, idp, idp => ->*.ext-happly.ext-idp {W} {Pointed.make (u1 base)} (\lam _ => u1 base) idp
+                   *> inv (pmap (\lam z => idp *> inv z) (->*.ext-happly.ext-idp {W} {Pointed.make (u1 base)} (\lam _ => u1 base) idp))
+
+\func sRw.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y)
+  : pmap (rsL.{u} {Smash.{u} A B} {Smash.{u} X B} {Smash.{u} A Y} {Smash.{u} X (Cof.pointed g)} {Smash.map.{u} f (->*.id {B})} {Smash.map.{u} (->*.id {A}) g})
+         (sR.{u} f g)
+    = pushoutLeft.null.{u} X g *> inv (->*.compose-zero {Smash.{u} X B} {Smash.{u} A (Cof.pointed g)} {Smash.{u} X (Cof.pointed g)} (Smash.map.{u} f (->*.id {Cof.pointed g})))
+  => rsExt.{u} {Smash.{u} A B} {Smash.{u} X B} {Smash.{u} A Y} {Smash.{u} X (Cof.pointed g)} {Smash.map.{u} f (->*.id {B})} {Smash.map.{u} (->*.id {A}) g}
+              {Smash.map.{u} (->*.id {X}) (Cof.inc g) ∘* pushoutProduct.gap.{u} f g}
+              {Smash.map.{u} f (->*.id {Cof.pointed g}) ∘* relPairing.m.{u} {A} {X} {B} {Y} {Smash.{u} A (Cof.pointed g)} {Smash.{u} X (Cof.pointed g)} {f} {g}
+                                   {Smash.map.{u} (->*.id {X}) (Cof.inc g)} {Smash.map.{u} f (->*.id {Cof.pointed g})} (pushoutLeft.data.{u} f g)}
+              (relPairing.square.{u} {A} {X} {B} {Y} {Smash.{u} A (Cof.pointed g)} {Smash.{u} X (Cof.pointed g)} {f} {g}
+                                     {Smash.map.{u} (->*.id {X}) (Cof.inc g)} {Smash.map.{u} f (->*.id {Cof.pointed g})} (pushoutLeft.data.{u} f g))
+              (qa (->*.happly (pushoutLeft.null.{u} X g) base) (Smash.map.{u} f (->*.id {Cof.pointed g})).2
+               *> ->*.happly-base (pushoutLeft.null.{u} X g))
+     *> nullcz {Smash.{u} X B} {Smash.{u} A (Cof.pointed g)} {Smash.{u} X (Cof.pointed g)} {base}
+               (Smash.map.{u} f (->*.id {Cof.pointed g})).1 (Smash.map.{u} f (->*.id {Cof.pointed g})).2 (pushoutLeft.null.{u} X g)
+
+\func PRf.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y)
+  : (DRb.{u} f g).2
+    = inv (pmap (`∘* Smash.map.{u} (->*.id {X}) g) (eR.{u} f g))
+      *> (inv (->*.compose-assoc (qK.{u} f (Cof.pointed g)) (Smash.map.{u} (->*.id {X}) (Cof.inc g)) (Smash.map.{u} (->*.id {X}) g))
+          *> (pmap (qK.{u} f (Cof.pointed g) ∘*) (pushoutLeft.null.{u} X g)
+              *> ->*.compose-zero {Smash.{u} X B} {Smash.{u} X (Cof.pointed g)} {Smash.{u} (Cof.pointed f) (Cof.pointed g)} (qK.{u} f (Cof.pointed g))))
+  => PRw.{u} f g
+     *> pmap (inv (pmap (`∘* Smash.map.{u} (->*.id {X}) g) (eR.{u} f g)) *>)
+             (pmap (inv (->*.compose-assoc (qK.{u} f (Cof.pointed g)) (Smash.map.{u} (->*.id {X}) (Cof.inc g)) (Smash.map.{u} (->*.id {X}) g)) *>)
+                   (tailG {Smash.{u} X B} {Smash.{u} A (Cof.pointed g)} {Smash.{u} X (Cof.pointed g)} {Smash.{u} (Cof.pointed f) (Cof.pointed g)}
+                          (qK.{u} f (Cof.pointed g)) (Smash.map.{u} f (->*.id {Cof.pointed g}))
+                          {Smash.map.{u} (->*.id {X}) (Cof.inc g) ∘* Smash.map.{u} (->*.id {X}) g}
+                          {pmap (rsL.{u} {Smash.{u} A B} {Smash.{u} X B} {Smash.{u} A Y} {Smash.{u} X (Cof.pointed g)} {Smash.map.{u} f (->*.id {B})} {Smash.map.{u} (->*.id {A}) g})
+                                (sR.{u} f g)}
+                          (pushoutLeft.null.{u} X g) (sRw.{u} f g) (rK.{u} f (Cof.pointed g))))
+
+\func PRw.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y)
+  : (DRb.{u} f g).2
+    = inv (pmap (`∘* Smash.map.{u} (->*.id {X}) g) (eR.{u} f g))
+      *> (inv (pmap (rsL.{u} {Smash.{u} A B} {Smash.{u} X B} {Smash.{u} A Y} {Smash.{u} (Cof.pointed f) (Cof.pointed g)} {Smash.map.{u} f (->*.id {B})} {Smash.map.{u} (->*.id {A}) g})
+                    (->*.compose-assoc (qK.{u} f (Cof.pointed g)) (Smash.map.{u} (->*.id {X}) (Cof.inc g)) (pushoutProduct.gap.{u} f g)))
+          *> (pmap (qK.{u} f (Cof.pointed g) ∘*)
+                   (pmap (rsL.{u} {Smash.{u} A B} {Smash.{u} X B} {Smash.{u} A Y} {Smash.{u} X (Cof.pointed g)} {Smash.map.{u} f (->*.id {B})} {Smash.map.{u} (->*.id {A}) g})
+                         (sR.{u} f g))
+              *> (pmap (rsL.{u} {Smash.{u} A B} {Smash.{u} X B} {Smash.{u} A Y} {Smash.{u} (Cof.pointed f) (Cof.pointed g)} {Smash.map.{u} f (->*.id {B})} {Smash.map.{u} (->*.id {A}) g})
+                       (->*.compose-assoc (qK.{u} f (Cof.pointed g)) (Smash.map.{u} f (->*.id {Cof.pointed g}))
+                          (relPairing.m.{u} {A} {X} {B} {Y} {Smash.{u} A (Cof.pointed g)} {Smash.{u} X (Cof.pointed g)} {f} {g}
+                                            {Smash.map.{u} (->*.id {X}) (Cof.inc g)} {Smash.map.{u} f (->*.id {Cof.pointed g})} (pushoutLeft.data.{u} f g)))
+                  *> pmap (`∘* ->*.zero (Smash.{u} X B) (Smash.{u} A (Cof.pointed g))) (rK.{u} f (Cof.pointed g)))))
+  => mv2w.{u} {Smash.{u} A B} {Smash.{u} X B} {Smash.{u} A Y} {Smash.{u} X Y} {Smash.map.{u} f (->*.id {B})} {Smash.map.{u} (->*.id {A}) g}
+              {Smash.map.{u} f (->*.id {Y})} {Smash.map.{u} (->*.id {X}) g} {cofSmashEquiv.naturalK.squareK.{u} f g}
+              {Smash.{u} (Cof.pointed f) (Cof.pointed g)}
+              (DP.lift.{u} {Smash.{u} A B} {Smash.{u} X B} {Smash.{u} A Y} {Smash.{u} X Y} {Smash.map.{u} f (->*.id {B})} {Smash.map.{u} (->*.id {A}) g}
+                           {Smash.map.{u} f (->*.id {Y})} {Smash.map.{u} (->*.id {X}) g} {cofSmashEquiv.naturalK.squareK.{u} f g}
+                           {Smash.{u} (Cof.pointed f) (Cof.pointed g)}
+                           (LcN.{u} (Smash.map.{u} f (->*.id {B})) (Smash.map.{u} (->*.id {A}) g) (Smash.map.{u} f (->*.id {Y})) (Smash.map.{u} (->*.id {X}) g)
+                                    (->*.happly (cofSmashEquiv.naturalK.squareK.{u} f g)) (Smash.{u} (Cof.pointed f) (Cof.pointed g)) (nR.{u} f g)))
+              {Smash.map.{u} (Cof.inc f) (Cof.inc g)} (eR.{u} f g)
+     *> pmap (inv (pmap (`∘* Smash.map.{u} (->*.id {X}) g) (eR.{u} f g)) *>)
+             (extL.{u} {Smash.{u} A B} {Smash.{u} X B} {Smash.{u} A Y} {Smash.{u} (Cof.pointed f) (Cof.pointed g)} {Smash.map.{u} f (->*.id {B})} {Smash.map.{u} (->*.id {A}) g} (nR.{u} f g).2
+              *> dist4 (rsL.{u} {Smash.{u} A B} {Smash.{u} X B} {Smash.{u} A Y} {Smash.{u} (Cof.pointed f) (Cof.pointed g)} {Smash.map.{u} f (->*.id {B})} {Smash.map.{u} (->*.id {A}) g})
+                       (->*.compose-assoc (qK.{u} f (Cof.pointed g)) (Smash.map.{u} (->*.id {X}) (Cof.inc g)) (pushoutProduct.gap.{u} f g))
+                       (pmap (qK.{u} f (Cof.pointed g) ∘*) (sR.{u} f g))
+                       (->*.compose-assoc (qK.{u} f (Cof.pointed g)) (Smash.map.{u} f (->*.id {Cof.pointed g}))
+                          (relPairing.m.{u} {A} {X} {B} {Y} {Smash.{u} A (Cof.pointed g)} {Smash.{u} X (Cof.pointed g)} {f} {g}
+                                            {Smash.map.{u} (->*.id {X}) (Cof.inc g)} {Smash.map.{u} f (->*.id {Cof.pointed g})} (pushoutLeft.data.{u} f g)))
+                       (pmap (`∘* relPairing.m.{u} {A} {X} {B} {Y} {Smash.{u} A (Cof.pointed g)} {Smash.{u} X (Cof.pointed g)} {f} {g}
+                                                   {Smash.map.{u} (->*.id {X}) (Cof.inc g)} {Smash.map.{u} f (->*.id {Cof.pointed g})} (pushoutLeft.data.{u} f g))
+                             (rK.{u} f (Cof.pointed g))))

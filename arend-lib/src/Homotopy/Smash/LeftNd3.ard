@@ -1,0 +1,22 @@
+\import Homotopy.Cofiber
+\import Homotopy.Cofiber.Null
+\import Homotopy.Cofiber.NullCone
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Smash
+\import Homotopy.Smash.Cofiber
+\import Homotopy.Smash.LeftConeM
+\import Homotopy.Smash.LeftConeN
+\import Homotopy.Smash.LeftNc
+\import Homotopy.Smash.LeftNm
+\import Paths
+
+\open ->* (∘*)
+
+\func rbCP.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y) (x : A) (z : B)
+  => pack {X ->* Map* B (Smash.{u} (Cof.pointed f) Y)} {A ->* Map* B (Smash.{u} (Cof.pointed f) Y)} {Smash.{u} (Cof.pointed f) Y}
+          {\lam (h : X ->* Map* B (Smash.{u} (Cof.pointed f) Y)) => h ∘* f} {base {Map* A (Map* B (Smash.{u} (Cof.pointed f) Y))}}
+          (\lam (G : A ->* Map* B (Smash.{u} (Cof.pointed f) Y)) => (G.1 x).1 z) (rbY.{u} f g)
+          (rpcC.{u} f {B} {Map* Y (Smash.{u} (Cof.pointed f) Y)} {Smash.{u} (Cof.pointed f) Y} (Map*.pre g (Smash.{u} (Cof.pointed f) Y))
+                (Smash.adjunction.{u} {Cof.pointed f} {Y} {Smash.{u} (Cof.pointed f) Y} ->*.id)
+                (cofSmashEquiv.naturalK.adjK.{u} {Cof.pointed f} {B} {Y} {Smash.{u} (Cof.pointed f) Y} g ->*.id) x z)

@@ -1,0 +1,34 @@
+\import Homotopy.Cofiber
+\import Homotopy.Cofiber.Null
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Smash
+\import Homotopy.Smash.Cofiber
+\import Homotopy.Smash.LeftFold2
+\import Homotopy.Smash.LeftNat
+\import Homotopy.Smash.LeftNm
+\import Paths
+
+\open ->* (∘*)
+
+\func rbY.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y)
+  : pR.{u} f B (Smash.{u} (Cof.pointed f) Y) (Smash.map.{u} (->*.id {Cof.pointed f}) g)
+    = CofNull.post.{u} {A} {X} {Map* Y (Smash.{u} (Cof.pointed f) Y)} {Map* B (Smash.{u} (Cof.pointed f) Y)} {f} (Map*.pre g (Smash.{u} (Cof.pointed f) Y))
+        (pR.{u} f Y (Smash.{u} (Cof.pointed f) Y) ->*.id)
+  => pmap (\lam (m : Cof.pointed f ->* Map* B (Smash.{u} (Cof.pointed f) Y)) =>
+             CofNull.fromCocone.{u} {A} {X} {Map* B (Smash.{u} (Cof.pointed f) Y)} {f} (Cof.restrict {A} {X} {Map* B (Smash.{u} (Cof.pointed f) Y)} {f} m))
+          (cofSmashEquiv.naturalK.adjK.{u} {Cof.pointed f} {B} {Y} {Smash.{u} (Cof.pointed f) Y} g ->*.id)
+     *> (pmap (CofNull.fromCocone.{u} {A} {X} {Map* B (Smash.{u} (Cof.pointed f) Y)} {f})
+              (Cof.restrict-post {A} {X} {Map* Y (Smash.{u} (Cof.pointed f) Y)} {Map* B (Smash.{u} (Cof.pointed f) Y)} {f}
+                                 (Map*.pre g (Smash.{u} (Cof.pointed f) Y)) (Smash.adjunction.{u} {Cof.pointed f} {Y} {Smash.{u} (Cof.pointed f) Y} ->*.id))
+         *> CofNull.fromCocone-post.{u} {A} {X} {Map* Y (Smash.{u} (Cof.pointed f) Y)} {Map* B (Smash.{u} (Cof.pointed f) Y)} {f}
+              (Map*.pre g (Smash.{u} (Cof.pointed f) Y))
+              (Cof.restrict {A} {X} {Map* Y (Smash.{u} (Cof.pointed f) Y)} {f} (Smash.adjunction.{u} {Cof.pointed f} {Y} {Smash.{u} (Cof.pointed f) Y} ->*.id)))
+
+\func rbN.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y)
+  : cj (Rev2n.{u} f B (Smash.{u} (Cof.pointed f) Y) (Smash.map.{u} (->*.id {Cof.pointed f}) g))
+       (cofSmashEquiv.naturalK.Rb.{u} f g (Smash.{u} (Cof.pointed f) Y) ->*.id)
+       (pmap (CofNull.post.{u} {A} {X} {Map* Y (Smash.{u} (Cof.pointed f) Y)} {Map* B (Smash.{u} (Cof.pointed f) Y)} {f} (Map*.pre g (Smash.{u} (Cof.pointed f) Y)))
+             (Rev2n.{u} f Y (Smash.{u} (Cof.pointed f) Y) ->*.id))
+    = rbY.{u} f g
+  => rbI.{u} f g

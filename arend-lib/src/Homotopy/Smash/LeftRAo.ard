@@ -1,0 +1,171 @@
+\import Homotopy.Cofiber.Total
+\import Homotopy.Smash
+\import Homotopy.Smash.CoreScalar
+\import Homotopy.Smash.LeftNullO
+\import Homotopy.Smash.PreKScalar
+\import Paths
+
+\func RAo {C S T : \Type} (k1 : S -> T) (jb : C -> S) {zS : S} (Gr : \Pi (c : C) -> jb c = zS) {bG : C} (GS0 : jb bG = zS) (cQ : GS0 = Gr bG)
+          {v : C} (n : v = bG)
+          (W3 : jb v = jb bG)
+          (cv3 : W3 = idp *> (pmap (\lam s => s) (idp *> (pmap (\lam s => s) (Gr v) *> inv (pmap (\lam s => s) GS0) *> idp))
+                              *> inv (pmap (\lam s => s) (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp))) *> idp))
+          (W4 : jb bG = jb bG)
+          (cv4 : W4 = idp *> (pmap (\lam s => s) (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp))
+                              *> inv (pmap (\lam s => s) (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp))) *> idp))
+          {LT0 : k1 (jb bG) = k1 zS} (Q0 : pmap k1 GS0 = LT0)
+          (C4 : pmap k1 GS0 = idp *> (idp *> (idp *> pmap k1 GS0))) (e4 : C4 = Zk (pmap k1 GS0))
+          (Onull : pmap jb n *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)
+                   = W3 *> inv W4 *> (W4 *> (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp))))
+          (oo : Onull = (pmap (pmap jb n *>)
+                              (inv (pmap (idp *>) (inv (pmap (\lam q => pmap (\lam s => s) q *> inv (pmap (\lam s => s) GS0) *> idp) cQ))
+                                    *> idp_*> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)))
+                         *> zn jb (\lam c => idp *> (pmap (\lam s => s) (Gr c) *> inv (pmap (\lam s => s) GS0) *> idp)) n)
+                        *> inv (((pmap2 (\lam u v => pmap (\lam s => s) u *> inv (pmap (\lam s => s) v)
+                                                     *> (pmap (\lam s => s) v *> (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp))))
+                                        cv3 cv4
+                                  *> cRV {S} idp idp (idp *> (pmap (\lam s => s) (Gr v) *> inv (pmap (\lam s => s) GS0) *> idp))
+                                         (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp))
+                                         (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)) (\lam s => s)
+                                         (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)))
+                                 *> pmap (idp *>) (pmap (\lam w => (idp *> (pmap (\lam s => s) (Gr v) *> inv (pmap (\lam s => s) GS0) *> idp)) *> w)
+                                                        (inv_*> (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)))))
+                                *> pmap (idp *>) (idp_*> (pmap (\lam s => s) (Gr v) *> inv (pmap (\lam s => s) GS0) *> idp))))
+          (H6 : pmap k1 W3 *> inv (pmap k1 W4) *> (pmap k1 W4 *> (pmap k1 (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)) *> pmap k1 GS0))
+                = idp *> (pmap k1 (idp *> (pmap (\lam s => s) (Gr v) *> inv (pmap (\lam s => s) GS0) *> idp))
+                          *> inv (pmap k1 (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)))
+                          *> (pmap k1 (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)) *> pmap k1 GS0)))
+          (e6 : H6 = pmap2 (\lam u v => pmap k1 u *> inv (pmap k1 v)
+                                        *> (pmap k1 v *> (pmap k1 (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)) *> pmap k1 GS0)))
+                           cv3 cv4
+                     *> cRV {S} idp idp (idp *> (pmap (\lam s => s) (Gr v) *> inv (pmap (\lam s => s) GS0) *> idp))
+                            (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp))
+                            (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)) k1
+                            (pmap k1 (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)) *> pmap k1 GS0))
+  : pmap (`*> idp)
+         (inv (pmap (idp *>)
+                    (pmap (`*> pmap k1 GS0) (pmap_*>-comm k1 (pmap jb n) (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp))
+                     *> (*>-assoc (pmap k1 (pmap jb n)) (pmap k1 (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)) (pmap k1 GS0)
+                         *> pmap (pmap k1 (pmap jb n) *>)
+                                 ((pmap (`*> pmap k1 GS0) (pmap_*>-comm k1 GS0 (inv GS0) *> pmap (pmap k1 GS0 *>) (pmap_inv-comm k1 GS0))
+                                   *> cofTotal.cancel2 (pmap k1 GS0) (pmap k1 GS0)) *> Q0)))))
+    *> (*>-assoc idp (pmap k1 (pmap jb n *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)) *> pmap k1 GS0) idp
+    *> (pmap (idp *>)
+             (*>-assoc (pmap k1 (pmap jb n *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp))) (pmap k1 GS0) idp
+              *> (pmap (pmap k1 (pmap jb n *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)) *>) C4
+              *> (pmap (pmap k1 (pmap jb n *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)) *>)
+                       (Smash.restrict-post.lem k1 idp idp idp (pmap k1 GS0))
+              *> (jj k1 (pmap jb n *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)) idp (pmap k1 GS0)
+              *> (pmap (\lam v => idp *> (pmap k1 v *> pmap k1 GS0)) Onull
+              *> inv (Smash.restrict-post.lem k1 W3 W4 (W4 *> (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp))) (pmap k1 GS0)))))))
+    *> (idp_*> (pmap k1 W3 *> inv (pmap k1 W4) *> (pmap k1 (W4 *> (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp))) *> pmap k1 GS0))
+    *> (pmap (\lam e => pmap k1 W3 *> inv (pmap k1 W4) *> e)
+             (inv (idp_*> _ *> inv (pmap (`*> pmap k1 GS0)
+                                         (pmap_*>-comm k1 W4 (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)))
+                                    *> *>-assoc _ _ _))
+              *> idp_*> (pmap k1 W4 *> (pmap k1 (idp *> (pmap (\lam s => s) GS0 *> inv (pmap (\lam s => s) GS0) *> idp)) *> pmap k1 GS0)))
+    *> (H6
+    *> pmap (idp *>)
+            ((pmap2 (\lam u v => pmap (\lam s => s) u *> inv (pmap (\lam s => s) v) *> (pmap (\lam s => s) v *> pmap k1 GS0))
+                    (cvV k1 idp (Gr v) GS0) (cvV k1 idp GS0 GS0)
+              *> cRV {T} (pmap k1 idp) (pmap k1 idp) (pmap k1 (Gr v)) (pmap k1 GS0) (pmap k1 GS0) (\lam s => s) (pmap k1 GS0))
+             *> pmap (idp *>) (pmap (\lam w => pmap k1 (Gr v) *> w) (inv_*> (pmap k1 GS0)))))))))
+    = pmap (idp *>) (pmap (pmap k1 (pmap jb n) *>) (inv Q0)
+                     *> (pmap (pmap k1 (pmap jb n) *>) (pmap (pmap k1) cQ)
+                     *> (zn (\lam c => k1 (jb c)) (\lam c => pmap k1 (Gr c)) n *> inv (idp_*> (pmap k1 (Gr v))))))
+    \elim cQ, v, n
+  | idp, _, idp => RAo1 k1 (Gr bG) W3 cv3 W4 cv4 Q0 C4 e4 Onull oo H6 e6
+
+\func RAo1 {S T : \Type} (k1 : S -> T) {p zS : S} (GR : p = zS)
+           (W3 : p = p)
+           (cv3 : W3 = idp *> (pmap (\lam s => s) (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp))
+                               *> inv (pmap (\lam s => s) (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp))) *> idp))
+           (W4 : p = p)
+           (cv4 : W4 = idp *> (pmap (\lam s => s) (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp))
+                               *> inv (pmap (\lam s => s) (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp))) *> idp))
+           {LT0 : k1 p = k1 zS} (Q0 : pmap k1 GR = LT0)
+           (C4 : pmap k1 GR = idp *> (idp *> (idp *> pmap k1 GR))) (e4 : C4 = Zk (pmap k1 GR))
+           (Onull : idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp)
+                    = W3 *> inv W4 *> (W4 *> (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp))))
+           (oo : Onull = (pmap (idp *>)
+                               (inv (pmap (idp *>) (inv idp) *> idp_*> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp)))
+                          *> idp_*> (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp)))
+                         *> inv (((pmap2 (\lam u v => pmap (\lam s => s) u *> inv (pmap (\lam s => s) v)
+                                                      *> (pmap (\lam s => s) v *> (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp))))
+                                         cv3 cv4
+                                   *> cRV {S} idp idp (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp))
+                                          (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp))
+                                          (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp)) (\lam s => s)
+                                          (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp)))
+                                  *> pmap (idp *>) (pmap (\lam w => (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp)) *> w)
+                                                         (inv_*> (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp)))))
+                                 *> pmap (idp *>) (idp_*> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp))))
+           (H6 : pmap k1 W3 *> inv (pmap k1 W4) *> (pmap k1 W4 *> (pmap k1 (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp)) *> pmap k1 GR))
+                 = idp *> (pmap k1 (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp))
+                           *> inv (pmap k1 (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp)))
+                           *> (pmap k1 (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp)) *> pmap k1 GR)))
+           (e6 : H6 = pmap2 (\lam u v => pmap k1 u *> inv (pmap k1 v)
+                                         *> (pmap k1 v *> (pmap k1 (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp)) *> pmap k1 GR)))
+                            cv3 cv4
+                      *> cRV {S} idp idp (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp))
+                             (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp))
+                             (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp)) k1
+                             (pmap k1 (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp)) *> pmap k1 GR))
+  : pmap (`*> idp)
+         (inv (pmap (idp *>)
+                    (pmap (`*> pmap k1 GR) (pmap_*>-comm k1 idp (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp))
+                     *> (*>-assoc idp (pmap k1 (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp)) (pmap k1 GR)
+                         *> pmap (idp *>)
+                                 ((pmap (`*> pmap k1 GR) (pmap_*>-comm k1 GR (inv GR) *> pmap (pmap k1 GR *>) (pmap_inv-comm k1 GR))
+                                   *> cofTotal.cancel2 (pmap k1 GR) (pmap k1 GR)) *> Q0)))))
+    *> (*>-assoc idp (pmap k1 (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp)) *> pmap k1 GR) idp
+    *> (pmap (idp *>)
+             (*>-assoc (pmap k1 (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp))) (pmap k1 GR) idp
+              *> (pmap (pmap k1 (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp)) *>) C4
+              *> (pmap (pmap k1 (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp)) *>)
+                       (Smash.restrict-post.lem k1 idp idp idp (pmap k1 GR))
+              *> (jj k1 (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp)) idp (pmap k1 GR)
+              *> (pmap (\lam v => idp *> (pmap k1 v *> pmap k1 GR)) Onull
+              *> inv (Smash.restrict-post.lem k1 W3 W4 (W4 *> (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp))) (pmap k1 GR)))))))
+    *> (idp_*> (pmap k1 W3 *> inv (pmap k1 W4) *> (pmap k1 (W4 *> (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp))) *> pmap k1 GR))
+    *> (pmap (\lam e => pmap k1 W3 *> inv (pmap k1 W4) *> e)
+             (inv (idp_*> _ *> inv (pmap (`*> pmap k1 GR)
+                                         (pmap_*>-comm k1 W4 (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp)))
+                                    *> *>-assoc _ _ _))
+              *> idp_*> (pmap k1 W4 *> (pmap k1 (idp *> (pmap (\lam s => s) GR *> inv (pmap (\lam s => s) GR) *> idp)) *> pmap k1 GR)))
+    *> (H6
+    *> pmap (idp *>)
+            ((pmap2 (\lam u v => pmap (\lam s => s) u *> inv (pmap (\lam s => s) v) *> (pmap (\lam s => s) v *> pmap k1 GR))
+                    (cvV k1 idp GR GR) (cvV k1 idp GR GR)
+              *> cRV {T} (pmap k1 idp) (pmap k1 idp) (pmap k1 GR) (pmap k1 GR) (pmap k1 GR) (\lam s => s) (pmap k1 GR))
+             *> pmap (idp *>) (pmap (\lam w => pmap k1 GR *> w) (inv_*> (pmap k1 GR)))))))))
+    = pmap (idp *>) (pmap (idp *>) (inv Q0) *> (pmap (idp *>) idp *> (idp_*> (pmap k1 GR) *> inv (idp_*> (pmap k1 GR)))))
+    \elim zS, GR, cv3, cv4, Q0, e4, oo, e6
+  | _, idp, idp, idp, idp, idp, idp, idp => idp
+
+\func RBo {T C : \Type} (jT : C -> T) {pT : T} (RT : \Pi (c : C) -> jT c = pT) {bG v : C} (n : v = bG) {LT : jT bG = pT} (cT : LT = RT bG)
+          {Qa : jT v = pT} (ua1 : Qa = idp *> RT v) {cc : jT v = pT} (uc0 : cc = idp *> Qa)
+          {H : idp *> (pmap jT n *> LT) = idp *> (idp *> (idp *> RT v))}
+          (E : H = pmap (idp *>) (pmap (pmap jT n *>) (inv (idp_*> LT))
+                                  *> (pmap (pmap jT n *>) (pmap (idp *>) cT)
+                                  *> (zn jT (\lam c => idp *> RT c) n *> inv (idp_*> (idp *> RT v))))))
+  : H *> (pmap (idp *>) (inv (ua1 *> (SmashCocone.pre.comp-axis0 (RT v) *> idp_*> (idp *> (idp *> RT v))))) *> inv uc0)
+    = (idp_*> (pmap jT n *> LT)
+       *> (pmap (pmap jT n *>) (inv (pmap (idp *>) (inv cT) *> idp_*> LT))
+       *> (zn jT (\lam c => idp *> RT c) n *> pmap (idp *>) (inv (idp_*> (RT v))))))
+      *> (pmap (idp *>) (inv ua1) *> inv uc0)
+  \elim v, n, cT
+  | _, idp, idp => RBo1 (RT bG) ua1 uc0 E
+
+\func RBo1 {T : \Type} {q pT : T} (r : q = pT) {Qa : q = pT} (ua1 : Qa = idp *> r) {cc : q = pT} (uc0 : cc = idp *> Qa)
+           {H : idp *> (idp *> r) = idp *> (idp *> (idp *> r))}
+           (E : H = pmap (idp *>) (pmap (idp *>) (inv (idp_*> r))
+                                   *> (pmap (idp *>) (pmap (idp *>) idp)
+                                   *> (idp_*> (idp *> r) *> inv (idp_*> (idp *> r))))))
+  : H *> (pmap (idp *>) (inv (ua1 *> (SmashCocone.pre.comp-axis0 r *> idp_*> (idp *> (idp *> r))))) *> inv uc0)
+    = (idp_*> (idp *> r)
+       *> (pmap (idp *>) (inv (pmap (idp *>) (inv idp) *> idp_*> r))
+       *> (idp_*> (idp *> r) *> pmap (idp *>) (inv (idp_*> r)))))
+      *> (pmap (idp *>) (inv ua1) *> inv uc0)
+  \elim pT, r, ua1, uc0, E
+  | _, idp, idp, idp, idp => idp

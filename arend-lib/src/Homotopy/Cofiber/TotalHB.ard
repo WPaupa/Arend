@@ -1,0 +1,200 @@
+\import Homotopy.Cofiber
+\import Homotopy.Cofiber.Corner
+\import Homotopy.Cofiber.Null
+\import Homotopy.Cofiber.Total
+\import Homotopy.Cofiber.TotalDec
+\import Homotopy.Cofiber.TotalEA
+\import Homotopy.Cofiber.TotalHBg
+\import Homotopy.Cofiber.TotalPointed
+\import Homotopy.Cofiber.TotalSol
+\import Homotopy.Cofiber.TotalSol2
+\import Homotopy.Pointed
+\import Homotopy.Pushout \hiding (PushoutPointed)
+\import Paths
+
+\open ->* (∘*)
+\open PushoutData (ppglue)
+
+\func cat20 {E : \Type} {x b : E} (f2 : x = b) : idp_*> f2 = idp *> cat2 idp idp (idp_*> f2) (idp_*> f2) \elim b, f2
+  | _, idp => idp
+
+\func hbC2 {A B : Pointed} {f m g : A ->* B} (p : f = m) (q : m = g)
+           {cp : ->*.happly p base *> m.2 = f.2} (Ep : ->*.happly-base p = cp)
+           {cq : ->*.happly q base *> g.2 = m.2} (Eq : ->*.happly-base q = cq)
+  : ->*.happly-base (p *> q)
+    = pmap (`*> g.2) (pmap_*>-comm (\lam (k : A ->* B) => k.1 base) p q) *> cat2 (->*.happly p base) (->*.happly q base) cp cq
+  \elim m, g, p, q, cp, Ep, cq, Eq
+  | _, _, idp, idp, _, idp, _, idp => cat20 f.2
+
+\func hbE {A B : Pointed} {f g : A ->* B} {p q : f = g}
+          {cq : ->*.happly q base *> g.2 = f.2} (Eq : ->*.happly-base q = cq)
+          {cp : ->*.happly p base *> g.2 = f.2} (Ep : ->*.happly-base p = cp)
+          (X : ->*.happly p base = ->*.happly q base) (hb : pmap (`*> g.2) X *> cq = cp)
+  : pmap (`*> g.2) X *> ->*.happly-base q = ->*.happly-base p \elim cq, Eq, cp, Ep
+  | _, idp, _, idp => hb
+
+\func HBL.{l} {W U V Z : Pointed.{l}} {u : W ->* U} {v : W ->* V} {u' : V ->* Z} {v' : U ->* Z} {s : v' ∘* u = u' ∘* v} {T : Pointed.{l}}
+             (h : Z ->* T) (H1 : \Pi (a : U) -> h.1 (v'.1 a) = base) (H2 : \Pi (a : V) -> h.1 (u'.1 a) = base)
+             (Hg : \Pi (a : W) -> H1 (u.1 a) = pmap h.1 (->*.happly s a) *> H2 (v.1 a)) (c6 : H1 base = pmap h.1 v'.2 *> h.2)
+             (R : h ∘* u' = ->*.zero V T) (E4 : \Pi (c : V) -> ->*.happly R c = H2 c) : \Type l
+  => pmap (`*> idp) (Hg base *> pmap (pmap h.1 (->*.happly s base) *>) (inv (E4 (v.1 base))) *> inv (DP.conv h u v u' v' s R base))
+     *> ->*.happly-base (DP.sh h u v u' v' s *> pmap (`∘* v) R)
+     = ->*.happly-base (pmap (`∘* u) (->*.ext {U} {T} {h ∘* v'} { ->*.zero U T} H1 c6))
+
+\func liftEqH.{l} {W U V Z : Pointed.{l}} {u : W ->* U} {v : W ->* V} {u' : V ->* Z} {v' : U ->* Z} {s : v' ∘* u = u' ∘* v} {T : Pointed.{l}}
+                 (h : Z ->* T) (H1 : \Pi (a : U) -> h.1 (v'.1 a) = base) (H2 : \Pi (a : V) -> h.1 (u'.1 a) = base)
+                 (Hg : \Pi (a : W) -> H1 (u.1 a) = pmap h.1 (->*.happly s a) *> H2 (v.1 a)) (c6 : H1 base = pmap h.1 v'.2 *> h.2)
+                 (R : h ∘* u' = ->*.zero V T) (E4 : \Pi (c : V) -> ->*.happly R c = H2 c) (hb : HBL {W} {U} {V} {Z} {u} {v} {u'} {v'} {s} {T} h H1 H2 Hg c6 R E4)
+  : (DP.lift.{l} {W} {U} {V} {Z} {u} {v} {u'} {v'} {s} {T} ((h.1, h.2, H1, H2, Hg, c6) : cofTotal.D.{l} u v u' v' (->*.happly s) T)).3 = R
+  => liftEq {W} {U} {V} {Z} {u} {v} {u'} {v'} {s} {T} (h.1, h.2, H1, H2, Hg, c6) R E4 hb
+
+\func kQ.{l} {E3 T0 : \Type l} {a3 : E3} {t0 : T0} (k1 : E3 -> T0) (k2 : k1 a3 = t0) : Pointed.make a3 ->* Pointed.make t0 => (k1, k2)
+
+\func nQ.{l} {A0 : Pointed.{l}} {E1 E2 E3 : \Type l} (u1 : A0 -> E1) (v1 : A0 -> E2) (u'1 : E2 -> E3) (v'1 : E1 -> E3)
+             (S : \Pi (a : A0) -> v'1 (u1 a) = u'1 (v1 a)) {T0 : \Type l} {t0 : T0} (k1 : E3 -> T0) (k2 : k1 (u'1 (v1 base)) = t0)
+             (H : \Pi (p : PushoutData u1 v1) -> k1 ((gQ u1 v1 u'1 v'1 S).1 p) = t0) (c : H (pinl (u1 base)) = pmap k1 (S base) *> k2)
+  : kQ k1 k2 ∘* gQ u1 v1 u'1 v'1 S = ->*.zero (cornerQuotient.total.{l} (mU u1) (mU v1)) (Pointed.make t0)
+  => ->*.ext H c
+
+\func eQ.{l} {A0 : Pointed.{l}} {E1 E2 E3 : \Type l} (u1 : A0 -> E1) (v1 : A0 -> E2) (u'1 : E2 -> E3) (v'1 : E1 -> E3)
+             (S : \Pi (a : A0) -> v'1 (u1 a) = u'1 (v1 a)) {T0 : \Type l} {t0 : T0} (k1 : E3 -> T0) (k2 : k1 (u'1 (v1 base)) = t0)
+             (H : \Pi (p : PushoutData u1 v1) -> k1 ((gQ u1 v1 u'1 v'1 S).1 p) = t0) (c : H (pinl (u1 base)) = pmap k1 (S base) *> k2)
+  : CofNull.{l} (cofTotal.gap.{l} (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 (S base)) (->*.happly (sQ u1 v1 u'1 v'1 S))) (Pointed.make t0)
+  => (kQ k1 k2, nQ u1 v1 u'1 v'1 S k1 k2 H c)
+
+\func dQ.{l} {A0 : Pointed.{l}} {E1 E2 E3 : \Type l} (u1 : A0 -> E1) (v1 : A0 -> E2) (u'1 : E2 -> E3) (v'1 : E1 -> E3)
+             (S : \Pi (a : A0) -> v'1 (u1 a) = u'1 (v1 a)) {T0 : \Type l} {t0 : T0} (k1 : E3 -> T0) (k2 : k1 (u'1 (v1 base)) = t0)
+             (H : \Pi (p : PushoutData u1 v1) -> k1 ((gQ u1 v1 u'1 v'1 S).1 p) = t0) (c : H (pinl (u1 base)) = pmap k1 (S base) *> k2)
+  => LcN.{l} (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 (S base)) (->*.happly (sQ u1 v1 u'1 v'1 S)) (Pointed.make t0) (eQ u1 v1 u'1 v'1 S k1 k2 H c)
+
+\sfunc rQ.{l} {A0 : Pointed.{l}} {E1 E2 E3 : \Type l} (u1 : A0 -> E1) (v1 : A0 -> E2) (u'1 : E2 -> E3) (v'1 : E1 -> E3)
+              (S : \Pi (a : A0) -> v'1 (u1 a) = u'1 (v1 a)) {T0 : \Type l} {t0 : T0} (k1 : E3 -> T0) (k2 : k1 (u'1 (v1 base)) = t0)
+              (H : \Pi (p : PushoutData u1 v1) -> k1 ((gQ u1 v1 u'1 v'1 S).1 p) = t0) (c : H (pinl (u1 base)) = pmap k1 (S base) *> k2)
+  : kQ k1 k2 ∘* mQ u'1 idp = ->*.zero (Pointed.make (v1 base)) (Pointed.make t0)
+  => R0 (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 (S base)) (sQ u1 v1 u'1 v'1 S) (eQ u1 v1 u'1 v'1 S k1 k2 H c)
+
+\func rQe.{l} {A0 : Pointed.{l}} {E1 E2 E3 : \Type l} (u1 : A0 -> E1) (v1 : A0 -> E2) (u'1 : E2 -> E3) (v'1 : E1 -> E3)
+              (S : \Pi (a : A0) -> v'1 (u1 a) = u'1 (v1 a)) {T0 : \Type l} {t0 : T0} (k1 : E3 -> T0) (k2 : k1 (u'1 (v1 base)) = t0)
+              (H : \Pi (p : PushoutData u1 v1) -> k1 ((gQ u1 v1 u'1 v'1 S).1 p) = t0) (c : H (pinl (u1 base)) = pmap k1 (S base) *> k2)
+  : rQ u1 v1 u'1 v'1 S k1 k2 H c = R0 (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 (S base)) (sQ u1 v1 u'1 v'1 S) (eQ u1 v1 u'1 v'1 S k1 k2 H c)
+  => \peval rQ u1 v1 u'1 v'1 S k1 k2 H c
+
+\func e4Q.{l} {A0 : Pointed.{l}} {E1 E2 E3 : \Type l} (u1 : A0 -> E1) (v1 : A0 -> E2) (u'1 : E2 -> E3) (v'1 : E1 -> E3)
+              (S : \Pi (a : A0) -> v'1 (u1 a) = u'1 (v1 a)) {T0 : \Type l} {t0 : T0} (k1 : E3 -> T0) (k2 : k1 (u'1 (v1 base)) = t0)
+              (H : \Pi (p : PushoutData u1 v1) -> k1 ((gQ u1 v1 u'1 v'1 S).1 p) = t0) (c : H (pinl (u1 base)) = pmap k1 (S base) *> k2) (y : E2)
+  : ->*.happly (rQ u1 v1 u'1 v'1 S k1 k2 H c) y = H (pinr y)
+  => pmap (\lam (x : kQ k1 k2 ∘* mQ u'1 idp = ->*.zero (Pointed.make (v1 base)) (Pointed.make t0)) => ->*.happly x y) (rQe u1 v1 u'1 v'1 S k1 k2 H c)
+     *> E4R (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 (S base)) (sQ u1 v1 u'1 v'1 S) (eQ u1 v1 u'1 v'1 S k1 k2 H c) y
+
+\func hbT {A B : Pointed} {f g : A ->* B} {r r' : f = g} (e : r = r') {c : ->*.happly r' base *> g.2 = f.2} (E : ->*.happly-base r' = c)
+  : ->*.happly-base r = pmap (`*> g.2) (pmap (\lam (x : f = g) => ->*.happly x base) e) *> c \elim e
+  | idp => E *> inv (idp_*> c)
+
+\func HBa.{l} {A0 : Pointed.{l}} {E1 E2 E3 : \Type l} (u1 : A0 -> E1) (v1 : A0 -> E2) (u'1 : E2 -> E3) (v'1 : E1 -> E3)
+              (S : \Pi (a : A0) -> v'1 (u1 a) = u'1 (v1 a)) {T0 : \Type l} {t0 : T0} (k1 : E3 -> T0) (k2 : k1 (u'1 (v1 base)) = t0)
+              (H : \Pi (p : PushoutData u1 v1) -> k1 ((gQ u1 v1 u'1 v'1 S).1 p) = t0) (c : H (pinl (u1 base)) = pmap k1 (S base) *> k2)
+  : HBL {A0} {Pointed.make (u1 base)} {Pointed.make (v1 base)} {Pointed.make (u'1 (v1 base))} {mU u1} {mU v1} {mQ u'1 idp} {mQ v'1 (S base)}
+        {sQ u1 v1 u'1 v'1 S} {Pointed.make t0} (kQ k1 k2) (\lam b => H (pinl b)) (\lam c' => H (pinr c')) (dQ u1 v1 u'1 v'1 S k1 k2 H c).5
+        (->*.happly-base (nQ u1 v1 u'1 v'1 S k1 k2 H c)) (rQ u1 v1 u'1 v'1 S k1 k2 H c) (e4Q u1 v1 u'1 v'1 S k1 k2 H c)
+  => hbE {A0} {Pointed.make t0} {(kQ k1 k2 ∘* mQ v'1 (S base)) ∘* mU u1} { ->*.zero A0 (Pointed.make t0)}
+         {pmap (`∘* mU u1) (->*.ext {Pointed.make (u1 base)} {Pointed.make t0} {kQ k1 k2 ∘* mQ v'1 (S base)} { ->*.zero (Pointed.make (u1 base)) (Pointed.make t0)}
+                                    (\lam b => H (pinl b)) (->*.happly-base (nQ u1 v1 u'1 v'1 S k1 k2 H c)))}
+         {DP.sh (kQ k1 k2) (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 (S base)) (sQ u1 v1 u'1 v'1 S) *> pmap (`∘* mU v1) (rQ u1 v1 u'1 v'1 S k1 k2 H c)}
+         (qQ u1 v1 u'1 v'1 S k1 k2 H c) (qP u1 v1 u'1 v'1 S k1 k2 H c) (qX u1 v1 u'1 v'1 S k1 k2 H c)
+         (HBg1 (gQ u1 v1 u'1 v'1 S).1 (ppglue base) k1 k2 H c
+           (pmap_inv-comm (\lam (k : A0 ->* Pointed.make t0) => k.1 base) (->*.compose-assoc (kQ k1 k2) (mQ v'1 (S base)) (mU u1)))
+           (pmap_*>-comm (\lam (k : A0 ->* Pointed.make t0) => k.1 base) (pmap (kQ k1 k2 ∘*) (sQ u1 v1 u'1 v'1 S))
+                         (->*.compose-assoc (kQ k1 k2) (mQ u'1 idp) (mU v1)))
+           (pmap_*>-comm (\lam (k : A0 ->* Pointed.make t0) => k.1 base) (inv (->*.compose-assoc (kQ k1 k2) (mQ v'1 (S base)) (mU u1)))
+                         (pmap (kQ k1 k2 ∘*) (sQ u1 v1 u'1 v'1 S) *> ->*.compose-assoc (kQ k1 k2) (mQ u'1 idp) (mU v1)))
+           (pmap_inv-comm (\lam (k : Pointed.make (v1 base) ->* Pointed.make (u'1 (v1 base))) => k.1 base)
+                          (gpr (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 (S base)) (sQ u1 v1 u'1 v'1 S)))
+           (pmap_*>-comm (\lam (k : Pointed.make (v1 base) ->* Pointed.make t0) => k.1 base)
+                         (->*.compose-assoc (kQ k1 k2) (gQ u1 v1 u'1 v'1 S) (pinrS (mU u1) (mU v1)))
+                         (pmap (`∘* pinrS (mU u1) (mU v1)) (nQ u1 v1 u'1 v'1 S k1 k2 H c)
+                           *> ->*.ext {Pointed.make (v1 base)} {Pointed.make t0}
+                                      { ->*.zero (cornerQuotient.total.{l} (mU u1) (mU v1)) (Pointed.make t0) ∘* pinrS (mU u1) (mU v1)}
+                                      { ->*.zero (Pointed.make (v1 base)) (Pointed.make t0)} (\lam _ => idp) idp))
+           (pmap_*>-comm (\lam (k : Pointed.make (v1 base) ->* Pointed.make t0) => k.1 base)
+                         (pmap (kQ k1 k2 ∘*) (inv (gpr (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 (S base)) (sQ u1 v1 u'1 v'1 S))))
+                         (->*.compose-assoc (kQ k1 k2) (gQ u1 v1 u'1 v'1 S) (pinrS (mU u1) (mU v1))
+                           *> (pmap (`∘* pinrS (mU u1) (mU v1)) (nQ u1 v1 u'1 v'1 S k1 k2 H c)
+                           *> ->*.ext {Pointed.make (v1 base)} {Pointed.make t0}
+                                      { ->*.zero (cornerQuotient.total.{l} (mU u1) (mU v1)) (Pointed.make t0) ∘* pinrS (mU u1) (mU v1)}
+                                      { ->*.zero (Pointed.make (v1 base)) (Pointed.make t0)} (\lam _ => idp) idp)))
+           (pmap (\lam (x : kQ k1 k2 ∘* mQ u'1 idp = ->*.zero (Pointed.make (v1 base)) (Pointed.make t0)) => ->*.happly x (v1 base))
+                 (rQe u1 v1 u'1 v'1 S k1 k2 H c))
+           (pmap_*>-comm (\lam (k : A0 ->* Pointed.make t0) => k.1 base)
+                         (DP.sh (kQ k1 k2) (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 (S base)) (sQ u1 v1 u'1 v'1 S))
+                         (pmap (`∘* mU v1) (rQ u1 v1 u'1 v'1 S k1 k2 H c)))
+           (ev4S (\lam (k : Pointed.make (v1 base) ->* Pointed.make t0) => k.1 (v1 base))
+                 (pmap (kQ k1 k2 ∘*) (inv (gpr (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 (S base)) (sQ u1 v1 u'1 v'1 S))))
+                 (->*.compose-assoc (kQ k1 k2) (gQ u1 v1 u'1 v'1 S) (pinrS (mU u1) (mU v1)))
+                 (pmap (`∘* pinrS (mU u1) (mU v1)) (nQ u1 v1 u'1 v'1 S k1 k2 H c))
+                 (->*.ext {Pointed.make (v1 base)} {Pointed.make t0}
+                          { ->*.zero (cornerQuotient.total.{l} (mU u1) (mU v1)) (Pointed.make t0) ∘* pinrS (mU u1) (mU v1)}
+                          { ->*.zero (Pointed.make (v1 base)) (Pointed.make t0)} (\lam _ => idp) idp))
+           (lPI k1 (\lam (k : Pointed.make (v1 base) ->* Pointed.make (u'1 (v1 base))) => k.1 (v1 base))
+                (gpr (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 (S base)) (sQ u1 v1 u'1 v'1 S)))
+           (sqN (\lam w => k1 ((gQ u1 v1 u'1 v'1 S).1 w)) (\lam _ => t0) H (ppglue base))
+           (->*.happly-base-ext {cornerQuotient.total.{l} (mU u1) (mU v1)} {Pointed.make t0} {kQ k1 k2 ∘* gQ u1 v1 u'1 v'1 S}
+                                { ->*.zero (cornerQuotient.total.{l} (mU u1) (mU v1)) (Pointed.make t0)} H c)
+           (->*.happly-base-ext {A0} {Pointed.make (u'1 (v1 base))} {mQ v'1 (S base) ∘* mU u1} {mQ u'1 idp ∘* mU v1} S (inv (idp_*> (S base)))))
+
+\func qQ.{l} {A0 : Pointed.{l}} {E1 E2 E3 : \Type l} (u1 : A0 -> E1) (v1 : A0 -> E2) (u'1 : E2 -> E3) (v'1 : E1 -> E3)
+             (S : \Pi (a : A0) -> v'1 (u1 a) = u'1 (v1 a)) {T0 : \Type l} {t0 : T0} (k1 : E3 -> T0) (k2 : k1 (u'1 (v1 base)) = t0)
+             (H : \Pi (p : PushoutData u1 v1) -> k1 ((gQ u1 v1 u'1 v'1 S).1 p) = t0) (c : H (pinl (u1 base)) = pmap k1 (S base) *> k2)
+  => hbC2 (DP.sh (kQ k1 k2) (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 (S base)) (sQ u1 v1 u'1 v'1 S)) (pmap (`∘* mU v1) (rQ u1 v1 u'1 v'1 S k1 k2 H c))
+          (qSh u1 v1 u'1 v'1 S k1 k2) (hbPre (mU v1) (rQ u1 v1 u'1 v'1 S k1 k2 H c) (hbT (rQe u1 v1 u'1 v'1 S k1 k2 H c) (qR u1 v1 u'1 v'1 S k1 k2 H c)))
+
+\func qSh.{l} {A0 : Pointed.{l}} {E1 E2 E3 : \Type l} (u1 : A0 -> E1) (v1 : A0 -> E2) (u'1 : E2 -> E3) (v'1 : E1 -> E3)
+              (S : \Pi (a : A0) -> v'1 (u1 a) = u'1 (v1 a)) {T0 : \Type l} {t0 : T0} (k1 : E3 -> T0) (k2 : k1 (u'1 (v1 base)) = t0)
+  =>     (hbC2 (inv (->*.compose-assoc (kQ k1 k2) (mQ v'1 (S base)) (mU u1)))
+               (pmap (kQ k1 k2 ∘*) (sQ u1 v1 u'1 v'1 S) *> ->*.compose-assoc (kQ k1 k2) (mQ u'1 idp) (mU v1))
+               (hbI (->*.compose-assoc (kQ k1 k2) (mQ v'1 (S base)) (mU u1)) (caE (kQ k1 k2) (mQ v'1 (S base)) (mU u1)))
+               (hbC2 (pmap (kQ k1 k2 ∘*) (sQ u1 v1 u'1 v'1 S)) (->*.compose-assoc (kQ k1 k2) (mQ u'1 idp) (mU v1))
+                     (hbPost (kQ k1 k2) (sQ u1 v1 u'1 v'1 S)
+                             (->*.happly-base-ext {A0} {Pointed.make (u'1 (v1 base))} {mQ v'1 (S base) ∘* mU u1} {mQ u'1 idp ∘* mU v1} S (inv (idp_*> (S base)))))
+                     (caE (kQ k1 k2) (mQ u'1 idp) (mU v1))))
+
+\func qR.{l} {A0 : Pointed.{l}} {E1 E2 E3 : \Type l} (u1 : A0 -> E1) (v1 : A0 -> E2) (u'1 : E2 -> E3) (v'1 : E1 -> E3)
+             (S : \Pi (a : A0) -> v'1 (u1 a) = u'1 (v1 a)) {T0 : \Type l} {t0 : T0} (k1 : E3 -> T0) (k2 : k1 (u'1 (v1 base)) = t0)
+             (H : \Pi (p : PushoutData u1 v1) -> k1 ((gQ u1 v1 u'1 v'1 S).1 p) = t0) (c : H (pinl (u1 base)) = pmap k1 (S base) *> k2)
+  =>       (hbC2 (pmap (kQ k1 k2 ∘*) (inv (gpr (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 (S base)) (sQ u1 v1 u'1 v'1 S))))
+                 (->*.compose-assoc (kQ k1 k2) (gQ u1 v1 u'1 v'1 S) (pinrS (mU u1) (mU v1))
+                   *> (pmap (`∘* pinrS (mU u1) (mU v1)) (nQ u1 v1 u'1 v'1 S k1 k2 H c)
+                   *> ->*.ext {Pointed.make (v1 base)} {Pointed.make t0}
+                              { ->*.zero (cornerQuotient.total.{l} (mU u1) (mU v1)) (Pointed.make t0) ∘* pinrS (mU u1) (mU v1)}
+                              { ->*.zero (Pointed.make (v1 base)) (Pointed.make t0)} (\lam _ => idp) idp))
+                 (hbPost (kQ k1 k2) (inv (gpr (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 (S base)) (sQ u1 v1 u'1 v'1 S)))
+                         (hbI (gpr (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 (S base)) (sQ u1 v1 u'1 v'1 S)) (->*.happly-base-ext (\lam _ => idp) _)))
+                 (hbC2 (->*.compose-assoc (kQ k1 k2) (gQ u1 v1 u'1 v'1 S) (pinrS (mU u1) (mU v1)))
+                       (pmap (`∘* pinrS (mU u1) (mU v1)) (nQ u1 v1 u'1 v'1 S k1 k2 H c)
+                         *> ->*.ext {Pointed.make (v1 base)} {Pointed.make t0}
+                                    { ->*.zero (cornerQuotient.total.{l} (mU u1) (mU v1)) (Pointed.make t0) ∘* pinrS (mU u1) (mU v1)}
+                                    { ->*.zero (Pointed.make (v1 base)) (Pointed.make t0)} (\lam _ => idp) idp)
+                       (caE (kQ k1 k2) (gQ u1 v1 u'1 v'1 S) (pinrS (mU u1) (mU v1)))
+                       (hbC2 (pmap (`∘* pinrS (mU u1) (mU v1)) (nQ u1 v1 u'1 v'1 S k1 k2 H c))
+                             (->*.ext {Pointed.make (v1 base)} {Pointed.make t0}
+                                      { ->*.zero (cornerQuotient.total.{l} (mU u1) (mU v1)) (Pointed.make t0) ∘* pinrS (mU u1) (mU v1)}
+                                      { ->*.zero (Pointed.make (v1 base)) (Pointed.make t0)} (\lam _ => idp) idp)
+                             (hbPre (pinrS (mU u1) (mU v1)) (nQ u1 v1 u'1 v'1 S k1 k2 H c)
+                                    (->*.happly-base-ext {cornerQuotient.total.{l} (mU u1) (mU v1)} {Pointed.make t0} {kQ k1 k2 ∘* gQ u1 v1 u'1 v'1 S}
+                                                         { ->*.zero (cornerQuotient.total.{l} (mU u1) (mU v1)) (Pointed.make t0)} H c))
+                             idp)))
+
+\func qP.{l} {A0 : Pointed.{l}} {E1 E2 E3 : \Type l} (u1 : A0 -> E1) (v1 : A0 -> E2) (u'1 : E2 -> E3) (v'1 : E1 -> E3)
+             (S : \Pi (a : A0) -> v'1 (u1 a) = u'1 (v1 a)) {T0 : \Type l} {t0 : T0} (k1 : E3 -> T0) (k2 : k1 (u'1 (v1 base)) = t0)
+             (H : \Pi (p : PushoutData u1 v1) -> k1 ((gQ u1 v1 u'1 v'1 S).1 p) = t0) (c : H (pinl (u1 base)) = pmap k1 (S base) *> k2)
+  =>   (hbPre (mU u1) (->*.ext {Pointed.make (u1 base)} {Pointed.make t0} {kQ k1 k2 ∘* mQ v'1 (S base)} { ->*.zero (Pointed.make (u1 base)) (Pointed.make t0)}
+                               (\lam b => H (pinl b)) (->*.happly-base (nQ u1 v1 u'1 v'1 S k1 k2 H c)))
+              (->*.happly-base-ext {Pointed.make (u1 base)} {Pointed.make t0} {kQ k1 k2 ∘* mQ v'1 (S base)} { ->*.zero (Pointed.make (u1 base)) (Pointed.make t0)}
+                                   (\lam b => H (pinl b)) (->*.happly-base (nQ u1 v1 u'1 v'1 S k1 k2 H c))))
+
+\func qX.{l} {A0 : Pointed.{l}} {E1 E2 E3 : \Type l} (u1 : A0 -> E1) (v1 : A0 -> E2) (u'1 : E2 -> E3) (v'1 : E1 -> E3)
+             (S : \Pi (a : A0) -> v'1 (u1 a) = u'1 (v1 a)) {T0 : \Type l} {t0 : T0} (k1 : E3 -> T0) (k2 : k1 (u'1 (v1 base)) = t0)
+             (H : \Pi (p : PushoutData u1 v1) -> k1 ((gQ u1 v1 u'1 v'1 S).1 p) = t0) (c : H (pinl (u1 base)) = pmap k1 (S base) *> k2)
+  =>   ((dQ u1 v1 u'1 v'1 S k1 k2 H c).5 base
+          *> pmap (pmap (kQ k1 k2).1 (->*.happly (sQ u1 v1 u'1 v'1 S) base) *>)
+                  (inv (e4Q u1 v1 u'1 v'1 S k1 k2 H c ((mU v1).1 base)))
+          *> inv (DP.conv (kQ k1 k2) (mU u1) (mU v1) (mQ u'1 idp) (mQ v'1 (S base)) (sQ u1 v1 u'1 v'1 S) (rQ u1 v1 u'1 v'1 S k1 k2 H c) base))
