@@ -51,7 +51,7 @@
     \lemma base-deg (a : Int) : Spectrum.lowest a + a = pos 2
       => equation.cRing
 
-    \func lv (a : Int) (k : Nat) : Int => iterr isuc k (Spectrum.lowest a)
+    \meta lv a k => iterr isuc k (Spectrum.lowest a)
 
     \lemma deg (a : Int) (k : Nat) : lv a k + a = pos (suc (suc k))
       => EMSpectrum.recognize.lq a (Spectrum.lowest a) (base-deg a) k

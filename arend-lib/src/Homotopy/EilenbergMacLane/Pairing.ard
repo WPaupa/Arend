@@ -37,8 +37,8 @@
       => QEquiv.ret {K-smashEquiv r s} beta
 
     \lemma pairing-class.{u} {G H D : CGroup.{u}} (r s : Nat) (beta : GroupHom G (HomGroup H D))
-      : K-smashEquiv {G} {H} {D} r s (pairing {G} {H} {D} r s beta) = beta
-      => pmap (K-smashEquiv {G} {H} {D} r s) (\peval pairing {G} {H} {D} r s beta) *> QEquiv.f_sec {K-smashEquiv {G} {H} {D} r s} beta
+      : K-smashEquiv.{u} {G} {H} {D} r s (pairing.{u} {G} {H} {D} r s beta) = beta
+      => pmap (K-smashEquiv.{u} {G} {H} {D} r s) (\peval pairing.{u} {G} {H} {D} r s beta) *> QEquiv.f_sec {K-smashEquiv.{u} {G} {H} {D} r s} beta
 
     \lemma pairing-eval.{u} {G H D : CGroup.{u}} (r s : Nat) (beta : GroupHom G (HomGroup H D))
       : K-classifier r (adj r s (pairing {G} {H} {D} r s beta)) = tau {H} {D} s r GroupHom.∘ beta
