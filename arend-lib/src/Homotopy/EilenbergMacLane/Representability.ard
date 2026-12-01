@@ -1,0 +1,82 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat
+\import Algebra.Group.GroupHom
+\import Category
+\import Equiv
+\import Homotopy.EilenbergMacLane.Definition
+\import Homotopy.EilenbergMacLane.Functor
+\import Homotopy.EilenbergMacLane.HomotopyGroups
+\import Homotopy.EilenbergMacLane.Loop
+\import Homotopy.EilenbergMacLane.Mapping
+\import Homotopy.EilenbergMacLane.Recognition
+\import Homotopy.HLevel
+\import Homotopy.HomotopyGroup
+\import Homotopy.HomotopyGroup.PathComparison
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Logic
+\import Paths
+\import Paths.Meta
+\import Set
+
+\func K-square.{u} {G : CGroup.{u}} (d : Nat) {Y Y' : Pointed.{u}} (e : Y ->* Loop Y')
+                  (h : Y ofHLevel_-1+ suc (suc (suc d))) (h' : Y' ofHLevel_-1+ suc (suc (suc (suc d))))
+                  (phi : GroupHom G (PiGroup (suc d) Y)) (phi' : GroupHom G (PiGroup (suc (suc d)) Y'))
+                  (c : (PiGroup_LoopShift.hom (suc d) Y' GroupHom.∘ piGroupMap (suc d) {Y} {Loop Y'} e) GroupHom.∘ phi = phi')
+  : ->*.compose {K G (suc (suc d))} {Y} {Loop Y'} e (K-recognize.map (suc d) h phi) = K-classifier.lu (suc d) (K-recognize.map (suc (suc d)) h' phi')
+  => gen.{u} d e h' (K-recognize.pi-hom.{u} (suc d) h phi) (K-recognize.pi-hom.{u} (suc (suc d)) h' phi') c
+  \where
+    \func gen.{u} {G : CGroup.{u}} (d : Nat) {Y Y' : Pointed.{u}} (e : Y ->* Loop Y') (h' : Y' ofHLevel_-1+ suc (suc (suc (suc d))))
+                  {phi : GroupHom G (PiGroup (suc d) Y)} {phi' : GroupHom G (PiGroup (suc (suc d)) Y')}
+                  {F : K G (suc (suc d)) ->* Y} {F' : K G (suc (suc (suc d))) ->* Y'}
+                  (cF : K-classifier.{u} {G} (suc d) {Y} F = phi) (cF' : K-classifier.{u} {G} (suc (suc d)) {Y'} F' = phi')
+                  (c : (PiGroup_LoopShift.hom (suc d) Y' GroupHom.∘ piGroupMap (suc d) {Y} {Loop Y'} e) GroupHom.∘ phi = phi')
+      : ->*.compose {K G (suc (suc d))} {Y} {Loop Y'} e F = K-classifier.lu.{u} (suc d) F'
+      => K-classifier.inj.{u} {G} (suc d) {Loop Y'} (h' base base)
+           (K-classifier.shift-inj.{u} {G} (suc d) {Y'}
+             (pmap (PiGroup_LoopShift.hom.{u} (suc d) Y' GroupHom.∘)
+                   (K-classifier.comp.{u} {G} (suc d) {Y} {Loop Y'} e F *> pmap (piGroupMap.{u} (suc d) {Y} {Loop Y'} e GroupHom.∘) cF)
+              *> c *> inv cF' *> K-classifier.suc-eq.{u} {G} (suc d) {Y'} F'))
+
+-- | The proof reference, Theorem I.2.3.
+\func K-represent.{u} {G : CGroup.{u}} (r : Nat) {Y : Pointed.{u}} (h : Y ofHLevel_-1+ suc (suc r))
+  : QEquiv (K-classifier {G} r {Y}) \cowith
+  | ret => K-recognize.map r h
+  | ret_f F => K-classifier.inj r h (K-recognize.pi-hom r h (K-classifier r F))
+  | f_sec => K-recognize.pi-hom r h
+
+\func K-classifier.{u} {G : CGroup.{u}} (r : Nat) {Y : Pointed.{u}} (F : K G (suc r) ->* Y) : GroupHom G (PiGroup r Y)
+  => piGroupMap r F GroupHom.∘ PiGroup_K.hom r
+  \where {
+    \func lu.{u} {G : CGroup.{u}} (r : Nat) {Y : Pointed.{u}} (F : K G (suc (suc r)) ->* Y) : K G (suc r) ->* Loop Y
+      => ->*.compose {K G (suc r)} {Loop (K G (suc (suc r)))} {Loop Y} (Loop-Func {K G (suc (suc r))} {Y} F) (K-loopUnit (suc r))
+
+    \lemma suc-eq.{u} {G : CGroup.{u}} (r : Nat) {Y : Pointed.{u}} (F : K G (suc (suc r)) ->* Y)
+      : K-classifier (suc r) F = PiGroup_LoopShift.hom r Y GroupHom.∘ K-classifier {G} r {Loop Y} (lu r F)
+      => exts \lam t =>
+          inv (piMap-loopShift.square {suc r} {K G (suc (suc r))} {Y} {F}
+                                      (piMap (suc r) {K G (suc r)} {Loop (K G (suc (suc r)))} (K-loopUnit (suc r)) (PiGroup_K.hom r t)))
+          *> pmap (\lam w => Trunc0.map w (omegaShift (suc r) Y).1)
+                  (inv (piMap-comp (suc r) {K G (suc r)} {Loop (K G (suc (suc r)))} {Loop Y} (Loop-Func {K G (suc (suc r))} {Y} F)
+                                   (K-loopUnit (suc r)) (PiGroup_K.hom r t)))
+
+    \func inj.{u} {G : CGroup.{u}} (r : Nat) {Y : Pointed.{u}} (h : Y ofHLevel_-1+ suc (suc r)) {F F' : K G (suc r) ->* Y}
+                  (p : K-classifier r F = K-classifier r F') : F = F' \elim r
+      | 0 => K-ext 0 h F F' \lam g => QEquiv.isInj {K-recognize.in0Equiv h} (pmap (\lam (c : GroupHom G (PiGroup 0 Y)) => c g) p)
+      | suc r => K-ext (suc r) h F F' \lam x =>
+          ->*.happly {K G (suc r)} {Loop Y} (inj.{u} {G} r {Loop Y} (h base base) {lu.{u} r F} {lu.{u} r F'}
+                                                (shift-inj.{u} {G} r {Y} (inv (suc-eq.{u} {G} r {Y} F) *> p *> suc-eq.{u} {G} r {Y} F'))) x
+
+    \lemma comp.{u} {G : CGroup.{u}} (r : Nat) {Y Z : Pointed.{u}} (g : Y ->* Z) (F : K G (suc r) ->* Y)
+      : K-classifier r (->*.compose {K G (suc r)} {Y} {Z} g F) = piGroupMap r g GroupHom.∘ K-classifier r F
+      => exts \lam t => piMap-comp (suc r) g F (PiGroup_K.hom r t)
+
+    \lemma pre.{u} {G H : CGroup.{u}} (r : Nat) {Y : Pointed.{u}} (F : K H (suc r) ->* Y) (psi : GroupHom G H)
+      : K-classifier r (->*.compose {K G (suc r)} {K H (suc r)} {Y} F (KMap (suc r) psi)) = K-classifier r F GroupHom.∘ psi
+      => exts \lam g => piMap-comp (suc r) F (KMap (suc r) psi) (PiGroup_K.hom r g)
+                        *> pmap (piGroupMap r F) (pmap (\lam (c : GroupHom G (PiGroup r (K H (suc r)))) => c g) (PiGroup_K-natural r psi))
+
+    \lemma shift-inj.{u} {G : CGroup.{u}} (r : Nat) {Y : Pointed.{u}} {c c' : GroupHom G (PiGroup r (Loop Y))}
+                         (p : PiGroup_LoopShift.hom r Y GroupHom.∘ c = PiGroup_LoopShift.hom r Y GroupHom.∘ c') : c = c'
+      => exts \lam g => QEquiv.isInj {GroupCat.equivOfIso (PiGroup_LoopShift.iso r Y)} (pmap (\lam (d : GroupHom G (PiGroup (suc r) Y)) => d g) p)
+  }

@@ -289,6 +289,22 @@
       | suc n => pmap (\lam t => t IntRing.+ neg 1) (*n_neg {n})
   }
 
+\lemma isuc_+ (x y : Int) : isuc (x + y) = isuc x + y \elim x
+  | pos n => inv IntRing.suc-left
+  | neg (suc n) => pmap isuc IntRing.pred-left *> isuc_ipred _
+
+\func odd (x : Int) : Bool
+  | pos n => odd' n
+  | neg n => odd' n
+  \where
+    \func odd' (n : Nat) : Bool
+      | 0 => false
+      | suc n => not (odd' n)
+
+\lemma odd_isuc (x : Int) : odd (isuc x) = not (odd x)
+  | pos n => idp
+  | neg (suc n) => inv not-isInv
+
 \func iabs (x : Int) : Nat
   | pos n => n
   | neg n => n

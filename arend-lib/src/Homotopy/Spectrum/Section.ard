@@ -1,0 +1,162 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat
+\import Algebra.Group.GroupHom
+\import Algebra.Monoid
+\import Arith.Int
+\import Category (Iso, oIso)
+\import Equiv
+\import Equiv.Sigma
+\import Homotopy.Fibration
+\import Homotopy.FiberSequence
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping (loopExt)
+\import Homotopy.Spectrum
+\import Logic
+\import Paths
+\import Paths.Meta
+\import Set
+
+\open ->* (∘*)
+\open PointedEquiv (∘~)
+
+\func Sec.{u} {B : \Type u} (Z : B -> Pointed.{u}) : Pointed.{u}
+  => Pointed.make {\Pi (b : B) -> Z b} (\lam b => base)
+  \where {
+    \func ext {B : \Type} {Z : B -> \Type} {s t : \Pi (b : B) -> Z b} (h : \Pi (b : B) -> s b = t b) : s = t
+      => path (\lam i b => h b @ i)
+      \where {
+        \func concat {B : \Type} {Z : B -> \Type} {s t r : \Pi (b : B) -> Z b} (h : \Pi (b : B) -> s b = t b) (k : \Pi (b : B) -> t b = r b)
+          : ext (\lam b => h b *> k b) = ext h *> ext k
+          => inv (path (\lam i => ext (\lam b => pmap_*>-comm (\lam (F : \Pi (b : B) -> Z b) => F b) (ext h) (ext k) @ i)))
+
+        \func inverse {B : \Type} {Z : B -> \Type} {s t : \Pi (b : B) -> Z b} (h : \Pi (b : B) -> s b = t b)
+          : ext (\lam b => inv (h b)) = inv (ext h)
+          => inv (path (\lam i => ext (\lam b => pmap_inv-comm (\lam (F : \Pi (b : B) -> Z b) => F b) (ext h) @ i)))
+      }
+
+    \func post.{u} {B : \Type u} {Z Z' : B -> Pointed.{u}} (g : \Pi (b : B) -> Z b ->* Z' b) : Sec Z ->* Sec Z'
+      => (\lam s b => (g b).1 (s b), ext (\lam b => (g b).2))
+
+    \func pre.{u} {B' B : \Type u} (s : B' -> B) (Z : B -> Pointed.{u}) : Sec Z ->* Sec (\lam b' => Z (s b'))
+      => (\lam t b' => t (s b'), idp)
+
+    \func loop.{u} {B : \Type u} (Z : B -> Pointed.{u}) : PointedEquiv (Sec (\lam b => Loop (Z b))) (Loop (Sec Z)) \cowith
+      | map => (ext, idp)
+      | map-isEquiv => inP (symQEquiv (piEquiv (\lam b => Z b) (\lam b => base) (\lam b => base)))
+
+    \func loop-post.{u} {B : \Type u} {Z Z' : B -> Pointed.{u}} (g : \Pi (b : B) -> Z b ->* Z' b) (h : \Pi (b : B) -> Loop (Z b))
+      : (Loop-Func (post g)).1 (ext h) = ext (\lam b => (Loop-Func (g b)).1 (h b))
+      => inv (ext.concat (\lam b => inv (g b).2) (\lam b => pmap (g b).1 (h b) *> (g b).2)
+              *> pmap2 (*>) (ext.inverse (\lam b => (g b).2)) (ext.concat (\lam b => pmap (g b).1 (h b)) (\lam b => (g b).2)))
+
+    \func fibEquiv.{u} {B : \Type u} {Z Z' : B -> Pointed.{u}} (g : \Pi (b : B) -> Z b ->* Z' b)
+      : PointedEquiv (Sec (\lam b => PointedFib (g b))) (PointedFib (post g)) \cowith
+      | map => (\lam t => (\lam b => (t b).1, ext (\lam b => (t b).2)), idp)
+      | map-isEquiv => inP \new QEquiv {
+        | ret => fibUnpack g
+        | ret_f _ => idp
+        | f_sec _ => idp
+      }
+
+    \func fibUnpack.{u} {B : \Type u} {Z Z' : B -> Pointed.{u}} (g : \Pi (b : B) -> Z b ->* Z' b) (w : PointedFib (post g))
+      : Sec (\lam b => PointedFib (g b))
+      => \lam b => (w.1 b, pmap (__ b) w.2)
+  }
+
+\func SecSpectrum.{u} {B : \Type u} (S : Spectrum.{u} B) : Spectrum.{u} (\Sigma) \cowith
+  | level n _ => Sec (S.level n)
+  | deloop n _ => \new PointedEquiv {
+    | map => (Sec.loop.{u} (S.level (isuc n))).map ∘* Sec.post.{u} {B} {S.level n} {\lam b => Loop (S.level (isuc n) b)} (\lam b => (S.deloop n b).map)
+    | map-isEquiv => IsEquiv.trans (inP (pi-right \lam b => IsEquiv.toQEquiv (S.deloop n b).map-isEquiv))
+                                   (Sec.loop.{u} (S.level (isuc n))).map-isEquiv
+  }
+  \where {
+    \func map.{u} {B : \Type u} {X Y : Spectrum.{u} B} (f : SpMap X Y) : SpMap (SecSpectrum X) (SecSpectrum Y) \cowith
+      | map n _ => Sec.post (f.map n)
+      | square n _ => loopExt {Sec.{u} (X.level n)} {Sec.{u} (Y.level (isuc n))} \lam s => pmap Sec.ext (Sec.ext \lam b => ->*.happly (f.square n b) (s b))
+                                        *> inv (Sec.loop-post (f.map (isuc n)) (\lam b => (X.deloop n b).map.1 (s b)))
+
+    \func shift.{u} {B : \Type u} (a : Int) (S : Spectrum.{u} B) : SpMap (SecSpectrum (Spectrum.shift a S)) (Spectrum.shift a (SecSpectrum S)) \cowith
+      | map n _ => ->*.id {Sec.{u} (\lam b => S.level (n + a) b)}
+      | square n _ => loopExt {Sec.{u} (\lam b => S.level (n + a) b)} {Sec.{u} (\lam b => S.level (isuc n + a) b)} \lam s =>
+          inv (shift-pt S (isuc_+ n a) s) *> inv (->*.happly (Loop-Func-id {Sec.{u} (\lam b => S.level (isuc n + a) b)}) _)
+
+    \func shift-pt.{u} {B : \Type u} (S : Spectrum.{u} B) {x y : Int} (c : isuc x = y) (s : \Pi (b : B) -> S.level x b)
+      : Sec.ext (\lam b => (Loop-Func (Spectrum.cast S c b).map).1 ((S.deloop x b).map.1 (s b)))
+        = (Loop-Func {Sec.{u} (S.level (isuc x))} {Sec.{u} (S.level y)} (Spectrum.cast (SecSpectrum S) c ()).map).1 (Sec.ext (\lam b => (S.deloop x b).map.1 (s b))) \elim y, c
+      | _, idp => pmap Sec.ext (Sec.ext \lam b => ->*.happly (Loop-Func-id {S.level (isuc x) b}) _)
+                  *> inv (->*.happly (Loop-Func-id {Sec.{u} (S.level (isuc x))}) _)
+
+    \func pull.{u} {B' B : \Type u} (s : B' -> B) (S : Spectrum.{u} B) : SpMap (SecSpectrum S) (SecSpectrum (Spectrum.pull s S)) \cowith
+      | map n _ => Sec.pre s (S.level n)
+      | square n _ => loopExt {Sec (S.level n)} {Sec (\lam b' => S.level (isuc n) (s b'))} \lam t => inv (idp_*> _)
+  }
+
+\func FibSpectrum.{u} {B : \Type u} (P : B -> \Type u) (S : Spectrum.{u} B) : Spectrum.{u} B \cowith
+  | level n b => Sec {P b} (\lam _ => S.level n b)
+  | deloop n b => \new PointedEquiv {
+    | map => (Sec.loop.{u} {P b} (\lam _ => S.level (isuc n) b)).map ∘* Sec.post.{u} {P b} {\lam _ => S.level n b} {\lam _ => Loop (S.level (isuc n) b)} (\lam _ => (S.deloop n b).map)
+    | map-isEquiv => IsEquiv.trans (inP (pi-right \lam _ => IsEquiv.toQEquiv (S.deloop n b).map-isEquiv))
+                                   (Sec.loop.{u} {P b} (\lam _ => S.level (isuc n) b)).map-isEquiv
+  }
+  \where {
+    \func curry.{u} {B : \Type u} (P : B -> \Type u) (S : Spectrum.{u} B)
+      : SpMap (SecSpectrum (FibSpectrum P S)) (SecSpectrum (Spectrum.pull (\lam (p : Total P) => p.1) S)) \cowith
+      | map n _ => (\lam s p => s p.1 p.2, idp)
+      | square n _ => loopExt {Sec.{u} (\lam b => Sec {P b} (\lam _ => S.level n b))} {Sec.{u} (\lam (p : Total P) => S.level (isuc n) p.1)}
+                              \lam _ => inv (idp_*> _)
+
+    \func coHomIso.{u} {B : \Type u} (P : B -> \Type u) (S : Spectrum.{u} B) (n : Int)
+      : Iso {AbGroupCat.{u}} (Spectrum.Pi0.map {\Sigma} {SecSpectrum (FibSpectrum P S)} {SecSpectrum (Spectrum.pull (\lam (p : Total P) => p.1) S)} (curry P S) n ())
+      => AbGroupCat.isoOfEquiv (Spectrum.Pi0.map {\Sigma} {SecSpectrum (FibSpectrum P S)} {SecSpectrum (Spectrum.pull (\lam (p : Total P) => p.1) S)} (curry P S) n ())
+                               (Trunc0.mapEquiv \new QEquiv {\Pi (b : B) (y : P b) -> S.level n b} {\Pi (p : Total P) -> S.level n p.1} {
+        | f s p => s p.1 p.2
+        | ret t b y => t (b, y)
+        | ret_f _ => idp
+        | f_sec _ => idp
+      })
+  }
+
+\func SpCoHom.{u} {B : \Type u} (S : Spectrum.{u} B) (n : Int) : AbGroup.{u}
+  => Spectrum.Pi0 (SecSpectrum S) n ()
+  \where {
+    \func map.{u} {B : \Type u} {X Y : Spectrum.{u} B} (f : SpMap X Y) (n : Int) : AddGroupHom (SpCoHom X n) (SpCoHom Y n)
+      => Spectrum.Pi0.map {\Sigma} {SecSpectrum X} {SecSpectrum Y} (SecSpectrum.map f) n ()
+
+    \lemma map-id.{u} {B : \Type u} {X : Spectrum.{u} B} (n : Int) : map (SpMap.id {B} {X}) n = AddGroupHom.id
+      => exts Trunc0.map-id
+
+    \lemma map-comp.{u} {B : \Type u} {X Y Z : Spectrum.{u} B} (g : SpMap Y Z) (f : SpMap X Y) (n : Int)
+      : map (SpMap.comp g f) n = map g n AddGroupHom.∘ map f n
+      => exts \lam c => inv (Trunc0.map-comp c _ _)
+
+    \lemma map-square.{u} {B : \Type u} {S1 S2 S3 S4 : Spectrum.{u} B} (h1 : SpMap S1 S2) (h2 : SpMap S2 S4) (k1 : SpMap S1 S3) (k2 : SpMap S3 S4) (n : Int)
+                          (e : \Pi (b : B) (t : S1.level n b) -> (h2.map n b).1 ((h1.map n b).1 t) = (k2.map n b).1 ((k1.map n b).1 t))
+      : map {B} {S2} {S4} h2 n AddGroupHom.∘ map {B} {S1} {S2} h1 n = map {B} {S3} {S4} k2 n AddGroupHom.∘ map {B} {S1} {S3} k1 n
+      => exts (sq h1 h2 k1 k2 n e)
+      \where
+        \lemma sq.{u} {B : \Type u} {S1 S2 S3 S4 : Spectrum.{u} B} (h1 : SpMap S1 S2) (h2 : SpMap S2 S4) (k1 : SpMap S1 S3) (k2 : SpMap S3 S4) (n : Int)
+                      (e : \Pi (b : B) (t : S1.level n b) -> (h2.map n b).1 ((h1.map n b).1 t) = (k2.map n b).1 ((k1.map n b).1 t))
+                      (c : Trunc0 (\Pi (b : B) -> S1.level n b))
+          : Trunc0.map (Trunc0.map c (Sec.post (h1.map n)).1) (Sec.post (h2.map n)).1 = Trunc0.map (Trunc0.map c (Sec.post (k1.map n)).1) (Sec.post (k2.map n)).1 \elim c
+          | in0 s => pmap in0 (Sec.ext \lam b => e b (s b))
+
+    \func mapIso.{u} {B : \Type u} {X Y : Spectrum.{u} B} (f : SpMap X Y) (e : \Pi (n : Int) (b : B) -> IsEquiv (f.map n b).1) (n : Int)
+      : Iso {AbGroupCat.{u}} (map f n)
+      => AbGroupCat.isoOfEquiv (map f n) (Trunc0.mapEquiv (pi-right \lam b => IsEquiv.toQEquiv (e n b)))
+
+    \func shiftIso.{u} {B : \Type u} (a : Int) (S : Spectrum.{u} B) (n : Int)
+      : Iso {AbGroupCat.{u}} {SpCoHom (Spectrum.shift a S) n} {SpCoHom S (n + a)}
+      => oIso (AbGroupCat.isoOfEquiv (Spectrum.Pi0.map {\Sigma} {SecSpectrum (Spectrum.shift a S)} {Spectrum.shift a (SecSpectrum S)} (SecSpectrum.shift a S) n ())
+                                     (Trunc0.mapEquiv idEquiv))
+              (Spectrum.Pi0.shiftIso a (SecSpectrum S) n ())
+
+    \func pullback.{u} {B' B : \Type u} (s : B' -> B) (S : Spectrum.{u} B) (n : Int)
+      : AddGroupHom (SpCoHom S n) (SpCoHom (Spectrum.pull s S) n)
+      => Spectrum.Pi0.map {\Sigma} {SecSpectrum S} {SecSpectrum (Spectrum.pull s S)} (SecSpectrum.pull s S) n ()
+
+    \lemma pullback-map.{u} {B' B : \Type u} (s : B' -> B) {X Y : Spectrum.{u} B} (f : SpMap X Y) (n : Int)
+      : pullback s Y n AddGroupHom.∘ map f n = map {B'} {Spectrum.pull s X} {Spectrum.pull s Y} (SpMap.pull s f) n AddGroupHom.∘ pullback s X n
+      => exts \lam c => Trunc0.map-comp c _ _ *> inv (Trunc0.map-comp c _ _)
+  }

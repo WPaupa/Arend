@@ -1,0 +1,518 @@
+\import Algebra.Group
+\import Algebra.Group.Exact
+\import Algebra.Group.GroupHom
+\import Algebra.Pointed.Exact
+\import Algebra.Pointed.PointedHom
+\import Data.Bool
+\import Equiv
+\import Equiv.Path
+\import Equiv.Sigma
+\import Homotopy.Fibration
+\import Homotopy.Spectrum.Section
+\import Set
+\import Homotopy.FiberSequence
+\import Homotopy.FiberSequence.Square
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping (loopExt)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Triangle
+\import Logic
+\import Logic.Unique (Contr)
+\import Paths
+\import Paths.Meta
+\import Arith.Int
+
+\open ->* (∘*)
+
+\func SpFib-congr.{u} {B : \Type u} {A X : Spectrum.{u} B} {f f' : SpMap A X} (P : f = f') : SpMap (SpFib f) (SpFib f') \elim P
+  | idp => SpMap.id
+
+\func SpFib-post.{u} {B : \Type u} {A X Y : Spectrum.{u} B} (f : SpMap A X) (v : SpMap X Y) : SpMap (SpFib f) (SpFib (SpMap.comp v f)) \cowith
+  | map n b => fibPostMap (f.map n b) (v.map n b)
+  | square n b => loopExt {PointedFib (f.map n b)} {PointedFib (v.map (isuc n) b ∘* f.map (isuc n) b)} (post-square f v n b)
+  \where {
+    \func post-square.{u} {B : \Type u} {A X Y : Spectrum.{u} B} (f : SpMap A X) (v : SpMap X Y) (n : Int) (b : B) (t : PointedFib (f.map n b))
+      : ((SpFib (SpMap.comp v f)).deloop n b).map.1 ((fibPostMap (f.map n b) (v.map n b)).1 t)
+        = (Loop-Func (fibPostMap (f.map (isuc n) b) (v.map (isuc n) b))).1 (((SpFib f).deloop n b).map.1 t)
+      => pmap (Section.ret {PointedEquiv.toHAEquiv (loopFibEquiv (v.map (isuc n) b ∘* f.map (isuc n) b))})
+              (inv (fibPostMap.loop (f.map (isuc n) b) (v.map (isuc n) b) _
+                    *> pmap (\lam (y : PointedFib (Loop-Func (f.map (isuc n) b))) =>
+                              Fib.make {Loop (A.level (isuc n) b)} {Loop (Y.level (isuc n) b)} {(Loop-Func (v.map (isuc n) b ∘* f.map (isuc n) b)).1} {base} y.1
+                                (loopMap.comp (f.map (isuc n) b).1 (f.map (isuc n) b).2 (v.map (isuc n) b).1 (v.map (isuc n) b).2 y.1
+                                 *> (pmap (loopMap (v.map (isuc n) b).1 (v.map (isuc n) b).2) y.2 *> loopMap.idp-case (v.map (isuc n) b).1 (v.map (isuc n) b).2)))
+                            (Retraction.f_sec {PointedEquiv.toHAEquiv (loopFibEquiv (f.map (isuc n) b))} ((SpFib.squareEquiv f n b).map.1 t))
+                    *> pmap (Fib.make {Loop (A.level (isuc n) b)} {Loop (Y.level (isuc n) b)} {(Loop-Func (v.map (isuc n) b ∘* f.map (isuc n) b)).1} {base}
+                                      ((A.deloop n b).map.1 t.1))
+                            (second f v n b t.1 t.2)))
+         *> Section.ret_f {PointedEquiv.toHAEquiv (loopFibEquiv (v.map (isuc n) b ∘* f.map (isuc n) b))} _
+
+    \func second.{u} {B : \Type u} {A X Y : Spectrum.{u} B} (f : SpMap A X) (v : SpMap X Y) (n : Int) (b : B) (a : A.level n b) (q : (f.map n b).1 a = base)
+      : loopMap.comp (f.map (isuc n) b).1 (f.map (isuc n) b).2 (v.map (isuc n) b).1 (v.map (isuc n) b).2 ((A.deloop n b).map.1 a)
+        *> (pmap (loopMap (v.map (isuc n) b).1 (v.map (isuc n) b).2)
+                 (->*.happly (inv (f.square n b)) a *> (pmap (X.deloop n b).map.1 q *> (X.deloop n b).map.2))
+            *> loopMap.idp-case (v.map (isuc n) b).1 (v.map (isuc n) b).2)
+        = ->*.happly (inv ((SpMap.comp v f).square n b)) a
+          *> (pmap (Y.deloop n b).map.1 (pmap (v.map n b).1 q *> (v.map n b).2) *> (Y.deloop n b).map.2)
+      => pmap (\lam z => loopMap.comp (f.map (isuc n) b).1 (f.map (isuc n) b).2 (v.map (isuc n) b).1 (v.map (isuc n) b).2 ((A.deloop n b).map.1 a)
+                         *> (pmap (loopMap (v.map (isuc n) b).1 (v.map (isuc n) b).2) (z *> (pmap (X.deloop n b).map.1 q *> (X.deloop n b).map.2))
+                             *> loopMap.idp-case (v.map (isuc n) b).1 (v.map (isuc n) b).2))
+              (pmap_inv-comm (\lam (h : A.level n b ->* Loop (X.level (isuc n) b)) => h.1 a) (f.square n b))
+         *> postCoh (f.map (isuc n) b).1 (f.map (isuc n) b).2 (v.map (isuc n) b).1 (v.map (isuc n) b).2
+                    (X.deloop n b).map.1 (X.deloop n b).map.2 (Y.deloop n b).map.1 (Y.deloop n b).map.2 (v.map n b).1 (v.map n b).2
+                    (->*.happly (v.square n b)) (->*.happly-base (v.square n b)) q ((A.deloop n b).map.1 a) (->*.happly (f.square n b) a)
+         *> pmap (\lam z => inv z *> (pmap (Y.deloop n b).map.1 (pmap (v.map n b).1 q *> (v.map n b).2) *> (Y.deloop n b).map.2))
+                 (inv (comp-happly f v n b a))
+         *> pmap (`*> (pmap (Y.deloop n b).map.1 (pmap (v.map n b).1 q *> (v.map n b).2) *> (Y.deloop n b).map.2))
+                 (inv (pmap_inv-comm (\lam (h : A.level n b ->* Loop (Y.level (isuc n) b)) => h.1 a) ((SpMap.comp v f).square n b)))
+
+    \func comp-happly.{u} {B : \Type u} {A X Y : Spectrum.{u} B} (f : SpMap A X) (v : SpMap X Y) (n : Int) (b : B) (a : A.level n b)
+      : ->*.happly ((SpMap.comp v f).square n b) a
+        = ->*.happly (v.square n b) ((f.map n b).1 a)
+          *> (pmap (loopMap (v.map (isuc n) b).1 (v.map (isuc n) b).2) (->*.happly (f.square n b) a)
+              *> inv (loopMap.comp (f.map (isuc n) b).1 (f.map (isuc n) b).2 (v.map (isuc n) b).1 (v.map (isuc n) b).2 ((A.deloop n b).map.1 a)))
+      => split6 {A.level n b} {Loop (Y.level (isuc n) b)}
+                (->*.compose-assoc (Y.deloop n b).map (v.map n b) (f.map n b))
+                (pmap (`∘* f.map n b) (v.square n b))
+                (inv (->*.compose-assoc (Loop-Func (v.map (isuc n) b)) (X.deloop n b).map (f.map n b)))
+                (pmap (Loop-Func (v.map (isuc n) b) ∘*) (f.square n b))
+                (->*.compose-assoc (Loop-Func (v.map (isuc n) b)) (Loop-Func (f.map (isuc n) b)) (A.deloop n b).map)
+                (pmap (`∘* (A.deloop n b).map) (inv (Loop-Func-comp (v.map (isuc n) b) (f.map (isuc n) b))))
+                a
+         *> idp_*> _
+         *> pmap (->*.happly (v.square n b) ((f.map n b).1 a) *>)
+                 (pmap (`*> _) (pmap_inv-comm (\lam (h : A.level n b ->* Loop (Y.level (isuc n) b)) => h.1 a)
+                                              (->*.compose-assoc (Loop-Func (v.map (isuc n) b)) (X.deloop n b).map (f.map n b)))
+                  *> idp_*> _
+                  *> pmap (pmap (loopMap (v.map (isuc n) b).1 (v.map (isuc n) b).2) (->*.happly (f.square n b) a) *>)
+                          (idp_*> _ *> pmap_inv-comm (\lam (h : Loop (A.level (isuc n) b) ->* Loop (Y.level (isuc n) b)) => h.1 ((A.deloop n b).map.1 a))
+                                                     (Loop-Func-comp (v.map (isuc n) b) (f.map (isuc n) b))))
+
+    \func split6 {P Q : Pointed} {F0 F1 F2 F3 F4 F5 F6 : P ->* Q} (s1 : F0 = F1) (s2 : F1 = F2) (s3 : F2 = F3) (s4 : F3 = F4) (s5 : F4 = F5) (s6 : F5 = F6) (x : P)
+      : ->*.happly (s1 *> (s2 *> (s3 *> (s4 *> (s5 *> s6))))) x
+        = ->*.happly s1 x *> (->*.happly s2 x *> (->*.happly s3 x *> (->*.happly s4 x *> (->*.happly s5 x *> ->*.happly s6 x))))
+      \elim F1, F2, F3, F4, F5, F6, s1, s2, s3, s4, s5, s6
+      | _, _, _, _, _, _, idp, idp, idp, idp, idp, idp => idp
+  }
+
+\func SpFib-pre.{u} {B : \Type u} {A' A X : Spectrum.{u} B} (u : SpMap A' A) (f : SpMap A X) : SpMap (SpFib (SpMap.comp f u)) (SpFib f) \cowith
+  | map n b => fibPreMap (u.map n b) (f.map n b)
+  | square n b => loopExt {PointedFib (f.map n b ∘* u.map n b)} {PointedFib (f.map (isuc n) b)} (pre-square u f n b)
+  \where {
+    \func pre-square.{u} {B : \Type u} {A' A X : Spectrum.{u} B} (u : SpMap A' A) (f : SpMap A X) (n : Int) (b : B) (t : PointedFib (f.map n b ∘* u.map n b))
+      : ((SpFib f).deloop n b).map.1 ((fibPreMap (u.map n b) (f.map n b)).1 t)
+        = (Loop-Func (fibPreMap (u.map (isuc n) b) (f.map (isuc n) b))).1 (((SpFib (SpMap.comp f u)).deloop n b).map.1 t)
+      => pmap (Section.ret {PointedEquiv.toHAEquiv (loopFibEquiv (f.map (isuc n) b))})
+              (inv (fibPreMap.loop (u.map (isuc n) b) (f.map (isuc n) b) _
+                    *> pmap (\lam (y : PointedFib (Loop-Func (f.map (isuc n) b ∘* u.map (isuc n) b))) =>
+                              Fib.make {Loop (A.level (isuc n) b)} {Loop (X.level (isuc n) b)} {(Loop-Func (f.map (isuc n) b)).1} {base}
+                                ((Loop-Func (u.map (isuc n) b)).1 y.1)
+                                (inv (loopMap.comp (u.map (isuc n) b).1 (u.map (isuc n) b).2 (f.map (isuc n) b).1 (f.map (isuc n) b).2 y.1) *> y.2))
+                            (Retraction.f_sec {PointedEquiv.toHAEquiv (loopFibEquiv (f.map (isuc n) b ∘* u.map (isuc n) b))} ((SpFib.squareEquiv (SpMap.comp f u) n b).map.1 t))
+                    *> Fib.ext base _ _ (inv (->*.happly (u.square n b) t.1)) (secondPre u f n b t.1 t.2)))
+         *> Section.ret_f {PointedEquiv.toHAEquiv (loopFibEquiv (f.map (isuc n) b))} _
+
+    \func secondPre.{u} {B : \Type u} {A' A X : Spectrum.{u} B} (u : SpMap A' A) (f : SpMap A X) (n : Int) (b : B) (a : A'.level n b)
+                       (q : (f.map n b).1 ((u.map n b).1 a) = base)
+      : pmap (loopMap (f.map (isuc n) b).1 (f.map (isuc n) b).2) (inv (->*.happly (u.square n b) a))
+        *> (->*.happly (inv (f.square n b)) ((u.map n b).1 a) *> (pmap (X.deloop n b).map.1 q *> (X.deloop n b).map.2))
+        = inv (loopMap.comp (u.map (isuc n) b).1 (u.map (isuc n) b).2 (f.map (isuc n) b).1 (f.map (isuc n) b).2 ((A'.deloop n b).map.1 a))
+          *> (->*.happly (inv ((SpMap.comp f u).square n b)) a *> (pmap (X.deloop n b).map.1 q *> (X.deloop n b).map.2))
+      => pmap (`*> _) (pmap_inv-comm (loopMap (f.map (isuc n) b).1 (f.map (isuc n) b).2) (->*.happly (u.square n b) a))
+         *> pmap (\lam z => inv (pmap (loopMap (f.map (isuc n) b).1 (f.map (isuc n) b).2) (->*.happly (u.square n b) a))
+                            *> (z *> (pmap (X.deloop n b).map.1 q *> (X.deloop n b).map.2)))
+                 (pmap_inv-comm (\lam (h : A.level n b ->* Loop (X.level (isuc n) b)) => h.1 ((u.map n b).1 a)) (f.square n b))
+         *> preCoh (->*.happly (f.square n b) ((u.map n b).1 a)) (pmap (loopMap (f.map (isuc n) b).1 (f.map (isuc n) b).2) (->*.happly (u.square n b) a))
+                   (loopMap.comp (u.map (isuc n) b).1 (u.map (isuc n) b).2 (f.map (isuc n) b).1 (f.map (isuc n) b).2 ((A'.deloop n b).map.1 a))
+                   (pmap (X.deloop n b).map.1 q *> (X.deloop n b).map.2)
+         *> pmap (\lam z => inv (loopMap.comp (u.map (isuc n) b).1 (u.map (isuc n) b).2 (f.map (isuc n) b).1 (f.map (isuc n) b).2 ((A'.deloop n b).map.1 a))
+                            *> (inv z *> (pmap (X.deloop n b).map.1 q *> (X.deloop n b).map.2)))
+                 (inv (SpFib-post.comp-happly u f n b a))
+         *> pmap (\lam z => inv (loopMap.comp (u.map (isuc n) b).1 (u.map (isuc n) b).2 (f.map (isuc n) b).1 (f.map (isuc n) b).2 ((A'.deloop n b).map.1 a))
+                            *> (z *> (pmap (X.deloop n b).map.1 q *> (X.deloop n b).map.2)))
+                 (inv (pmap_inv-comm (\lam (h : A'.level n b ->* Loop (X.level (isuc n) b)) => h.1 a) ((SpMap.comp f u).square n b)))
+
+    \func fibEquiv {A' A X : Pointed} (u : A' ->* A) (f : A ->* X) : PointedEquiv (PointedFib (fibPreMap u f)) (PointedFib u) \cowith
+      | map => (\lam s => (s.1.1, (loopFibMap.fibPathMap s.2).1), fwd-base u f)
+      | map-isEquiv => inP \new QEquiv {
+        | ret => unfib u f
+        | ret_f s => ret-lem u f s.1.1 s.1.2 s.2
+        | f_sec r => pmap (\lam z => ((r.1, z) : Fib u.1 base)) (pmap __.1 (fib-ext-path u f r.2))
+      }
+      \where {
+        \func unfib {A' A X : Pointed} (u : A' ->* A) (f : A ->* X) (r : PointedFib u) : PointedFib (fibPreMap u f)
+          => ((r.1, pmap f.1 r.2 *> f.2), Fib.ext base (u.1 r.1, pmap f.1 r.2 *> f.2) (base, f.2) r.2 idp)
+
+        \lemma unfib-isEquiv {A' A X : Pointed} (u : A' ->* A) (f : A ->* X) : IsEquiv (unfib u f)
+          => inP \new QEquiv {
+            | ret => (fibEquiv u f).map.1
+            | ret_f r => pmap (\lam z => ((r.1, z) : Fib u.1 base)) (pmap __.1 (fib-ext-path u f r.2))
+            | f_sec s => ret-lem u f s.1.1 s.1.2 s.2
+          }
+
+        \func fib-ext-path {A' A X : Pointed} (u : A' ->* A) (f : A ->* X) {a : A'} (r : u.1 a = base)
+          : loopFibMap.fibPathMap {_} {_} {f.1} {base} {(u.1 a, pmap f.1 r *> f.2)} {(base, f.2)} (Fib.ext base (u.1 a, pmap f.1 r *> f.2) (base, f.2) r idp) = (r, idp)
+          => loopFibMap.fibPathMap=equiv (u.1 a, pmap f.1 r *> f.2) (base, f.2) _
+             *> Retraction.f_sec {Fib.equiv base (u.1 a, pmap f.1 r *> f.2) (base, f.2)} (r, idp)
+
+        \func fwd-base {A' A X : Pointed} (u : A' ->* A) (f : A ->* X)
+          : ((base {A'}, (loopFibMap.fibPathMap (fibPreMap u f).2).1) : Fib u.1 base) = (base, u.2)
+          => pmap (\lam z => ((base, z) : Fib u.1 base)) (pmap __.1 (fib-ext-path u f u.2))
+
+        \func ret-lem {A' A X : Pointed} (u : A' ->* A) (f : A ->* X) (a : A') (p : f.1 (u.1 a) = base)
+                      (w : ((u.1 a, p) : Fib f.1 base) = (base, f.2))
+          : ((a, pmap f.1 (loopFibMap.fibPathMap w).1 *> f.2),
+             Fib.ext base (u.1 a, pmap f.1 (loopFibMap.fibPathMap w).1 *> f.2) (base, f.2) (loopFibMap.fibPathMap w).1 idp)
+            = {PointedFib (fibPreMap u f)} ((a, p), w)
+          => gen u f a (loopFibMap.fibPathMap w).1 (loopFibMap.fibPathMap w).2
+             *> pmap (\lam z => (((a, p), z) : PointedFib (fibPreMap u f)))
+                     (pmap (\lam s => Fib.ext base (u.1 a, p) (base, f.2) s.1 s.2) (loopFibMap.fibPathMap=equiv (u.1 a, p) (base, f.2) w)
+                      *> Section.ret_f {Fib.equiv base (u.1 a, p) (base, f.2)} w)
+
+        \func gen {A' A X : Pointed} (u : A' ->* A) (f : A ->* X) (a : A') (t : u.1 a = base) {p : f.1 (u.1 a) = base} (th : pmap f.1 t *> f.2 = p)
+          : ((a, pmap f.1 t *> f.2), Fib.ext base (u.1 a, pmap f.1 t *> f.2) (base, f.2) t idp)
+            = {PointedFib (fibPreMap u f)} ((a, p), Fib.ext base (u.1 a, p) (base, f.2) t th) \elim p, th
+          | _, idp => idp
+      }
+  }
+
+\func windowBoundary.{u} {B : \Type u} {A X Y : Spectrum.{u} B} (f : SpMap A X) (g : SpMap X Y) : SpMap (SpFib g) (SpCof f)
+  => SpMap.comp {B} {SpFib g} {X} {SpCof f} (SpCof.proj f) (SpFib.incl g)
+  \where {
+    \func flip-fst {X Y : Pointed} (h : X ->* Y) (c : Bool) (l : Loop (PointedFib h))
+      : pmap (\lam (t : PointedFib h) => t.1) ((flip c (PointedFib h)).1 l) = (flip c X).1 (pmap (\lam (t : PointedFib h) => t.1) l) \elim c
+      | false => idp
+      | true => pmap_inv-comm (\lam (t : PointedFib h) => t.1) l
+
+    \func connect-pt.{u} {B : \Type u} {A X Y : Spectrum.{u} B} (f : SpMap A X) (g : SpMap X Y) (m : Int) (b : B) (x : PointedFib (g.map m b))
+      : (SpFib-pre.fibEquiv (f.map (isuc m) b) (g.map (isuc m) b)).map.1
+          ((SpCof.projMap {B} {SpFib (SpMap.comp g f)} {SpFib g} (SpFib-pre f g) m b).1 x)
+        = (SpCof.projMap f m b).1 x.1
+      => pmap (Fib.make {A.level (isuc m) b} {X.level (isuc m) b} {(f.map (isuc m) b).1} {base} base)
+              (pmap_*>-comm (\lam (t : PointedFib (g.map (isuc m) b)) => t.1) _ _
+               *> pmap (`*> _) (Fib.ext-proj base (base, (g.map (isuc m) b).2) ((f.map (isuc m) b).1 base, pmap (g.map (isuc m) b).1 (f.map (isuc m) b).2 *> (g.map (isuc m) b).2)
+                                             (f.map (isuc m) b).2 idp)
+               *> pmap ((f.map (isuc m) b).2 *>)
+                       (flip-fst (g.map (isuc m) b) (odd m) _
+                        *> pmap (flip (odd m) (X.level (isuc m) b)).1 (inv (idp_*> _) *> inv (->*.happly {PointedFib (g.map m b)} {Loop (X.level (isuc m) b)} ((SpFib.incl g).square m b) x))))
+
+    \func PhiSec.{u} {B : \Type u} {A X Y : Spectrum.{u} B} (f : SpMap A X) (g : SpMap X Y) (m : Int)
+      : Sec (\lam b => PointedFib (fibPreMap (f.map (isuc m) b) (g.map (isuc m) b))) ->* Sec (\lam b => PointedFib (f.map (isuc m) b))
+      => Sec.post {B} {\lam b => PointedFib (fibPreMap (f.map (isuc m) b) (g.map (isuc m) b))} {\lam b => PointedFib (f.map (isuc m) b)}
+                  (\lam b => (SpFib-pre.fibEquiv (f.map (isuc m) b) (g.map (isuc m) b)).map)
+
+    \lemma PhiSec-isEquiv.{u} {B : \Type u} {A X Y : Spectrum.{u} B} (f : SpMap A X) (g : SpMap X Y) (m : Int)
+      : IsEquiv (\lam (c : Trunc0 (Sec (\lam b => PointedFib (fibPreMap (f.map (isuc m) b) (g.map (isuc m) b))))) => Trunc0.map c (PhiSec f g m).1)
+      => Trunc0.map-isEquiv (inP (pi-right \lam b => IsEquiv.toQEquiv (SpFib-pre.fibEquiv (f.map (isuc m) b) (g.map (isuc m) b)).map-isEquiv))
+
+    \lemma sq-connect.{u} {B : \Type u} {A X Y : Spectrum.{u} B} (f : SpMap A X) (g : SpMap X Y) (m : Int) (c : Trunc0 (Sec (\lam b => PointedFib (g.map m b))))
+      : Trunc0.map c (Sec.post {B} {\lam b => PointedFib (g.map m b)} {\lam b => PointedFib (f.map (isuc m) b)} ((windowBoundary f g).map m)).1
+        = Trunc0.map (Trunc0.map c (Sec.post {B} {\lam b => PointedFib (g.map m b)} {\lam b => PointedFib (fibPreMap (f.map (isuc m) b) (g.map (isuc m) b))}
+                                             (SpCof.projMap {B} {SpFib (SpMap.comp g f)} {SpFib g} (SpFib-pre f g) m)).1)
+                     (PhiSec f g m).1 \elim c
+      | in0 s => pmap in0 (Sec.ext \lam b => inv (connect-pt f g m b (s b)))
+
+    \lemma exact-g.{u} {B : \Type u} {A X Y : Spectrum.{u} B} (f : SpMap A X) (g : SpMap X Y) (m : Int)
+      : AbExactAt (SpCoHom.map {B} {SpFib (SpMap.comp g f)} {SpFib g} (SpFib-pre f g) m) (SpCoHom.map {B} {SpFib g} {SpCof f} (windowBoundary f g) m)
+      => ExactAt-transport {AddGroup.toGroup (SpCoHom (SpFib (SpMap.comp g f)) m)} {AddGroup.toGroup (SpCoHom (SpFib (SpMap.comp g f)) m)}
+                           {AddGroup.toGroup (SpCoHom (SpFib g) m)} {AddGroup.toGroup (SpCoHom (SpFib g) m)}
+                           {AddGroup.toGroup (SpCoHom (SpCof {B} {SpFib (SpMap.comp g f)} {SpFib g} (SpFib-pre f g)) m)} {AddGroup.toGroup (SpCoHom (SpCof f) m)}
+           (AddGroupHom.toGroupHom (SpCoHom.map {B} {SpFib (SpMap.comp g f)} {SpFib g} (SpFib-pre f g) m))
+           (AddGroupHom.toGroupHom (SpCoHom.map {B} {SpFib g} {SpCof f} (windowBoundary f g) m))
+           (\new PointedHom { | func c => c | func-ide => idp }) (\lam c => inP (c, idp))
+           (\new PointedHom { | func c => c | func-ide => idp }) (\lam c => inP (c, idp)) (\lam p => p)
+           (\new PointedHom { | func c => Trunc0.map c (PhiSec f g m).1 | func-ide => pmap in0 (PhiSec f g m).2 })
+           (IsEquiv.isInj (PhiSec-isEquiv f g m))
+           (\lam _ => idp) (sq-connect f g m)
+           (SpCof.coHom-exact-X {B} {SpFib (SpMap.comp g f)} {SpFib g} (SpFib-pre f g) m)
+
+    \lemma exact-f.{u} {B : \Type u} {A X Y : Spectrum.{u} B} (f : SpMap A X) (g : SpMap X Y) (m : Int)
+      : AbExactAt (SpCoHom.map {B} {SpFib g} {SpCof f} (windowBoundary f g) m) (SpCoHom.map {B} {SpFib f} {SpFib (SpMap.comp g f)} (SpFib-post f g) (isuc m))
+      => ExactAt-transport {AddGroup.toGroup (SpCoHom (SpFib g) m)} {AddGroup.toGroup (SpCoHom (SpFib g) m)}
+                           {AddGroup.toGroup (SpCoHom (SpCof {B} {SpFib (SpMap.comp g f)} {SpFib g} (SpFib-pre f g)) m)} {AddGroup.toGroup (SpCoHom (SpCof f) m)}
+                           {AddGroup.toGroup (SpCoHom (Spectrum.suspend (SpFib (SpMap.comp g f))) m)} {AddGroup.toGroup (SpCoHom (SpFib (SpMap.comp g f)) (isuc m))}
+           (AddGroupHom.toGroupHom (SpCoHom.map {B} {SpFib g} {SpCof f} (windowBoundary f g) m))
+           (AddGroupHom.toGroupHom (SpCoHom.map {B} {SpFib f} {SpFib (SpMap.comp g f)} (SpFib-post f g) (isuc m)))
+           (\new PointedHom { | func c => c | func-ide => idp }) (\lam c => inP (c, idp))
+           (\new PointedHom { | func c => Trunc0.map c (PhiSec f g m).1 | func-ide => pmap in0 (PhiSec f g m).2 })
+           (IsEquiv.isSurj (PhiSec-isEquiv f g m)) (IsEquiv.isInj (PhiSec-isEquiv f g m))
+           (\new PointedHom { | func c => c | func-ide => idp }) (\lam p => p)
+           (sq-connect f g m) (alphaPhi f g m)
+           (SpCof.coHom-exact-C {B} {SpFib (SpMap.comp g f)} {SpFib g} (SpFib-pre f g) m)
+
+    \lemma alphaPhi.{u} {B : \Type u} {A X Y : Spectrum.{u} B} (f : SpMap A X) (g : SpMap X Y) (m : Int)
+                       (c : Trunc0 (Sec (\lam b => PointedFib (fibPreMap (f.map (isuc m) b) (g.map (isuc m) b)))))
+      : Trunc0.map (Trunc0.map c (PhiSec f g m).1)
+                   (Sec.post {B} {\lam b => PointedFib (f.map (isuc m) b)} {\lam b => PointedFib (g.map (isuc m) b ∘* f.map (isuc m) b)}
+                             (\lam b => fibPostMap (f.map (isuc m) b) (g.map (isuc m) b))).1
+        = Trunc0.map c (Sec.post {B} {\lam b => PointedFib (fibPreMap (f.map (isuc m) b) (g.map (isuc m) b))} {\lam b => PointedFib (g.map (isuc m) b ∘* f.map (isuc m) b)}
+                                 (\lam b => fibProj (fibPreMap (f.map (isuc m) b) (g.map (isuc m) b)))).1 \elim c
+      | in0 s => pmap in0 (Sec.ext \lam b => pmap (Fib.make {A.level (isuc m) b} {Y.level (isuc m) b} {(g.map (isuc m) b ∘* f.map (isuc m) b).1} {base} (s b).1.1)
+                                                  (loopFibMap.fibPathMap (s b).2).2)
+
+    \lemma exact-gf'.{u} {B : \Type u} {A X Y : Spectrum.{u} B} (f : SpMap A X) (g : SpMap X Y) (n : Int)
+      : AbExactAt (SpCoHom.map {B} {SpFib f} {SpFib (SpMap.comp g f)} (SpFib-post f g) (isuc n)) (SpCoHom.map {B} {SpFib (SpMap.comp g f)} {SpFib g} (SpFib-pre f g) (isuc n))
+      => ExactAt-transport {AddGroup.toGroup (SpCoHom (SpCof {B} {SpFib (SpMap.comp g f)} {SpFib g} (SpFib-pre f g)) n)} {AddGroup.toGroup (SpCoHom (SpFib f) (isuc n))}
+                           {AddGroup.toGroup (SpCoHom (Spectrum.suspend (SpFib (SpMap.comp g f))) n)} {AddGroup.toGroup (SpCoHom (SpFib (SpMap.comp g f)) (isuc n))}
+                           {AddGroup.toGroup (SpCoHom (SpFib g) (isuc n))} {AddGroup.toGroup (SpCoHom (SpFib g) (isuc n))}
+           (AddGroupHom.toGroupHom (SpCoHom.map {B} {SpFib f} {SpFib (SpMap.comp g f)} (SpFib-post f g) (isuc n)))
+           (AddGroupHom.toGroupHom (SpCoHom.map {B} {SpFib (SpMap.comp g f)} {SpFib g} (SpFib-pre f g) (isuc n)))
+           (\new PointedHom {
+             | func c => Trunc0.map c (\lam s b => SpFib-pre.fibEquiv.unfib (f.map (isuc n) b) (g.map (isuc n) b) (s b))
+             | func-ide => idp
+           })
+           (IsEquiv.isSurj (Trunc0.map-isEquiv (inP (pi-right \lam b => IsEquiv.toQEquiv (SpFib-pre.fibEquiv.unfib-isEquiv (f.map (isuc n) b) (g.map (isuc n) b))))))
+           (\new PointedHom { | func c => c | func-ide => idp }) (\lam c => inP (c, idp)) (\lam p => p)
+           (\new PointedHom { | func c => c | func-ide => idp }) (\lam p => p)
+           (sq-gf f g n) (\lam _ => idp)
+           (SpCof.coHom-exact-A {B} {SpFib (SpMap.comp g f)} {SpFib g} (SpFib-pre f g) n)
+
+    \func sign (c : Bool) (G : AbGroup) : AddGroupHom G G \elim c
+      | false => AddGroupHom.id
+      | true => AddGroupHom.negate
+
+    \lemma sign-twice (c : Bool) {G : AbGroup} (x : G) : sign c G (sign c G x) = x \elim c
+      | false => idp
+      | true => AddGroup.negative-isInv
+
+    \lemma sign-natural (c : Bool) {G H : AbGroup} (h : AddGroupHom G H) (x : G) : h (sign c G x) = sign c H (h x) \elim c
+      | false => idp
+      | true => h.func-negative
+
+    \lemma exact-sign-left (c : Bool) {U V W : AbGroup} {f : AddGroupHom U V} {g : AddGroupHom V W} (e : AbExactAt f g)
+      : AbExactAt (sign c V AddGroupHom.∘ f) g
+      => AbExactAt.transport f g (sign c V AddGroupHom.∘ f) g (sign c U) (\lam u => inP (sign c U u, sign-twice c u))
+                             AddGroupHom.id (\lam v => inP (v, idp)) (\lam p => p) AddGroupHom.id (\lam p => p)
+                             (\lam u => inv (sign-natural c f u)) (\lam _ => idp) e
+
+    \lemma exact-sign-right (c : Bool) {U V W : AbGroup} {f : AddGroupHom U V} {g : AddGroupHom V W} (e : AbExactAt f g)
+      : AbExactAt f (sign c W AddGroupHom.∘ g)
+      => AbExactAt.transport f g f (sign c W AddGroupHom.∘ g) AddGroupHom.id (\lam u => inP (u, idp))
+                             AddGroupHom.id (\lam v => inP (v, idp)) (\lam p => p) (sign c W)
+                             (\lam {x} {y} p => inv (sign-twice c x) *> pmap (sign c W) p *> sign-twice c y)
+                             (\lam _ => idp) (\lam _ => idp) e
+
+    \func delta.{u} {B : \Type u} {A X Y : Spectrum.{u} B} (f : SpMap A X) (g : SpMap X Y) (n : Int)
+      : AddGroupHom (SpCoHom (SpCof g) n) (SpCoHom (SpCof f) (isuc n))
+      => sign (odd n) (SpCoHom (SpCof f) (isuc n)) AddGroupHom.∘ SpCoHom.map {B} {SpFib g} {SpCof f} (windowBoundary f g) (isuc n)
+
+    \lemma delta-eq.{u} {B : \Type u} {A X Y : Spectrum.{u} B} (f : SpMap A X) (g : SpMap X Y) (n : Int)
+      : delta f g n = sign (odd n) (SpCoHom (SpCof f) (isuc n))
+                      AddGroupHom.∘ (SpCoHom.map {B} {X} {SpCof f} (SpCof.proj f) (isuc n) AddGroupHom.∘ SpCoHom.map {B} {SpCof g} {Spectrum.suspend X} (SpCof.incl g) n)
+      => pmap (sign (odd n) (SpCoHom (SpCof f) (isuc n)) AddGroupHom.∘) (SpCoHom.map-comp {B} {SpFib g} {X} {SpCof f} (SpCof.proj f) (SpFib.incl g) (isuc n))
+
+    \lemma cof-exact-gf.{u} {B : \Type u} {A X Y : Spectrum.{u} B} (f : SpMap A X) (g : SpMap X Y) (n : Int)
+      : AbExactAt (SpCoHom.map {B} {SpCof f} {SpCof (SpMap.comp g f)} (SpMap.suspend {B} {SpFib f} {SpFib (SpMap.comp g f)} (SpFib-post f g)) n)
+                  (SpCoHom.map {B} {SpCof (SpMap.comp g f)} {SpCof g} (SpMap.suspend {B} {SpFib (SpMap.comp g f)} {SpFib g} (SpFib-pre f g)) n)
+      => exact-gf f g (isuc n)
+
+    \lemma cof-exact-g.{u} {B : \Type u} {A X Y : Spectrum.{u} B} (f : SpMap A X) (g : SpMap X Y) (n : Int)
+      : AbExactAt (SpCoHom.map {B} {SpCof (SpMap.comp g f)} {SpCof g} (SpMap.suspend {B} {SpFib (SpMap.comp g f)} {SpFib g} (SpFib-pre f g)) n) (delta f g n)
+      => exact-sign-right (odd n) {SpCoHom (SpCof (SpMap.comp g f)) n} {SpCoHom (SpCof g) n} {SpCoHom (SpCof f) (isuc n)}
+                          {SpCoHom.map {B} {SpCof (SpMap.comp g f)} {SpCof g} (SpMap.suspend {B} {SpFib (SpMap.comp g f)} {SpFib g} (SpFib-pre f g)) n}
+                          {SpCoHom.map {B} {SpFib g} {SpCof f} (windowBoundary f g) (isuc n)} (exact-g f g (isuc n))
+
+    \lemma cof-exact-f.{u} {B : \Type u} {A X Y : Spectrum.{u} B} (f : SpMap A X) (g : SpMap X Y) (n : Int)
+      : AbExactAt (delta f g n) (SpCoHom.map {B} {SpCof f} {SpCof (SpMap.comp g f)} (SpMap.suspend {B} {SpFib f} {SpFib (SpMap.comp g f)} (SpFib-post f g)) (isuc n))
+      => exact-sign-left (odd n) {SpCoHom (SpCof g) n} {SpCoHom (SpCof f) (isuc n)} {SpCoHom (SpCof (SpMap.comp g f)) (isuc n)}
+                         {SpCoHom.map {B} {SpFib g} {SpCof f} (windowBoundary f g) (isuc n)}
+                         {SpCoHom.map {B} {SpCof f} {SpCof (SpMap.comp g f)} (SpMap.suspend {B} {SpFib f} {SpFib (SpMap.comp g f)} (SpFib-post f g)) (isuc n)}
+                         (exact-f f g (isuc n))
+
+    \lemma id-contr.{u} {B : \Type u} {X : Spectrum.{u} B} (n : Int) : Contr (SpCoHom (SpCof (SpMap.id {B} {X})) n)
+      => Trunc0.contr (\new Contr (\Pi (b : B) -> Fib (\lam (x : X.level (isuc n) b) => x) (base {X.level (isuc n) b}))
+                                  (\lam b => (base {X.level (isuc n) b}, idp)) (\lam s => Sec.ext \lam b => singl (s b)))
+      \where
+        \func singl {A : \Type} {a : A} (t : \Sigma (x : A) (x = a)) : ((a, idp) : \Sigma (x : A) (x = a)) = t \elim t
+          | (_, idp) => idp
+
+    \lemma sq-gf.{u} {B : \Type u} {A X Y : Spectrum.{u} B} (f : SpMap A X) (g : SpMap X Y) (n : Int) (c : Trunc0 (Sec (\lam b => PointedFib (f.map (isuc n) b))))
+      : Trunc0.map c (Sec.post {B} {\lam b => PointedFib (f.map (isuc n) b)} {\lam b => PointedFib (g.map (isuc n) b ∘* f.map (isuc n) b)}
+                               (\lam b => fibPostMap (f.map (isuc n) b) (g.map (isuc n) b))).1
+        = Trunc0.map (Trunc0.map c (\lam s b => SpFib-pre.fibEquiv.unfib (f.map (isuc n) b) (g.map (isuc n) b) (s b)))
+                     (Sec.post {B} {\lam b => PointedFib (fibPreMap (f.map (isuc n) b) (g.map (isuc n) b))} {\lam b => PointedFib (g.map (isuc n) b ∘* f.map (isuc n) b)}
+                               (\lam b => fibProj (fibPreMap (f.map (isuc n) b) (g.map (isuc n) b)))).1 \elim c
+      | in0 _ => idp
+
+    \lemma exact-gf.{u} {B : \Type u} {A X Y : Spectrum.{u} B} (f : SpMap A X) (g : SpMap X Y) (m : Int)
+      : AbExactAt (SpCoHom.map {B} {SpFib f} {SpFib (SpMap.comp g f)} (SpFib-post f g) m) (SpCoHom.map {B} {SpFib (SpMap.comp g f)} {SpFib g} (SpFib-pre f g) m)
+      => transport (\lam k => AbExactAt (SpCoHom.map {B} {SpFib f} {SpFib (SpMap.comp g f)} (SpFib-post f g) k)
+                                        (SpCoHom.map {B} {SpFib (SpMap.comp g f)} {SpFib g} (SpFib-pre f g) k))
+                   (isuc_ipred m) (exact-gf' f g (ipred m))
+  }
+
+\func sqMap {A X A' X' : Pointed} (f : A ->* X) (f' : A' ->* X') (a : A ->* A') (x : X ->* X') (P : x ∘* f = f' ∘* a) (t : PointedFib f) : PointedFib f'
+  => Fib.make {A'} {X'} {f'.1} {base} (a.1 t.1) (inv (->*.happly P t.1) *> (pmap x.1 t.2 *> x.2))
+  \where {
+    \func natA {A X Y A' X' Y' : Pointed} (f : A ->* X) (g : X ->* Y) (f' : A' ->* X') (g' : X' ->* Y') (a : A ->* A') (x : X ->* X') (y : Y ->* Y')
+               (P1 : x ∘* f = f' ∘* a) (P2 : y ∘* g = g' ∘* x) (P3 : y ∘* (g ∘* f) = (g' ∘* f') ∘* a)
+               (paste : \Pi (a0 : A) -> ->*.happly P3 a0 = ->*.happly P2 (f.1 a0) *> pmap g'.1 (->*.happly P1 a0)) (t : PointedFib f)
+      : sqMap (g ∘* f) (g' ∘* f') a y P3 ((fibPostMap f g).1 t) = (fibPostMap f' g').1 (sqMap f f' a x P1 t)
+      => pmap (Fib.make {A'} {Y'} {(g' ∘* f').1} {base} (a.1 t.1))
+              (pmap (\lam w => inv w *> (pmap y.1 (pmap g.1 t.2 *> g.2) *> y.2)) (paste t.1)
+               *> alg g.1 g.2 x.1 x.2 g'.1 g'.2 y.1 y.2 (->*.happly P2) (->*.happly-base P2) t.2 (->*.happly P1 t.1))
+
+    \func alg {X Y X' Y' : \Type} (g : X -> Y) {x0 : X} {y0 : Y} (gs : g x0 = y0) (xm : X -> X') {x0' : X'} (xs : xm x0 = x0')
+              (g' : X' -> Y') {y0' : Y'} (g's : g' x0' = y0') (ym : Y -> Y') (ys : ym y0 = y0')
+              (T : \Pi (x : X) -> ym (g x) = g' (xm x)) (kappa : T x0 *> (pmap g' xs *> g's) = pmap ym gs *> ys)
+              {x1 : X} (p : x1 = x0) {z : X'} (pi1 : xm x1 = z)
+      : inv (T x1 *> pmap g' pi1) *> (pmap ym (pmap g p *> gs) *> ys) = pmap g' (inv pi1 *> (pmap xm p *> xs)) *> g's \elim x1, p, z, pi1
+      | _, idp, _, idp => pmap (\lam w => inv (T x0) *> (pmap ym w *> ys)) (idp_*> gs) *> pmap (inv (T x0) *>) (inv kappa)
+                          *> cancel (T x0) _ *> pmap (\lam w => pmap g' w *> g's) (inv (idp_*> (idp *> xs) *> idp_*> xs))
+
+    \func cancel {T : \Type} {a b c : T} (t : a = b) (w : b = c) : inv t *> (t *> w) = w
+      => inv (*>-assoc (inv t) t w) *> pmap (`*> w) (inv_*> t) *> idp_*> w
+
+    \func natB {A X Y A' X' Y' : Pointed} (f : A ->* X) (g : X ->* Y) (f' : A' ->* X') (g' : X' ->* Y') (a : A ->* A') (x : X ->* X') (y : Y ->* Y')
+               (P1 : x ∘* f = f' ∘* a) (P2 : y ∘* g = g' ∘* x) (P3 : y ∘* (g ∘* f) = (g' ∘* f') ∘* a)
+               (paste : \Pi (a0 : A) -> ->*.happly P3 a0 = ->*.happly P2 (f.1 a0) *> pmap g'.1 (->*.happly P1 a0)) (s : PointedFib (g ∘* f))
+      : sqMap g g' x y P2 ((fibPreMap f g).1 s) = (fibPreMap f' g').1 (sqMap (g ∘* f) (g' ∘* f') a y P3 s)
+      => Fib.ext base _ _ (->*.happly P1 s.1)
+           (pmap (\lam w => pmap g'.1 (->*.happly P1 s.1) *> (inv w *> (pmap y.1 s.2 *> y.2))) (paste s.1)
+            *> cancelQ (->*.happly P2 (f.1 s.1)) (pmap g'.1 (->*.happly P1 s.1)) (pmap y.1 s.2 *> y.2))
+
+    \func cancelQ {T : \Type} {a b c d : T} (R : a = b) (Q : b = c) (Z : a = d) : Q *> (inv (R *> Q) *> Z) = inv R *> Z \elim c, Q
+      | _, idp => idp_*> _
+  }
+
+\sfunc SpFib-map.{u} {B : \Type u} {A X A' X' : Spectrum.{u} B} (f : SpMap A X) (f' : SpMap A' X') (a : SpMap A A') (x : SpMap X X')
+                    (P : SpMap.comp x f = {SpMap A X'} SpMap.comp f' a) : SpMap (SpFib f) (SpFib f')
+  => SpMap.comp {B} {SpFib f} {SpFib (SpMap.comp f' a)} {SpFib f'} (SpFib-pre a f')
+       (SpMap.comp {B} {SpFib f} {SpFib (SpMap.comp x f)} {SpFib (SpMap.comp f' a)}
+                   (SpFib-congr {B} {A} {X'} {SpMap.comp x f} {SpMap.comp f' a} P) (SpFib-post f x))
+  \where {
+    \func Pn.{u} {B : \Type u} {A X : Spectrum.{u} B} {h h' : SpMap A X} (P : h = h') (n : Int) (b : B) : h.map n b = h'.map n b
+      => pmap (\lam (k : SpMap A X) => k.map n b) P
+
+    \func Ps.{u} {B : \Type u} {A X A' X' : Spectrum.{u} B} (f : SpMap A X) (f' : SpMap A' X') (a : SpMap A A') (x : SpMap X X')
+                 (P : SpMap.comp x f = {SpMap A X'} SpMap.comp f' a) (n : Int) (b : B) : x.map n b ∘* f.map n b = f'.map n b ∘* a.map n b
+      => Pn {B} {A} {X'} {SpMap.comp x f} {SpMap.comp f' a} P n b
+
+    \func congr-pt.{u} {B : \Type u} {A Y : Spectrum.{u} B} {k k' : SpMap A Y} (P : k = k') (n : Int) (b : B) (t : PointedFib (k.map n b))
+      : ((SpFib-congr P).map n b).1 t = Fib.make {A.level n b} {Y.level n b} {(k'.map n b).1} {base} t.1 (inv (->*.happly (Pn P n b) t.1) *> t.2) \elim P
+      | idp => pmap (Fib.make {A.level n b} {Y.level n b} {(k.map n b).1} {base} t.1) (inv (idp_*> t.2))
+
+    \func proj-pt.{u} {B : \Type u} {A X A' X' : Spectrum.{u} B} (f : SpMap A X) (f' : SpMap A' X') (a : SpMap A A') (x : SpMap X X')
+                      (P : SpMap.comp x f = {SpMap A X'} SpMap.comp f' a) (n : Int) (b : B) (x0 : X.level n b)
+      : ((SpFib-map f f' a x P).map (isuc n) b).1 ((SpCof.projMap f n b).1 x0) = (SpCof.projMap f' n b).1 ((x.map n b).1 x0)
+      => pt f f' a x P (isuc n) b ((SpCof.projMap f n b).1 x0)
+         *> pmap (\lam w => Fib.make {A'.level (isuc n) b} {X'.level (isuc n) b} {(f'.map (isuc n) b).1} {base}
+                              ((a.map (isuc n) b).1 base) (w *> (pmap (x.map (isuc n) b).1 ((f.map (isuc n) b).2 *> _) *> (x.map (isuc n) b).2)))
+                 (inv (pmap_inv-comm (\lam (h : A.level (isuc n) b ->* X'.level (isuc n) b) => h.1 base) (Ps f f' a x P (isuc n) b)))
+         *> fibSquare.boundary {A.level (isuc n) b} {X.level (isuc n) b} {A'.level (isuc n) b} {X'.level (isuc n) b} {f.map (isuc n) b} {f'.map (isuc n) b}
+                               (a.map (isuc n) b) (x.map (isuc n) b) (inv (Ps f f' a x P (isuc n) b)) _
+         *> pmap (fibBoundary (f'.map (isuc n) b)).1
+                 (flip.natural (odd n) (x.map (isuc n) b) ((X.deloop n b).map.1 x0)
+                  *> pmap (flip (odd n) (X'.level (isuc n) b)).1 (inv (->*.happly (x.square n b) x0)))
+
+    \func proj.{u} {B : \Type u} {A X A' X' : Spectrum.{u} B} (f : SpMap A X) (f' : SpMap A' X') (a : SpMap A A') (x : SpMap X X')
+                   (P : SpMap.comp x f = {SpMap A X'} SpMap.comp f' a) (n : Int) (b : B)
+      : ->*.compose {X.level n b} {(SpCof f).level n b} {(SpCof f').level n b} ((SpFib-map f f' a x P).map (isuc n) b) (SpCof.projMap f n b)
+        = ->*.compose {X.level n b} {X'.level n b} {(SpCof f').level n b} (SpCof.projMap f' n b) (x.map n b)
+      => Spectrum.levelExt (SpCof f') n b {X.level n b} (proj-pt f f' a x P n b)
+
+    \func pt.{u} {B : \Type u} {A X A' X' : Spectrum.{u} B} (f : SpMap A X) (f' : SpMap A' X') (a : SpMap A A') (x : SpMap X X')
+                 (P : SpMap.comp x f = {SpMap A X'} SpMap.comp f' a) (n : Int) (b : B) (t : PointedFib (f.map n b))
+      : ((SpFib-map f f' a x P).map n b).1 t = sqMap (f.map n b) (f'.map n b) (a.map n b) (x.map n b) (Ps f f' a x P n b) t
+      => pmap (\lam (h : SpMap (SpFib f) (SpFib f')) => (h.map n b).1 t) (\peval SpFib-map f f' a x P)
+         *> pmap (\lam (c : PointedFib ((SpMap.comp f' a).map n b)) => Fib.make {A'.level n b} {X'.level n b} {(f'.map n b).1} {base} ((a.map n b).1 c.1) c.2)
+              (congr-pt {B} {A} {X'} {SpMap.comp x f} {SpMap.comp f' a} P n b ((fibPostMap (f.map n b) (x.map n b)).1 t))
+  }
+
+\func PairMap-paste.{u} {B : \Type u} {A X Y A' X' Y' : Spectrum.{u} B} (f : SpMap A X) (g : SpMap X Y) (f' : SpMap A' X') (g' : SpMap X' Y')
+                        (a : SpMap A A') (x : SpMap X X') (y : SpMap Y Y')
+                        (P1 : SpMap.comp x f = {SpMap A X'} SpMap.comp f' a) (P2 : SpMap.comp y g = {SpMap X Y'} SpMap.comp g' x)
+                        (P3 : SpMap.comp y (SpMap.comp g f) = {SpMap A Y'} SpMap.comp (SpMap.comp g' f') a) : \Type u
+  => \Pi (n : Int) (b : B) (a0 : A.level n b)
+       -> ->*.happly (SpFib-map.Ps (SpMap.comp g f) (SpMap.comp g' f') a y P3 n b) a0
+          = ->*.happly (SpFib-map.Ps g g' x y P2 n b) ((f.map n b).1 a0) *> pmap (g'.map n b).1 (->*.happly (SpFib-map.Ps f f' a x P1 n b) a0)
+
+\lemma windowNatural-post.{u} {B : \Type u} {A X Y A' X' Y' : Spectrum.{u} B} (f : SpMap A X) (g : SpMap X Y) (f' : SpMap A' X') (g' : SpMap X' Y')
+                             (a : SpMap A A') (x : SpMap X X') (y : SpMap Y Y')
+                             (P1 : SpMap.comp x f = {SpMap A X'} SpMap.comp f' a) (P2 : SpMap.comp y g = {SpMap X Y'} SpMap.comp g' x)
+                             (P3 : SpMap.comp y (SpMap.comp g f) = {SpMap A Y'} SpMap.comp (SpMap.comp g' f') a) (paste : PairMap-paste f g f' g' a x y P1 P2 P3) (n : Int)
+  : SpCoHom.map.{u} {B} {SpFib.{u} (SpMap.comp.{u} g f)} {SpFib.{u} (SpMap.comp.{u} g' f')} (SpFib-map.{u} (SpMap.comp.{u} g f) (SpMap.comp.{u} g' f') a y P3) n
+      AddGroupHom.∘ SpCoHom.map.{u} {B} {SpFib.{u} f} {SpFib.{u} (SpMap.comp.{u} g f)} (SpFib-post.{u} f g) n
+    = SpCoHom.map.{u} {B} {SpFib.{u} f'} {SpFib.{u} (SpMap.comp.{u} g' f')} (SpFib-post.{u} f' g') n
+      AddGroupHom.∘ SpCoHom.map.{u} {B} {SpFib.{u} f} {SpFib.{u} f'} (SpFib-map.{u} f f' a x P1) n
+  => SpCoHom.map-square.{u} {B} {SpFib.{u} f} {SpFib.{u} (SpMap.comp.{u} g f)} {SpFib.{u} f'} {SpFib.{u} (SpMap.comp.{u} g' f')} (SpFib-post.{u} f g)
+       (SpFib-map.{u} (SpMap.comp.{u} g f) (SpMap.comp.{u} g' f') a y P3) (SpFib-map.{u} f f' a x P1) (SpFib-post.{u} f' g') n
+       (windowNatural.natA.{u} f g f' g' a x y P1 P2 P3 paste n)
+
+\lemma windowNatural-pre.{u} {B : \Type u} {A X Y A' X' Y' : Spectrum.{u} B} (f : SpMap A X) (g : SpMap X Y) (f' : SpMap A' X') (g' : SpMap X' Y')
+                            (a : SpMap A A') (x : SpMap X X') (y : SpMap Y Y')
+                            (P1 : SpMap.comp x f = {SpMap A X'} SpMap.comp f' a) (P2 : SpMap.comp y g = {SpMap X Y'} SpMap.comp g' x)
+                            (P3 : SpMap.comp y (SpMap.comp g f) = {SpMap A Y'} SpMap.comp (SpMap.comp g' f') a) (paste : PairMap-paste f g f' g' a x y P1 P2 P3) (n : Int)
+  : SpCoHom.map.{u} {B} {SpFib.{u} g} {SpFib.{u} g'} (SpFib-map.{u} g g' x y P2) n
+      AddGroupHom.∘ SpCoHom.map.{u} {B} {SpFib.{u} (SpMap.comp.{u} g f)} {SpFib.{u} g} (SpFib-pre.{u} f g) n
+    = SpCoHom.map.{u} {B} {SpFib.{u} (SpMap.comp.{u} g' f')} {SpFib.{u} g'} (SpFib-pre.{u} f' g') n
+      AddGroupHom.∘ SpCoHom.map.{u} {B} {SpFib.{u} (SpMap.comp.{u} g f)} {SpFib.{u} (SpMap.comp.{u} g' f')} (SpFib-map.{u} (SpMap.comp.{u} g f) (SpMap.comp.{u} g' f') a y P3) n
+  => SpCoHom.map-square.{u} {B} {SpFib.{u} (SpMap.comp.{u} g f)} {SpFib.{u} g} {SpFib.{u} (SpMap.comp.{u} g' f')} {SpFib.{u} g'} (SpFib-pre.{u} f g)
+       (SpFib-map.{u} g g' x y P2) (SpFib-map.{u} (SpMap.comp.{u} g f) (SpMap.comp.{u} g' f') a y P3) (SpFib-pre.{u} f' g') n
+       (windowNatural.natB.{u} f g f' g' a x y P1 P2 P3 paste n)
+
+\lemma windowNatural-boundary.{u} {B : \Type u} {A X Y A' X' Y' : Spectrum.{u} B} (f : SpMap A X) (g : SpMap X Y) (f' : SpMap A' X') (g' : SpMap X' Y')
+                                 (a : SpMap A A') (x : SpMap X X') (y : SpMap Y Y')
+                                 (P1 : SpMap.comp x f = {SpMap A X'} SpMap.comp f' a) (P2 : SpMap.comp y g = {SpMap X Y'} SpMap.comp g' x) (n : Int)
+  : SpCoHom.map {B} {SpCof f} {SpCof f'} (SpMap.suspend {B} {SpFib f} {SpFib f'} (SpFib-map f f' a x P1)) n
+      AddGroupHom.∘ SpCoHom.map {B} {SpFib g} {SpCof f} (windowBoundary f g) n
+    = SpCoHom.map {B} {SpFib g'} {SpCof f'} (windowBoundary f' g') n
+      AddGroupHom.∘ SpCoHom.map {B} {SpFib g} {SpFib g'} (SpFib-map g g' x y P2) n
+  => SpCoHom.map-square {B} {SpFib g} {SpCof f} {SpFib g'} {SpCof f'} (windowBoundary f g) (SpMap.suspend {B} {SpFib f} {SpFib f'} (SpFib-map f f' a x P1))
+       (SpFib-map g g' x y P2) (windowBoundary f' g') n (windowNatural.natD f g f' g' a x y P1 P2 n)
+
+\lemma windowNatural-delta.{u} {B : \Type u} {A X Y A' X' Y' : Spectrum.{u} B} (f : SpMap A X) (g : SpMap X Y) (f' : SpMap A' X') (g' : SpMap X' Y')
+                              (a : SpMap A A') (x : SpMap X X') (y : SpMap Y Y')
+                              (P1 : SpMap.comp x f = {SpMap A X'} SpMap.comp f' a) (P2 : SpMap.comp y g = {SpMap X Y'} SpMap.comp g' x) (n : Int)
+  : SpCoHom.map.{u} {B} {SpCof.{u} f} {SpCof.{u} f'} (SpMap.suspend.{u} {B} {SpFib.{u} f} {SpFib.{u} f'} (SpFib-map.{u} f f' a x P1)) (isuc n)
+      AddGroupHom.∘ windowBoundary.delta.{u} f g n
+    = windowBoundary.delta.{u} f' g' n
+      AddGroupHom.∘ SpCoHom.map.{u} {B} {SpCof.{u} g} {SpCof.{u} g'} (SpMap.suspend.{u} {B} {SpFib.{u} g} {SpFib.{u} g'} (SpFib-map.{u} g g' x y P2)) n
+  => exts \lam c => windowBoundary.sign-natural (odd n) {SpCoHom.{u} (SpCof.{u} f) (isuc n)} {SpCoHom.{u} (SpCof.{u} f') (isuc n)}
+                      (SpCoHom.map.{u} {B} {SpCof.{u} f} {SpCof.{u} f'} (SpMap.suspend.{u} {B} {SpFib.{u} f} {SpFib.{u} f'} (SpFib-map.{u} f f' a x P1)) (isuc n))
+                      (SpCoHom.map.{u} {B} {SpFib.{u} g} {SpCof.{u} f} (windowBoundary.{u} f g) (isuc n) c)
+                    *> pmap (windowBoundary.sign (odd n) (SpCoHom.{u} (SpCof.{u} f') (isuc n)))
+                            (pmap (\lam (h : AddGroupHom (SpCoHom.{u} (SpFib.{u} g) (isuc n)) (SpCoHom.{u} (SpCof.{u} f') (isuc n))) => h c)
+                                  (windowNatural-boundary.{u} f g f' g' a x y P1 P2 (isuc n)))
+
+\func windowNatural => ()
+  \where {
+    \func natA.{u} {B : \Type u} {A X Y A' X' Y' : Spectrum.{u} B} (f : SpMap A X) (g : SpMap X Y) (f' : SpMap A' X') (g' : SpMap X' Y')
+                   (a : SpMap A A') (x : SpMap X X') (y : SpMap Y Y')
+                   (P1 : SpMap.comp x f = {SpMap A X'} SpMap.comp f' a) (P2 : SpMap.comp y g = {SpMap X Y'} SpMap.comp g' x)
+                   (P3 : SpMap.comp y (SpMap.comp g f) = {SpMap A Y'} SpMap.comp (SpMap.comp g' f') a) (paste : PairMap-paste f g f' g' a x y P1 P2 P3) (n : Int)
+                   (b : B) (t : PointedFib (f.map n b))
+      : ((SpFib-map.{u} (SpMap.comp.{u} g f) (SpMap.comp.{u} g' f') a y P3).map n b).1 (((SpFib-post.{u} f g).map n b).1 t)
+        = ((SpFib-post.{u} f' g').map n b).1 (((SpFib-map.{u} f f' a x P1).map n b).1 t)
+      => SpFib-map.pt.{u} (SpMap.comp.{u} g f) (SpMap.comp.{u} g' f') a y P3 n b ((fibPostMap (f.map n b) (g.map n b)).1 t)
+         *> sqMap.natA (f.map n b) (g.map n b) (f'.map n b) (g'.map n b) (a.map n b) (x.map n b) (y.map n b)
+                       (SpFib-map.Ps.{u} f f' a x P1 n b) (SpFib-map.Ps.{u} g g' x y P2 n b) (SpFib-map.Ps.{u} (SpMap.comp.{u} g f) (SpMap.comp.{u} g' f') a y P3 n b) (paste n b) t
+         *> inv (pmap (fibPostMap (f'.map n b) (g'.map n b)).1 (SpFib-map.pt.{u} f f' a x P1 n b t))
+
+    \func natB.{u} {B : \Type u} {A X Y A' X' Y' : Spectrum.{u} B} (f : SpMap A X) (g : SpMap X Y) (f' : SpMap A' X') (g' : SpMap X' Y')
+                   (a : SpMap A A') (x : SpMap X X') (y : SpMap Y Y')
+                   (P1 : SpMap.comp x f = {SpMap A X'} SpMap.comp f' a) (P2 : SpMap.comp y g = {SpMap X Y'} SpMap.comp g' x)
+                   (P3 : SpMap.comp y (SpMap.comp g f) = {SpMap A Y'} SpMap.comp (SpMap.comp g' f') a) (paste : PairMap-paste f g f' g' a x y P1 P2 P3) (n : Int)
+                   (b : B) (s : PointedFib (g.map n b ∘* f.map n b))
+      : ((SpFib-map.{u} g g' x y P2).map n b).1 (((SpFib-pre.{u} f g).map n b).1 s)
+        = ((SpFib-pre.{u} f' g').map n b).1 (((SpFib-map.{u} (SpMap.comp.{u} g f) (SpMap.comp.{u} g' f') a y P3).map n b).1 s)
+      => SpFib-map.pt.{u} g g' x y P2 n b ((fibPreMap (f.map n b) (g.map n b)).1 s)
+         *> sqMap.natB (f.map n b) (g.map n b) (f'.map n b) (g'.map n b) (a.map n b) (x.map n b) (y.map n b)
+                       (SpFib-map.Ps.{u} f f' a x P1 n b) (SpFib-map.Ps.{u} g g' x y P2 n b) (SpFib-map.Ps.{u} (SpMap.comp.{u} g f) (SpMap.comp.{u} g' f') a y P3 n b) (paste n b) s
+         *> inv (pmap (fibPreMap (f'.map n b) (g'.map n b)).1 (SpFib-map.pt.{u} (SpMap.comp.{u} g f) (SpMap.comp.{u} g' f') a y P3 n b s))
+
+    \func natD.{u} {B : \Type u} {A X Y A' X' Y' : Spectrum.{u} B} (f : SpMap A X) (g : SpMap X Y) (f' : SpMap A' X') (g' : SpMap X' Y')
+                   (a : SpMap A A') (x : SpMap X X') (y : SpMap Y Y')
+                   (P1 : SpMap.comp x f = {SpMap A X'} SpMap.comp f' a) (P2 : SpMap.comp y g = {SpMap X Y'} SpMap.comp g' x) (n : Int) (b : B) (s : PointedFib (g.map n b))
+      : ((SpFib-map f f' a x P1).map (isuc n) b).1 ((SpCof.projMap f n b).1 s.1) = (SpCof.projMap f' n b).1 (((SpFib-map g g' x y P2).map n b).1 s).1
+      => SpFib-map.pt f f' a x P1 (isuc n) b ((SpCof.projMap f n b).1 s.1)
+         *> pmap (\lam w => Fib.make {A'.level (isuc n) b} {X'.level (isuc n) b} {(f'.map (isuc n) b).1} {base}
+                              ((a.map (isuc n) b).1 base) (w *> (pmap (x.map (isuc n) b).1 ((f.map (isuc n) b).2 *> _) *> (x.map (isuc n) b).2)))
+                 (inv (pmap_inv-comm (\lam (h : A.level (isuc n) b ->* X'.level (isuc n) b) => h.1 base) (SpFib-map.Ps f f' a x P1 (isuc n) b)))
+         *> fibSquare.boundary {A.level (isuc n) b} {X.level (isuc n) b} {A'.level (isuc n) b} {X'.level (isuc n) b} {f.map (isuc n) b} {f'.map (isuc n) b}
+                               (a.map (isuc n) b) (x.map (isuc n) b) (inv (SpFib-map.Ps f f' a x P1 (isuc n) b)) _
+         *> pmap (fibBoundary (f'.map (isuc n) b)).1
+                 (flip.natural (odd n) (x.map (isuc n) b) ((X.deloop n b).map.1 s.1)
+                  *> pmap (flip (odd n) (X'.level (isuc n) b)).1 (inv (->*.happly (x.square n b) s.1)))
+         *> inv (pmap (\lam (c : PointedFib (g'.map n b)) => (SpCof.projMap f' n b).1 c.1) (SpFib-map.pt g g' x y P2 n b s))
+  }

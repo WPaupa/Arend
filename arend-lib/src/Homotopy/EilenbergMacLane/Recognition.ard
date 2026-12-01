@@ -29,10 +29,10 @@
 \func K-recognize.{u} {G : CGroup.{u}} (r : Nat) {Y : Pointed.{u}} (c : isNConnectedType (suc r) Y) (h : Y ofHLevel_-1+ suc (suc r))
                       (phi : Iso {GroupCat.{u}} {G} {PiGroup r Y})
   : PointedEquiv (K G (suc r)) Y \cowith
-  | map => map r h phi
+  | map => map r h (Iso.f {phi})
   | map-isEquiv => isEquiv r c h phi
   \where {
-    \func map.{u} {G : CGroup.{u}} (r : Nat) {Y : Pointed.{u}} (h : Y ofHLevel_-1+ suc (suc r)) (phi : Iso {GroupCat.{u}} {G} {PiGroup r Y})
+    \func map.{u} {G : CGroup.{u}} (r : Nat) {Y : Pointed.{u}} (h : Y ofHLevel_-1+ suc (suc r)) (phi : GroupHom G (PiGroup r Y))
       : K G (suc r) ->* Y \elim r
       | 0 => (K1-gpdRec h base (loops h phi) (loops-comp h phi), idp)
       | suc r => extend h (map r (h base base) (shift phi))
@@ -51,9 +51,9 @@
          *> SuspLoopEquiv.fromSusp.loop-unit (SuspLoopEquiv.toSusp e)
          *> QEquiv.f_sec {SuspLoopEquiv.adjoint (K G (suc r)) Y} e
 
-    \lemma pi-hom.{u} {G : CGroup.{u}} (r : Nat) {Y : Pointed.{u}} (h : Y ofHLevel_-1+ suc (suc r)) (phi : Iso {GroupCat.{u}} {G} {PiGroup r Y})
-      : piGroupMap r (map r h phi) GroupHom.∘ PiGroup_K.hom r = Iso.f {phi} \elim r
-      | 0 => exts \lam g => pmap in0 (idp_*> (loops h phi g)) *> QEquiv.f_sec {in0Equiv h} (Iso.f {phi} g)
+    \lemma pi-hom.{u} {G : CGroup.{u}} (r : Nat) {Y : Pointed.{u}} (h : Y ofHLevel_-1+ suc (suc r)) (phi : GroupHom G (PiGroup r Y))
+      : piGroupMap r (map r h phi) GroupHom.∘ PiGroup_K.hom r = phi \elim r
+      | 0 => exts \lam g => pmap in0 (idp_*> (loops h phi g)) *> QEquiv.f_sec {in0Equiv h} (phi g)
       | suc r => exts \lam t =>
           inv (piMap-loopShift.square {suc r} {K G (suc (suc r))} {Y} {map (suc r) h phi}
                                       (piMap (suc r) {K G (suc r)} {Loop (K G (suc (suc r)))} (K-loopUnit (suc r)) (PiGroup_K.hom r t)))
@@ -62,33 +62,36 @@
                                 (K-loopUnit (suc r)) (PiGroup_K.hom r t))
                 *> pmap (\lam (f : K G (suc r) ->* Loop Y) => piMap (suc r) {K G (suc r)} {Loop Y} f (PiGroup_K.hom r t)) (triangle h (map r (h base base) (shift phi)))
                 *> pmap (\lam (F : GroupHom G (PiGroup r (Loop Y))) => F t) (pi-hom r (h base base) (shift phi)))
-          *> path (\lam i => (Iso.f_hinv {PiGroup_LoopShift.iso r Y} @ i) (Iso.f {phi} t))
+          *> path (\lam i => (Iso.f_hinv {PiGroup_LoopShift.iso r Y} @ i) (phi t))
 
-    \func shift.{u} {G : CGroup.{u}} {r : Nat} {Y : Pointed.{u}} (phi : Iso {GroupCat.{u}} {G} {PiGroup (suc r) Y})
+    \func shift.{u} {G : CGroup.{u}} {r : Nat} {Y : Pointed.{u}} (phi : GroupHom G (PiGroup (suc r) Y)) : GroupHom G (PiGroup r (Loop Y))
+      => Iso.hinv {PiGroup_LoopShift.iso r Y} GroupHom.∘ phi
+
+    \func shiftIso.{u} {G : CGroup.{u}} {r : Nat} {Y : Pointed.{u}} (phi : Iso {GroupCat.{u}} {G} {PiGroup (suc r) Y})
       : Iso {GroupCat.{u}} {G} {PiGroup r (Loop Y)}
       => oIso phi (Iso.reverse {PiGroup_LoopShift.iso r Y})
 
     \func in0Equiv {Y : Pointed} (h : Y ofHLevel_-1+ 2) : QEquiv (in0 {base {Y} = base})
       => IsEquiv.toQEquiv (Trunc0.in0-isEquiv \lam p q => ToProp.fromProp (h base base p q))
 
-    \func loops.{u} {G : CGroup.{u}} {Y : Pointed.{u}} (h : Y ofHLevel_-1+ 2) (phi : Iso {GroupCat.{u}} {G} {PiGroup 0 Y}) (g : G) : base {Y} = base
-      => QEquiv.ret {in0Equiv h} (Iso.f {phi} g)
+    \func loops.{u} {G : CGroup.{u}} {Y : Pointed.{u}} (h : Y ofHLevel_-1+ 2) (phi : GroupHom G (PiGroup 0 Y)) (g : G) : base {Y} = base
+      => QEquiv.ret {in0Equiv h} (phi g)
 
-    \func loops-comp.{u} {G : CGroup.{u}} {Y : Pointed.{u}} (h : Y ofHLevel_-1+ 2) (phi : Iso {GroupCat.{u}} {G} {PiGroup 0 Y}) (g g' : G)
+    \func loops-comp.{u} {G : CGroup.{u}} {Y : Pointed.{u}} (h : Y ofHLevel_-1+ 2) (phi : GroupHom G (PiGroup 0 Y)) (g g' : G)
       : loops h phi g *> loops h phi g' = loops h phi (g * g')
       => QEquiv.isInj {in0Equiv h} (pmap2 (Semigroup.* {PiGroup 0 Y}) (QEquiv.f_sec {in0Equiv h} _) (QEquiv.f_sec {in0Equiv h} _)
-                                     *> inv (GroupHom.func-* {Iso.f {phi}}) *> inv (QEquiv.f_sec {in0Equiv h} _))
+                                     *> inv (GroupHom.func-* {phi}) *> inv (QEquiv.f_sec {in0Equiv h} _))
 
     \lemma isEquiv.{u} {G : CGroup.{u}} (r : Nat) {Y : Pointed.{u}} (c : isNConnectedType (suc r) Y) (h : Y ofHLevel_-1+ suc (suc r))
                        (phi : Iso {GroupCat.{u}} {G} {PiGroup r Y})
-      : IsEquiv (map r h phi).1 \elim r
-      | 0 => whiteheadPointed {K G 1} {Y} (map 0 h phi) K1-connected c
+      : IsEquiv (map r h (Iso.f {phi})).1 \elim r
+      | 0 => whiteheadPointed {K G 1} {Y} (map 0 h (Iso.f {phi})) K1-connected c
                (IsEquiv.rightFactor (inP K1-loopEquiv)
-                 (transport IsEquiv (ext \lam g => inv (idp_*> (loops h phi g)))
+                 (transport IsEquiv (ext \lam g => inv (idp_*> (loops h (Iso.f {phi}) g)))
                    (IsEquiv.trans (inP (GroupCat.equivOfIso phi)) (inP (symQEquiv (in0Equiv h))))))
-      | suc r => whiteheadPointed {K G (suc (suc r))} {Y} (map (suc r) h phi)
+      | suc r => whiteheadPointed {K G (suc (suc r))} {Y} (map (suc r) h (Iso.f {phi}))
                    (nconnected-mono {1} {suc (suc r)} (suc<=suc zero<=_) (K-connected {G} (suc r))) (nconnected-mono {1} {suc (suc r)} (suc<=suc zero<=_) c)
                    (IsEquiv.rightFactor (K-loopUnit-isEquiv {G} (suc r))
-                     (transport IsEquiv (pmap __.1 (inv (triangle h (map r (h base base) (shift phi)))))
-                       (isEquiv r (loop-nconnected {suc r} Y c) (h base base) (shift phi))))
+                     (transport IsEquiv (pmap __.1 (inv (triangle h (map r (h base base) (shift (Iso.f {phi}))))))
+                       (isEquiv r (loop-nconnected {suc r} Y c) (h base base) (shiftIso phi))))
   }

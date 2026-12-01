@@ -1,0 +1,467 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat
+\import Algebra.Group.GroupHom
+\import Algebra.Group.Transfer
+\import Category (Iso)
+\import Algebra.Meta
+\import Algebra.Monoid
+\import Arith.Int
+\import Equiv
+\import Function (IsInj)
+\import Function.Iterate
+\import Homotopy.HomotopyGroup
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping (loopExt, Map*)
+\import Algebra.Ordered
+\import Arith.Nat
+\import Logic
+\import Order.Biordered
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Paths
+\import Paths.Meta
+\import Set
+
+\open ->* (∘*)
+\open PointedEquiv (∘~)
+
+\record Spectrum.{u} (B : \Type u)
+  | level : Int -> B -> Pointed.{u}
+  | deloop (n : Int) (b : B) : PointedEquiv (level n b) (Loop (level (isuc n) b))
+  \where {
+    \func cast.{u} {B : \Type u} (S : Spectrum.{u} B) {n m : Int} (p : n = m) (b : B) : PointedEquiv (S.level n b) (S.level m b) \elim m, p
+      | _, idp => PointedEquiv.id
+
+    \func pull.{u} {B' B : \Type u} (s : B' -> B) (S : Spectrum.{u} B) : Spectrum.{u} B' \cowith
+      | level n b => S.level n (s b)
+      | deloop n b => S.deloop n (s b)
+
+    \func shift.{u} {B : \Type u} (a : Int) (S : Spectrum.{u} B) : Spectrum.{u} B \cowith
+      | level n b => S.level (n + a) b
+      | deloop n b => loopEquiv (cast S (isuc_+ n a) b) ∘~ S.deloop (n + a) b
+
+    \func suspend.{u} {B : \Type u} (S : Spectrum.{u} B) : Spectrum.{u} B \cowith
+      | level n b => S.level (isuc n) b
+      | deloop n b => S.deloop (isuc n) b
+
+    \func double.{u} {B : \Type u} (S : Spectrum.{u} B) (n : Int) (b : B)
+      : PointedEquiv (S.level n b) (Loop (Loop (S.level (isuc (isuc n)) b)))
+      => loopEquiv (S.deloop (isuc n) b) ∘~ S.deloop n b
+
+    \func Pi0.{u} {B : \Type u} (S : Spectrum.{u} B) (n : Int) (b : B) : AbGroup.{u}
+      => injectiveAbGroup (target S n b) (equiv S n b) (equiv-inj S n b)
+                          (in0 base) (Trunc0.map2 __ __ (add S n b)) (Trunc0.map __ (neg S n b))
+                          (pmap in0 (double S n b).map.2) (equiv-+ S n b) (equiv-neg S n b)
+      \where {
+        \func target.{u} {B : \Type u} (S : Spectrum.{u} B) (n : Int) (b : B) : AbGroup.{u}
+          => AbGroup.fromCGroup (PiCGroup 0 (S.level (isuc (isuc n)) b))
+
+        \func undouble.{u} {B : \Type u} (S : Spectrum.{u} B) (n : Int) (b : B) : Loop (Loop (S.level (isuc (isuc n)) b)) -> S.level n b
+          => Section.ret {PointedEquiv.toHAEquiv (double S n b)}
+
+        \func add.{u} {B : \Type u} (S : Spectrum.{u} B) (n : Int) (b : B) (x y : S.level n b) : S.level n b
+          => undouble S n b ((double S n b).map.1 x *> (double S n b).map.1 y)
+
+        \func neg.{u} {B : \Type u} (S : Spectrum.{u} B) (n : Int) (b : B) (x : S.level n b) : S.level n b
+          => undouble S n b (inv ((double S n b).map.1 x))
+
+        \func equiv.{u} {B : \Type u} (S : Spectrum.{u} B) (n : Int) (b : B) (c : Trunc0 (S.level n b)) : target S n b
+          => Trunc0.map c (double S n b).map.1
+
+        \lemma equiv-inj.{u} {B : \Type u} (S : Spectrum.{u} B) (n : Int) (b : B) : IsInj (equiv S n b)
+          => IsEquiv.isInj (Trunc0.map-isEquiv (double S n b).map-isEquiv)
+
+        \lemma equiv-+.{u} {B : \Type u} (S : Spectrum.{u} B) (n : Int) (b : B) (c d : Trunc0 (S.level n b))
+          : equiv S n b (Trunc0.map2 c d (add S n b)) = (AddMonoid.+ {target S n b}) (equiv S n b c) (equiv S n b d) \elim c, d
+          | in0 x, in0 y => pmap in0 (Retraction.f_sec {PointedEquiv.toHAEquiv (double S n b)} _)
+
+        \lemma equiv-neg.{u} {B : \Type u} (S : Spectrum.{u} B) (n : Int) (b : B) (c : Trunc0 (S.level n b))
+          : equiv S n b (Trunc0.map c (neg S n b)) = (AddGroup.negative {target S n b}) (equiv S n b c) \elim c
+          | in0 x => pmap in0 (Retraction.f_sec {PointedEquiv.toHAEquiv (double S n b)} _)
+
+        \func toPi2.{u} {B : \Type u} (S : Spectrum.{u} B) (n : Int) (b : B)
+          : AddGroupHom (Pi0 S n b) (AddGroup.fromGroup (PiGroup 1 (S.level (isuc (isuc n)) b))) \cowith
+          | func => equiv S n b
+          | func-+ => equiv-+ S n b _ _
+
+        \lemma toPi2-isEquiv.{u} {B : \Type u} (S : Spectrum.{u} B) (n : Int) (b : B) : IsEquiv (toPi2 S n b)
+          => Trunc0.map-isEquiv (double S n b).map-isEquiv
+
+        \func hom.{u} {B B' : \Type u} {X : Spectrum.{u} B} {Y : Spectrum.{u} B'} {n m : Int} {b : B} {b' : B'}
+                      (h0 : X.level n b ->* Y.level m b') (h2 : X.level (isuc (isuc n)) b ->* Y.level (isuc (isuc m)) b')
+                      (sq : \Pi (x : X.level n b) -> (double Y m b').map.1 (h0.1 x)
+                                                     = (Loop-Func (Loop-Func h2)).1 ((double X n b).map.1 x))
+          : AddGroupHom (Pi0 X n b) (Pi0 Y m b')
+          => squareHom (toPi2 X n b) (toPi2 Y m b') (equiv-inj Y m b') (\lam c => Trunc0.map c h0.1)
+                       (AddGroupHom.fromGroupHom (piGroupMap 1 h2)) (hom-square h0 h2 sq)
+
+        \lemma hom-square.{u} {B B' : \Type u} {X : Spectrum.{u} B} {Y : Spectrum.{u} B'} {n m : Int} {b : B} {b' : B'}
+                              (h0 : X.level n b ->* Y.level m b') (h2 : X.level (isuc (isuc n)) b ->* Y.level (isuc (isuc m)) b')
+                              (sq : \Pi (x : X.level n b) -> (double Y m b').map.1 (h0.1 x)
+                                                             = (Loop-Func (Loop-Func h2)).1 ((double X n b).map.1 x))
+                              (c : Trunc0 (X.level n b))
+          : equiv Y m b' (Trunc0.map c h0.1) = piMap 2 h2 (equiv X n b c) \elim c
+          | in0 x => pmap in0 (sq x)
+
+        \func double-square.{u} {B : \Type u} {X Y : Spectrum.{u} B} (f : SpMap X Y) (n : Int) (b : B) (x : X.level n b)
+          : (double Y n b).map.1 ((f.map n b).1 x)
+            = (Loop-Func (Loop-Func (f.map (isuc (isuc n)) b))).1 ((double X n b).map.1 x)
+          => pmap (Loop-Func (Y.deloop (isuc n) b).map).1 (->*.happly (f.square n b) x)
+             *> inv (->*.happly (Loop-Func-comp (Y.deloop (isuc n) b).map (f.map (isuc n) b)) ((X.deloop n b).map.1 x))
+             *> ->*.happly (pmap (Loop-Func {X.level (isuc n) b} {Loop (Y.level (isuc (isuc n)) b)}) (f.square (isuc n) b)) ((X.deloop n b).map.1 x)
+             *> ->*.happly (Loop-Func-comp (Loop-Func (f.map (isuc (isuc n)) b)) (X.deloop (isuc n) b).map) ((X.deloop n b).map.1 x)
+
+        \func map.{u} {B : \Type u} {X Y : Spectrum.{u} B} (f : SpMap X Y) (n : Int) (b : B) : AddGroupHom (Pi0 X n b) (Pi0 Y n b)
+          => hom (f.map n b) (f.map (isuc (isuc n)) b) (double-square f n b)
+
+        \func shiftHom.{u} {B : \Type u} (a : Int) (S : Spectrum.{u} B) (n : Int) (b : B) : AddGroupHom (Pi0 (shift a S) n b) (Pi0 S (n + a) b)
+          => hom {B} {B} {shift a S} {S} {n} {n + a} {b} {b} ->*.id
+                 (cast S (inv (isuc_+ (isuc n) a) *> pmap isuc (inv (isuc_+ n a))) b).map
+                 (shift-sq S (isuc_+ n a) (isuc_+ (isuc n) a) (inv (isuc_+ (isuc n) a) *> pmap isuc (inv (isuc_+ n a))) b)
+
+        \func shift-sq.{u} {B : \Type u} (S : Spectrum.{u} B) {x y1 y2 : Int} (c1 : isuc x = y1) (c2 : isuc y1 = y2) (pp : y2 = isuc (isuc x)) (b : B) (t : S.level x b)
+          : (double S x b).map.1 t
+            = (Loop-Func (Loop-Func (cast S pp b).map)).1
+                ((Loop-Func (Loop-Func (cast S c2 b).map ∘* (S.deloop y1 b).map)).1 ((Loop-Func (cast S c1 b).map).1 ((S.deloop x b).map.1 t))) \elim y1, y2, c1, c2
+          | _, _, idp, idp => transport (\lam (r : isuc (isuc x) = isuc (isuc x)) => (double S x b).map.1 t
+                                           = (Loop-Func (Loop-Func (cast S r b).map)).1
+                                               ((Loop-Func (Loop-Func (->*.id {S.level (isuc (isuc x)) b}) ∘* (S.deloop (isuc x) b).map)).1
+                                                 ((Loop-Func (->*.id {S.level (isuc x) b})).1 ((S.deloop x b).map.1 t))))
+                                        (prop-pi {isuc (isuc x) = isuc (isuc x)} {idp} {pp})
+                                        (inv (->*.happly (pmap (Loop-Func {Loop (S.level (isuc (isuc x)) b)} {Loop (S.level (isuc (isuc x)) b)}) (Loop-Func-id {S.level (isuc (isuc x)) b})
+                                                          *> Loop-Func-id {Loop (S.level (isuc (isuc x)) b)}) _
+                                              *> ->*.happly (pmap (Loop-Func {S.level (isuc x) b} {Loop (S.level (isuc (isuc x)) b)})
+                                                                  (pmap (`∘* (S.deloop (isuc x) b).map) (Loop-Func-id {S.level (isuc (isuc x)) b}))) _
+                                              *> pmap (Loop-Func (S.deloop (isuc x) b).map).1 (->*.happly (Loop-Func-id {S.level (isuc x) b}) _)))
+
+        \func shiftIso.{u} {B : \Type u} (a : Int) (S : Spectrum.{u} B) (n : Int) (b : B) : Iso {AbGroupCat.{u}} (shiftHom a S n b)
+          => AbGroupCat.isoOfEquiv (shiftHom a S n b) (Trunc0.mapEquiv idEquiv)
+
+        \lemma map-id.{u} {B : \Type u} {X : Spectrum.{u} B} (n : Int) (b : B) : map (SpMap.id {B} {X}) n b = AddGroupHom.id
+          => exts Trunc0.map-id
+
+        \lemma map-comp.{u} {B : \Type u} {X Y Z : Spectrum.{u} B} (g : SpMap Y Z) (f : SpMap X Y) (n : Int) (b : B)
+          : map (SpMap.comp g f) n b = map g n b AddGroupHom.∘ map f n b
+          => exts \lam c => inv (Trunc0.map-comp c _ _)
+      }
+
+    \func levelExt.{u} {B : \Type u} (S : Spectrum.{u} B) (n : Int) (b : B) {Y : Pointed} {g g' : Y ->* S.level n b}
+                       (h : \Pi (y : Y) -> g.1 y = g'.1 y) : g = g'
+      => inv (PointedEquiv.inverse-comp {Y} (S.deloop n b) {g} {(S.deloop n b).map ∘* g} idp)
+         *> pmap ((PointedEquiv.inverse (S.deloop n b)).map ∘*)
+                 (loopExt {Y} {S.level (isuc n) b} {(S.deloop n b).map ∘* g} {(S.deloop n b).map ∘* g'} \lam y => pmap (S.deloop n b).map.1 (h y))
+         *> PointedEquiv.inverse-comp {Y} (S.deloop n b) {g'} {(S.deloop n b).map ∘* g'} idp
+
+    \func lowest (j : Int) : Int => pos 2 - j
+
+    \func Pi.{u} {B : \Type u} (S : Spectrum.{u} B) (j : Int) (b : B) : CGroup.{u}
+      => PiCGroup 0 (S.level (lowest j) b)
+      \where {
+        \func adj.{u} {B : \Type u} (S : Spectrum.{u} B) (n : Int) (d : Nat) (b : B)
+          : GroupHom (PiGroup (suc d) (S.level n b)) (PiGroup (suc (suc d)) (S.level (isuc n) b))
+          => deloopHom (suc d) (S.deloop n b)
+
+        \lemma adj-isEquiv.{u} {B : \Type u} (S : Spectrum.{u} B) (n : Int) (d : Nat) (b : B) : IsEquiv (adj S n d b)
+          => deloopHom-isEquiv (suc d) (S.deloop n b)
+
+        \func deloopHom.{u} (d : Nat) {Y Y' : Pointed.{u}} (e : PointedEquiv Y (Loop Y')) : GroupHom (PiGroup d Y) (PiGroup (suc d) Y')
+          => PiGroup_LoopShift.hom d Y' GroupHom.∘ piGroupMap d {Y} {Loop Y'} e.map
+
+        \lemma deloopHom-isEquiv.{u} (d : Nat) {Y Y' : Pointed.{u}} (e : PointedEquiv Y (Loop Y')) : IsEquiv (deloopHom d e)
+          => IsEquiv.trans (piMap-isEquiv (suc d) {Y} {Loop Y'} e.map e.map-isEquiv) (Trunc0.map-isEquiv (omegaShift.isEquiv (suc d) Y'))
+
+        \func up.{u} {B : \Type u} (S : Spectrum.{u} B) (j : Int) (b : B) (k : Nat)
+          : GroupHom (Pi S j b) (PiGroup (suc k) (S.level (iterr isuc k (lowest j)) b)) \elim k
+          | 0 => GroupHom.id
+          | suc k => adj S (iterr isuc k (lowest j)) k b GroupHom.∘ up S j b k
+
+        \lemma up-isEquiv.{u} {B : \Type u} (S : Spectrum.{u} B) (j : Int) (b : B) (k : Nat) : IsEquiv (up S j b k) \elim k
+          | 0 => inP idEquiv
+          | suc k => IsEquiv.trans (up-isEquiv S j b k) (adj-isEquiv S _ k b)
+
+        \func map.{u} {B : \Type u} {X Y : Spectrum.{u} B} (f : SpMap X Y) (j : Int) (b : B) : GroupHom (Pi X j b) (Pi Y j b)
+          => piGroupMap 1 (f.map (lowest j) b)
+
+        \lemma adj-natural.{u} {B : \Type u} {X Y : Spectrum.{u} B} (f : SpMap X Y) (n : Int) (d : Nat) (b : B)
+                               (t : PiGroup (suc d) (X.level n b))
+          : adj Y n d b (piGroupMap (suc d) (f.map n b) t) = piGroupMap (suc (suc d)) (f.map (isuc n) b) (adj X n d b t)
+          => deloopHom-natural (suc d) (X.deloop n b) (Y.deloop n b) (f.map n b) (f.map (isuc n) b) (f.square n b) t
+
+        \lemma deloopHom-natural.{u} (d : Nat) {Y Y' Z Z' : Pointed.{u}} (e : PointedEquiv Y (Loop Y')) (e' : PointedEquiv Z (Loop Z'))
+                                     (m : Y ->* Z) (m' : Y' ->* Z') (sq : e'.map ∘* m = Loop-Func m' ∘* e.map) (t : PiGroup d Y)
+          : deloopHom d e' (piGroupMap d m t) = piGroupMap (suc d) m' (deloopHom d e t) \elim t
+          | in0 w => pmap in0 (pmap (omegaShift (suc d) Z').1
+                                    (inv (->*.happly (Omega^-Func.comp (suc d) {Y} {Z} {Loop Z'} e'.map m) w)
+                                     *> ->*.happly (pmap (Omega^-Func (suc d) {Y} {Loop Z'}) sq) w
+                                     *> ->*.happly (Omega^-Func.comp (suc d) {Y} {Loop Y'} {Loop Z'} (Loop-Func m') e.map) w)
+                               *> ->*.happly (omegaShift.natural (suc d) m') ((Omega^-Func (suc d) {Y} {Loop Y'} e.map).1 w))
+
+        \lemma up-natural.{u} {B : \Type u} {X Y : Spectrum.{u} B} (f : SpMap X Y) (j : Int) (b : B) (k : Nat) (t : Pi X j b)
+          : up Y j b k (map f j b t) = piGroupMap (suc k) (f.map (iterr isuc k (lowest j)) b) (up X j b k t) \elim k
+          | 0 => idp
+          | suc k => pmap (adj Y _ k b) (up-natural f j b k t) *> adj-natural f _ k b (up X j b k t)
+
+        \func shiftHom.{u} {B : \Type u} (a : Int) (S : Spectrum.{u} B) (j : Int) (b : B)
+          : GroupHom (Pi (shift a S) j b) (Pi S (j - a) b)
+          => piGroupMap 1 (cast S lowest-shift b).map
+
+        \lemma shiftHom-isEquiv.{u} {B : \Type u} (a : Int) (S : Spectrum.{u} B) (j : Int) (b : B) : IsEquiv (shiftHom a S j b)
+          => piMap-isEquiv 2 (cast S lowest-shift b).map (cast S lowest-shift b).map-isEquiv
+
+        \lemma lowest-shift {j a : Int} : lowest j + a = lowest (j - a)
+          => equation.cRing
+      }
+  }
+
+\record SpMap.{u} {B : \Type u} (Dom Cod : Spectrum.{u} B)
+  | map (n : Int) (b : B) : Dom.level n b ->* Cod.level n b
+  | square (n : Int) (b : B) : (Cod.deloop n b).map ∘* map n b = Loop-Func (map (isuc n) b) ∘* (Dom.deloop n b).map
+  \where {
+    \func id.{u} {B : \Type u} {S : Spectrum.{u} B} : SpMap S S \cowith
+      | map _ _ => ->*.id
+      | square n b => ->*.compose-id (S.deloop n b).map *> inv (pmap (`∘* (S.deloop n b).map) Loop-Func-id)
+
+    \func comp.{u} {B : \Type u} {X Y Z : Spectrum.{u} B} (g : SpMap Y Z) (f : SpMap X Y) : SpMap X Z \cowith
+      | map n b => g.map n b ∘* f.map n b
+      | square n b =>
+        ->*.compose-assoc (Z.deloop n b).map (g.map n b) (f.map n b)
+        *> pmap (`∘* f.map n b) (g.square n b)
+        *> inv (->*.compose-assoc (Loop-Func (g.map (isuc n) b)) (Y.deloop n b).map (f.map n b))
+        *> pmap (Loop-Func (g.map (isuc n) b) ∘*) (f.square n b)
+        *> ->*.compose-assoc (Loop-Func (g.map (isuc n) b)) (Loop-Func (f.map (isuc n) b)) (X.deloop n b).map
+        *> pmap (`∘* (X.deloop n b).map) (inv (Loop-Func-comp (g.map (isuc n) b) (f.map (isuc n) b)))
+
+    \func pull.{u} {B' B : \Type u} (s : B' -> B) {X Y : Spectrum.{u} B} (f : SpMap X Y) : SpMap (Spectrum.pull s X) (Spectrum.pull s Y) \cowith
+      | map n b => f.map n (s b)
+      | square n b => f.square n (s b)
+
+    \func suspend.{u} {B : \Type u} {X Y : Spectrum.{u} B} (f : SpMap X Y) : SpMap (Spectrum.suspend X) (Spectrum.suspend Y) \cowith
+      | map n b => f.map (isuc n) b
+      | square n b => f.square (isuc n) b
+
+    \func shift.{u} {B : \Type u} (a : Int) {X Y : Spectrum.{u} B} (f : SpMap X Y) : SpMap (Spectrum.shift a X) (Spectrum.shift a Y) \cowith
+      | map n b => f.map (n + a) b
+      | square n b => castSquare f (isuc_+ n a) b
+
+    \lemma equiv-down.{u} {B : \Type u} {X Y : Spectrum.{u} B} (f : SpMap X Y) (n : Int) (b : B) (e : IsEquiv (f.map (isuc n) b).1)
+      : IsEquiv (f.map n b).1
+      => IsEquiv.leftFactor (Y.deloop n b).map-isEquiv
+           (transport IsEquiv (pmap __.1 (inv (f.square n b)))
+                      (IsEquiv.trans (X.deloop n b).map-isEquiv (Loop-Func.isEquiv {X.level (isuc n) b} {Y.level (isuc n) b} (f.map (isuc n) b) e)))
+
+    \lemma equiv-below.{u} {B : \Type u} {X Y : Spectrum.{u} B} (f : SpMap X Y) (n : Int) (b : B) (j : Nat)
+                           (e : IsEquiv (f.map (iterr isuc j n) b).1) : IsEquiv (f.map n b).1 \elim j
+      | 0 => e
+      | suc j => equiv-below f n b j (equiv-down f (iterr isuc j n) b e)
+
+    \func fromAbove.{u} {B : \Type u} {E U : Spectrum.{u} B} (N : Int) (hi : \Pi (n : Int) -> N <= n -> \Pi (b : B) -> E.level n b ->* U.level n b)
+                        (hiSq : \Pi (n : Int) (p : N <= n) (p' : N <= isuc n) (b : B)
+                                  -> (U.deloop n b).map ∘* hi n p b = Loop-Func (hi (isuc n) p' b) ∘* (E.deloop n b).map)
+      : SpMap E U \cowith
+      | map n b => glue N hi (fuel N n) n (fuel-le N n) b
+      | square n b => pmap ((U.deloop n b).map ∘*) (glue-any N hi hiSq (fuel N n) (suc (fuel N (isuc n))) n (fuel-le N n) (fuel-le N (isuc n)) b)
+                      *> desc-square n b (glue N hi (fuel N (isuc n)) (isuc n) (fuel-le N (isuc n)) b)
+      \where {
+        \func desc.{u} {B : \Type u} {E U : Spectrum.{u} B} (n : Int) (b : B) (g : E.level (isuc n) b ->* U.level (isuc n) b) : E.level n b ->* U.level n b
+          => (PointedEquiv.inverse (U.deloop n b)).map ∘* (Loop-Func g ∘* (E.deloop n b).map)
+
+        \func desc-square.{u} {B : \Type u} {E U : Spectrum.{u} B} (n : Int) (b : B) (g : E.level (isuc n) b ->* U.level (isuc n) b)
+          : (U.deloop n b).map ∘* desc n b g = Loop-Func g ∘* (E.deloop n b).map
+          => ->*.compose-assoc (U.deloop n b).map (PointedEquiv.inverse (U.deloop n b)).map (Loop-Func g ∘* (E.deloop n b).map)
+             *> pmap (`∘* (Loop-Func g ∘* (E.deloop n b).map)) (PointedEquiv.inverse-sec (U.deloop n b))
+
+        \func desc-of.{u} {B : \Type u} {E U : Spectrum.{u} B} (n : Int) (b : B) {g0 : E.level n b ->* U.level n b} (g : E.level (isuc n) b ->* U.level (isuc n) b)
+                          (s : (U.deloop n b).map ∘* g0 = Loop-Func g ∘* (E.deloop n b).map) : g0 = desc n b g
+          => inv (PointedEquiv.inverse-comp {E.level n b} (U.deloop n b) s)
+
+        \func glue.{u} {B : \Type u} {E U : Spectrum.{u} B} (N : Int) (hi : \Pi (n : Int) -> N <= n -> \Pi (b : B) -> E.level n b ->* U.level n b)
+                       (k : Nat) (n : Int) (p : N <= iterl isuc k n) (b : B) : E.level n b ->* U.level n b \elim k
+          | 0 => hi n p b
+          | suc k => desc n b (glue N hi k (isuc n) p b)
+
+        \lemma mono {N : Int} (k : Nat) {n : Int} (p : N <= n) : N <= iterl isuc k n \elim k
+          | 0 => p
+          | suc k => mono k (p <=∘ <=-less id<isuc)
+
+        \func glue-any.{u} {B : \Type u} {E U : Spectrum.{u} B} (N : Int) (hi : \Pi (n : Int) -> N <= n -> \Pi (b : B) -> E.level n b ->* U.level n b)
+                           (hiSq : \Pi (n : Int) (p : N <= n) (p' : N <= isuc n) (b : B)
+                                     -> (U.deloop n b).map ∘* hi n p b = Loop-Func (hi (isuc n) p' b) ∘* (E.deloop n b).map)
+                           (k k' : Nat) (n : Int) (p : N <= iterl isuc k n) (p' : N <= iterl isuc k' n) (b : B)
+          : glue N hi k n p b = glue N hi k' n p' b \elim k, k'
+          | 0, 0 => pmap (\lam q => hi n q b) prop-pi
+          | suc k, suc k' => pmap (desc n b) (glue-any N hi hiSq k k' (isuc n) p p' b)
+          | suc k, 0 => pmap (desc n b) (glue-any N hi hiSq k 0 (isuc n) p (p' <=∘ <=-less id<isuc) b) *> inv (desc-of n b _ (hiSq n p' _ b))
+          | 0, suc k' => desc-of n b _ (hiSq n p _ b) *> pmap (desc n b) (glue-any N hi hiSq 0 k' (isuc n) (p <=∘ <=-less id<isuc) p' b)
+
+        \func fuel (N n : Int) : Nat => iabs (N - n)
+
+        \lemma fuel-le (N n : Int) : N <= iterl isuc (fuel N n) n
+          => transportInv (N <=) (iterl-isuc (fuel N n) n)
+               (\have | a : N - n <= pos (iabs (N - n)) => IntRing.abs>=id <=∘ =_<= (inv iabs=abs)
+                \in linarith)
+
+        \lemma iterl-isuc (k : Nat) (n : Int) : iterl isuc k n = n + pos k \elim k
+          | 0 => inv zro-right
+          | suc k => iterl-isuc k (isuc n) *> inv (isuc_+ n (pos k)) *> pmap isuc (IntRing.+-comm {n} {pos k}) *> inv IntRing.suc-left *> IntRing.+-comm
+
+        \func high.{u} {B : \Type u} {E U : Spectrum.{u} B} (N : Int) (hi : \Pi (n : Int) -> N <= n -> \Pi (b : B) -> E.level n b ->* U.level n b)
+                        (hiSq : \Pi (n : Int) (p : N <= n) (p' : N <= isuc n) (b : B)
+                                  -> (U.deloop n b).map ∘* hi n p b = Loop-Func (hi (isuc n) p' b) ∘* (E.deloop n b).map)
+                        (n : Int) (p : N <= n) (b : B) (x : E.level n b)
+          : ((fromAbove N hi hiSq).map n b).1 x = (hi n p b).1 x
+          => ->*.happly (glue-any N hi hiSq (fuel N n) 0 n (fuel-le N n) p b) x
+      }
+
+    \func fromAboveNat.{u} {B : \Type u} {E U : Spectrum.{u} B} (N : Int)
+                           (hi : \Pi (k : Nat) (b : B) -> E.level (iterr isuc k N) b ->* U.level (iterr isuc k N) b)
+                           (hiSq : \Pi (k : Nat) (b : B) -> (U.deloop (iterr isuc k N) b).map ∘* hi k b = Loop-Func (hi (suc k) b) ∘* (E.deloop (iterr isuc k N) b).map)
+      : SpMap E U
+      => fromAbove N (hiInt N hi) (\lam n p p' b => trSq N hi hiSq (kOf N n) (kOf N (isuc n)) (kOf-suc N n p) (kOf-eq N n p) (kOf-eq N (isuc n) p') b)
+      \where {
+        \func hiInt.{u} {B : \Type u} {E U : Spectrum.{u} B} (N : Int)
+                        (hi : \Pi (k : Nat) (b : B) -> E.level (iterr isuc k N) b ->* U.level (iterr isuc k N) b)
+                        (n : Int) (p : N <= n) (b : B) : E.level n b ->* U.level n b
+          => transport (\lam m => E.level m b ->* U.level m b) (kOf-eq N n p) (hi (kOf N n) b)
+
+        \func kOf (N n : Int) : Nat => iabs (n - N)
+
+        \lemma iterr-isuc (k : Nat) (N : Int) : iterr isuc k N = N + pos k \elim k
+          | 0 => inv zro-right
+          | suc k => pmap isuc (iterr-isuc k N) *> inv IntRing.suc-right
+
+        \lemma kOf-pos {N n : Int} (p : N <= n) : pos (kOf N n) = n - N
+          => iabs=abs *> IntRing.abs-ofPos (\have | q : N <= n => p \in (linarith : IntRing.zro <= n - N))
+
+        \lemma kOf-eq (N n : Int) (p : N <= n) : iterr isuc (kOf N n) N = n
+          => iterr-isuc (kOf N n) N *> pmap (N +) (kOf-pos p) *> equation.cRing
+
+        \lemma kOf-suc (N n : Int) (p : N <= n) : suc (kOf N n) = kOf N (isuc n)
+          => unpos (pmap isuc (kOf-pos p) *> isuc_+ n (negative N) *> inv (kOf-pos (p <=∘ <=-less id<isuc)))
+
+        \func trSq.{u} {B : \Type u} {E U : Spectrum.{u} B} (N : Int)
+                       (hi : \Pi (k : Nat) (b : B) -> E.level (iterr isuc k N) b ->* U.level (iterr isuc k N) b)
+                       (hiSq : \Pi (k : Nat) (b : B) -> (U.deloop (iterr isuc k N) b).map ∘* hi k b = Loop-Func (hi (suc k) b) ∘* (E.deloop (iterr isuc k N) b).map)
+                       (k k' : Nat) (kk : suc k = k') {m : Int} (r : iterr isuc k N = m) (r' : iterr isuc k' N = isuc m) (b : B)
+          : (U.deloop m b).map ∘* transport (\lam m => E.level m b ->* U.level m b) r (hi k b)
+            = Loop-Func (transport (\lam m => E.level m b ->* U.level m b) r' (hi k' b)) ∘* (E.deloop m b).map \elim k', kk, m, r
+          | _, idp, _, idp => transport (\lam (r'' : isuc (iterr isuc k N) = isuc (iterr isuc k N)) =>
+                                           (U.deloop (iterr isuc k N) b).map ∘* hi k b
+                                           = Loop-Func (transport (\lam m => E.level m b ->* U.level m b) r'' (hi (suc k) b)) ∘* (E.deloop (iterr isuc k N) b).map)
+                                        (prop-pi {isuc (iterr isuc k N) = isuc (iterr isuc k N)} {idp} {r'}) (hiSq k b)
+
+        \lemma high.{u} {B : \Type u} {E U : Spectrum.{u} B} (N : Int)
+                        (hi : \Pi (k : Nat) (b : B) -> E.level (iterr isuc k N) b ->* U.level (iterr isuc k N) b)
+                        (hiSq : \Pi (k : Nat) (b : B) -> (U.deloop (iterr isuc k N) b).map ∘* hi k b = Loop-Func (hi (suc k) b) ∘* (E.deloop (iterr isuc k N) b).map)
+                        (k : Nat) (b : B) (e : \Pi (j : Nat) -> IsEquiv (hi j b).1) : IsEquiv ((fromAboveNat N hi hiSq).map (iterr isuc k N) b).1
+          => transport IsEquiv (inv (path (\lam i x => fromAbove.high N (hiInt N hi)
+                                           (\lam n p p' b => trSq N hi hiSq (kOf N n) (kOf N (isuc n)) (kOf-suc N n p) (kOf-eq N n p) (kOf-eq N (isuc n) p') b)
+                                           (iterr isuc k N) (high-le N k) b x @ i)))
+                       (tr-equiv (kOf-eq N (iterr isuc k N) (high-le N k)) (e (kOf N (iterr isuc k N))))
+
+        \func high-eq.{u} {B : \Type u} {E U : Spectrum.{u} B} (N : Int)
+                          (hi : \Pi (k : Nat) (b : B) -> E.level (iterr isuc k N) b ->* U.level (iterr isuc k N) b)
+                          (hiSq : \Pi (k : Nat) (b : B) -> (U.deloop (iterr isuc k N) b).map ∘* hi k b = Loop-Func (hi (suc k) b) ∘* (E.deloop (iterr isuc k N) b).map)
+                          (k : Nat) (b : B) : (fromAboveNat N hi hiSq).map (iterr isuc k N) b = hi k b
+          => Spectrum.levelExt U (iterr isuc k N) b \lam x =>
+               fromAbove.high N (hiInt N hi) (\lam n p p' b => trSq N hi hiSq (kOf N n) (kOf N (isuc n)) (kOf-suc N n p) (kOf-eq N n p) (kOf-eq N (isuc n) p') b)
+                              (iterr isuc k N) (high-le N k) b x
+               *> ->*.happly (tr-hi N hi (kOf-self N k) (kOf-eq N (iterr isuc k N) (high-le N k)) b) x
+
+        \lemma kOf-self (N : Int) (k : Nat) : kOf N (iterr isuc k N) = k
+          => unpos (kOf-pos (high-le N k) *> pmap (__ - N) (iterr-isuc k N) *> equation.cRing)
+
+        \func tr-hi.{u} {B : \Type u} {E U : Spectrum.{u} B} (N : Int)
+                        (hi : \Pi (k : Nat) (b : B) -> E.level (iterr isuc k N) b ->* U.level (iterr isuc k N) b)
+                        {k' k : Nat} (q : k' = k) (r : iterr isuc k' N = iterr isuc k N) (b : B)
+          : transport (\lam m => E.level m b ->* U.level m b) r (hi k' b) = hi k b \elim q
+          | idp => pmap (\lam (r' : iterr isuc k N = iterr isuc k N) => transport (\lam m => E.level m b ->* U.level m b) r' (hi k b))
+                        (prop-pi {iterr isuc k N = iterr isuc k N} {r} {idp})
+
+        \lemma high-le (N : Int) (k : Nat) : N <= iterr isuc k N
+          => transportInv (N <=) (iterr-isuc k N) (\have | q : pos 0 <= pos k => pos<=pos zero<=_ \in (linarith : N <= N + pos k))
+
+        \lemma tr-equiv.{u} {B : \Type u} {E U : Spectrum.{u} B} {b : B} {m m' : Int} (r : m = m') {g : E.level m b ->* U.level m b} (e : IsEquiv g.1)
+          : IsEquiv (transport (\lam m => E.level m b ->* U.level m b) r g).1 \elim r
+          | idp => e
+      }
+
+    \func Sq.{u} {B : \Type u} {E U E' U' : Spectrum.{u} B} (h : SpMap E U) (h' : SpMap E' U') (e : SpMap E E') (u : SpMap U U') (n : Int) (b : B) : \Type u
+      => u.map n b ∘* h.map n b = h'.map n b ∘* e.map n b
+
+    \func natDown.{u} {B : \Type u} {E U E' U' : Spectrum.{u} B} (h : SpMap E U) (h' : SpMap E' U') (e : SpMap E E') (u : SpMap U U') (n : Int) (b : B)
+                      (s : Sq h h' e u (isuc n) b) : Sq h h' e u n b
+      => IsEquiv.isInj (Map*.postEquiv (E.level n b) (U'.deloop n b)).map-isEquiv
+           (->*.compose-assoc (U'.deloop n b).map (u.map n b) (h.map n b)
+            *> pmap (`∘* h.map n b) (u.square n b)
+            *> inv (->*.compose-assoc (Loop-Func (u.map (isuc n) b)) (U.deloop n b).map (h.map n b))
+            *> pmap (Loop-Func (u.map (isuc n) b) ∘*) (h.square n b)
+            *> ->*.compose-assoc (Loop-Func (u.map (isuc n) b)) (Loop-Func (h.map (isuc n) b)) (E.deloop n b).map
+            *> pmap (`∘* (E.deloop n b).map) (inv (Loop-Func-comp (u.map (isuc n) b) (h.map (isuc n) b)) *> pmap Loop-Func s
+                                              *> Loop-Func-comp (h'.map (isuc n) b) (e.map (isuc n) b))
+            *> inv (->*.compose-assoc (Loop-Func (h'.map (isuc n) b)) (Loop-Func (e.map (isuc n) b)) (E.deloop n b).map)
+            *> pmap (Loop-Func (h'.map (isuc n) b) ∘*) (inv (e.square n b))
+            *> ->*.compose-assoc (Loop-Func (h'.map (isuc n) b)) (E'.deloop n b).map (e.map n b)
+            *> pmap (`∘* e.map n b) (inv (h'.square n b))
+            *> inv (->*.compose-assoc (U'.deloop n b).map (h'.map n b) (e.map n b)))
+
+    \func natFrom.{u} {B : \Type u} {E U E' U' : Spectrum.{u} B} (h : SpMap E U) (h' : SpMap E' U') (e : SpMap E E') (u : SpMap U U')
+                      (j : Nat) (n : Int) (b : B) (s : Sq h h' e u (iterl isuc j n) b) : Sq h h' e u n b \elim j
+      | 0 => s
+      | suc j => natDown h h' e u n b (natFrom h h' e u j (isuc n) b s)
+
+    -- | Squares of spectrum maps hold at every level once they hold at all high levels.
+    \func natAll.{u} {B : \Type u} {E U E' U' : Spectrum.{u} B} (h : SpMap E U) (h' : SpMap E' U') (e : SpMap E E') (u : SpMap U U') (N : Int)
+                     (hi : \Pi (k : Nat) (b : B) -> Sq h h' e u (iterr isuc k N) b) (n : Int) (b : B) : Sq h h' e u n b
+      => natFrom h h' e u (fromAbove.fuel N n) n b
+           (transport (\lam m => Sq h h' e u m b) (fromAboveNat.kOf-eq N _ (fromAbove.fuel-le N n))
+                      (hi (fromAboveNat.kOf N (iterl isuc (fromAbove.fuel N n) n)) b))
+
+    \func castSquare.{u} {B : \Type u} {X Y : Spectrum.{u} B} (f : SpMap X Y) {k m : Int} (p : isuc k = m) (b : B)
+      : (Loop-Func (Spectrum.cast Y p b).map ∘* (Y.deloop k b).map) ∘* f.map k b
+        = Loop-Func (f.map m b) ∘* (Loop-Func (Spectrum.cast X p b).map ∘* (X.deloop k b).map) \elim m, p
+      | _, idp => pmap (\lam h => (h ∘* (Y.deloop k b).map) ∘* f.map k b) Loop-Func-id *> f.square k b
+                  *> inv (pmap (\lam h => Loop-Func (f.map (isuc k) b) ∘* (h ∘* (X.deloop k b).map)) Loop-Func-id)
+
+    \func inverse.{u} {B : \Type u} {X Y : Spectrum.{u} B} (f : SpMap X Y) (e : \Pi (n : Int) (b : B) -> IsEquiv (f.map n b).1) : SpMap Y X \cowith
+      | map n b => inv-map f e n b
+      | square n b =>
+        \let | E => (X.deloop n b).map
+             | F => (Y.deloop n b).map
+             | G => inv-map f e n b
+             | G' => inv-map f e (isuc n) b
+             | F' => f.map (isuc n) b
+        \in inv (pmap (`∘* (E ∘* G)) Loop-Func-id)
+            *> pmap (\lam k => Loop-Func k ∘* (E ∘* G)) (inv (PointedEquiv.inverse-ret (levelEquiv f e (isuc n) b)))
+            *> pmap (`∘* (E ∘* G)) (Loop-Func-comp G' F')
+            *> inv (->*.compose-assoc (Loop-Func G') (Loop-Func F') (E ∘* G))
+            *> pmap (Loop-Func G' ∘*) (->*.compose-assoc (Loop-Func F') E G)
+            *> pmap (\lam k => Loop-Func G' ∘* (k ∘* G)) (inv (f.square n b))
+            *> pmap (Loop-Func G' ∘*) (inv (->*.compose-assoc F (f.map n b) G))
+            *> pmap (\lam k => Loop-Func G' ∘* (F ∘* k)) (PointedEquiv.inverse-sec (levelEquiv f e n b))
+            *> pmap (Loop-Func G' ∘*) (->*.compose-id F)
+      \where {
+        \func levelEquiv.{u} {B : \Type u} {X Y : Spectrum.{u} B} (f : SpMap X Y) (e : \Pi (n : Int) (b : B) -> IsEquiv (f.map n b).1)
+                             (n : Int) (b : B) : PointedEquiv (X.level n b) (Y.level n b) \cowith
+          | map => f.map n b
+          | map-isEquiv => e n b
+
+        \func inv-map.{u} {B : \Type u} {X Y : Spectrum.{u} B} (f : SpMap X Y) (e : \Pi (n : Int) (b : B) -> IsEquiv (f.map n b).1)
+                          (n : Int) (b : B) : Y.level n b ->* X.level n b
+          => PointedEquiv.map {PointedEquiv.inverse (levelEquiv f e n b)}
+      }
+
+    \func ext.{u} {B : \Type u} {X Y : Spectrum.{u} B} {f g : SpMap X Y} (H : \Pi (n : Int) (b : B) -> f.map n b = g.map n b)
+                  (c : \Pi (n : Int) (b : B) -> pmap ((Y.deloop n b).map ∘*) (H n b) *> g.square n b
+                                                = f.square n b *> pmap (\lam h => Loop-Func h ∘* (X.deloop n b).map) (H (isuc n) b))
+      : f = g
+      => path (\lam i => \new SpMap X Y {
+           | map n b => H n b @ i
+           | square n b => squareOver ((Y.deloop n b).map ∘*) (\lam h => Loop-Func h ∘* (X.deloop n b).map) (H n b) (H (isuc n) b) (c n b) @ i
+         })
+      \where
+        \func squareOver {A A' C : \Type} (F : A -> C) (G : A' -> C) {a1 a2 : A} {a1' a2' : A'} (p : a1 = a2) (q : a1' = a2')
+                         {s : F a1 = G a1'} {t : F a2 = G a2'} (c : pmap F p *> t = s *> pmap G q)
+          : Path (\lam i => F (p @ i) = G (q @ i)) s t \elim p, q
+          | idp, idp => inv c *> idp_*> t
+  }

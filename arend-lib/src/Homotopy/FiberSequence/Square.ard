@@ -1,0 +1,190 @@
+\import Equiv
+\import Equiv.Path
+\import Equiv.Sigma
+\import Homotopy.Fibration
+\import Homotopy.FiberSequence
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Logic
+\import Paths
+\import Paths.Square
+
+\open ->* (∘*)
+
+\func fibSquare {A X A' X' : Pointed} {f : A ->* X} {f' : A' ->* X'} (u : A ->* A') (v : X ->* X') (P : f' ∘* u = v ∘* f)
+  : PointedFib f ->* PointedFib f'
+  => (\lam t => (u.1 t.1, ->*.happly P t.1 *> (pmap v.1 t.2 *> v.2)),
+      Fib.ext base (u.1 base, ->*.happly P base *> (pmap v.1 f.2 *> v.2)) (base, f'.2) u.2 (inv (->*.happly-base P)))
+  \where {
+    \lemma isEquiv.{u} {A X A' X' : Pointed.{u}} {f : A ->* X} {f' : A' ->* X'} {u : A ->* A'} {v : X ->* X'} (P : f' ∘* u = v ∘* f)
+                       (eu : IsEquiv u.1) (ev : IsEquiv v.1) : IsEquiv (fibSquare u v P).1
+      => \have | e1 : IsEquiv (\lam (t : Fib f.1 base) => ((t.1, pmap v.1 t.2 *> v.2) : Fib (\lam a => v.1 (f.1 a)) base))
+                   => transport (\lam P => P) (totalEquiv.{u} {A} {\lam a => f.1 a = base} {\lam a => v.1 (f.1 a) = base} (\lam _ q => pmap v.1 q *> v.2))
+                                (\lam _ => IsEquiv.trans (pmapIsEquiv ev) (inP (pathConcatEquiv-right v.2)))
+               | e2 : IsEquiv (\lam (t : Fib (\lam a => v.1 (f.1 a)) base) => ((t.1, ->*.happly P t.1 *> t.2) : Fib (\lam a => f'.1 (u.1 a)) base))
+                   => transport (\lam P => P) (totalEquiv.{u} {A} {\lam a => v.1 (f.1 a) = base} {\lam a => f'.1 (u.1 a) = base} (\lam a q => ->*.happly P a *> q))
+                                (\lam a => inP (symQEquiv (pathConcatEquiv (->*.happly P a))))
+         \in IsEquiv.trans (IsEquiv.trans e1 e2) (inP (fib-precomp (IsEquiv.toQEquiv eu) f'.1 base))
+
+    \func boundary {A X A' X' : Pointed} {f : A ->* X} {f' : A' ->* X'} (u : A ->* A') (v : X ->* X') (P : f' ∘* u = v ∘* f) (r : Loop X)
+      : (fibSquare u v P).1 ((fibBoundary f).1 r) = (fibBoundary f').1 ((Loop-Func v).1 r)
+      => Fib.ext base _ _ u.2 (inv (*>-assoc (pmap f'.1 u.2) f'.2 _) *> pmap (`*> _) (inv (->*.happly-base P))
+                                *> alg (->*.happly P base) (pmap v.1 f.2) (pmap v.1 r) v.2
+                                *> pmap (\lam w => ->*.happly P base *> (w *> v.2)) (inv (pmap_*>-comm v.1 f.2 r)))
+      \where
+        \func alg {T : \Type} {a b c e : T} (p : a = b) (g : b = c) (r : c = c) (d : c = e)
+          : (p *> (g *> d)) *> (inv d *> (r *> d)) = p *> ((g *> r) *> d) \elim c, g, d
+          | _, idp, idp => idp
+  }
+
+\func fibSquareRaw {A X A' X' : \Type} (f : A -> X) (f' : A' -> X') (u : A -> A') (v : X -> X') (H : \Pi (a : A) -> f' (u a) = v (f a))
+                   {x0 : X} {x0' : X'} (v2 : v x0 = x0') (t : Fib f x0) : Fib f' x0'
+  => (u t.1, H t.1 *> (pmap v t.2 *> v2))
+  \where {
+    \func coh {A X A' X' : \Type} {f : A -> X} {f' : A' -> X'} {u : A -> A'} {v : X -> X'} (H : \Pi (a : A) -> f' (u a) = v (f a))
+              {x0 : X} {x0' : X'} (v2 : v x0 = x0') {a a' : A} (p : a = a') {q : f a = x0} {q' : f a' = x0} (th : pmap f p *> q' = q)
+      : pmap f' (pmap u p) *> (H a' *> (pmap v q' *> v2)) = H a *> (pmap v q *> v2) \elim x0, x0', v2, a', p, q, q', th
+      | _, _, idp, _, idp, _, idp, idp => idp_*> (H a)
+
+    \func path {A X A' X' : \Type} {f : A -> X} {f' : A' -> X'} {u : A -> A'} {v : X -> X'} (H : \Pi (a : A) -> f' (u a) = v (f a))
+               {x0 : X} {x0' : X'} (v2 : v x0 = x0') {t t' : Fib f x0} (w : t = t')
+      : loopFibMap.fibPathMap (pmap (fibSquareRaw f f' u v H v2) w)
+        = (pmap u (loopFibMap.fibPathMap w).1, coh {A} {X} {A'} {X'} {f} {f'} {u} {v} H v2 (loopFibMap.fibPathMap w).1 (loopFibMap.fibPathMap w).2)
+      => gen H v2 t.1 t.2 w
+
+    \func gen {A X A' X' : \Type} {f : A -> X} {f' : A' -> X'} {u : A -> A'} {v : X -> X'} (H : \Pi (a : A) -> f' (u a) = v (f a))
+              {x0 : X} {x0' : X'} (v2 : v x0 = x0') (a : A) (q : f a = x0) {t' : Fib f x0} (w : ((a, q) : Fib f x0) = t')
+      : loopFibMap.fibPathMap (pmap (fibSquareRaw f f' u v H v2) w)
+        = (pmap u (loopFibMap.fibPathMap w).1, coh {A} {X} {A'} {X'} {f} {f'} {u} {v} H v2 (loopFibMap.fibPathMap w).1 (loopFibMap.fibPathMap w).2)
+        \elim x0, x0', v2, q, t', w
+      | _, _, idp, idp, _, idp => idp
+  }
+
+\func fibPostMap {A X Y : Pointed} (f : A ->* X) (v : X ->* Y) : PointedFib f ->* PointedFib (v ∘* f)
+  => (\lam t => (t.1, pmap v.1 t.2 *> v.2), idp)
+  \where {
+    \func coh {A X Y : \Type} {f : A -> X} (v : X -> Y) {x0 : X} {y0 : Y} (v2 : v x0 = y0) {a a' : A} {p : a = a'} {q : f a = x0} {q' : f a' = x0}
+              (th : pmap f p *> q' = q) : pmap (\lam a => v (f a)) p *> (pmap v q' *> v2) = pmap v q *> v2
+      => inv (*>-assoc (pmap v (pmap f p)) (pmap v q') v2) *> pmap (`*> v2) (inv (pmap_*>-comm v (pmap f p) q') *> pmap (pmap v) th)
+
+    \func path {A X Y : \Type} {f : A -> X} (v : X -> Y) {x0 : X} {y0 : Y} (v2 : v x0 = y0) {t t' : Fib f x0} (w : t = t')
+      : loopFibMap.fibPathMap (pmap (\lam (s : Fib f x0) => Fib.make {A} {Y} {\lam a => v (f a)} {y0} s.1 (pmap v s.2 *> v2)) w)
+        = ((loopFibMap.fibPathMap w).1, coh {A} {X} {Y} {f} v v2 {t.1} {t'.1} {(loopFibMap.fibPathMap w).1} (loopFibMap.fibPathMap w).2)
+      => gen v v2 t.1 t.2 w
+
+    \func gen {A X Y : \Type} {f : A -> X} (v : X -> Y) {x0 : X} {y0 : Y} (v2 : v x0 = y0) (a : A) (q : f a = x0) {t' : Fib f x0} (w : ((a, q) : Fib f x0) = t')
+      : loopFibMap.fibPathMap (pmap (\lam (s : Fib f x0) => Fib.make {A} {Y} {\lam a => v (f a)} {y0} s.1 (pmap v s.2 *> v2)) w)
+        = ((loopFibMap.fibPathMap w).1, coh {A} {X} {Y} {f} v v2 {a} {t'.1} {(loopFibMap.fibPathMap w).1} (loopFibMap.fibPathMap w).2)
+        \elim x0, y0, v2, q, t', w
+      | _, _, idp, idp, _, idp => idp
+
+    \func CondEq {A X Y : \Type} (f : A -> X) {a0 : A} {x0 : X} (f2 : f a0 = x0) (v : X -> Y) {y0 : Y} (v2 : v x0 = y0)
+                 (p : a0 = a0) (th : pmap f p *> f2 = f2) : \Type
+      => loopFibMap.condMap (\lam a => v (f a)) (pmap v f2 *> v2) p (coh {A} {X} {Y} {f} v v2 {a0} {a0} {p} th)
+         = loopMap.comp f f2 v v2 p *> (pmap (loopMap v v2) (loopFibMap.condMap f f2 p th) *> loopMap.idp-case v v2)
+
+    \func cond {A X Y : \Type} (f : A -> X) {a0 : A} {x0 : X} (f2 : f a0 = x0) (v : X -> Y) {y0 : Y} (v2 : v x0 = y0)
+               (p : a0 = a0) (th : pmap f p *> f2 = f2) : CondEq f f2 v v2 p th \elim x0, f2, y0, v2
+      | _, idp, _, idp => condId v (pmap f p) th
+
+    \func condId {X Y : \Type} (v : X -> Y) {x : X} (s : x = x) (th : s = idp) : CondEq (\lam x => x) idp v idp s th \elim th
+      | idp => idp
+
+    \func loop {A X Y : Pointed} (f : A ->* X) (v : X ->* Y) (w : Loop (PointedFib f))
+      : (loopFibMap (v ∘* f)).1 ((Loop-Func (fibPostMap f v)).1 w)
+        = Fib.make {Loop A} {Loop Y} {(Loop-Func (v ∘* f)).1} {base} ((loopFibMap f).1 w).1
+                   (loopMap.comp f.1 f.2 v.1 v.2 ((loopFibMap f).1 w).1 *> (pmap (loopMap v.1 v.2) ((loopFibMap f).1 w).2 *> loopMap.idp-case v.1 v.2))
+      => pmap (loopFibMap (v ∘* f)).1 (idp_*> _)
+         *> pmap (\lam (s : \Sigma (p : base {A} = base) (pmap (\lam a => v.1 (f.1 a)) p *> (pmap v.1 f.2 *> v.2) = pmap v.1 f.2 *> v.2)) =>
+                   Fib.make {Loop A} {Loop Y} {(Loop-Func (v ∘* f)).1} {base} s.1 (loopFibMap.condMap (\lam a => v.1 (f.1 a)) (pmap v.1 f.2 *> v.2) s.1 s.2))
+                 (path v.1 v.2 w)
+         *> pmap (Fib.make {Loop A} {Loop Y} {(Loop-Func (v ∘* f)).1} {base} (loopFibMap.fibPathMap w).1)
+                 (cond f.1 f.2 v.1 v.2 (loopFibMap.fibPathMap w).1 (loopFibMap.fibPathMap w).2)
+  }
+
+\func postCoh {X Y A'' X'' Y'' : \Type} {x0 : X} {y0 : Y} (f1 : A'' -> X'') {a0 : A''} {x0' : X''} (f2 : f1 a0 = x0')
+              (v1' : X'' -> Y'') {y0' : Y''} (v2 : v1' x0' = y0')
+              (eX : X -> x0' = x0') (rho : eX x0 = idp) (eY : Y -> y0' = y0') (mu : eY y0 = idp) (v : X -> Y) (nu : v x0 = y0)
+              (tau : \Pi (x : X) -> eY (v x) = loopMap v1' v2 (eX x))
+              (kappa : tau x0 *> (pmap (loopMap v1' v2) rho *> loopMap.idp-case v1' v2) = pmap eY nu *> mu)
+              {x' : X} (q : x' = x0) (m : a0 = a0) (sigma : eX x' = loopMap f1 f2 m)
+  : loopMap.comp f1 f2 v1' v2 m *> (pmap (loopMap v1' v2) (inv sigma *> (pmap eX q *> rho)) *> loopMap.idp-case v1' v2)
+    = inv (tau x' *> (pmap (loopMap v1' v2) sigma *> inv (loopMap.comp f1 f2 v1' v2 m))) *> (pmap eY (pmap v q *> nu) *> mu) \elim x', q
+  | _, idp => postCoh.abs f1 f2 v1' v2 (eX x0) rho m sigma (tau x0) (pmap eY nu) mu kappa
+              *> pmap (\lam z => inv (tau x0 *> (pmap (loopMap v1' v2) sigma *> inv (loopMap.comp f1 f2 v1' v2 m))) *> (pmap eY z *> mu)) (inv (idp_*> nu))
+  \where {
+    \func abs {A'' X'' Y'' : \Type} (f1 : A'' -> X'') {a0 : A''} {x0' : X''} (f2 : f1 a0 = x0') (v1' : X'' -> Y'') {y0' : Y''} (v2 : v1' x0' = y0')
+              (l : x0' = x0') (rho : l = idp) (m : a0 = a0) (sigma : l = loopMap f1 f2 m)
+              {k k' : y0' = y0'} (tau0 : k = loopMap v1' v2 l) (nu' : k = k') (mu : k' = idp)
+              (kappa : tau0 *> (pmap (loopMap v1' v2) rho *> loopMap.idp-case v1' v2) = nu' *> mu)
+      : loopMap.comp f1 f2 v1' v2 m *> (pmap (loopMap v1' v2) (inv sigma *> (idp *> rho)) *> loopMap.idp-case v1' v2)
+        = inv (tau0 *> (pmap (loopMap v1' v2) sigma *> inv (loopMap.comp f1 f2 v1' v2 m))) *> (nu' *> mu)
+      \elim x0', f2, y0', v2, l, rho, k, k', tau0, nu', mu, kappa
+      | _, idp, _, idp, _, idp, _, _, _, idp, idp, idp =>
+        pmap (loopMap.comp f1 idp v1' idp m *>) (pmap_inv-comm (loopMap v1' idp) sigma) *> alg (loopMap.comp f1 idp v1' idp m) (pmap (loopMap v1' idp) sigma)
+
+    \func alg {T : \Type} {x y z : T} (C : x = y) (P : z = y) : C *> inv P = inv (idp *> (P *> inv C)) \elim x, z, C, P
+      | _, _, idp, idp => idp
+  }
+
+\func fibPreMap {A' A X : Pointed} (u : A' ->* A) (f : A ->* X) : PointedFib (f ∘* u) ->* PointedFib f
+  => (\lam t => (u.1 t.1, t.2), Fib.ext base (u.1 base, pmap f.1 u.2 *> f.2) (base, f.2) u.2 idp)
+  \where {
+    \func path {A' A X : \Type} {u : A' -> A} {f : A -> X} {x0 : X} {t t' : Fib (\lam a => f (u a)) x0} (w : t = t')
+      : loopFibMap.fibPathMap (pmap (\lam (s : Fib (\lam a => f (u a)) x0) => Fib.make {A} {X} {f} {x0} (u s.1) s.2) w)
+        = ((pmap u (loopFibMap.fibPathMap w).1, (loopFibMap.fibPathMap w).2) : \Sigma (p : u t.1 = u t'.1) (pmap f p *> t'.2 = t.2)) \elim t', w
+      | _, idp => idp
+
+    \func loop {A' A X : Pointed} (u : A' ->* A) (f : A ->* X) (w : Loop (PointedFib (f ∘* u)))
+      : (loopFibMap f).1 ((Loop-Func (fibPreMap u f)).1 w)
+        = Fib.make {Loop A} {Loop X} {(Loop-Func f).1} {base} ((Loop-Func u).1 ((loopFibMap (f ∘* u)).1 w).1)
+                   (inv (loopMap.comp u.1 u.2 f.1 f.2 ((loopFibMap (f ∘* u)).1 w).1) *> ((loopFibMap (f ∘* u)).1 w).2)
+      => raw u.1 u.2 f.1 f.2 w
+
+    \func raw {A' : Pointed} {E1 E2 : \Type} (u1 : A' -> E1) {a0 : E1} (u2 : u1 base = a0) (f1 : E1 -> E2) {x0 : E2} (f2 : f1 a0 = x0)
+              (w : Loop (PointedFib {A'} {Pointed.make x0} ((f1, f2) ∘* {A'} {Pointed.make a0} (u1, u2))))
+      : (loopFibMap {Pointed.make a0} {Pointed.make x0} (f1, f2)).1
+          ((Loop-Func (fibPreMap {A'} {Pointed.make a0} {Pointed.make x0} (u1, u2) (f1, f2))).1 w)
+        = Fib.make {Loop (Pointed.make a0)} {Loop (Pointed.make x0)} {(Loop-Func {Pointed.make a0} {Pointed.make x0} (f1, f2)).1} {base}
+                   ((Loop-Func {A'} {Pointed.make a0} (u1, u2)).1 ((loopFibMap {A'} {Pointed.make x0} ((f1, f2) ∘* {A'} {Pointed.make a0} (u1, u2))).1 w).1)
+                   (inv (loopMap.comp u1 u2 f1 f2 ((loopFibMap {A'} {Pointed.make x0} ((f1, f2) ∘* {A'} {Pointed.make a0} (u1, u2))).1 w).1)
+                    *> ((loopFibMap {A'} {Pointed.make x0} ((f1, f2) ∘* {A'} {Pointed.make a0} (u1, u2))).1 w).2) \elim a0, u2, x0, f2
+      | _, idp, _, idp =>
+        pmap (loopFibMap {Pointed.make (u1 base)} {Pointed.make (f1 (u1 base))} (f1, idp)).1 (idp_*> _)
+        *> pmap (\lam (s : \Sigma (p : u1 base = u1 base) (pmap f1 p *> idp = idp)) =>
+                  Fib.make {Loop (Pointed.make (u1 base))} {Loop (Pointed.make (f1 (u1 base)))} {(Loop-Func {Pointed.make (u1 base)} {Pointed.make (f1 (u1 base))} (f1, idp)).1} {base}
+                           s.1 (loopFibMap.condMap f1 idp s.1 s.2))
+                (path w)
+        *> Fib.ext base _ _ (inv (idp_*> _)) (cancel _ _)
+
+    \func cancel {T : \Type} {a b c : T} (C : a = b) (K : a = c) : C *> (inv C *> K) = K
+      => inv (*>-assoc C (inv C) K) *> pmap (`*> K) (*>_inv C) *> idp_*> K
+  }
+
+\func preCoh {T : \Type} {a b c d e : T} (sigma : a = b) (P : b = c) (C : d = c) (Z : a = e)
+  : inv P *> (inv sigma *> Z) = inv C *> (inv (sigma *> (P *> inv C)) *> Z) \elim b, c, d, e, sigma, P, C, Z
+  | _, _, _, _, idp, idp, idp, idp => idp
+
+\func loopFibEquiv {X Y : Pointed} (h : X ->* Y) : PointedEquiv (Loop (PointedFib h)) (PointedFib (Loop-Func h)) \cowith
+  | map => loopFibMap h
+  | map-isEquiv => loopFibMap.isEquiv h
+
+\func loopFib-boundary {X Y : Pointed} (h : X ->* Y) (G : Loop (Loop Y))
+  : (loopFibMap h).1 ((Loop-Func (fibBoundary h)).1 G) = (fibBoundary (Loop-Func h)).1 (inv G)
+  => gen h.1 h.2 G
+  \where {
+    \func gen {X : Pointed} {E : \Type} (h1 : X -> E) {y : E} (h2 : h1 base = y) (G : idp {E} {y} = idp)
+      : (loopFibMap {X} {Pointed.make y} (h1, h2)).1 ((Loop-Func (fibBoundary {X} {Pointed.make y} (h1, h2))).1 G)
+        = (fibBoundary (Loop-Func {X} {Pointed.make y} (h1, h2))).1 (inv G) \elim y, h2
+      | _, idp => pmap (loopFibMap {X} {Pointed.make (h1 base)} (h1, idp)).1 (idp_*> _)
+                  *> pmap (\lam (s : \Sigma (p : base {X} = base) (pmap h1 p *> idp = idp)) =>
+                            ((s.1, loopFibMap.condMap h1 idp s.1 s.2) : PointedFib (Loop-Func {X} {Pointed.make (h1 base)} (h1, idp))))
+                          (path-map h1 G)
+                  *> pmap (\lam z => ((idp, z) : PointedFib (Loop-Func {X} {Pointed.make (h1 base)} (h1, idp))))
+                          (whisker _ *> pmap (idp *>) (whisker (inv G)))
+
+    \func path-map {X : Pointed} {E : \Type} (h1 : X -> E) {r1 r2 : h1 base = h1 base} (G : r1 = r2)
+      : loopFibMap.fibPathMap (pmap (\lam (r : h1 base = h1 base) => ((base, idp *> r) : Fib h1 (h1 base))) G)
+        = ((idp, idp_*> (idp *> r2) *> pmap (idp *>) (inv G)) : \Sigma (p : base {X} = base) (pmap h1 p *> (idp *> r2) = idp *> r1)) \elim r2, G
+      | _, idp => idp
+  }

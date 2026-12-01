@@ -1,0 +1,262 @@
+\import Algebra.Group
+\import Algebra.Group.Exact
+\import Algebra.Group.GroupHom
+\import Algebra.Pointed \using (Pointed \as AlgPointed)
+\import Algebra.Pointed.Exact
+\import Algebra.Pointed.PointedHom
+\import Arith.Int
+\import Arith.Nat
+\import Data.Bool
+\import Equiv
+\import Homotopy.Fibration
+\import Homotopy.FiberSequence
+\import Homotopy.Connectivity
+\import Homotopy.FiberSequence.Connectivity
+\import Homotopy.FiberSequence.Exact
+\import Homotopy.HomotopyGroup
+\import Homotopy.FiberSequence.Square
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping (loopExt)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Section
+\import Logic
+\import Paths
+\import Paths.Square
+\import Set
+
+\open ->* (∘*)
+\open PointedEquiv (∘~)
+
+\func flip (c : Bool) (Y : Pointed) : Loop Y ->* Loop Y \elim c
+  | false => ->*.id
+  | true => loopInv Y
+  \where {
+    \lemma isEquiv (c : Bool) (Y : Pointed) : IsEquiv (flip c Y).1 \elim c
+      | false => inP idEquiv
+      | true => inP (\new QEquiv { | ret => inv | ret_f => inv_inv | f_sec => inv_inv })
+
+    \func twice (c : Bool) {Y : Pointed} (l : Loop Y) : (flip c Y).1 ((flip c Y).1 l) = l \elim c
+      | false => idp
+      | true => inv_inv l
+
+    \func natural (c : Bool) {Y Z : Pointed} (g : Y ->* Z) (l : Loop Y)
+      : (Loop-Func g).1 ((flip c Y).1 l) = (flip c Z).1 ((Loop-Func g).1 l) \elim c
+      | false => idp
+      | true => Loop-Func_inv g l
+
+    \func step (c : Bool) {Y Z : Pointed} (e : Y ->* Loop Z) (l : Loop Y)
+      : inv ((Loop-Func e).1 ((flip c Y).1 l)) = (Loop-Func (flip (not c) Z)).1 ((Loop-Func e).1 l) \elim c
+      | false => inv (pmap-inv _) *> inv (idp_*> _)
+      | true => pmap inv (Loop-Func_inv e l) *> inv_inv _ *> inv (->*.happly (Loop-Func-id {Loop Z}) _)
+
+    \func ev.{u} {B : \Type u} {Z : B -> Pointed.{u}} (c : Bool) (w : Loop (Sec Z)) (b : B)
+      : pmap (__ b) ((flip c (Sec Z)).1 w) = (flip c (Z b)).1 (pmap (__ b) w) \elim c
+      | false => idp
+      | true => pmap_inv-comm (__ b) w
+  }
+
+\func SpFib.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) : Spectrum.{u} B \cowith
+  | level n b => PointedFib (f.map n b)
+  | deloop n b => PointedEquiv.inverse (loopFibEquiv (f.map (isuc n) b)) ∘~ squareEquiv f n b
+  \where {
+    \func squareEquiv.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (n : Int) (b : B)
+      : PointedEquiv (PointedFib (f.map n b)) (PointedFib (Loop-Func (f.map (isuc n) b))) \cowith
+      | map => fibSquare {A.level n b} {X.level n b} {Loop (A.level (isuc n) b)} {Loop (X.level (isuc n) b)}
+                         {f.map n b} {Loop-Func (f.map (isuc n) b)} (A.deloop n b).map (X.deloop n b).map (inv (f.square n b))
+      | map-isEquiv => fibSquare.isEquiv {A.level n b} {X.level n b} {Loop (A.level (isuc n) b)} {Loop (X.level (isuc n) b)}
+                                         {f.map n b} {Loop-Func (f.map (isuc n) b)} {(A.deloop n b).map} {(X.deloop n b).map}
+                                         (inv (f.square n b)) (A.deloop n b).map-isEquiv (X.deloop n b).map-isEquiv
+
+    \func incl.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) : SpMap (SpFib f) A \cowith
+      | map n b => fibProj (f.map n b)
+      | square n b => loopExt {PointedFib (f.map n b)} {A.level (isuc n) b} \lam t =>
+          pmap __.1 (inv (Retraction.f_sec {PointedEquiv.toHAEquiv (loopFibEquiv (f.map (isuc n) b))} ((squareEquiv f n b).map.1 t)))
+          *> ->*.happly (loopFibMap.proj (f.map (isuc n) b)) _
+  }
+
+\func SpCof.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) : Spectrum.{u} B
+  => Spectrum.suspend (SpFib f)
+  \where {
+    \func incl.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) : SpMap (SpCof f) (Spectrum.suspend A)
+      => SpMap.suspend {B} {SpFib f} {A} (SpFib.incl f)
+
+    \func projMap.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (n : Int) (b : B) : X.level n b ->* PointedFib (f.map (isuc n) b)
+      => fibBoundary (f.map (isuc n) b) ∘* (flip (odd n) (X.level (isuc n) b) ∘* (X.deloop n b).map)
+
+    \func proj.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) : SpMap X (SpCof f) \cowith
+      | map => projMap f
+      | square n b => loopExt {X.level n b} {PointedFib (f.map (isuc (isuc n)) b)} (proj-square f n b)
+
+    \func proj-square.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (n : Int) (b : B) (x : X.level n b)
+      : ((SpCof f).deloop n b).map.1 ((projMap f n b).1 x) = (Loop-Func (projMap f (isuc n) b)).1 ((X.deloop n b).map.1 x)
+      => pmap (Section.ret {PointedEquiv.toHAEquiv (loopFibEquiv (f.map (isuc (isuc n)) b))})
+              (fibSquare.boundary {A.level (isuc n) b} {X.level (isuc n) b} {Loop (A.level (isuc (isuc n)) b)} {Loop (X.level (isuc (isuc n)) b)}
+                                  {f.map (isuc n) b} {Loop-Func (f.map (isuc (isuc n)) b)} (A.deloop (isuc n) b).map (X.deloop (isuc n) b).map (inv (f.square (isuc n) b))
+                                  ((flip (odd n) (X.level (isuc n) b)).1 ((X.deloop n b).map.1 x))
+               *> pmap (fibBoundary (Loop-Func (f.map (isuc (isuc n)) b))).1 (inv (inv_inv _))
+               *> inv (loopFib-boundary (f.map (isuc (isuc n)) b) _))
+         *> Section.ret_f {PointedEquiv.toHAEquiv (loopFibEquiv (f.map (isuc (isuc n)) b))} _
+         *> pmap (Loop-Func (fibBoundary (f.map (isuc (isuc n)) b))).1
+                 (flip.step (odd n) (X.deloop (isuc n) b).map ((X.deloop n b).map.1 x)
+                  *> pmap (\lam c => (Loop-Func (flip c (X.level (isuc (isuc n)) b))).1 ((Loop-Func (X.deloop (isuc n) b).map).1 ((X.deloop n b).map.1 x)))
+                          (inv (odd_isuc n)))
+         *> inv (->*.happly (Loop-Func-comp {X.level (isuc n) b} {Loop (X.level (isuc (isuc n)) b)}
+                                            (fibBoundary (f.map (isuc (isuc n)) b))
+                                            (flip (odd (isuc n)) (X.level (isuc (isuc n)) b) ∘* (X.deloop (isuc n) b).map)) _
+                 *> pmap (Loop-Func (fibBoundary (f.map (isuc (isuc n)) b))).1
+                         (->*.happly (Loop-Func-comp {X.level (isuc n) b} {Loop (X.level (isuc (isuc n)) b)} {Loop (X.level (isuc (isuc n)) b)}
+                                                     (flip (odd (isuc n)) (X.level (isuc (isuc n)) b)) (X.deloop (isuc n) b).map) _))
+
+    \func projNull.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (n : Int) (b : B) (a : A.level n b)
+      : (projMap f n b).1 ((f.map n b).1 a) = base {PointedFib (f.map (isuc n) b)}
+      => Fib.ext base _ (base, (f.map (isuc n) b).2) ((flip (odd n) (A.level (isuc n) b)).1 ((A.deloop n b).map.1 a))
+                 (inv (SuspLoopEquiv.toSusp.conj (f.map (isuc n) b).2 (pmap (f.map (isuc n) b).1 ((flip (odd n) (A.level (isuc n) b)).1 ((A.deloop n b).map.1 a))))
+                  *> pmap ((f.map (isuc n) b).2 *>) (flip.natural (odd n) (f.map (isuc n) b) ((A.deloop n b).map.1 a)
+                                                    *> pmap (flip (odd n) (X.level (isuc n) b)).1 (inv (->*.happly (f.square n b) a))))
+
+    \func projNull* .{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (n : Int) (b : B)
+      : projMap f n b ∘* f.map n b = ->*.zero (A.level n b) (PointedFib (f.map (isuc n) b))
+      => Spectrum.levelExt (SpCof f) n b (projNull f n b)
+
+    \func inclNull.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (n : Int) (b : B)
+      : fibProj (f.map (isuc n) b) ∘* projMap f n b = ->*.zero (X.level n b) (A.level (isuc n) b)
+      => Spectrum.levelExt (Spectrum.suspend A) n b (\lam _ => idp)
+
+    \func baseNull.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (n : Int) (b : B)
+      : f.map (isuc n) b ∘* fibProj (f.map (isuc n) b) = ->*.zero (PointedFib (f.map (isuc n) b)) (X.level (isuc n) b)
+      => canonicalFiberSequence.fibNull (f.map (isuc n) b)
+
+    \func fibProjEquiv.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (n : Int) (b : B)
+      : PointedEquiv (PointedFib (projMap f n b)) (A.level n b)
+      => PointedEquiv.inverse (A.deloop n b) ∘~ PointedEquiv.inverse (fiberBoundaryEquiv (f.map (isuc n) b))
+           ∘~ fibEquivPre (fibBoundary (f.map (isuc n) b)) (\new PointedEquiv {
+                | map => flip (odd n) (X.level (isuc n) b) ∘* (X.deloop n b).map
+                | map-isEquiv => IsEquiv.trans (X.deloop n b).map-isEquiv (flip.isEquiv (odd n) (X.level (isuc n) b))
+              })
+
+    \lemma proj-pi.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (n : Int) (b : B) {m k : Nat}
+                       (c : isNConnectedType m (A.level n b)) (h : suc (suc k) NatOrder.< m)
+      : IsEquiv (piGroupMap (suc k) (projMap f n b))
+      => nconnected-piMap-isEquiv.fiberEquiv-piMap-isEquiv (projMap f n b) (fibProjEquiv f n b) c h
+
+    \lemma exact-A.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (n : Int) (b : B)
+      : AbExactAt (Spectrum.Pi0.map {B} {SpCof f} {Spectrum.suspend A} (incl f) n b) (Spectrum.Pi0.map f (isuc n) b)
+      => trunc0-fiber-exact (f.map (isuc n) b)
+
+    \lemma exact-C.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (n : Int) (b : B)
+      : AbExactAt (Spectrum.Pi0.map {B} {X} {SpCof f} (proj f) n b) (Spectrum.Pi0.map {B} {SpCof f} {Spectrum.suspend A} (incl f) n b)
+      => ExactAt-transport {PointedTrunc0 (Loop (X.level (isuc n) b))} {AddGroup.toGroup (Spectrum.Pi0 X n b)}
+                           {PointedTrunc0 (PointedFib (f.map (isuc n) b))} {AddGroup.toGroup (Spectrum.Pi0 (SpCof f) n b)}
+                           {PointedTrunc0 (A.level (isuc n) b)} {AddGroup.toGroup (Spectrum.Pi0 (Spectrum.suspend A) n b)}
+           (AddGroupHom.toGroupHom (Spectrum.Pi0.map {B} {X} {SpCof f} (proj f) n b))
+           (AddGroupHom.toGroupHom (Spectrum.Pi0.map {B} {SpCof f} {Spectrum.suspend A} (incl f) n b))
+           (\new PointedHom {
+             | func c => Trunc0.map c (flip (odd n) (X.level (isuc n) b) ∘* (X.deloop n b).map).1
+             | func-ide => pmap in0 (flip (odd n) (X.level (isuc n) b) ∘* (X.deloop n b).map).2
+           })
+           (IsEquiv.isSurj (Trunc0.map-isEquiv (IsEquiv.trans (X.deloop n b).map-isEquiv (flip.isEquiv (odd n) (X.level (isuc n) b)))))
+           (\new PointedHom { | func c => c | func-ide => idp }) (\lam c => inP (c, idp)) (\lam p => p)
+           (\new PointedHom { | func c => c | func-ide => idp }) (\lam p => p)
+           (\lam c => inv (Trunc0.map-comp c _ _)) (\lam _ => idp)
+           (pi-exact-fiber.loop-exact (f.map (isuc n) b) 0)
+
+    \lemma exact-X.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (n : Int) (b : B)
+      : AbExactAt (Spectrum.Pi0.map f n b) (Spectrum.Pi0.map {B} {X} {SpCof f} (proj f) n b)
+      => ExactAt-transport {PointedTrunc0 (Loop (A.level (isuc n) b))} {AddGroup.toGroup (Spectrum.Pi0 A n b)}
+                           {PointedTrunc0 (Loop (X.level (isuc n) b))} {AddGroup.toGroup (Spectrum.Pi0 X n b)}
+                           {PointedTrunc0 (PointedFib (f.map (isuc n) b))} {AddGroup.toGroup (Spectrum.Pi0 (SpCof f) n b)}
+           (AddGroupHom.toGroupHom (Spectrum.Pi0.map f n b))
+           (AddGroupHom.toGroupHom (Spectrum.Pi0.map {B} {X} {SpCof f} (proj f) n b))
+           (\new PointedHom {
+             | func c => Trunc0.map c (flip (odd n) (A.level (isuc n) b) ∘* (A.deloop n b).map).1
+             | func-ide => pmap in0 (flip (odd n) (A.level (isuc n) b) ∘* (A.deloop n b).map).2
+           })
+           (IsEquiv.isSurj (Trunc0.map-isEquiv (IsEquiv.trans (A.deloop n b).map-isEquiv (flip.isEquiv (odd n) (A.level (isuc n) b)))))
+           (\new PointedHom {
+             | func c => Trunc0.map c ((PointedEquiv.inverse (X.deloop n b)).map ∘* flip (odd n) (X.level (isuc n) b)).1
+             | func-ide => pmap in0 ((PointedEquiv.inverse (X.deloop n b)).map ∘* flip (odd n) (X.level (isuc n) b)).2
+           })
+           (IsEquiv.isSurj (Trunc0.map-isEquiv (unflip-isEquiv X n b)))
+           (IsEquiv.isInj (Trunc0.map-isEquiv (unflip-isEquiv X n b)))
+           (\new PointedHom { | func c => c | func-ide => idp }) (\lam p => p)
+           (exact-X.sq1 f n b) (exact-X.sq2 f n b)
+           (pi-exact-base.loop-exact (f.map (isuc n) b) 0)
+      \where {
+        \lemma sq1.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (n : Int) (b : B) (c : Trunc0 (A.level n b))
+          : Trunc0.map c (f.map n b).1
+            = Trunc0.map (Trunc0.map (Trunc0.map c (flip (odd n) (A.level (isuc n) b) ∘* (A.deloop n b).map).1) (Loop-Func (f.map (isuc n) b)).1)
+                         ((PointedEquiv.inverse (X.deloop n b)).map ∘* flip (odd n) (X.level (isuc n) b)).1 \elim c
+          | in0 x => pmap in0 (inv (Section.ret_f {PointedEquiv.toHAEquiv (X.deloop n b)} _)
+                               *> pmap (Section.ret {PointedEquiv.toHAEquiv (X.deloop n b)}) (->*.happly (f.square n b) x
+                                    *> inv (flip.twice (odd n) _)
+                                    *> pmap (flip (odd n) (X.level (isuc n) b)).1 (inv (flip.natural (odd n) (f.map (isuc n) b) _))))
+
+        \lemma sq2.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (n : Int) (b : B) (c : Trunc0 (Loop (X.level (isuc n) b)))
+          : Trunc0.map (Trunc0.map c ((PointedEquiv.inverse (X.deloop n b)).map ∘* flip (odd n) (X.level (isuc n) b)).1) (projMap f n b).1
+            = Trunc0.map c (fibBoundary (f.map (isuc n) b)).1 \elim c
+          | in0 l => pmap in0 (pmap (\lam z => (fibBoundary (f.map (isuc n) b)).1 ((flip (odd n) (X.level (isuc n) b)).1 z))
+                                    (Retraction.f_sec {PointedEquiv.toHAEquiv (X.deloop n b)} _)
+                               *> pmap (fibBoundary (f.map (isuc n) b)).1 (flip.twice (odd n) l))
+      }
+
+    \lemma coHom-exact-X.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (n : Int)
+      : AbExactAt (SpCoHom.map f n) (SpCoHom.map {B} {X} {SpCof f} (proj f) n)
+      => ExactAt-transport {AddGroup.toGroup (SpCoHom A n)} {AddGroup.toGroup (SpCoHom A n)}
+                           {AddGroup.toGroup (SpCoHom X n)} {AddGroup.toGroup (SpCoHom X n)}
+                           {AddGroup.toGroup (Spectrum.Pi0 (SpCof {\Sigma} {SecSpectrum A} {SecSpectrum X} (SecSpectrum.map {B} {A} {X} f)) n ())} {AddGroup.toGroup (SpCoHom (SpCof f) n)}
+           (AddGroupHom.toGroupHom (SpCoHom.map f n)) (AddGroupHom.toGroupHom (SpCoHom.map {B} {X} {SpCof f} (proj f) n))
+           (\new PointedHom { | func c => c | func-ide => idp }) (\lam c => inP (c, idp))
+           (\new PointedHom { | func c => c | func-ide => idp }) (\lam c => inP (c, idp)) (\lam p => p)
+           (\new PointedHom { | func c => Trunc0.map c (Sec.fibUnpack (f.map (isuc n))) | func-ide => idp })
+           (IsEquiv.isInj (Trunc0.map-isEquiv (unpack-isEquiv f n)))
+           (\lam _ => idp) (proj-sec f n)
+           (exact-X {\Sigma} {SecSpectrum A} {SecSpectrum X} (SecSpectrum.map {B} {A} {X} f) n ())
+
+    \lemma coHom-exact-C.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (n : Int)
+      : AbExactAt (SpCoHom.map {B} {X} {SpCof f} (proj f) n) (SpCoHom.map {B} {SpCof f} {Spectrum.suspend A} (incl f) n)
+      => ExactAt-transport {AddGroup.toGroup (SpCoHom X n)} {AddGroup.toGroup (SpCoHom X n)}
+                           {AddGroup.toGroup (Spectrum.Pi0 (SpCof {\Sigma} {SecSpectrum A} {SecSpectrum X} (SecSpectrum.map {B} {A} {X} f)) n ())} {AddGroup.toGroup (SpCoHom (SpCof f) n)}
+                           {AddGroup.toGroup (SpCoHom A (isuc n))} {AddGroup.toGroup (SpCoHom A (isuc n))}
+           (AddGroupHom.toGroupHom (SpCoHom.map {B} {X} {SpCof f} (proj f) n))
+           (AddGroupHom.toGroupHom (SpCoHom.map {B} {SpCof f} {Spectrum.suspend A} (incl f) n))
+           (\new PointedHom { | func c => c | func-ide => idp }) (\lam c => inP (c, idp))
+           (\new PointedHom { | func c => Trunc0.map c (Sec.fibUnpack (f.map (isuc n))) | func-ide => idp })
+           (IsEquiv.isSurj (Trunc0.map-isEquiv (unpack-isEquiv f n))) (IsEquiv.isInj (Trunc0.map-isEquiv (unpack-isEquiv f n)))
+           (\new PointedHom { | func c => c | func-ide => idp }) (\lam p => p)
+           (proj-sec f n) (\lam c => Trunc0.map-comp c _ _)
+           (exact-C {\Sigma} {SecSpectrum A} {SecSpectrum X} (SecSpectrum.map {B} {A} {X} f) n ())
+
+    \lemma coHom-exact-A.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (n : Int)
+      : AbExactAt (SpCoHom.map {B} {SpCof f} {Spectrum.suspend A} (incl f) n) (SpCoHom.map f (isuc n))
+      => ExactAt-transport {AddGroup.toGroup (Spectrum.Pi0 (SpCof {\Sigma} {SecSpectrum A} {SecSpectrum X} (SecSpectrum.map {B} {A} {X} f)) n ())} {AddGroup.toGroup (SpCoHom (SpCof f) n)}
+                           {AddGroup.toGroup (SpCoHom A (isuc n))} {AddGroup.toGroup (SpCoHom A (isuc n))}
+                           {AddGroup.toGroup (SpCoHom X (isuc n))} {AddGroup.toGroup (SpCoHom X (isuc n))}
+           (AddGroupHom.toGroupHom (SpCoHom.map {B} {SpCof f} {Spectrum.suspend A} (incl f) n))
+           (AddGroupHom.toGroupHom (SpCoHom.map f (isuc n)))
+           (\new PointedHom { | func c => Trunc0.map c (Sec.fibEquiv (f.map (isuc n))).map.1 | func-ide => idp })
+           (IsEquiv.isSurj (Trunc0.map-isEquiv (Sec.fibEquiv (f.map (isuc n))).map-isEquiv))
+           (\new PointedHom { | func c => c | func-ide => idp }) (\lam c => inP (c, idp)) (\lam p => p)
+           (\new PointedHom { | func c => c | func-ide => idp }) (\lam p => p)
+           (\lam c => inv (Trunc0.map-comp c _ _)) (\lam _ => idp)
+           (exact-A {\Sigma} {SecSpectrum A} {SecSpectrum X} (SecSpectrum.map {B} {A} {X} f) n ())
+
+    \lemma unpack-isEquiv.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (n : Int) : IsEquiv (Sec.fibUnpack (f.map (isuc n)))
+      => inP \new QEquiv {
+        | ret => (Sec.fibEquiv (f.map (isuc n))).map.1
+        | ret_f _ => idp
+        | f_sec _ => idp
+      }
+
+    \lemma proj-sec.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (n : Int) (c : Trunc0 (Sec (X.level n)))
+      : Trunc0.map c (Sec.post {B} {X.level n} {\lam b => PointedFib (f.map (isuc n) b)} (projMap f n)).1
+        = Trunc0.map (Trunc0.map c (projMap {\Sigma} {SecSpectrum A} {SecSpectrum X} (SecSpectrum.map {B} {A} {X} f) n ()).1)
+                     (Sec.fibUnpack {B} {A.level (isuc n)} {X.level (isuc n)} (f.map (isuc n))) \elim c
+      | in0 s => pmap in0 (Sec.ext \lam b => pmap (Fib.make {A.level (isuc n) b} {X.level (isuc n) b} {(f.map (isuc n) b).1} {base} (base {A.level (isuc n) b}))
+          (inv (pmap_*>-comm (__ b) (Sec.ext \lam b' => (f.map (isuc n) b').2) _
+                *> pmap ((f.map (isuc n) b).2 *>) (flip.ev.{u} {B} {X.level (isuc n)} (odd n) (Sec.ext \lam b' => (X.deloop n b').map.1 (s b')) b))))
+
+    \lemma unflip-isEquiv.{u} {B : \Type u} (X : Spectrum.{u} B) (n : Int) (b : B)
+      : IsEquiv ((PointedEquiv.inverse (X.deloop n b)).map ∘* flip (odd n) (X.level (isuc n) b)).1
+      => IsEquiv.trans (flip.isEquiv (odd n) (X.level (isuc n) b)) (PointedEquiv.inverse (X.deloop n b)).map-isEquiv
+  }

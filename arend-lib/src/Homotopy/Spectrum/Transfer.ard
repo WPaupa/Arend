@@ -1,0 +1,103 @@
+\import Arith.Int
+\import Equiv
+\import Equiv.Fiber
+\import Function.Iterate
+\import Homotopy.Connectivity
+\import Homotopy.Connectivity.Map
+\import Homotopy.EilenbergMacLane.Mapping (K-map-level)
+\import Homotopy.HLevel
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Smash
+\import Homotopy.Spectrum
+\import Logic
+\import Logic.Unique
+\import Paths
+\import Paths.Meta
+
+\open ->* (∘*)
+\open PointedEquiv (∘~)
+
+-- | The proof reference, closures X3.1a: maps from an $s$-connected space into a high spectrum level form a truncated type.
+\lemma mapLevel.{u} {B : \Type u} (X : Spectrum.{u} B) (b : B) (S : Pointed.{u}) {s : Nat} (c : isNConnectedType s S) (n : Int)
+                    (lv : X.level n b ofHLevel_-1+ s) (d : Nat)
+  : Map* S (X.level (iterr isuc d n) b) ofHLevel_-1+ d \elim d
+  | 0 => toProp (isContr=>isProp (nconnected-pointed-contr {s} {S} {X.level n b} c lv))
+  | suc d => K-map-level.fromLoop (loopEq X b S (isuc (iterr isuc d n))) d
+               (K-map-level.fromDouble (loopEq X b S (iterr isuc d n)) (loopEq X b S (isuc (iterr isuc d n))) (mapLevel X b S c n lv d))
+  \where
+    \func loopEq.{u} {B : \Type u} (X : Spectrum.{u} B) (b : B) (S : Pointed.{u}) (m : Int)
+      : PointedEquiv (Map* S (X.level m b)) (Loop (Map* S (X.level (isuc m) b)))
+      => mapLoop* S (X.level (isuc m) b) ∘~ Map*.postEquiv S (X.deloop m b)
+
+-- | Precomposition with $\varphi\wedge 1_S$ into a high spectrum level, closures X3.1a.
+\lemma precomp-left.{u} {Y' Y S : Pointed.{u}} (phi : Y' ->* Y) {d : Nat} (cphi : isNConnectedMap d phi.1)
+                        {B : \Type u} (X : Spectrum.{u} B) (b : B) {s : Nat} (c : isNConnectedType s S) (n : Int) (lv : X.level n b ofHLevel_-1+ s)
+  : IsEquiv (\lam (F : Smash Y S ->* X.level (iterr isuc d n) b) => F ∘* Smash.map phi ->*.id)
+  => transport IsEquiv (ext \lam F => pmap (Smash.adjunction {Y'} {S} {X.level (iterr isuc d n) b}).ret (inv (square phi F))
+                                      *> (Smash.adjunction {Y'} {S} {X.level (iterr isuc d n) b}).ret_f (F ∘* Smash.map phi ->*.id))
+       (IsEquiv.trans (IsEquiv.trans (inP (Smash.adjunction {Y} {S} {X.level (iterr isuc d n) b}))
+                                     (precomp-isEquiv {d} {Y'} {Y} {Map* S (X.level (iterr isuc d n) b)} phi cphi (mapLevel X b S c n lv d)))
+                      (inP (symQEquiv (Smash.adjunction {Y'} {S} {X.level (iterr isuc d n) b}))))
+  \where
+    \func square.{u} {Y' Y S Z : Pointed.{u}} (phi : Y' ->* Y) (F : Smash Y S ->* Z)
+      : Smash.adjunction {Y'} {S} {Z} (F ∘* Smash.map phi ->*.id) = Smash.adjunction {Y} {S} {Z} F ∘* phi
+      => Smash.adjunction.pre F phi ->*.id
+         *> pmap (\lam (h : Map* S Z ->* Map* S Z) => (h ∘* Smash.adjunction {Y} {S} {Z} F) ∘* phi) (Map*.pre.id {S} {Z})
+
+-- | Precomposition with $1_S\wedge\varphi$ into a high spectrum level, by symmetry of the smash product.
+\lemma precomp-right.{u} {S Y' Y : Pointed.{u}} (phi : Y' ->* Y) {d : Nat} (cphi : isNConnectedMap d phi.1)
+                         {B : \Type u} (X : Spectrum.{u} B) (b : B) {s : Nat} (c : isNConnectedType s S) (n : Int) (lv : X.level n b ofHLevel_-1+ s)
+  : IsEquiv (\lam (F : Smash S Y ->* X.level (iterr isuc d n) b) => F ∘* Smash.map ->*.id phi)
+  => transport IsEquiv (ext \lam F => inv (conj phi F))
+       (IsEquiv.trans (IsEquiv.trans (Map*.preEquiv (Smash.swap.equiv Y S) (X.level (iterr isuc d n) b)).map-isEquiv
+                                     (precomp-left phi cphi X b c n lv))
+                      (Map*.preEquiv (Smash.swap.equiv S Y') (X.level (iterr isuc d n) b)).map-isEquiv)
+  \where
+    \func conj.{u} {S Y' Y Z : Pointed.{u}} (phi : Y' ->* Y) (F : Smash S Y ->* Z)
+      : F ∘* Smash.map ->*.id phi = ((F ∘* Smash.swap Y S) ∘* Smash.map phi ->*.id) ∘* Smash.swap S Y'
+      => pmap (F ∘*) (inv (->*.compose-id (Smash.map ->*.id phi))
+                      *> pmap (Smash.map ->*.id phi ∘*) (inv (Smash.swap.invol {S} {Y'}))
+                      *> ->*.compose-assoc (Smash.map ->*.id phi) (Smash.swap Y' S) (Smash.swap S Y')
+                      *> pmap (`∘* Smash.swap S Y') (inv (Smash.swap.natural {Y'} {Y} {S} {S} phi ->*.id)))
+         *> ->*.compose-assoc F (Smash.swap Y S ∘* Smash.map phi ->*.id) (Smash.swap S Y')
+         *> pmap (`∘* Smash.swap S Y') (->*.compose-assoc F (Smash.swap Y S) (Smash.map phi ->*.id))
+
+-- | The transfer of a pairing along the comparisons, closures X3.2: $\mu = E^{-1}(c)$ with $E$ the precomposition with $\kappa_U\wedge\kappa_V$.
+\func transfer.{u} {DU U DV V W : Pointed.{u}} (kU : DU ->* U) (kV : DV ->* V)
+                   (eL : IsEquiv (\lam (F : Smash U V ->* W) => F ∘* Smash.map kU ->*.id))
+                   (eR : IsEquiv (\lam (F : Smash DU V ->* W) => F ∘* Smash.map ->*.id kV))
+                   (c : Smash DU DV ->* W) : Smash U V ->* W
+  => QEquiv.ret {E-equiv kU kV eL eR} c
+  \where {
+    \sfunc E-equiv.{u} {DU U DV V W : Pointed.{u}} (kU : DU ->* U) (kV : DV ->* V)
+                      (eL : IsEquiv (\lam (F : Smash U V ->* W) => F ∘* Smash.map kU ->*.id))
+                      (eR : IsEquiv (\lam (F : Smash DU V ->* W) => F ∘* Smash.map ->*.id kV))
+      : QEquiv (\lam (F : Smash U V ->* W) => F ∘* Smash.map kU kV)
+      => IsEquiv.toQEquiv (transport IsEquiv (ext \lam F => inv (factor kU kV F)) (IsEquiv.trans eL eR))
+
+    \func factor.{u} {DU U DV V W : Pointed.{u}} (kU : DU ->* U) (kV : DV ->* V) (F : Smash U V ->* W)
+      : F ∘* Smash.map kU kV = (F ∘* Smash.map kU ->*.id) ∘* Smash.map ->*.id kV
+      => pmap (F ∘*) (pmap2 Smash.map (inv (->*.compose-id kU)) idp *> Smash.map.comp ->*.id kU kV ->*.id)
+         *> ->*.compose-assoc F (Smash.map kU ->*.id) (Smash.map ->*.id kV)
+
+    \func counit.{u} {DU U DV V W : Pointed.{u}} (kU : DU ->* U) (kV : DV ->* V)
+                     (eL : IsEquiv (\lam (F : Smash U V ->* W) => F ∘* Smash.map kU ->*.id))
+                     (eR : IsEquiv (\lam (F : Smash DU V ->* W) => F ∘* Smash.map ->*.id kV))
+                     (c : Smash DU DV ->* W) : transfer kU kV eL eR c ∘* Smash.map kU kV = c
+      => QEquiv.f_sec {E-equiv kU kV eL eR} c
+
+    \func unique.{u} {DU U DV V W : Pointed.{u}} (kU : DU ->* U) (kV : DV ->* V)
+                     (eL : IsEquiv (\lam (F : Smash U V ->* W) => F ∘* Smash.map kU ->*.id))
+                     (eR : IsEquiv (\lam (F : Smash DU V ->* W) => F ∘* Smash.map ->*.id kV))
+                     {F F' : Smash U V ->* W} (p : F ∘* Smash.map kU kV = F' ∘* Smash.map kU kV) : F = F'
+      => QEquiv.isInj {E-equiv kU kV eL eR} p
+
+    \lemma lifts-contr.{u} {DU U DV V W : Pointed.{u}} (kU : DU ->* U) (kV : DV ->* V)
+                           (eL : IsEquiv (\lam (F : Smash U V ->* W) => F ∘* Smash.map kU ->*.id))
+                           (eR : IsEquiv (\lam (F : Smash DU V ->* W) => F ∘* Smash.map ->*.id kV))
+                           (c : Smash DU DV ->* W)
+      : Contr (\Sigma (F : Smash U V ->* W) (F ∘* Smash.map kU kV = c))
+      => IsEquiv=>contrFibers (inP (E-equiv kU kV eL eR)) c
+  }

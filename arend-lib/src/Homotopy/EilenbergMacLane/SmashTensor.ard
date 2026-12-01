@@ -1,0 +1,172 @@
+\import Algebra.Group
+\import Algebra.Group.FreeAbelian
+\import Algebra.Group.GroupCat
+\import Algebra.Group.GroupHom
+\import Algebra.Module
+\import Algebra.Module.BilinearMap
+\import Algebra.Module.LinearMap
+\import Algebra.Module.TensorProduct
+\import Algebra.Monoid
+\import Arith.Int
+\import Arith.Nat
+\import Category (Iso)
+\import Equiv
+\import Homotopy.Connectivity
+\import Homotopy.Connectivity.Map
+\import Homotopy.EilenbergMacLane.Connectivity
+\import Homotopy.EilenbergMacLane.Definition
+\import Homotopy.EilenbergMacLane.Functor
+\import Homotopy.EilenbergMacLane.Pairing
+\import Homotopy.EilenbergMacLane.Recognition
+\import Homotopy.FiberSequence.Connectivity
+\import Homotopy.HLevel
+\import Homotopy.HomotopyGroup
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Smash
+\import Homotopy.Smash.Connectivity
+\import Homotopy.Truncation
+\import Logic
+\import Paths
+\import Paths.Meta
+
+-- | The proof reference, closures X1.4–X1.6: $\pi_{r+s}(K(G,r)\wedge K(H,s))\cong G\otimes_{\mathbb Z}H$, with the identification fixed by the ordered evaluation.
+\func smashTensorIso.{u} {G H : CGroup.{u}} (r s : Nat) : Iso {GroupCat.{u}} (smashTensorIso.u {G} {H} r s)
+  => yoneda.{u} (\lam D => Theta.{u} {G} {H} {D} r s) (\lam chi h => Theta-natural.{u} r s chi h)
+  \where {
+    \func yoneda.{u} {A T : CGroup.{u}} (Th : \Pi (D : CGroup.{u}) -> QEquiv {GroupHom A D} {GroupHom T D})
+                     (nat : \Pi {D D' : CGroup.{u}} (chi : GroupHom D D') (h : GroupHom A D) -> Th D' (chi GroupHom.∘ h) = chi GroupHom.∘ Th D h)
+      : Iso {GroupCat.{u}} (Th A GroupHom.id) \cowith
+      | hinv => QEquiv.ret {Th T} GroupHom.id
+      | hinv_f => inv (eval Th nat (QEquiv.ret {Th T} GroupHom.id)) *> QEquiv.f_sec {Th T} GroupHom.id
+      | f_hinv => QEquiv.isInj {Th A} {Th A GroupHom.id GroupHom.∘ QEquiv.ret {Th T} GroupHom.id} {GroupHom.id}
+          (eval Th nat _
+           *> exts (\lam x => pmap (Th A GroupHom.id) (pmap (\lam (c : GroupHom T T) => c x)
+                                                             (inv (eval Th nat (QEquiv.ret {Th T} GroupHom.id)) *> QEquiv.f_sec {Th T} GroupHom.id)))
+           *> inv (eval Th nat GroupHom.id))
+      \where
+        \lemma eval.{u} {A T : CGroup.{u}} (Th : \Pi (D : CGroup.{u}) -> QEquiv {GroupHom A D} {GroupHom T D})
+                        (nat : \Pi {D D' : CGroup.{u}} (chi : GroupHom D D') (h : GroupHom A D) -> Th D' (chi GroupHom.∘ h) = chi GroupHom.∘ Th D h)
+                        {D : CGroup.{u}} (h : GroupHom A D) : Th D h = h GroupHom.∘ Th A GroupHom.id
+          => pmap (Th D) {h} {h GroupHom.∘ GroupHom.id} (exts \lam _ => idp) *> nat h GroupHom.id
+
+    \func SP.{u} (G H : CGroup.{u}) (r s : Nat) : Pointed.{u} => Smash (K G (suc r)) (K H (suc s))
+
+    \func J.{u} (G H : CGroup.{u}) (r s : Nat) : CGroup.{u} => PiCGroup (s Nat.+ r) (SP G H r s)
+
+    \func TG.{u} (G H : CGroup.{u}) : CGroup.{u} => AbGroup.toCGroup (TensorProductModule (ZFree.intModule G) (ZFree.intModule H))
+
+    \func T.{u} (G H : CGroup.{u}) (r s : Nat) : Pointed.{u} => Trunc_-1+.pointed (suc (suc (suc (s Nat.+ r)))) (SP G H r s)
+
+    \func eta.{u} (G H : CGroup.{u}) (r s : Nat) : SP G H r s ->* T G H r s => Trunc_-1+.unit (suc (suc (suc (s Nat.+ r)))) (SP G H r s)
+
+    \func etaIso.{u} (G H : CGroup.{u}) (r s : Nat) : Iso {GroupCat.{u}} {J G H r s} {PiGroup (suc (s Nat.+ r)) (T G H r s)} (piGroupMap (suc (s Nat.+ r)) (eta G H r s))
+      => nconnected-piGroup-iso {suc (suc (suc (s Nat.+ r)))} {suc (s Nat.+ r)} (eta G H r s) trunc-in-nconnected id<suc
+
+    \lemma connT.{u} (G H : CGroup.{u}) (r s : Nat) : isNConnectedType (suc (suc (s Nat.+ r))) (T G H r s)
+      => nconnected-trunc id<=suc (transport (isNConnectedType __ (SP G H r s)) (pmap suc (NatSemiring.+-comm {suc r} {s}))
+                                             (smash-connected {suc r} {suc s} (K-connected {G} r) (K-connected {H} s)))
+
+    \func R.{u} (G H : CGroup.{u}) (r s : Nat) : PointedEquiv (K (J G H r s) (suc (suc (s Nat.+ r)))) (T G H r s)
+      => K-recognize (suc (s Nat.+ r)) (connT G H r s) (Truncated_-1+.isTruncated {Trunc_-1+.level (suc (suc (suc (s Nat.+ r)))) (SP G H r s)}) (etaIso G H r s)
+
+    \func Psi.{u} {G H D : CGroup.{u}} (r s : Nat) (h : GroupHom (J G H r s) D) : SP G H r s ->* K D (suc (suc (s Nat.+ r)))
+      => ->*.compose {SP G H r s} {T G H r s} {K D (suc (suc (s Nat.+ r)))}
+           (->*.compose {T G H r s} {K (J G H r s) (suc (suc (s Nat.+ r)))} {K D (suc (suc (s Nat.+ r)))}
+                        (KMap (suc (suc (s Nat.+ r))) h) (PointedEquiv.inverse (R G H r s)).map)
+           (eta G H r s)
+
+    \lemma Psi-isEquiv.{u} {G H D : CGroup.{u}} (r s : Nat) : IsEquiv (Psi {G} {H} {D} r s)
+      => IsEquiv.trans (IsEquiv.trans (inP (K-smashEquiv.KMap-equiv.{u} {J.{u} G H r s} {D} (suc (s Nat.+ r))))
+                                      (Map*.preEquiv (PointedEquiv.inverse (R.{u} G H r s)) (K.{u} D (suc (suc (s Nat.+ r))))).map-isEquiv)
+                       (precomp-isEquiv.{u} {suc (suc (suc (s Nat.+ r)))} {SP.{u} G H r s} {T.{u} G H r s} {K.{u} D (suc (suc (s Nat.+ r)))}
+                                            (eta.{u} G H r s) trunc-in-nconnected (K-level.{u} {D} (suc (suc (s Nat.+ r)))))
+
+    \func Psi-natural.{u} {G H D D' : CGroup.{u}} (r s : Nat) (chi : GroupHom D D') (h : GroupHom (J G H r s) D)
+      : Psi.{u} {G} {H} {D'} r s (chi GroupHom.∘ h)
+        = ->*.compose {SP.{u} G H r s} {K.{u} D (suc (suc (s Nat.+ r)))} {K.{u} D' (suc (suc (s Nat.+ r)))} (KMap.{u} (suc (suc (s Nat.+ r))) chi) (Psi.{u} {G} {H} {D} r s h)
+      => gen.{u} {SP.{u} G H r s} {T.{u} G H r s} {K.{u} (J.{u} G H r s) (suc (suc (s Nat.+ r)))} {K.{u} D (suc (suc (s Nat.+ r)))} {K.{u} D' (suc (suc (s Nat.+ r)))}
+                 (KMap.{u} (suc (suc (s Nat.+ r))) chi) (KMap.{u} (suc (suc (s Nat.+ r))) h) (KMap.comp.{u} (suc (suc (s Nat.+ r))) chi h)
+                 (PointedEquiv.inverse (R.{u} G H r s)).map (eta.{u} G H r s)
+      \where
+        \func gen.{u} {P T KJ KD KD' : Pointed.{u}} (a : KD ->* KD') (b : KJ ->* KD) {c : KJ ->* KD'} (e : c = ->*.compose a b) (ri : T ->* KJ) (et : P ->* T)
+          : ->*.compose (->*.compose c ri) et = ->*.compose a (->*.compose (->*.compose b ri) et) \elim e
+          | idp => pmap (->*.compose __ et) (inv (->*.compose-assoc a b ri)) *> inv (->*.compose-assoc a (->*.compose b ri) et)
+
+    \lemma deg (r s : Nat) : suc s Nat.+ suc r = suc (suc (s Nat.+ r))
+      => pmap suc (NatSemiring.+-comm {suc s} {r} *> pmap suc (NatSemiring.+-comm {r} {s}))
+
+    \func smashAt.{u} {G H D : CGroup.{u}} (r s : Nat) {n : Nat} (e : suc s Nat.+ suc r = n)
+      : QEquiv {Smash (K G (suc r)) (K H (suc s)) ->* K D n} {GroupHom G (HomGroup H D)} \elim n, e
+      | _, idp => K-smashEquiv r s
+
+    \lemma smashAt-natural.{u} {G H D D' : CGroup.{u}} (r s : Nat) {n : Nat} (e : suc s Nat.+ suc r = n) (chi : GroupHom D D')
+                               (F : Smash (K G (suc r)) (K H (suc s)) ->* K D n)
+      : smashAt {G} {H} {D'} r s e (->*.compose {Smash (K G (suc r)) (K H (suc s))} {K D n} {K D' n} (KMap n chi) F)
+        = K-smashEquiv.postHom {H} chi GroupHom.∘ smashAt {G} {H} {D} r s e F \elim n, e
+      | _, idp => K-smashEquiv.natural-D r s chi F
+
+    \func bil.{u} {G H D : CGroup.{u}} (b : GroupHom G (HomGroup H D)) : BilinearMap (ZFree.intModule G) (ZFree.intModule H) (ZFree.intModule D) \cowith
+      | func g h => b g h
+      | linear-left {h} => ZFree.intLinear {G} {D} \new AddGroupHom {
+        | func g => b g h
+        | func-+ => pmap (\lam (c : GroupHom H D) => c h) b.func-*
+      }
+      | linear-right {g} => ZFree.intLinear {H} {D} \new AddGroupHom {
+        | func h => b g h
+        | func-+ => (b g).func-*
+      }
+
+    \func tens.{u} {G H : CGroup.{u}} (g : G) (h : H) : TG G H
+      => tensor {IntRing} {ZFree.intModule G} {ZFree.intModule H} g h
+
+    \func liftL.{u} {G H D : CGroup.{u}} (b : GroupHom G (HomGroup H D))
+      : LinearMap (TensorProductModule (ZFree.intModule G) (ZFree.intModule H)) (ZFree.intModule D)
+      => tensorLift {IntRing} {ZFree.intModule G} {ZFree.intModule H} {ZFree.intModule D} (bil b)
+
+    \func linear.{u} {G H D : CGroup.{u}} (c : GroupHom (TG G H) D) : LinearMap (TensorProductModule (ZFree.intModule G) (ZFree.intModule H)) (ZFree.intModule D)
+      => ZFree.intLinear {TensorProductModule (ZFree.intModule G) (ZFree.intModule H)} {D} \new AddGroupHom {
+        | func => c
+        | func-+ => c.func-*
+      }
+
+    \func lift.{u} {G H D : CGroup.{u}} (b : GroupHom G (HomGroup H D)) : GroupHom (TG G H) D \cowith
+      | func x => liftL b x
+      | func-* => (liftL b).func-+
+
+    \lemma lift-tens.{u} {G H D : CGroup.{u}} (b : GroupHom G (HomGroup H D)) (g : G) (h : H) : lift b (tens g h) = b g h
+      => tensorLift_tensor {IntRing} {ZFree.intModule G} {ZFree.intModule H} {ZFree.intModule D} {bil b} {g} {h}
+
+    \func tensorEquiv.{u} {G H D : CGroup.{u}} : QEquiv {GroupHom G (HomGroup H D)} {GroupHom (TG G H) D} \cowith
+      | f => lift
+      | ret => unlift
+      | ret_f b => exts \lam g => exts \lam h => lift-tens b g h
+      | f_sec c => exts \lam x => tensorLift-unique {IntRing} {ZFree.intModule G} {ZFree.intModule H} {ZFree.intModule D} (liftL (unlift c)) (linear c)
+                                                     (\lam g h => lift-tens (unlift c) g h) {x}
+
+    \func unlift.{u} {G H D : CGroup.{u}} (c : GroupHom (TG G H) D) : GroupHom G (HomGroup H D) \cowith
+      | func g => \new GroupHom {
+        | func h => c (tens g h)
+        | func-* {h} {h'} => pmap c (tensor_+-right {IntRing} {ZFree.intModule G} {ZFree.intModule H} {g} {h} {h'}) *> c.func-*
+      }
+      | func-* {g} {g'} => exts \lam h => pmap c (tensor_+-left {IntRing} {ZFree.intModule G} {ZFree.intModule H} {g} {g'} {h}) *> c.func-*
+
+    \lemma lift-natural.{u} {G H D D' : CGroup.{u}} (chi : GroupHom D D') (b : GroupHom G (HomGroup H D))
+      : lift (K-smashEquiv.postHom {H} chi GroupHom.∘ b) = chi GroupHom.∘ lift b
+      => exts \lam x => tensorLift-unique {IntRing} {ZFree.intModule G} {ZFree.intModule H} {ZFree.intModule D'}
+                                          (liftL (K-smashEquiv.postHom {H} chi GroupHom.∘ b)) (linear (chi GroupHom.∘ lift b))
+                                          (\lam g h => lift-tens (K-smashEquiv.postHom {H} chi GroupHom.∘ b) g h *> inv (pmap chi (lift-tens b g h))) {x}
+
+    \func Theta.{u} {G H D : CGroup.{u}} (r s : Nat) : QEquiv {GroupHom (J G H r s) D} {GroupHom (TG G H) D}
+      => transQEquiv (IsEquiv.toQEquiv (Psi-isEquiv {G} {H} {D} r s)) (transQEquiv (smashAt {G} {H} {D} r s (inv (deg r s))) tensorEquiv)
+
+    \lemma Theta-natural.{u} {G H D D' : CGroup.{u}} (r s : Nat) (chi : GroupHom D D') (h : GroupHom (J G H r s) D)
+      : Theta {G} {H} {D'} r s (chi GroupHom.∘ h) = chi GroupHom.∘ Theta {G} {H} {D} r s h
+      => pmap (\lam (F : SP.{u} G H r s ->* K.{u} D' (suc (suc (s Nat.+ r))))  => lift.{u} {G} {H} {D'} (smashAt.{u} {G} {H} {D'} r s (inv (deg r s)) F))
+              (Psi-natural.{u} {G} {H} {D} {D'} r s chi h)
+         *> pmap (lift.{u} {G} {H} {D'}) (smashAt-natural.{u} {G} {H} {D} {D'} r s (inv (deg r s)) chi (Psi.{u} {G} {H} {D} r s h))
+         *> lift-natural.{u} {G} {H} {D} {D'} chi (smashAt.{u} {G} {H} {D} r s (inv (deg r s)) (Psi.{u} {G} {H} {D} r s h))
+
+    \func u.{u} {G H : CGroup.{u}} (r s : Nat) : GroupHom (TG G H) (J G H r s)
+      => Theta.{u} {G} {H} {J G H r s} r s GroupHom.id
+  }

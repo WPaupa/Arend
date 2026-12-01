@@ -32,13 +32,23 @@
                                     (c : isNConnectedMap n f.1) (h : k NatOrder.< n)
   : IsEquiv (piMap k f) \elim n, k, h
   | suc n, 0, _ => pi0-isEquiv f.1 c
-  | n, suc k, h => inP (QEquiv.fromInjSurj
-      (exact-middle-injective
-        (piGroup-exact k {PointedFib f} {X} {Y} (fibProj f) f (pi-exact-total f (suc k)))
-        (pi-vanishes-below (nconnected-fiber f c) h))
-      (exact-middle-surjective (pi-exact-base f k)
-                               (pi-vanishes-below (nconnected-fiber f c) (<-transitive id<suc h))))
+  | n, suc k, h => fiber-piMap-isEquiv f (nconnected-fiber f c) h
   \where {
+    \lemma fiber-piMap-isEquiv.{u} {n k : Nat} {X Y : Pointed.{u}} (f : X ->* Y)
+                                   (c : isNConnectedType n (PointedFib f)) (h : suc k NatOrder.< n)
+      : IsEquiv (piMap (suc k) f)
+      => inP (QEquiv.fromInjSurj
+          (exact-middle-injective
+            (piGroup-exact k {PointedFib f} {X} {Y} (fibProj f) f (pi-exact-total f (suc k)))
+            (pi-vanishes-below c h))
+          (exact-middle-surjective (pi-exact-base f k)
+                                   (pi-vanishes-below c (<-transitive id<suc h))))
+
+    \lemma fiberEquiv-piMap-isEquiv.{u} {n k : Nat} {X Y F : Pointed.{u}} (f : X ->* Y) (e : PointedEquiv (PointedFib f) F)
+                                        (c : isNConnectedType n F) (h : suc k NatOrder.< n)
+      : IsEquiv (piMap (suc k) f)
+      => fiber-piMap-isEquiv f (nconnected-equiv n (symQEquiv (IsEquiv.toQEquiv e.map-isEquiv)) c) h
+
     \func pi0-isEquiv.{u} {n : Nat} {A B : \Type u} (f : A -> B)
                           (c : isNConnectedMap (suc n) f) : IsEquiv (\lam (t : Trunc0 A) => Trunc0.map t f)
       => transport IsEquiv (ext (trunc0-square f))

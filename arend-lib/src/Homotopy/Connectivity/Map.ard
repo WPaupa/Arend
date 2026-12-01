@@ -101,3 +101,15 @@
       | ret t => (t.2, t.1)
       | ret_f _ => idp
       | f_sec _ => idp
+
+-- | Precomposition with a connected pointed map is an equivalence on maps into a truncated type, the HoTT book, Lemma 7.5.7.
+\lemma precomp-isEquiv.{u} {n : Nat} {S' S Z : Pointed.{u}} (phi : S' ->* S) (c : isNConnectedMap n phi.1) (lv : Z ofHLevel_-1+ n)
+  : IsEquiv (\lam (g : S ->* Z) => g ->*.∘* phi)
+  => inP (sigma-equiv {S -> Z} {S' -> Z} {\lam g => g base = base} {\lam g' => g' base = base}
+                      (IsEquiv.toQEquiv (nconnected-ext c (\lam _ => Z) (\lam _ => lv)))
+                      (\lam g => preConcat (pmap g phi.2)))
+  \where
+    \func preConcat {A : \Type} {a b c : A} (P : a = b) : QEquiv {b = c} {a = c} (P *>) \cowith
+      | ret q => inv P *> q
+      | ret_f q => inv (*>-assoc _ _ _) *> pmap (`*> q) (inv_*> P) *> idp_*> q
+      | f_sec q => inv (*>-assoc _ _ _) *> pmap (`*> q) (*>_inv P) *> idp_*> q

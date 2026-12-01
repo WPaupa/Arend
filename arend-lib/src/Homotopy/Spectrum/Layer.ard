@@ -1,0 +1,169 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat
+\import Algebra.Group.GroupHom
+\import Algebra.Meta
+\import Algebra.Monoid
+\import Algebra.Ordered
+\import Arith.Int
+\import Arith.Nat
+\import Category (Iso, oIso)
+\import Equiv
+\import Function.Iterate
+\import Homotopy.Connectivity
+\import Homotopy.FiberSequence
+\import Homotopy.FiberSequence.Connectivity
+\import Homotopy.Fibration
+\import Homotopy.HLevel
+\import Homotopy.HomotopyGroup
+\import Homotopy.Pointed
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Composite
+\import Homotopy.Spectrum.Cover
+\import Homotopy.Spectrum.EilenbergMacLane
+\import Homotopy.Spectrum.Section
+\import Homotopy.Spectrum.Triangle
+\import Logic
+\import Paths
+\import Paths.Meta
+
+-- | The layer $Q_a^1X$ of the cover tower and its identification with $\Sigma^a H(\pi_a X)$.
+\func Layer.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) : Spectrum.{u} B
+  => SpCof.{u} {B} {SpCover.{u} X (isuc a)} {SpCover.{u} X a} (SpCover.step.{u} X a)
+  \where {
+    \func coeff.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) (b : B) : AbGroup.{u}
+      => AbGroup.fromCGroup (Spectrum.Pi.{u} X a b)
+
+    \func recognize.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int)
+      : SpMap.{u} (Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} X a))) (Layer.{u} X a)
+      => EMSpectrum.recognize.{u} (Layer.{u} X a) (coeff.{u} X a) a (Spectrum.lowest a) (base-deg a) (trunc.{u} X a) (phi.{u} X a) (compat.{u} X a)
+
+    \lemma isEquiv.{u} {B : \Type u} (X : Spectrum.{u} B) (a n : Int) (b : B) : IsEquiv ((recognize.{u} X a).map n b).1
+      => EMSpectrum.recognize.isEquiv.{u} (Layer.{u} X a) (coeff.{u} X a) a (Spectrum.lowest a) (base-deg a) (conn.{u} X a) (trunc.{u} X a) (phi.{u} X a) (compat.{u} X a) n b
+
+    \func coHomIso.{u} {B : \Type u} (X : Spectrum.{u} B) (a n : Int)
+      => fromShift.{u} (Layer.{u} X a) (coeff.{u} X a) a (recognize.{u} X a) (isEquiv.{u} X a) n
+
+    \func fromShift.{u} {B : \Type u} (U : Spectrum.{u} B) (L : B -> AbGroup.{u}) (a : Int) (r : SpMap (Spectrum.shift a (EMSpectrum L)) U)
+                        (e : \Pi (n : Int) (b : B) -> IsEquiv (r.map n b).1) (n : Int)
+      : Iso {AbGroupCat.{u}} {SpCoHom U n} {SpCoHom (EMSpectrum L) (n + a)}
+      => oIso (Iso.reverse {SpCoHom.mapIso {B} {Spectrum.shift a (EMSpectrum L)} {U} r e n}) (SpCoHom.shiftIso a (EMSpectrum L) n)
+
+    \lemma base-deg (a : Int) : Spectrum.lowest a + a = pos 2
+      => equation.cRing
+
+    \func lv (a : Int) (k : Nat) : Int => iterr isuc k (Spectrum.lowest a)
+
+    \lemma deg (a : Int) (k : Nat) : lv a k + a = pos (suc (suc k))
+      => EMSpectrum.recognize.lq a (Spectrum.lowest a) (base-deg a) k
+
+    \lemma deg-suc (a : Int) (k : Nat) : lv a k + isuc a = pos (suc (suc (suc k)))
+      => +-comm *> inv (isuc_+ a (lv a k)) *> pmap isuc (+-comm *> deg a k)
+
+    \lemma trunc.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) (k : Nat) (b : B)
+      : (Layer.{u} X a).level (lv a k) b ofHLevel_-1+ suc (suc (suc k))
+      => SpCover.layer-level.{u} X a (lv a k) (suc (suc k)) (deg a k) b
+
+    \lemma conn.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) (k : Nat) (b : B)
+      : isNConnectedType (suc (suc k)) (Fib ((SpCover.step.{u} X a).map (isuc (lv a k)) b).1 base)
+      => SpCover.layer-connected.{u} X a (lv a k) (suc (suc k)) (deg a k) b
+
+    \func upIso.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) (k : Nat) (b : B)
+      : Iso {GroupCat.{u}} (Spectrum.Pi.up.{u} X a b k)
+      => GroupCat.isoOfEquiv.{u} (Spectrum.Pi.up.{u} X a b k) (IsEquiv.toQEquiv (Spectrum.Pi.up-isEquiv.{u} X a b k))
+
+    \func projIso.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) (k : Nat) (b : B)
+      : Iso {GroupCat.{u}} (piGroupMap.{u} (suc k) ((SpCover.proj.{u} X a).map (lv a k) b))
+      => GroupCat.isoOfEquiv.{u} (piGroupMap.{u} (suc k) ((SpCover.proj.{u} X a).map (lv a k) b))
+                                 (IsEquiv.toQEquiv (SpCover.proj-pi.{u} X a (lv a k) k (deg a k) b))
+
+    \func j.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) (n : Int) (b : B) : (SpCover.{u} X a).level n b ->* (Layer.{u} X a).level n b
+      => SpCof.projMap.{u} {B} {SpCover.{u} X (isuc a)} {SpCover.{u} X a} (SpCover.step.{u} X a) n b
+
+    \func layerIso.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) (k : Nat) (b : B)
+      : Iso {GroupCat.{u}} (jPi.{u} X a k b)
+      => GroupCat.isoOfEquiv.{u} (jPi.{u} X a k b) (IsEquiv.toQEquiv (layer-pi.{u} X a k b))
+
+    \func jPi.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) (k : Nat) (b : B)
+      : GroupHom (PiGroup.{u} (suc k) ((SpCover.{u} X a).level (lv a k) b)) (PiGroup.{u} (suc k) ((Layer.{u} X a).level (lv a k) b))
+      => piGroupMap.{u} (suc k) {(SpCover.{u} X a).level (lv a k) b} {(Layer.{u} X a).level (lv a k) b} (j.{u} X a (lv a k) b)
+
+    \lemma layer-pi.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) (k : Nat) (b : B)
+      : IsEquiv (jPi.{u} X a k b)
+      => SpCof.proj-pi.{u} {B} {SpCover.{u} X (isuc a)} {SpCover.{u} X a} (SpCover.step.{u} X a) (lv a k) b (SpCover.connected.{u} X (isuc a) (lv a k) (suc (suc (suc k))) (deg-suc a k) b) id<suc
+
+    \func phi.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) (k : Nat) (b : B)
+      : Iso {GroupCat.{u}} {AbGroup.toCGroup (coeff.{u} X a b)} {PiGroup.{u} (suc k) ((Layer.{u} X a).level (lv a k) b)}
+      => oIso {GroupCat.{u}} (oIso {GroupCat.{u}} (upIso.{u} X a k b) (Iso.reverse {projIso.{u} X a k b})) (layerIso.{u} X a k b)
+
+    \lemma compat.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) (k : Nat) (b : B)
+      : Spectrum.Pi.adj.{u} (Layer.{u} X a) (lv a k) k b GroupHom.∘ Iso.f {phi.{u} X a k b} = Iso.f {phi.{u} X a (suc k) b}
+      => exts \lam x => Spectrum.Pi.adj-natural.{u} {B} {SpCover.{u} X a} {Layer.{u} X a} (SpCof.proj.{u} {B} {SpCover.{u} X (isuc a)} {SpCover.{u} X a} (SpCover.step.{u} X a)) (lv a k) k b _
+                        *> pmap (jPi.{u} X a (suc k) b)
+                                (proj-inv.{u} X a k b (Spectrum.Pi.up.{u} X a b k x))
+
+    \lemma proj-inv.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) (k : Nat) (b : B) (y : PiGroup.{u} (suc k) (X.level (lv a k) b))
+      : Spectrum.Pi.adj.{u} (SpCover.{u} X a) (lv a k) k b (Iso.hinv {projIso.{u} X a k b} y)
+        = Iso.hinv {projIso.{u} X a (suc k) b} (Spectrum.Pi.adj.{u} X (lv a k) k b y)
+      => inv (QEquiv.ret_f {GroupCat.equivOfIso.{u} (projIso.{u} X a (suc k) b)} _)
+         *> pmap (Iso.hinv {projIso.{u} X a (suc k) b})
+                 (inv (Spectrum.Pi.adj-natural.{u} {B} {SpCover.{u} X a} {X} (SpCover.proj.{u} X a) (lv a k) k b (Iso.hinv {projIso.{u} X a k b} y))
+                  *> pmap (Spectrum.Pi.adj.{u} X (lv a k) k b) (QEquiv.f_sec {GroupCat.equivOfIso.{u} (projIso.{u} X a k b)} y))
+
+    \func map.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap X X') (a : Int) : SpMap.{u} (Layer.{u} X a) (Layer.{u} X' a)
+      => SpMap.suspend {B} {SpFib {B} {SpCover.{u} X (isuc a)} {SpCover.{u} X a} (SpCover.step.{u} X a)}
+                           {SpFib {B} {SpCover.{u} X' (isuc a)} {SpCover.{u} X' a} (SpCover.step.{u} X' a)} (fibMap.{u} v a)
+
+    \func fibMap.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap X X') (a : Int)
+      : SpMap.{u} (SpFib {B} {SpCover.{u} X (isuc a)} {SpCover.{u} X a} (SpCover.step.{u} X a))
+                  (SpFib {B} {SpCover.{u} X' (isuc a)} {SpCover.{u} X' a} (SpCover.step.{u} X' a))
+      => SpFib-map {B} {SpCover.{u} X (isuc a)} {SpCover.{u} X a} {SpCover.{u} X' (isuc a)} {SpCover.{u} X' a}
+                   (SpCover.step.{u} X a) (SpCover.step.{u} X' a) (SpCover.map.{u} v (isuc a)) (SpCover.map.{u} v a) (SpCover.step-natural.{u} v a)
+
+    \func coeffMap.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap X X') (a : Int) (b : B) : AddGroupHom (coeff.{u} X a b) (coeff.{u} X' a b) \cowith
+      | func => Spectrum.Pi.map.{u} v a b
+      | func-+ => (Spectrum.Pi.map.{u} v a b).func-*
+
+    -- | Naturality of the recognition in maps of towers at the high levels, closures §4.2.
+    \func recognize-natural.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap X X') (a : Int) (k : Nat) (b : B)
+      => EMSpectrum.recognize.natural.{u} {B} {Layer.{u} X a} {Layer.{u} X' a} {coeff.{u} X a} {coeff.{u} X' a} a (Spectrum.lowest a) (base-deg a)
+           (trunc.{u} X a) (trunc.{u} X' a) (phi.{u} X a) (phi.{u} X' a) (map.{u} v a) (\lam b => coeffMap.{u} v a b) (nat.{u} v a) k b
+
+    -- | Naturality of the recognition in maps of towers at every level, by descent from the high levels.
+    \func recognize-natural-all.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap X X') (a n : Int) (b : B)
+      => EMSpectrum.recognize.natural-all.{u} {B} {Layer.{u} X a} {Layer.{u} X' a} {coeff.{u} X a} {coeff.{u} X' a} a (Spectrum.lowest a) (base-deg a)
+           (trunc.{u} X a) (trunc.{u} X' a) (phi.{u} X a) (phi.{u} X' a) (compat.{u} X a) (compat.{u} X' a)
+           (map.{u} v a) (\lam b => coeffMap.{u} v a b) (nat.{u} v a) n b
+
+    \lemma nat.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap X X') (a : Int) (k : Nat) (b : B)
+      : piGroupMap (suc k) {(Layer.{u} X a).level (lv a k) b} {(Layer.{u} X' a).level (lv a k) b} ((map.{u} v a).map (lv a k) b) GroupHom.∘ Iso.f {phi.{u} X a k b}
+        = {GroupHom (AbGroup.toCGroup (coeff.{u} X a b)) (PiGroup (suc k) ((Layer.{u} X' a).level (lv a k) b))}
+          Iso.f {phi.{u} X' a k b} GroupHom.∘ EMSpectrum.cHom (coeffMap.{u} v a b)
+      => exts \lam x => jnat v a k b (Iso.hinv {projIso.{u} X a k b} (Spectrum.Pi.up.{u} X a b k x))
+                        *> pmap (jPi.{u} X' a k b) (tnat v a k b (Spectrum.Pi.up.{u} X a b k x) *> pmap (Iso.hinv {projIso.{u} X' a k b}) (inv (Spectrum.Pi.up-natural v a b k x)))
+
+    \lemma jnat.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap X X') (a : Int) (k : Nat) (b : B) (z : PiGroup (suc k) ((SpCover.{u} X a).level (lv a k) b))
+      : piMap (suc (suc k)) {(Layer.{u} X a).level (lv a k) b} {(Layer.{u} X' a).level (lv a k) b} ((map.{u} v a).map (lv a k) b) (jPi.{u} X a k b z)
+        = jPi.{u} X' a k b (piMap (suc (suc k)) {(SpCover.{u} X a).level (lv a k) b} {(SpCover.{u} X' a).level (lv a k) b} ((SpCover.map.{u} v a).map (lv a k) b) z)
+      => inv (piMap-comp (suc (suc k)) {(SpCover.{u} X a).level (lv a k) b} {(Layer.{u} X a).level (lv a k) b} {(Layer.{u} X' a).level (lv a k) b}
+                         ((map.{u} v a).map (lv a k) b) (j.{u} X a (lv a k) b) z)
+         *> pmap (\lam (h : (SpCover.{u} X a).level (lv a k) b ->* (Layer.{u} X' a).level (lv a k) b) =>
+                   piMap (suc (suc k)) {(SpCover.{u} X a).level (lv a k) b} {(Layer.{u} X' a).level (lv a k) b} h z)
+                 (SpFib-map.proj {B} {SpCover.{u} X (isuc a)} {SpCover.{u} X a} {SpCover.{u} X' (isuc a)} {SpCover.{u} X' a}
+                                 (SpCover.step.{u} X a) (SpCover.step.{u} X' a) (SpCover.map.{u} v (isuc a)) (SpCover.map.{u} v a) (SpCover.step-natural.{u} v a) (lv a k) b)
+         *> piMap-comp (suc (suc k)) {(SpCover.{u} X a).level (lv a k) b} {(SpCover.{u} X' a).level (lv a k) b} {(Layer.{u} X' a).level (lv a k) b}
+                       (j.{u} X' a (lv a k) b) ((SpCover.map.{u} v a).map (lv a k) b) z
+
+    \lemma tnat.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap X X') (a : Int) (k : Nat) (b : B) (y : PiGroup (suc k) (X.level (lv a k) b))
+      : piMap (suc (suc k)) {(SpCover.{u} X a).level (lv a k) b} {(SpCover.{u} X' a).level (lv a k) b} ((SpCover.map.{u} v a).map (lv a k) b) (Iso.hinv {projIso.{u} X a k b} y)
+        = Iso.hinv {projIso.{u} X' a k b} (piMap (suc (suc k)) {X.level (lv a k) b} {X'.level (lv a k) b} (v.map (lv a k) b) y)
+      => inv (QEquiv.ret_f {GroupCat.equivOfIso.{u} (projIso.{u} X' a k b)} _)
+         *> pmap (Iso.hinv {projIso.{u} X' a k b})
+              (inv (piMap-comp (suc (suc k)) {(SpCover.{u} X a).level (lv a k) b} {(SpCover.{u} X' a).level (lv a k) b} {X'.level (lv a k) b}
+                               ((SpCover.proj.{u} X' a).map (lv a k) b) ((SpCover.map.{u} v a).map (lv a k) b) (Iso.hinv {projIso.{u} X a k b} y))
+               *> pmap (\lam (h : (SpCover.{u} X a).level (lv a k) b ->* X'.level (lv a k) b) => piMap (suc (suc k)) h (Iso.hinv {projIso.{u} X a k b} y))
+                       (pmap (\lam (m : SpMap (SpCover.{u} X a) X') => m.map (lv a k) b) (SpCover.proj-natural.{u} v a))
+               *> piMap-comp (suc (suc k)) {(SpCover.{u} X a).level (lv a k) b} {X.level (lv a k) b} {X'.level (lv a k) b}
+                             (v.map (lv a k) b) ((SpCover.proj.{u} X a).map (lv a k) b) (Iso.hinv {projIso.{u} X a k b} y)
+               *> pmap (piMap (suc (suc k)) {X.level (lv a k) b} {X'.level (lv a k) b} (v.map (lv a k) b))
+                       (QEquiv.f_sec {GroupCat.equivOfIso.{u} (projIso.{u} X a k b)} y))
+  }

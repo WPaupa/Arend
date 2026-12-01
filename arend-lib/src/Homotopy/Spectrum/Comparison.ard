@@ -1,0 +1,248 @@
+\import Arith.Int
+\import Arith.Nat
+\import Data.Bool
+\import Equiv
+\import Homotopy.Loop
+\import Homotopy.Cofiber
+\import Homotopy.Connectivity
+\import Homotopy.Connectivity.Map
+\import Homotopy.FiberSequence
+\import Homotopy.Fibration
+\import Homotopy.Ganea
+\import Homotopy.HLevel
+\import Homotopy.Join
+\import Homotopy.Pointed
+\import Homotopy.Pushout
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Composite
+\import Homotopy.Spectrum.Triangle
+\import Homotopy.Suspension
+\import Logic
+\import Logic.Unique
+\import Paths
+
+\open ->* (∘*)
+\open PointedEquiv (∘~)
+
+-- | The comparison $\kappa'^k : X^k/A^k \to C_f^k$ extending the signed projection, closures X3.0–X3.1.
+\func comparison.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (k : Int) (b : B)
+  : Cof.pointed (f.map k b) ->* (SpCof f).level k b
+  => Cof.extend (SpCof.projMap f k b) (SpCof.projNull f k b)
+  \where {
+    \func restrict.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (k : Int) (b : B)
+                       (g : Cof.pointed (f.map k b) ->* (SpCof f).level k b) : X.level k b ->* (SpCof f).level k b
+      => ->*.compose {X.level k b} {Cof.pointed (f.map k b)} {(SpCof f).level k b} g (Cof.inc (f.map k b))
+
+    \func inc.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (k : Int) (b : B)
+      : restrict f k b (comparison f k b) = SpCof.projMap f k b
+      => Cof.extend-inc {A.level k b} {X.level k b} {(SpCof f).level k b} {f.map k b} (SpCof.projMap f k b) (SpCof.projNull f k b)
+
+    \func unique.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (k : Int) (b : B)
+                     (C : Contr (A.level k b ->* (SpCof f).level k b))
+                     (g : Cof.pointed (f.map k b) ->* (SpCof f).level k b) (e : restrict f k b g = SpCof.projMap f k b)
+      : g = comparison f k b
+      => cofUnique.{u} {A.level k b} {X.level k b} {(SpCof f).level k b} {f.map k b} C (e *> inv (inc f k b))
+
+    \func stepMap.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (k : Int) (b : B)
+      : Cof.pointed (f.map k b) ->* Loop (Cof.pointed (f.map (isuc k) b))
+      => Cof.extend {A.level k b} {X.level k b} {Loop (Cof.pointed (f.map (isuc k) b))} {f.map k b} (stepInc f k b) (stepNull f k b)
+
+    \func stepInc.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (k : Int) (b : B)
+      : X.level k b ->* Loop (Cof.pointed (f.map (isuc k) b))
+      => ->*.compose {X.level k b} {Loop (X.level (isuc k) b)} {Loop (Cof.pointed (f.map (isuc k) b))}
+                     (Loop-Func {X.level (isuc k) b} {Cof.pointed (f.map (isuc k) b)} (Cof.inc (f.map (isuc k) b))) (X.deloop k b).map
+
+    \func stepNull.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (k : Int) (b : B) (a : A.level k b)
+      : (stepInc f k b).1 ((f.map k b).1 a) = idp
+      => pmap (Loop-Func {X.level (isuc k) b} {Cof.pointed (f.map (isuc k) b)} (Cof.inc (f.map (isuc k) b))).1 (->*.happly (f.square k b) a)
+         *> inv (->*.happly (Loop-Func-comp {A.level (isuc k) b} {X.level (isuc k) b} {Cof.pointed (f.map (isuc k) b)}
+                                            (Cof.inc (f.map (isuc k) b)) (f.map (isuc k) b)) ((A.deloop k b).map.1 a))
+         *> ->*.happly (pmap (Loop-Func {A.level (isuc k) b} {Cof.pointed (f.map (isuc k) b)}) (Cof.inc-null (f.map (isuc k) b))) ((A.deloop k b).map.1 a)
+
+    \func step-compat.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (k : Int) (b : B)
+                          (C : Contr (A.level k b ->* Loop ((SpCof f).level (isuc k) b)))
+      : ->*.compose {Cof.pointed (f.map k b)} {Loop (Cof.pointed (f.map (isuc k) b))} {Loop ((SpCof f).level (isuc k) b)}
+                    (Loop-Func {Cof.pointed (f.map (isuc k) b)} {(SpCof f).level (isuc k) b} (comparison f (isuc k) b)) (stepMap f k b)
+        = ->*.compose {Cof.pointed (f.map k b)} {(SpCof f).level k b} {Loop ((SpCof f).level (isuc k) b)} ((SpCof f).deloop k b).map (comparison f k b)
+      => cofUnique.{u} {A.level k b} {X.level k b} {Loop ((SpCof f).level (isuc k) b)} {f.map k b} C (left f k b *> inv (right f k b))
+
+    \func left.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (k : Int) (b : B)
+      : ->*.compose {X.level k b} {Cof.pointed (f.map k b)} {Loop ((SpCof f).level (isuc k) b)}
+          (->*.compose {Cof.pointed (f.map k b)} {Loop (Cof.pointed (f.map (isuc k) b))} {Loop ((SpCof f).level (isuc k) b)}
+                       (Loop-Func {Cof.pointed (f.map (isuc k) b)} {(SpCof f).level (isuc k) b} (comparison f (isuc k) b)) (stepMap f k b))
+          (Cof.inc (f.map k b))
+        = ->*.compose {X.level k b} {Loop (X.level (isuc k) b)} {Loop ((SpCof f).level (isuc k) b)}
+                      (Loop-Func {X.level (isuc k) b} {(SpCof f).level (isuc k) b} (SpCof.projMap f (isuc k) b)) (X.deloop k b).map
+      => inv (->*.compose-assoc {X.level k b} {Cof.pointed (f.map k b)} {Loop (Cof.pointed (f.map (isuc k) b))} {Loop ((SpCof f).level (isuc k) b)}
+                                (Loop-Func {Cof.pointed (f.map (isuc k) b)} {(SpCof f).level (isuc k) b} (comparison f (isuc k) b)) (stepMap f k b) (Cof.inc (f.map k b)))
+         *> pmap (->*.compose {X.level k b} {Loop (Cof.pointed (f.map (isuc k) b))} {Loop ((SpCof f).level (isuc k) b)}
+                              (Loop-Func {Cof.pointed (f.map (isuc k) b)} {(SpCof f).level (isuc k) b} (comparison f (isuc k) b)))
+                 (Cof.extend-inc {A.level k b} {X.level k b} {Loop (Cof.pointed (f.map (isuc k) b))} {f.map k b} (stepInc f k b) (stepNull f k b))
+         *> ->*.compose-assoc {X.level k b} {Loop (X.level (isuc k) b)} {Loop (Cof.pointed (f.map (isuc k) b))} {Loop ((SpCof f).level (isuc k) b)}
+                              (Loop-Func {Cof.pointed (f.map (isuc k) b)} {(SpCof f).level (isuc k) b} (comparison f (isuc k) b))
+                              (Loop-Func {X.level (isuc k) b} {Cof.pointed (f.map (isuc k) b)} (Cof.inc (f.map (isuc k) b))) (X.deloop k b).map
+         *> pmap (\lam (h : Loop (X.level (isuc k) b) ->* Loop ((SpCof f).level (isuc k) b)) =>
+                   ->*.compose {X.level k b} {Loop (X.level (isuc k) b)} {Loop ((SpCof f).level (isuc k) b)} h (X.deloop k b).map)
+                 (inv (Loop-Func-comp {X.level (isuc k) b} {Cof.pointed (f.map (isuc k) b)} {(SpCof f).level (isuc k) b}
+                                      (comparison f (isuc k) b) (Cof.inc (f.map (isuc k) b)))
+                  *> pmap (Loop-Func {X.level (isuc k) b} {(SpCof f).level (isuc k) b}) (inc f (isuc k) b))
+
+    \func right.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (k : Int) (b : B)
+      : ->*.compose {X.level k b} {Cof.pointed (f.map k b)} {Loop ((SpCof f).level (isuc k) b)}
+          (->*.compose {Cof.pointed (f.map k b)} {(SpCof f).level k b} {Loop ((SpCof f).level (isuc k) b)} ((SpCof f).deloop k b).map (comparison f k b))
+          (Cof.inc (f.map k b))
+        = ->*.compose {X.level k b} {Loop (X.level (isuc k) b)} {Loop ((SpCof f).level (isuc k) b)}
+                      (Loop-Func {X.level (isuc k) b} {(SpCof f).level (isuc k) b} (SpCof.projMap f (isuc k) b)) (X.deloop k b).map
+      => inv (->*.compose-assoc {X.level k b} {Cof.pointed (f.map k b)} {(SpCof f).level k b} {Loop ((SpCof f).level (isuc k) b)}
+                                ((SpCof f).deloop k b).map (comparison f k b) (Cof.inc (f.map k b)))
+         *> pmap (->*.compose {X.level k b} {(SpCof f).level k b} {Loop ((SpCof f).level (isuc k) b)} ((SpCof f).deloop k b).map) (inc f k b)
+         *> SpMap.square {SpCof.proj {B} {A} {X} f} k b
+
+    \func unique-conn.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (k : Int) (b : B) {n : Nat}
+                          (c : isNConnectedType n (A.level k b)) (lv : (SpCof f).level k b ofHLevel_-1+ n)
+                          (g : Cof.pointed (f.map k b) ->* (SpCof f).level k b) (e : restrict f k b g = SpCof.projMap f k b)
+      : g = comparison f k b
+      => unique f k b (nconnected-pointed-contr {n} {A.level k b} {(SpCof f).level k b} c lv) g e
+  }
+
+-- | The cofibre inclusion of an $n$-connected type is $n$-connected, by cobase change.
+\lemma inc-connected.{u} {n : Nat} {X Y : Pointed.{u}} (f : X ->* Y) (c : isNConnectedType n X) : isNConnectedMap n (Cof.inc f).1
+  => nconnected-pinl f.1 (nconnected-unit.1 c)
+
+-- | Maps out of a pointed cofibre are determined by their restriction when the source of the map is mapped contractibly.
+\func cofUnique.{u} {X Y Z : Pointed.{u}} {f : X ->* Y} (C : Contr (X ->* Z)) {g g' : Cof.pointed f ->* Z}
+                    (e : g ∘* Cof.inc f = g' ∘* Cof.inc f) : g = g'
+  => Cof.ext (cocone C (restrictPt g *> e *> inv (restrictPt g')))
+  \where {
+    \func Null.{u} {X Y Z : Pointed.{u}} (f : X ->* Y) (u : Y ->* Z)
+      => \Sigma (H : \Pi (x : X) -> u.1 (f.1 x) = base) (H base = pmap u.1 f.2 *> u.2)
+
+    \func toPath.{u} {X Y Z : Pointed.{u}} {f : X ->* Y} {u : Y ->* Z} (N : Null f u) : u ∘* f = ->*.zero X Z
+      => ->*.ext {X} {Z} {u ∘* f} { ->*.zero X Z} N.1 N.2
+
+    \func fromPath.{u} {X Y Z : Pointed.{u}} {f : X ->* Y} {u : Y ->* Z} (s : u ∘* f = ->*.zero X Z) : Null f u
+      => (->*.happly s, ->*.happly-base s)
+
+    \func from-to.{u} {X Y Z : Pointed.{u}} {f : X ->* Y} {u : Y ->* Z} (N : Null f u) : fromPath (toPath N) = N
+      => pmap (\lam q => ((N.1, q) : Null f u)) (->*.happly-base-ext {X} {Z} {u ∘* f} { ->*.zero X Z} N.1 N.2)
+
+    \lemma null-prop.{u} {X Y Z : Pointed.{u}} {f : X ->* Y} (C : Contr (X ->* Z)) (u : Y ->* Z) : isProp (Null f u)
+      => \lam N N' => inv (from-to N)
+                      *> pmap fromPath (isContr=>isProp (isProp=>PathContr (X ->* Z) (isContr=>isProp C) (u ∘* f) (->*.zero X Z)) (toPath N) (toPath N'))
+                      *> from-to N'
+
+    \func cocone.{u} {X Y Z : Pointed.{u}} {f : X ->* Y} (C : Contr (X ->* Z)) {d d' : CofCocone f Z}
+                     (P : ((d.1, d.2) : Y ->* Z) = (d'.1, d'.2)) : d = d'
+      => Jl (\lam (u' : Y ->* Z) _ => \Pi (N' : Null f u') -> ((d.1, d.2, d.3, d.4) : CofCocone f Z) = (u'.1, u'.2, N'.1, N'.2))
+            (\lam N' => pmap (\lam (N : Null f (d.1, d.2)) => ((d.1, d.2, N.1, N.2) : CofCocone f Z)) (null-prop C (d.1, d.2) (d.3, d.4) N'))
+            P (d'.3, d'.4)
+
+    \func restrictPt.{u} {X Y Z : Pointed.{u}} {f : X ->* Y} (g : Cof.pointed f ->* Z)
+      : ((\lam y => g.1 (pinl y), g.2) : Y ->* Z) = g ∘* Cof.inc f
+      => ->*.ext (\lam _ => idp) (idp_*> _ *> idp_*> g.2)
+  }
+
+-- | Naturality of the comparison for a map of maps, by uniqueness of maps out of the cofibre, closures X3.1.
+\func comparison-natural.{u} {B : \Type u} {A X A' X' : Spectrum.{u} B} (f : SpMap A X) (f' : SpMap A' X') (a : SpMap A A') (x : SpMap X X')
+                             (P : SpMap.comp x f = {SpMap A X'} SpMap.comp f' a) (k : Int) (b : B)
+                             (C : Contr (A.level k b ->* (SpCof f').level k b))
+  : ->*.compose {Cof.pointed (f.map k b)} {(SpCof f).level k b} {(SpCof f').level k b} ((SpFib-map f f' a x P).map (isuc k) b) (comparison f k b)
+    = ->*.compose {Cof.pointed (f.map k b)} {Cof.pointed (f'.map k b)} {(SpCof f').level k b} (comparison f' k b)
+                  (Cof.map* {A.level k b} {X.level k b} {A'.level k b} {X'.level k b} {f.map k b} {f'.map k b} (a.map k b) (x.map k b)
+                            (->*.happly (SpFib-map.Ps f f' a x P k b)))
+  => cofUnique.{u} {A.level k b} {X.level k b} {(SpCof f').level k b} {f.map k b} C
+       (inv (->*.compose-assoc {X.level k b} {Cof.pointed (f.map k b)} {(SpCof f).level k b} {(SpCof f').level k b}
+                               ((SpFib-map f f' a x P).map (isuc k) b) (comparison f k b) (Cof.inc (f.map k b)))
+        *> pmap (->*.compose {X.level k b} {(SpCof f).level k b} {(SpCof f').level k b} ((SpFib-map f f' a x P).map (isuc k) b)) (comparison.inc f k b)
+        *> SpFib-map.proj f f' a x P k b
+        *> pmap (\lam (h : X'.level k b ->* (SpCof f').level k b) => ->*.compose {X.level k b} {X'.level k b} {(SpCof f').level k b} h (x.map k b))
+                (inv (comparison.inc f' k b))
+        *> inv (->*.compose-assoc {X.level k b} {X'.level k b} {Cof.pointed (f'.map k b)} {(SpCof f').level k b}
+                                  (comparison f' k b) (Cof.inc (f'.map k b)) (x.map k b))
+        *> pmap (->*.compose {X.level k b} {Cof.pointed (f'.map k b)} {(SpCof f').level k b} (comparison f' k b))
+                (inv (Cof.map*.inc-natural {A.level k b} {X.level k b} {A'.level k b} {X'.level k b} {f.map k b} {f'.map k b} (a.map k b) (x.map k b)
+                                           (->*.happly (SpFib-map.Ps f f' a x P k b))))
+        *> ->*.compose-assoc {X.level k b} {Cof.pointed (f.map k b)} {Cof.pointed (f'.map k b)} {(SpCof f').level k b}
+                             (comparison f' k b) (Cof.map* {A.level k b} {X.level k b} {A'.level k b} {X'.level k b} {f.map k b} {f'.map k b} (a.map k b) (x.map k b)
+                                                           (->*.happly (SpFib-map.Ps f f' a x P k b))) (Cof.inc (f.map k b)))
+
+-- | The Puppe square $i_f^k\kappa'^k = (-1)^k\sigma_A^k\delta_{f^k}$, with the sign acting on loops, closures X3.3.
+\func puppe.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (k : Int) (b : B)
+  : ->*.compose {Cof.pointed (f.map k b)} {(SpCof f).level k b} {A.level (isuc k) b} (fibProj (f.map (isuc k) b)) (comparison f k b)
+    = ->*.compose {Cof.pointed (f.map k b)} {Susp.pointed (A.level k b)} {A.level (isuc k) b}
+                  (SuspLoopEquiv.toSusp (flip (odd k) (A.level (isuc k) b) ∘* (A.deloop k b).map)) (Cof.quotient (f.map k b))
+  => Spectrum.levelExt A (isuc k) b (PushoutData.homotopy (\lam _ => idp) (\lam _ => idp)
+       (\lam a => idp_*> _ *> inv (Fib.ext-proj base (base, (f.map (isuc k) b).2) ((SpCof.projMap f k b).1 ((f.map k b).1 a))
+                                                ((flip (odd k) (A.level (isuc k) b)).1 ((A.deloop k b).map.1 a)) _)))
+
+-- | The Ganea map out of the cofibre of a fibre inclusion is as connected as the join of the fibre with the loop space, closures X3.1.
+\lemma ganea-connected.{u} {E B : Pointed.{u}} (p : E ->* B) {m n : Nat} (cF : isNConnectedType m (PointedFib p))
+                           (cB : isNConnectedType (suc (suc n)) B) : isNConnectedMap (suc (suc (m Nat.+ n))) (ganeaMap p).1
+  => \lam y => \case nconnected1-path (nconnected-mono {1} {suc (suc n)} (suc<=suc zero<=_) cB) base y \with {
+    | inP q => transport (\lam y => isNConnectedType (suc (suc (m Nat.+ n))) (Fib (ganeaMap p).1 y)) q
+                 (nconnected-equiv (suc (suc (m Nat.+ n))) (IsEquiv.toQEquiv (fiberGapEquiv (ganea p)).map-isEquiv)
+                                   (nconnected_join {m} {suc n} (PointedFib p) (Loop B) cF (loop-nconnected {suc n} B cB)))
+  }
+
+-- | The comparison $\kappa'^k$ is as connected as $A^k * \Omega C_f^k$, closures X3.1.
+\lemma comparison-connected.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (k : Int) (b : B) {m n : Nat}
+                                (cA : isNConnectedType m (A.level k b)) (cC : isNConnectedType (suc (suc n)) ((SpCof f).level k b))
+                                (C : Contr (A.level k b ->* (SpCof f).level k b))
+  : isNConnectedMap (suc (suc (m Nat.+ n))) (comparison f k b).1
+  => transport (\lam (g : Cof.pointed (f.map k b) ->* (SpCof f).level k b) => isNConnectedMap (suc (suc (m Nat.+ n))) g.1)
+               (comparison.unique f k b C (ganeaComp f k b) (ganeaComp.inc f k b))
+               (nconnected-map-comp-right (suc (suc (m Nat.+ n))) (IsEquiv.toQEquiv (cofEquiv f k b).map-isEquiv)
+                  (ganea-connected (SpCof.projMap f k b)
+                                   (nconnected-equiv m (IsEquiv.toQEquiv (lift f k b).map-isEquiv) cA) cC))
+  \where {
+    \func psiE.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (k : Int) (b : B) : PointedEquiv (X.level k b) (Loop (X.level (isuc k) b))
+      => \new PointedEquiv {
+        | map => flip (odd k) (X.level (isuc k) b) ∘* (X.deloop k b).map
+        | map-isEquiv => IsEquiv.trans (X.deloop k b).map-isEquiv (flip.isEquiv (odd k) (X.level (isuc k) b))
+      }
+
+    \func nuE.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (k : Int) (b : B) : PointedEquiv (Loop (A.level (isuc k) b)) (Loop (A.level (isuc k) b))
+      => \new PointedEquiv {
+        | map => loopInv (A.level (isuc k) b) ∘* flip (odd k) (A.level (isuc k) b)
+        | map-isEquiv => IsEquiv.trans (flip.isEquiv (odd k) (A.level (isuc k) b)) (flip.isEquiv true (A.level (isuc k) b))
+      }
+
+    \func lift.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (k : Int) (b : B) : PointedEquiv (A.level k b) (PointedFib (SpCof.projMap f k b))
+      => PointedEquiv.inverse (fibEquivPre (fibBoundary (f.map (isuc k) b)) (psiE f k b))
+           ∘~ fiberBoundaryEquiv (f.map (isuc k) b) ∘~ nuE f k b ∘~ A.deloop k b
+
+    \func lift-proj.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (k : Int) (b : B) (a : A.level k b)
+      : ((lift f k b).map.1 a).1 = (f.map k b).1 a
+      => IsEquiv.isInj (psiE f k b).map-isEquiv {((lift f k b).map.1 a).1} {(f.map k b).1 a}
+           (pmap (\lam (t : PointedFib (fibBoundary (f.map (isuc k) b))) => t.1)
+                 (->*.happly {PointedFib (fibBoundary (f.map (isuc k) b))} {PointedFib (fibBoundary (f.map (isuc k) b))}
+                             (PointedEquiv.inverse-sec (fibEquivPre (fibBoundary (f.map (isuc k) b)) (psiE f k b)))
+                             ((fiberBoundaryEquiv (f.map (isuc k) b)).map.1 ((nuE f k b).map.1 ((A.deloop k b).map.1 a))))
+            *> ->*.happly {Loop (A.level (isuc k) b)} {Loop (X.level (isuc k) b)} (fiber-third-map (f.map (isuc k) b))
+                          ((nuE f k b).map.1 ((A.deloop k b).map.1 a))
+            *> pmap (Loop-Func (f.map (isuc k) b)).1 (inv_inv _)
+            *> flip.natural (odd k) (f.map (isuc k) b) ((A.deloop k b).map.1 a)
+            *> pmap (flip (odd k) (X.level (isuc k) b)).1 (inv (->*.happly (f.square k b) a)))
+
+    \func cofEquiv.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (k : Int) (b : B)
+      : PointedEquiv (Cof.pointed (f.map k b)) (Cof.pointed (fibProj (SpCof.projMap f k b)))
+      => Cof.equiv {A.level k b} {X.level k b} {PointedFib (SpCof.projMap f k b)} {X.level k b} {f.map k b} {fibProj (SpCof.projMap f k b)}
+                   (lift f k b) PointedEquiv.id (lift-proj f k b)
+
+    \func ganeaComp.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (k : Int) (b : B)
+      : Cof.pointed (f.map k b) ->* (SpCof f).level k b
+      => ->*.compose {Cof.pointed (f.map k b)} {Cof.pointed (fibProj (SpCof.projMap f k b))} {(SpCof f).level k b}
+                     (ganeaMap {X.level k b} {(SpCof f).level k b} (SpCof.projMap f k b)) (cofEquiv f k b).map
+      \where
+        \func inc.{u} {B : \Type u} {A X : Spectrum.{u} B} (f : SpMap A X) (k : Int) (b : B)
+          : comparison.restrict f k b (ganeaComp f k b) = SpCof.projMap f k b
+          => inv (->*.compose-assoc {X.level k b} {Cof.pointed (f.map k b)} {Cof.pointed (fibProj (SpCof.projMap f k b))} {(SpCof f).level k b}
+                                    (ganeaMap {X.level k b} {(SpCof f).level k b} (SpCof.projMap f k b)) (cofEquiv f k b).map (Cof.inc (f.map k b)))
+             *> pmap (->*.compose {X.level k b} {Cof.pointed (fibProj (SpCof.projMap f k b))} {(SpCof f).level k b}
+                                  (ganeaMap {X.level k b} {(SpCof f).level k b} (SpCof.projMap f k b)))
+                     (Cof.equiv.inc {A.level k b} {X.level k b} {PointedFib (SpCof.projMap f k b)} {X.level k b} {f.map k b} {fibProj (SpCof.projMap f k b)}
+                                    (lift f k b) PointedEquiv.id (lift-proj f k b)
+                      *> ->*.compose-id (Cof.inc (fibProj (SpCof.projMap f k b))))
+             *> Cof.extend-inc {PointedFib (SpCof.projMap f k b)} {X.level k b} {(SpCof f).level k b} {fibProj (SpCof.projMap f k b)}
+                               (SpCof.projMap f k b) (\lam x => x.2)
+  }

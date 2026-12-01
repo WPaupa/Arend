@@ -1,0 +1,275 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat
+\import Algebra.Group.GroupHom
+\import Algebra.Meta
+\import Algebra.Monoid
+\import Algebra.Pointed (ide)
+\import Arith.Nat
+\import Category (Iso)
+\import Equiv
+\import Homotopy.EilenbergMacLane.Definition
+\import Homotopy.EilenbergMacLane.Functor
+\import Homotopy.EilenbergMacLane.HomotopyGroups
+\import Homotopy.EilenbergMacLane.Mapping
+\import Homotopy.EilenbergMacLane.Recognition
+\import Homotopy.EilenbergMacLane.Representability
+\import Homotopy.HLevel
+\import Homotopy.HomotopyGroup
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Smash
+\import Homotopy.Spectrum
+\import Logic
+\import Paths
+\import Paths.Meta
+\import Set
+
+-- | The proof reference, closures X1.1–X1.3: $\operatorname{Map}_*(K(G,r)\wedge K(H,s),K(D,r+s))\simeq\operatorname{Hom}(G,\operatorname{Hom}(H,D))$.
+\func K-smashEquiv.{u} {G H D : CGroup.{u}} (r s : Nat)
+  : QEquiv {Smash (K G (suc r)) (K H (suc s)) ->* K D (suc s Nat.+ suc r)} {GroupHom G (HomGroup H D)}
+  => transQEquiv (Smash.adjunction {K G (suc r)} {K H (suc s)} {K D (suc s Nat.+ suc r)})
+       (transQEquiv (K-represent {G} r {Map* (K H (suc s)) (K D (suc s Nat.+ suc r))} (mapLevel {H} {D} (suc r) (suc s) (NatSemiring.+-comm {suc r} {suc s})))
+                    (postIso {G} (Iso.reverse {tauIso {H} {D} s r})))
+  \where {
+    \sfunc pairing.{u} {G H D : CGroup.{u}} (r s : Nat) (beta : GroupHom G (HomGroup H D))
+      : Smash (K G (suc r)) (K H (suc s)) ->* K D (suc s Nat.+ suc r)
+      => QEquiv.ret {K-smashEquiv r s} beta
+
+    \lemma pairing-class.{u} {G H D : CGroup.{u}} (r s : Nat) (beta : GroupHom G (HomGroup H D))
+      : K-smashEquiv {G} {H} {D} r s (pairing {G} {H} {D} r s beta) = beta
+      => pmap (K-smashEquiv {G} {H} {D} r s) (\peval pairing {G} {H} {D} r s beta) *> QEquiv.f_sec {K-smashEquiv {G} {H} {D} r s} beta
+
+    \lemma pairing-eval.{u} {G H D : CGroup.{u}} (r s : Nat) (beta : GroupHom G (HomGroup H D))
+      : K-classifier r (adj r s (pairing {G} {H} {D} r s beta)) = tau {H} {D} s r GroupHom.∘ beta
+      => eval-of.{u} {G} {H} {D} r s {pairing.{u} {G} {H} {D} r s beta} {beta} (pairing-class.{u} {G} {H} {D} r s beta)
+
+    -- | Evaluation of the pairing on elements, closures X1.3: the $r$ loop coordinates of $g$ first, then the $s$ coordinates of $h$.
+    \lemma pairing-value.{u} {G H D : CGroup.{u}} (r s : Nat) (beta : GroupHom G (HomGroup H D)) (g : G) (h : H)
+      : Iso.hinv {kIso D s} (piGroupMap s {K H (suc s)} {K D (suc s)}
+                                        (KMap (suc s) (Iso.hinv {tauIso {H} {D} s r} (piGroupMap r (adj r s (pairing {G} {H} {D} r s beta)) (PiGroup_K.hom {G} r g))))
+                                        (PiGroup_K.hom {H} s h))
+        = beta g h
+      => value-of.{u} {G} {H} {D} r s {pairing.{u} {G} {H} {D} r s beta} {beta} (pairing-class.{u} {G} {H} {D} r s beta) g h
+
+    \lemma eval-of.{u} {G H D : CGroup.{u}} (r s : Nat) {F : Smash (K G (suc r)) (K H (suc s)) ->* K D (suc s Nat.+ suc r)} {beta : GroupHom G (HomGroup H D)}
+                       (p : K-smashEquiv {G} {H} {D} r s F = beta)
+      : K-classifier r (adj r s F) = tau {H} {D} s r GroupHom.∘ beta
+      => exts \lam g => inv (QEquiv.f_sec {GroupCat.equivOfIso (tauIso {H} {D} s r)} _)
+                        *> pmap (tau {H} {D} s r) (pmap (\lam (c : GroupHom G (HomGroup H D)) => c g) p)
+
+    \lemma value-of.{u} {G H D : CGroup.{u}} (r s : Nat) {F : Smash (K G (suc r)) (K H (suc s)) ->* K D (suc s Nat.+ suc r)} {beta : GroupHom G (HomGroup H D)}
+                        (p : K-smashEquiv {G} {H} {D} r s F = beta) (g : G) (h : H)
+      : Iso.hinv {kIso D s} (piGroupMap s {K H (suc s)} {K D (suc s)}
+                                        (KMap (suc s) (Iso.hinv {tauIso {H} {D} s r} (piGroupMap r (adj r s F) (PiGroup_K.hom {G} r g))))
+                                        (PiGroup_K.hom {H} s h))
+        = beta g h
+      => pmap (\lam (phi : GroupHom H D) => Iso.hinv {kIso D s} (piGroupMap s {K H (suc s)} {K D (suc s)} (KMap (suc s) phi) (PiGroup_K.hom {H} s h)))
+              (pmap (Iso.hinv {tauIso {H} {D} s r}) (pmap (\lam (c : GroupHom G (PiGroup r (Map* (K H (suc s)) (K D (suc s Nat.+ suc r))))) => c g) (eval-of r s p))
+               *> QEquiv.ret_f {GroupCat.equivOfIso (tauIso {H} {D} s r)} (beta g))
+         *> pmap (Iso.hinv {kIso D s}) (pmap (\lam (c : GroupHom H (PiGroup s (K D (suc s)))) => c h) (PiGroup_K-natural s (beta g)))
+         *> QEquiv.ret_f {GroupCat.equivOfIso (kIso D s)} (beta g h)
+
+    \func adj.{u} {G H D : CGroup.{u}} (r s : Nat) (F : Smash (K G (suc r)) (K H (suc s)) ->* K D (suc s Nat.+ suc r))
+      : K G (suc r) ->* Map* (K H (suc s)) (K D (suc s Nat.+ suc r))
+      => Smash.adjunction {K G (suc r)} {K H (suc s)} {K D (suc s Nat.+ suc r)} F
+
+    \lemma natural-D.{u} {G H D D' : CGroup.{u}} (r s : Nat) (chi : GroupHom D D') (F : Smash (K G (suc r)) (K H (suc s)) ->* K D (suc s Nat.+ suc r))
+      : K-smashEquiv {G} {H} {D'} r s (->*.compose {Smash (K G (suc r)) (K H (suc s))} {K D (suc s Nat.+ suc r)} {K D' (suc s Nat.+ suc r)} (KMap (suc s Nat.+ suc r) chi) F)
+        = postHom {H} chi GroupHom.∘ K-smashEquiv {G} {H} {D} r s F
+      => exts \lam g =>
+          pmap (\lam (F' : K G (suc r) ->* Map* (K H (suc s)) (K D' (suc s Nat.+ suc r))) => Iso.hinv {tauIso {H} {D'} s r} (K-classifier r F' g))
+               (Smash.adjunction.post {K G (suc r)} {K H (suc s)} {K D (suc s Nat.+ suc r)} {K D' (suc s Nat.+ suc r)} (KMap (suc s Nat.+ suc r) chi) F)
+          *> pmap (\lam (c : GroupHom G (PiGroup r (Map* (K H (suc s)) (K D' (suc s Nat.+ suc r))))) => Iso.hinv {tauIso {H} {D'} s r} (c g))
+                  (K-classifier.comp r {Map* (K H (suc s)) (K D (suc s Nat.+ suc r))} {Map* (K H (suc s)) (K D' (suc s Nat.+ suc r))}
+                                     (postK (K H (suc s)) (suc s Nat.+ suc r) chi) (adj r s F))
+          *> hinv-post s r chi _
+
+    \lemma natural-G.{u} {G' G H D : CGroup.{u}} (r s : Nat) (psi : GroupHom G' G) (F : Smash (K G (suc r)) (K H (suc s)) ->* K D (suc s Nat.+ suc r))
+      : K-smashEquiv {G'} {H} {D} r s (->*.compose {Smash (K G' (suc r)) (K H (suc s))} {Smash (K G (suc r)) (K H (suc s))} {K D (suc s Nat.+ suc r)}
+                                                   F (Smash.map {K G' (suc r)} {K G (suc r)} {K H (suc s)} {K H (suc s)} (KMap (suc r) psi) ->*.id))
+        = K-smashEquiv {G} {H} {D} r s F GroupHom.∘ psi
+      => exts \lam g =>
+          pmap (\lam (F' : K G' (suc r) ->* Map* (K H (suc s)) (K D (suc s Nat.+ suc r))) => Iso.hinv {tauIso {H} {D} s r} (K-classifier r F' g))
+               (Smash.adjunction.pre {K G' (suc r)} {K G (suc r)} {K H (suc s)} {K H (suc s)} {K D (suc s Nat.+ suc r)} F (KMap (suc r) psi) ->*.id
+                *> pmap (\lam (h : Map* (K H (suc s)) (K D (suc s Nat.+ suc r)) ->* Map* (K H (suc s)) (K D (suc s Nat.+ suc r))) =>
+                          ->*.compose {K G' (suc r)} {K G (suc r)} {Map* (K H (suc s)) (K D (suc s Nat.+ suc r))}
+                                      (->*.compose {K G (suc r)} {Map* (K H (suc s)) (K D (suc s Nat.+ suc r))} {Map* (K H (suc s)) (K D (suc s Nat.+ suc r))} h (adj r s F))
+                                      (KMap (suc r) psi))
+                        (Map*.pre.id {K H (suc s)} {K D (suc s Nat.+ suc r)}))
+          *> pmap (\lam (c : GroupHom G' (PiGroup r (Map* (K H (suc s)) (K D (suc s Nat.+ suc r))))) => Iso.hinv {tauIso {H} {D} s r} (c g))
+                  (K-classifier.pre r (adj r s F) psi)
+
+    \lemma natural-H.{u} {G H' H D : CGroup.{u}} (r s : Nat) (rho : GroupHom H' H) (F : Smash (K G (suc r)) (K H (suc s)) ->* K D (suc s Nat.+ suc r))
+      : K-smashEquiv {G} {H'} {D} r s (->*.compose {Smash (K G (suc r)) (K H' (suc s))} {Smash (K G (suc r)) (K H (suc s))} {K D (suc s Nat.+ suc r)}
+                                                   F (Smash.map {K G (suc r)} {K G (suc r)} {K H' (suc s)} {K H (suc s)} ->*.id (KMap (suc s) rho)))
+        = preHom {D} rho GroupHom.∘ K-smashEquiv {G} {H} {D} r s F
+      => exts \lam g =>
+          pmap (\lam (F' : K G (suc r) ->* Map* (K H' (suc s)) (K D (suc s Nat.+ suc r))) => Iso.hinv {tauIso {H'} {D} s r} (K-classifier r F' g))
+               (Smash.adjunction.pre {K G (suc r)} {K G (suc r)} {K H' (suc s)} {K H (suc s)} {K D (suc s Nat.+ suc r)} F ->*.id (KMap (suc s) rho)
+                *> ->*.compose-id {K G (suc r)} {Map* (K H' (suc s)) (K D (suc s Nat.+ suc r))}
+                                  (->*.compose {K G (suc r)} {Map* (K H (suc s)) (K D (suc s Nat.+ suc r))} {Map* (K H' (suc s)) (K D (suc s Nat.+ suc r))}
+                                               (preK s (suc s Nat.+ suc r) rho) (adj r s F)))
+          *> pmap (\lam (c : GroupHom G (PiGroup r (Map* (K H' (suc s)) (K D (suc s Nat.+ suc r))))) => Iso.hinv {tauIso {H'} {D} s r} (c g))
+                  (K-classifier.comp r {Map* (K H (suc s)) (K D (suc s Nat.+ suc r))} {Map* (K H' (suc s)) (K D (suc s Nat.+ suc r))}
+                                     (preK s (suc s Nat.+ suc r) rho) (adj r s F))
+          *> hinv-pre s r rho _
+
+    \func postK.{u} (X : Pointed.{u}) {D D' : CGroup.{u}} (n : Nat) (chi : GroupHom D D') : Map* X (K D n) ->* Map* X (K D' n)
+      => Map*.post X {K D n} {K D' n} (KMap n chi)
+
+    \func preK.{u} {H' H D : CGroup.{u}} (s n : Nat) (rho : GroupHom H' H) : Map* (K H (suc s)) (K D n) ->* Map* (K H' (suc s)) (K D n)
+      => Map*.pre {K H' (suc s)} {K H (suc s)} (KMap (suc s) rho) (K D n)
+
+    \lemma hinv-post.{u} {H D D' : CGroup.{u}} (s r : Nat) (chi : GroupHom D D') (y : PiGroup r (Map* (K H (suc s)) (K D (suc (suc s Nat.+ r)))))
+      : Iso.hinv {tauIso {H} {D'} s r} (piGroupMap r (postK (K H (suc s)) (suc (suc s Nat.+ r)) chi) y) = postHom {H} chi (Iso.hinv {tauIso {H} {D} s r} y)
+      => pmap (\lam z => Iso.hinv {tauIso {H} {D'} s r} (piGroupMap r (postK (K H (suc s)) (suc (suc s Nat.+ r)) chi) z))
+              (inv (QEquiv.f_sec {GroupCat.equivOfIso (tauIso {H} {D} s r)} y))
+         *> pmap (Iso.hinv {tauIso {H} {D'} s r}) (inv (tau-post s r chi (Iso.hinv {tauIso {H} {D} s r} y)))
+         *> QEquiv.ret_f {GroupCat.equivOfIso (tauIso {H} {D'} s r)} _
+
+    \lemma hinv-pre.{u} {H' H D : CGroup.{u}} (s r : Nat) (rho : GroupHom H' H) (y : PiGroup r (Map* (K H (suc s)) (K D (suc (suc s Nat.+ r)))))
+      : Iso.hinv {tauIso {H'} {D} s r} (piGroupMap r (preK s (suc (suc s Nat.+ r)) rho) y) = preHom {D} rho (Iso.hinv {tauIso {H} {D} s r} y)
+      => pmap (\lam z => Iso.hinv {tauIso {H'} {D} s r} (piGroupMap r (preK s (suc (suc s Nat.+ r)) rho) z))
+              (inv (QEquiv.f_sec {GroupCat.equivOfIso (tauIso {H} {D} s r)} y))
+         *> pmap (Iso.hinv {tauIso {H'} {D} s r}) (inv (tau-pre s r rho (Iso.hinv {tauIso {H} {D} s r} y)))
+         *> QEquiv.ret_f {GroupCat.equivOfIso (tauIso {H'} {D} s r)} _
+
+    \lemma tau-post.{u} {H D D' : CGroup.{u}} (s r : Nat) (chi : GroupHom D D') (phi : GroupHom H D)
+      : tau {H} {D'} s r (postHom {H} chi phi) = piGroupMap r (postK (K H (suc s)) (suc (suc s Nat.+ r)) chi) (tau {H} {D} s r phi)
+      => pmap (up {H} {D'} s r)
+              (pmap in0 (pmap (K-mapLoop (suc s) (K H (suc s)) D').map.1 (KMap.comp (suc s) chi phi)
+                         *> K-mapLoop.post {suc s} {K H (suc s)} {D} {D'} chi (KMap (suc s) phi)))
+         *> up-post s r chi (tau0 {H} {D} s phi)
+
+    \lemma tau-pre.{u} {H' H D : CGroup.{u}} (s r : Nat) (rho : GroupHom H' H) (phi : GroupHom H D)
+      : tau {H'} {D} s r (preHom {D} rho phi) = piGroupMap r (preK s (suc (suc s Nat.+ r)) rho) (tau {H} {D} s r phi)
+      => pmap (up {H'} {D} s r)
+              (pmap in0 (pmap (K-mapLoop (suc s) (K H' (suc s)) D).map.1 (KMap.comp (suc s) phi rho)
+                         *> K-mapLoop.pre {suc s} {K H' (suc s)} {K H (suc s)} {D} (KMap (suc s) rho) (KMap (suc s) phi)))
+         *> up-pre s r rho (tau0 {H} {D} s phi)
+
+    \lemma up-post.{u} {H D D' : CGroup.{u}} (s r : Nat) (chi : GroupHom D D') (t : PiGroup 0 (Map* (K H (suc s)) (K D (suc (suc s)))))
+      : up {H} {D'} s r (piGroupMap 0 (postK (K H (suc s)) (suc (suc s)) chi) t) = piGroupMap r (postK (K H (suc s)) (suc (suc s Nat.+ r)) chi) (up {H} {D} s r t) \elim r
+      | 0 => idp
+      | suc r => pmap (Spectrum.Pi.deloopHom r (K-mapLoop (suc (suc s Nat.+ r)) (K H (suc s)) D')) (up-post s r chi t)
+                 *> Spectrum.Pi.deloopHom-natural r (K-mapLoop (suc (suc s Nat.+ r)) (K H (suc s)) D) (K-mapLoop (suc (suc s Nat.+ r)) (K H (suc s)) D')
+                                                  (postK (K H (suc s)) (suc (suc s Nat.+ r)) chi) (postK (K H (suc s)) (suc (suc (suc s Nat.+ r))) chi)
+                                                  (postSq (K H (suc s)) (suc (suc s Nat.+ r)) chi) (up {H} {D} s r t)
+
+    \lemma up-pre.{u} {H' H D : CGroup.{u}} (s r : Nat) (rho : GroupHom H' H) (t : PiGroup 0 (Map* (K H (suc s)) (K D (suc (suc s)))))
+      : up {H'} {D} s r (piGroupMap 0 (preK s (suc (suc s)) rho) t) = piGroupMap r (preK s (suc (suc s Nat.+ r)) rho) (up {H} {D} s r t) \elim r
+      | 0 => idp
+      | suc r => pmap (Spectrum.Pi.deloopHom r (K-mapLoop (suc (suc s Nat.+ r)) (K H' (suc s)) D)) (up-pre s r rho t)
+                 *> Spectrum.Pi.deloopHom-natural r (K-mapLoop (suc (suc s Nat.+ r)) (K H (suc s)) D) (K-mapLoop (suc (suc s Nat.+ r)) (K H' (suc s)) D)
+                                                  (preK s (suc (suc s Nat.+ r)) rho) (preK s (suc (suc (suc s Nat.+ r))) rho)
+                                                  (preSq {H'} {H} {D} s (suc (suc s Nat.+ r)) rho) (up {H} {D} s r t)
+
+    \func postSq.{u} (X : Pointed.{u}) {D D' : CGroup.{u}} (n : Nat) (chi : GroupHom D D')
+      : ->*.compose {Map* X (K D n)} {Map* X (K D' n)} {Loop (Map* X (K D' (suc n)))} (K-mapLoop n X D').map (postK X n chi)
+        = ->*.compose {Map* X (K D n)} {Loop (Map* X (K D (suc n)))} {Loop (Map* X (K D' (suc n)))} (Loop-Func (postK X (suc n) chi)) (K-mapLoop n X D).map
+      => loopExt {Map* X (K D n)} {Map* X (K D' (suc n))} (\lam f => K-mapLoop.post {n} {X} {D} {D'} chi f)
+
+    \func preSq.{u} {H' H D : CGroup.{u}} (s n : Nat) (rho : GroupHom H' H)
+      : ->*.compose {Map* (K H (suc s)) (K D n)} {Map* (K H' (suc s)) (K D n)} {Loop (Map* (K H' (suc s)) (K D (suc n)))} (K-mapLoop n (K H' (suc s)) D).map (preK s n rho)
+        = ->*.compose {Map* (K H (suc s)) (K D n)} {Loop (Map* (K H (suc s)) (K D (suc n)))} {Loop (Map* (K H' (suc s)) (K D (suc n)))}
+                      (Loop-Func (preK s (suc n) rho)) (K-mapLoop n (K H (suc s)) D).map
+      => loopExt {Map* (K H (suc s)) (K D n)} {Map* (K H' (suc s)) (K D (suc n))} (\lam f => K-mapLoop.pre {n} {K H' (suc s)} {K H (suc s)} {D} (KMap (suc s) rho) f)
+
+    \func postHom.{u} {H D D' : CGroup.{u}} (chi : GroupHom D D') : GroupHom (HomGroup H D) (HomGroup H D') \cowith
+      | func phi => chi GroupHom.∘ phi
+      | func-* => exts \lam _ => chi.func-*
+
+    \func preHom.{u} {D H' H : CGroup.{u}} (rho : GroupHom H' H) : GroupHom (HomGroup H D) (HomGroup H' D) \cowith
+      | func phi => phi GroupHom.∘ rho
+      | func-* => exts \lam _ => idp
+
+    \lemma mapLevel.{u} {H D : CGroup.{u}} (p q : Nat) {m : Nat} (e : p Nat.+ q = m) : Map* (K H q) (K D m) ofHLevel_-1+ suc p
+      => transport (\lam m => Map* (K H q) (K D m) ofHLevel_-1+ suc p) e (K-map-level {H} {D} p q)
+
+    \func postIso.{u} {G : Group.{u}} {A A' : Group.{u}} (e : Iso {GroupCat.{u}} {A} {A'}) : QEquiv {GroupHom G A} {GroupHom G A'} \cowith
+      | f c => Iso.f {e} GroupHom.∘ c
+      | ret c => Iso.hinv {e} GroupHom.∘ c
+      | ret_f c => exts \lam g => QEquiv.ret_f {GroupCat.equivOfIso e} (c g)
+      | f_sec c => exts \lam g => QEquiv.f_sec {GroupCat.equivOfIso e} (c g)
+
+    \func tau.{u} {H D : CGroup.{u}} (s r : Nat)
+      : GroupHom (HomGroup H D) (PiGroup r (Map* (K H (suc s)) (K D (suc (suc s Nat.+ r)))))
+      => up {H} {D} s r GroupHom.∘ tau0 {H} {D} s
+
+    \func tauIso.{u} {H D : CGroup.{u}} (s r : Nat) : Iso {GroupCat.{u}} (tau {H} {D} s r)
+      => GroupCat.isoOfEquiv (tau {H} {D} s r) (IsEquiv.toQEquiv (IsEquiv.trans (tau0-isEquiv {H} {D} s) (up-isEquiv {H} {D} s r)))
+
+    \func up.{u} {H D : CGroup.{u}} (s r : Nat)
+      : GroupHom (PiGroup 0 (Map* (K H (suc s)) (K D (suc (suc s))))) (PiGroup r (Map* (K H (suc s)) (K D (suc (suc s Nat.+ r))))) \elim r
+      | 0 => GroupHom.id
+      | suc r => Spectrum.Pi.deloopHom r (K-mapLoop (suc (suc s Nat.+ r)) (K H (suc s)) D) GroupHom.∘ up s r
+
+    \lemma up-isEquiv.{u} {H D : CGroup.{u}} (s r : Nat) : IsEquiv (up {H} {D} s r) \elim r
+      | 0 => inP idEquiv
+      | suc r => IsEquiv.trans (up-isEquiv {H} {D} s r) (Spectrum.Pi.deloopHom-isEquiv r (K-mapLoop (suc (suc s Nat.+ r)) (K H (suc s)) D))
+
+    \func tau0.{u} {H D : CGroup.{u}} (s : Nat) : GroupHom (HomGroup H D) (PiGroup 0 (Map* (K H (suc s)) (K D (suc (suc s))))) \cowith
+      | func phi => in0 ((K-mapLoop (suc s) (K H (suc s)) D).map.1 (KMap (suc s) phi))
+      | func-* {phi} {psi} => pmap in0 (pmap (K-mapLoop (suc s) (K H (suc s)) D).map.1 (KMap_+ (suc s) _ phi psi (\lam _ => idp))
+                                        *> K-mapLoop.add {suc s} {K H (suc s)} {D} (KMap (suc s) phi) (KMap (suc s) psi))
+
+    \lemma tau0-isEquiv.{u} {H D : CGroup.{u}} (s : Nat) : IsEquiv (tau0 {H} {D} s)
+      => IsEquiv.trans (IsEquiv.trans (inP (KMap-equiv {H} {D} s)) (K-mapLoop (suc s) (K H (suc s)) D).map-isEquiv)
+                       (inP (K-recognize.in0Equiv {Map* (K H (suc s)) (K D (suc (suc s)))} (mapLevel {H} {D} 1 (suc s) (NatSemiring.+-comm {1} {suc s}))))
+
+    \func KMap-equiv.{u} {H D : CGroup.{u}} (s : Nat) : QEquiv {GroupHom H D} {K H (suc s) ->* K D (suc s)} (KMap (suc s)) \cowith
+      | ret F => Iso.hinv {kIso D s} GroupHom.∘ K-classifier s F
+      | ret_f phi => exts \lam h => pmap (Iso.hinv {kIso D s}) (pmap (\lam (c : GroupHom H (PiGroup s (K D (suc s)))) => c h) (PiGroup_K-natural s phi))
+                                    *> QEquiv.ret_f {GroupCat.equivOfIso (kIso D s)} (phi h)
+      | f_sec F => K-classifier.inj s (K-level (suc s))
+                     (PiGroup_K-natural s _ *> exts \lam h => QEquiv.f_sec {GroupCat.equivOfIso (kIso D s)} (K-classifier s F h))
+
+    \func kIso.{u} (D : CGroup.{u}) (s : Nat) : Iso {GroupCat.{u}} (PiGroup_K.hom {D} s)
+      => PiGroup_K.iso {D} {s}
+  }
+
+-- | The pairings in space degree zero, closures X1.6: a fixed element of the discrete factor acts through the EM functor.
+\func pairing0L.{u} {G H D : CGroup.{u}} (s : Nat) (b : GroupHom G (HomGroup H D)) : Smash (K G 0) (K H (suc s)) ->* K D (suc s)
+  => Smash.extend {K G 0} {K H (suc s)} {K D (suc s)} (\lam t => (KMap (suc s) (b t.1)).1 t.2) (\lam g => (KMap (suc s) (b g)).2)
+       (\lam y => ->*.happly (zero-left s b) y) (inv (->*.happly-base (zero-left s b)))
+  \where
+    \sfunc zero-left.{u} {G H D : CGroup.{u}} (s : Nat) (b : GroupHom G (HomGroup H D)) : KMap (suc s) (b ide) = ->*.zero (K H (suc s)) (K D (suc s))
+      => KMap_zro (suc s) (b ide) (\lam h => pmap (\lam (c : GroupHom H D) => c h) b.func-ide)
+
+\func pairing0R.{u} {G H D : CGroup.{u}} (r : Nat) (b : GroupHom G (HomGroup H D)) : Smash (K G (suc r)) (K H 0) ->* K D (suc r)
+  => Smash.extend {K G (suc r)} {K H 0} {K D (suc r)} (\lam t => (KMap (suc r) (at b t.2)).1 t.1)
+       (\lam x => ->*.happly (zero-right r b) x) (\lam h => (KMap (suc r) (at b h)).2) (->*.happly-base (zero-right r b))
+  \where {
+    \func at.{u} {G H D : CGroup.{u}} (b : GroupHom G (HomGroup H D)) (h : H) : GroupHom G D \cowith
+      | func g => b g h
+      | func-* => pmap (\lam (c : GroupHom H D) => c h) b.func-*
+
+    \sfunc zero-right.{u} {G H D : CGroup.{u}} (r : Nat) (b : GroupHom G (HomGroup H D)) : KMap (suc r) (at b ide) = ->*.zero (K G (suc r)) (K D (suc r))
+      => KMap_zro (suc r) (at b ide) (\lam g => (b g).func-ide)
+  }
+
+\func pairing00.{u} {G H D : CGroup.{u}} (b : GroupHom G (HomGroup H D)) : Smash (K G 0) (K H 0) ->* K D 0
+  => Smash.extend {K G 0} {K H 0} {K D 0} (\lam t => b t.1 t.2) (\lam g => (b g).func-ide)
+       (\lam h => pmap (\lam (c : GroupHom H D) => c h) b.func-ide) prop-pi
+
+-- | The group of homomorphisms into an abelian group under pointwise multiplication.
+\func HomGroup.{u} (H D : CGroup.{u}) : CGroup.{u} \cowith
+  | E => GroupHom H D
+  | ide => \new GroupHom {
+    | func _ => ide
+    | func-* => inv ide-left
+  }
+  | * f g => \new GroupHom {
+    | func h => f h * g h
+    | func-* => pmap2 (*) f.func-* g.func-* *> equation.cMonoid
+  }
+  | ide-left => exts \lam _ => ide-left
+  | ide-right => exts \lam _ => ide-right
+  | *-assoc => exts \lam _ => *-assoc
+  | inverse f => \new GroupHom {
+    | func h => inverse (f h)
+    | func-* => pmap inverse f.func-* *> Group.inverse_* *> *-comm
+  }
+  | inverse-left => exts \lam _ => inverse-left
+  | *-comm => exts \lam _ => *-comm

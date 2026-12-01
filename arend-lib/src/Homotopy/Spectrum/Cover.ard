@@ -1,0 +1,42 @@
+\import Algebra.Monoid
+\import Arith.Int
+\import Equiv
+\import Homotopy.Connectivity
+\import Homotopy.FiberSequence
+\import Homotopy.Fibration
+\import Homotopy.HLevel
+\import Homotopy.HomotopyGroup
+\import Homotopy.Pointed
+\import Homotopy.Spectrum
+\import Logic
+
+-- | The connective cover tower of a spectrum, constructed in H3.
+\sfunc SpCover.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) : Spectrum.{u} B => {?}
+  \where {
+    \sfunc proj.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) : SpMap.{u} (SpCover.{u} X a) X => {?}
+
+    \sfunc step.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) : SpMap.{u} (SpCover.{u} X (isuc a)) (SpCover.{u} X a) => {?}
+
+    \sfunc map.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap X X') (a : Int) : SpMap.{u} (SpCover.{u} X a) (SpCover.{u} X' a) => {?}
+
+    \sfunc proj-natural.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap X X') (a : Int)
+      : SpMap.comp {B} {SpCover.{u} X a} {SpCover.{u} X' a} {X'} (proj.{u} X' a) (map.{u} v a)
+        = {SpMap (SpCover.{u} X a) X'} SpMap.comp {B} {SpCover.{u} X a} {X} {X'} v (proj.{u} X a) => {?}
+
+    \sfunc step-natural.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap X X') (a : Int)
+      : SpMap.comp {B} {SpCover.{u} X (isuc a)} {SpCover.{u} X a} {SpCover.{u} X' a} (map.{u} v a) (step.{u} X a)
+        = {SpMap (SpCover.{u} X (isuc a)) (SpCover.{u} X' a)}
+          SpMap.comp {B} {SpCover.{u} X (isuc a)} {SpCover.{u} X' (isuc a)} {SpCover.{u} X' a} (step.{u} X' a) (map.{u} v (isuc a)) => {?}
+
+    \lemma connected.{u} {B : \Type u} (X : Spectrum.{u} B) (a n : Int) (d : Nat) (q : n + a = pos d) (b : B)
+      : isNConnectedType d ((SpCover.{u} X a).level n b) => {?}
+
+    \lemma proj-pi.{u} {B : \Type u} (X : Spectrum.{u} B) (a n : Int) (k : Nat) (q : n + a = pos (suc (suc k))) (b : B)
+      : IsEquiv (piGroupMap.{u} (suc k) ((proj.{u} X a).map n b)) => {?}
+
+    \lemma layer-connected.{u} {B : \Type u} (X : Spectrum.{u} B) (a n : Int) (d : Nat) (q : n + a = pos d) (b : B)
+      : isNConnectedType d (Fib ((step.{u} X a).map (isuc n) b).1 base) => {?}
+
+    \lemma layer-level.{u} {B : \Type u} (X : Spectrum.{u} B) (a n : Int) (d : Nat) (q : n + a = pos d) (b : B)
+      : PointedFib ((step.{u} X a).map (isuc n) b) ofHLevel_-1+ suc d => {?}
+  }

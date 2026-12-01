@@ -1,0 +1,290 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat
+\import Algebra.Group.GroupHom
+\import Algebra.Monoid
+\import Order.PartialOrder
+\import Arith.Int
+\import Category (Iso, oIso)
+\import Equiv
+\import Homotopy.Cohomology
+\import Homotopy.EilenbergMacLane.Definition
+\import Function.Iterate
+\import Homotopy.EilenbergMacLane.Functor
+\import Homotopy.EilenbergMacLane.Loop
+\import Homotopy.EilenbergMacLane.Recognition
+\import Homotopy.EilenbergMacLane.Representability
+\import Homotopy.Connectivity
+\import Homotopy.HLevel
+\import Homotopy.HomotopyGroup
+\import Homotopy.HomotopyGroup.Connectivity (pi-vanishes-above)
+\import Arith.Nat
+\import Homotopy.Pointed.Mapping (loopExt)
+\import Homotopy.Fibration
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Section
+\import Logic
+\import Logic.Unique (Contr)
+\import Paths
+\import Paths.Meta
+\import Set
+
+\open ->* (∘*)
+
+\func EMLevel.{u} (G : AbGroup.{u}) (n : Int) : Pointed.{u} \elim n
+  | pos n => K G n
+  | neg (suc _) => UnitPointed
+
+\func EMSpectrum.{u} {B : \Type u} (L : B -> AbGroup.{u}) : Spectrum.{u} B \cowith
+  | level n b => EMLevel (L b) n
+  | deloop n b => deloop (L b) n
+  \where {
+    \func deloop.{u} (G : AbGroup.{u}) (n : Int) : PointedEquiv (EMLevel G n) (Loop (EMLevel G (isuc n))) \elim n
+      | pos n => K-loopEquiv n
+      | neg 1 => unitLoop (K G 0) (\lam _ _ => prop-pi)
+      | neg (suc (suc _)) => unitLoop UnitPointed (\lam _ _ => prop-pi)
+
+    \func map.{u} {B : \Type u} {L L' : B -> AbGroup.{u}} (phi : \Pi (b : B) -> AddGroupHom (L b) (L' b)) : SpMap (EMSpectrum L) (EMSpectrum L') \cowith
+      | map n b => levelMap (phi b) n
+      | square n b => levelSquare (phi b) n
+
+    \func levelMap.{u} {G H : AbGroup.{u}} (phi : AddGroupHom G H) (n : Int) : EMLevel G n ->* EMLevel H n \elim n
+      | pos n => KMap n (cHom phi)
+      | neg (suc _) => ->*.id
+
+    \func cHom.{u} {G H : AbGroup.{u}} (phi : AddGroupHom G H) : GroupHom (AbGroup.toCGroup G) (AbGroup.toCGroup H) \cowith
+      | func => phi
+      | func-* => phi.func-+
+
+    \func levelSquare.{u} {G H : AbGroup.{u}} (phi : AddGroupHom G H) (n : Int)
+      : (deloop H n).map ∘* levelMap phi n = Loop-Func (levelMap phi (isuc n)) ∘* (deloop G n).map \elim n
+      | pos n => inv (KMap_loopUnit n (cHom phi))
+      | neg 1 => loopExt {UnitPointed} {K H 0} (\lam _ => prop-pi)
+      | neg (suc (suc _)) => loopExt {UnitPointed} {UnitPointed} (\lam _ => prop-pi)
+
+    \func unitLoop (Y : Pointed) (c : \Pi (p q : Loop Y) -> p = q) : PointedEquiv UnitPointed (Loop Y) \cowith
+      | map => (\lam _ => idp, idp)
+      | map-isEquiv => inP \new QEquiv {
+        | ret _ => ()
+        | ret_f _ => idp
+        | f_sec l => c idp l
+      }
+
+    \func coHomIso.{u} {B : \Type u} (A : AbGroup.{u}) (n : Nat)
+      : Iso {AbGroupCat.{u}} {CoHom n B A} {SpCoHom (EMSpectrum {B} (\lam _ => A)) (pos n)} (toSp A n)
+      => AbGroupCat.isoOfEquiv (toSp A n) idEquiv
+
+    \func toSp.{u} {B : \Type u} (A : AbGroup.{u}) (n : Nat) : AddGroupHom (CoHom n B A) (SpCoHom (EMSpectrum {B} (\lam _ => A)) (pos n)) \cowith
+      | func c => c
+      | func-+ {c} {d} => Spectrum.Pi0.equiv-inj (SecSpectrum (EMSpectrum {B} (\lam _ => A))) (pos n) ()
+                            (CoHom.toPi2-+ n B A c d *> inv (Spectrum.Pi0.equiv-+ (SecSpectrum (EMSpectrum {B} (\lam _ => A))) (pos n) () c d))
+
+    \func recognize.{u} {B : \Type u} (U : Spectrum.{u} B) (L : B -> AbGroup.{u}) (a N : Int) (dq : N + a = pos 2)
+                        (trunc : \Pi (k : Nat) (b : B) -> U.level (iterr isuc k N) b ofHLevel_-1+ suc (suc (suc k)))
+                        (phi : \Pi (k : Nat) (b : B) -> Iso {GroupCat.{u}} {AbGroup.toCGroup (L b)} {PiGroup (suc k) (U.level (iterr isuc k N) b)})
+                        (compat : \Pi (k : Nat) (b : B) -> Spectrum.Pi.adj U (iterr isuc k N) k b GroupHom.∘ Iso.f {phi k b} = Iso.f {phi (suc k) b})
+      : SpMap (Spectrum.shift a (EMSpectrum L)) U
+      => SpMap.fromAboveNat {B} {Spectrum.shift a (EMSpectrum L)} {U} N (hiR U L a N dq trunc phi) (sqK U L a N dq trunc phi compat)
+      \where {
+        \func sqK.{u} {B : \Type u} (U : Spectrum.{u} B) (L : B -> AbGroup.{u}) (a N : Int) (dq : N + a = pos 2)
+                      (trunc : \Pi (k : Nat) (b : B) -> U.level (iterr isuc k N) b ofHLevel_-1+ suc (suc (suc k)))
+                      (phi : \Pi (k : Nat) (b : B) -> Iso {GroupCat.{u}} {AbGroup.toCGroup (L b)} {PiGroup (suc k) (U.level (iterr isuc k N) b)})
+                      (compat : \Pi (k : Nat) (b : B) -> Spectrum.Pi.adj U (iterr isuc k N) k b GroupHom.∘ Iso.f {phi k b} = Iso.f {phi (suc k) b})
+                      (k : Nat) (b : B)
+          : (U.deloop (iterr isuc k N) b).map ∘* hiR U L a N dq trunc phi k b
+            = Loop-Func (hiR U L a N dq trunc phi (suc k) b) ∘* ((Spectrum.shift a (EMSpectrum L)).deloop (iterr isuc k N) b).map
+          => recSq L b (U.deloop (iterr isuc k N) b).map (hiR.KR U L a N dq trunc phi k b) (hiR.KR U L a N dq trunc phi (suc k) b)
+                   (K-square.gen k (U.deloop (iterr isuc k N) b).map (trunc (suc k) b)
+                                 (hiR.KR-class U L a N dq trunc phi k b) (hiR.KR-class U L a N dq trunc phi (suc k) b) (compat k b))
+                   (lq a N dq k) (isuc_+ (iterr isuc k N) a) (lq a N dq (suc k))
+
+        \lemma isEquiv.{u} {B : \Type u} (U : Spectrum.{u} B) (L : B -> AbGroup.{u}) (a N : Int) (dq : N + a = pos 2)
+                           (conn : \Pi (k : Nat) (b : B) -> isNConnectedType (suc (suc k)) (U.level (iterr isuc k N) b))
+                           (trunc : \Pi (k : Nat) (b : B) -> U.level (iterr isuc k N) b ofHLevel_-1+ suc (suc (suc k)))
+                           (phi : \Pi (k : Nat) (b : B) -> Iso {GroupCat.{u}} {AbGroup.toCGroup (L b)} {PiGroup (suc k) (U.level (iterr isuc k N) b)})
+                           (compat : \Pi (k : Nat) (b : B) -> Spectrum.Pi.adj U (iterr isuc k N) k b GroupHom.∘ Iso.f {phi k b} = Iso.f {phi (suc k) b})
+                           (n : Int) (b : B)
+          : IsEquiv ((recognize U L a N dq trunc phi compat).map n b).1
+          => SpMap.equiv-below {B} {Spectrum.shift a (EMSpectrum L)} {U} (recognize U L a N dq trunc phi compat) n b (SpMap.fromAbove.fuel N n)
+               (transport (\lam m => IsEquiv ((recognize U L a N dq trunc phi compat).map m b).1)
+                          (SpMap.fromAboveNat.kOf-eq N _ (transport (N <=) (iterl=iterr isuc (SpMap.fromAbove.fuel N n) n) (SpMap.fromAbove.fuel-le N n)))
+                          (SpMap.fromAboveNat.high {B} {Spectrum.shift a (EMSpectrum L)} {U} N (hiR U L a N dq trunc phi) (sqK U L a N dq trunc phi compat) _ b
+                             (\lam j => IsEquiv.trans (emCast-isEquiv (L b) (lq a N dq j)) (hiR.KR-isEquiv U L a N dq conn trunc phi j b))))
+
+        \func coHomIso.{u} {B : \Type u} (U : Spectrum.{u} B) (L : B -> AbGroup.{u}) (a N : Int) (dq : N + a = pos 2)
+                           (conn : \Pi (k : Nat) (b : B) -> isNConnectedType (suc (suc k)) (U.level (iterr isuc k N) b))
+                           (trunc : \Pi (k : Nat) (b : B) -> U.level (iterr isuc k N) b ofHLevel_-1+ suc (suc (suc k)))
+                           (phi : \Pi (k : Nat) (b : B) -> Iso {GroupCat.{u}} {AbGroup.toCGroup (L b)} {PiGroup (suc k) (U.level (iterr isuc k N) b)})
+                           (compat : \Pi (k : Nat) (b : B) -> Spectrum.Pi.adj U (iterr isuc k N) k b GroupHom.∘ Iso.f {phi k b} = Iso.f {phi (suc k) b})
+                           (n : Int)
+          : Iso {AbGroupCat.{u}} (SpCoHom.map {B} {Spectrum.shift a (EMSpectrum L)} {U} (recognize U L a N dq trunc phi compat) n)
+          => SpCoHom.mapIso {B} {Spectrum.shift a (EMSpectrum L)} {U} (recognize U L a N dq trunc phi compat) (isEquiv U L a N dq conn trunc phi compat) n
+
+        \lemma lq (a N : Int) (dq : N + a = pos 2) (k : Nat) : iterr isuc k N + a = pos (suc (suc k)) \elim k
+          | 0 => dq
+          | suc k => inv (isuc_+ (iterr isuc k N) a) *> pmap isuc (lq a N dq k)
+
+        \func hiR.{u} {B : \Type u} (U : Spectrum.{u} B) (L : B -> AbGroup.{u}) (a N : Int) (dq : N + a = pos 2)
+                      (trunc : \Pi (k : Nat) (b : B) -> U.level (iterr isuc k N) b ofHLevel_-1+ suc (suc (suc k)))
+                      (phi : \Pi (k : Nat) (b : B) -> Iso {GroupCat.{u}} {AbGroup.toCGroup (L b)} {PiGroup (suc k) (U.level (iterr isuc k N) b)})
+                      (k : Nat) (b : B) : EMLevel (L b) (iterr isuc k N + a) ->* U.level (iterr isuc k N) b
+          => ->*.compose {EMLevel (L b) (iterr isuc k N + a)} {K (L b) (suc (suc k))} {U.level (iterr isuc k N) b}
+                         (KR U L a N dq trunc phi k b) (emCast (L b) (lq a N dq k))
+          \where {
+            \sfunc KR.{u} {B : \Type u} (U : Spectrum.{u} B) (L : B -> AbGroup.{u}) (a N : Int) (dq : N + a = pos 2)
+                         (trunc : \Pi (k : Nat) (b : B) -> U.level (iterr isuc k N) b ofHLevel_-1+ suc (suc (suc k)))
+                         (phi : \Pi (k : Nat) (b : B) -> Iso {GroupCat.{u}} {AbGroup.toCGroup (L b)} {PiGroup (suc k) (U.level (iterr isuc k N) b)})
+                         (k : Nat) (b : B) : K (L b) (suc (suc k)) ->* U.level (iterr isuc k N) b
+              => K-recognize.map (suc k) (trunc k b) (Iso.f {phi k b})
+
+            \func KR-eval.{u} {B : \Type u} (U : Spectrum.{u} B) (L : B -> AbGroup.{u}) (a N : Int) (dq : N + a = pos 2)
+                              (trunc : \Pi (k : Nat) (b : B) -> U.level (iterr isuc k N) b ofHLevel_-1+ suc (suc (suc k)))
+                              (phi : \Pi (k : Nat) (b : B) -> Iso {GroupCat.{u}} {AbGroup.toCGroup (L b)} {PiGroup (suc k) (U.level (iterr isuc k N) b)})
+                              (k : Nat) (b : B) : KR U L a N dq trunc phi k b = K-recognize.map (suc k) (trunc k b) (Iso.f {phi k b})
+              => \peval KR U L a N dq trunc phi k b
+
+            \func KR-class.{u} {B : \Type u} (U : Spectrum.{u} B) (L : B -> AbGroup.{u}) (a N : Int) (dq : N + a = pos 2)
+                               (trunc : \Pi (k : Nat) (b : B) -> U.level (iterr isuc k N) b ofHLevel_-1+ suc (suc (suc k)))
+                               (phi : \Pi (k : Nat) (b : B) -> Iso {GroupCat.{u}} {AbGroup.toCGroup (L b)} {PiGroup (suc k) (U.level (iterr isuc k N) b)})
+                               (k : Nat) (b : B) : K-classifier (suc k) (KR U L a N dq trunc phi k b) = Iso.f {phi k b}
+              => pmap (K-classifier (suc k)) (KR-eval U L a N dq trunc phi k b) *> K-recognize.pi-hom (suc k) (trunc k b) (Iso.f {phi k b})
+
+            \lemma KR-isEquiv.{u} {B : \Type u} (U : Spectrum.{u} B) (L : B -> AbGroup.{u}) (a N : Int) (dq : N + a = pos 2)
+                                 (conn : \Pi (k : Nat) (b : B) -> isNConnectedType (suc (suc k)) (U.level (iterr isuc k N) b))
+                                 (trunc : \Pi (k : Nat) (b : B) -> U.level (iterr isuc k N) b ofHLevel_-1+ suc (suc (suc k)))
+                                 (phi : \Pi (k : Nat) (b : B) -> Iso {GroupCat.{u}} {AbGroup.toCGroup (L b)} {PiGroup (suc k) (U.level (iterr isuc k N) b)})
+                                 (k : Nat) (b : B) : IsEquiv (KR U L a N dq trunc phi k b).1
+              => transport IsEquiv (pmap __.1 (inv (KR-eval U L a N dq trunc phi k b))) (K-recognize.isEquiv (suc k) (conn k b) (trunc k b) (phi k b))
+          }
+
+        \func natural.{u} {B : \Type u} {U U' : Spectrum.{u} B} {L L' : B -> AbGroup.{u}} (a N : Int) (dq : N + a = pos 2)
+                          (trunc : \Pi (k : Nat) (b : B) -> U.level (iterr isuc k N) b ofHLevel_-1+ suc (suc (suc k)))
+                          (trunc' : \Pi (k : Nat) (b : B) -> U'.level (iterr isuc k N) b ofHLevel_-1+ suc (suc (suc k)))
+                          (phi : \Pi (k : Nat) (b : B) -> Iso {GroupCat.{u}} {AbGroup.toCGroup (L b)} {PiGroup (suc k) (U.level (iterr isuc k N) b)})
+                          (phi' : \Pi (k : Nat) (b : B) -> Iso {GroupCat.{u}} {AbGroup.toCGroup (L' b)} {PiGroup (suc k) (U'.level (iterr isuc k N) b)})
+                          (v : SpMap U U') (psi : \Pi (b : B) -> AddGroupHom (L b) (L' b))
+                          (nat : \Pi (k : Nat) (b : B) -> piGroupMap (suc k) (v.map (iterr isuc k N) b) GroupHom.∘ Iso.f {phi k b}
+                                                         = {GroupHom (AbGroup.toCGroup (L b)) (PiGroup (suc k) (U'.level (iterr isuc k N) b))} Iso.f {phi' k b} GroupHom.∘ cHom (psi b))
+                          (k : Nat) (b : B)
+          : ->*.compose {EMLevel (L b) (iterr isuc k N + a)} {U.level (iterr isuc k N) b} {U'.level (iterr isuc k N) b}
+                        (v.map (iterr isuc k N) b) (hiR U L a N dq trunc phi k b)
+            = ->*.compose {EMLevel (L b) (iterr isuc k N + a)} {EMLevel (L' b) (iterr isuc k N + a)} {U'.level (iterr isuc k N) b}
+                          (hiR U' L' a N dq trunc' phi' k b) (levelMap (psi b) (iterr isuc k N + a))
+          => ->*.compose-assoc {EMLevel (L b) (iterr isuc k N + a)} {K (L b) (suc (suc k))} {U.level (iterr isuc k N) b} {U'.level (iterr isuc k N) b}
+                               (v.map (iterr isuc k N) b) (hiR.KR U L a N dq trunc phi k b) (emCast (L b) (lq a N dq k))
+             *> pmap (\lam (h : K (L b) (suc (suc k)) ->* U'.level (iterr isuc k N) b) =>
+                       ->*.compose {EMLevel (L b) (iterr isuc k N + a)} {K (L b) (suc (suc k))} {U'.level (iterr isuc k N) b} h (emCast (L b) (lq a N dq k)))
+                     (K-classifier.inj {L b} (suc k) {U'.level (iterr isuc k N) b} (trunc' k b)
+                       (K-classifier.comp {L b} (suc k) {U.level (iterr isuc k N) b} {U'.level (iterr isuc k N) b} (v.map (iterr isuc k N) b) (hiR.KR U L a N dq trunc phi k b)
+                        *> pmap (piGroupMap (suc k) (v.map (iterr isuc k N) b) GroupHom.∘) (hiR.KR-class U L a N dq trunc phi k b)
+                        *> nat k b
+                        *> inv (pmap (\lam (c : GroupHom (AbGroup.toCGroup (L' b)) (PiGroup (suc k) (U'.level (iterr isuc k N) b))) => c GroupHom.∘ cHom (psi b))
+                                     (hiR.KR-class U' L' a N dq trunc' phi' k b))
+                        *> inv {GroupHom (AbGroup.toCGroup (L b)) (PiGroup (suc k) (U'.level (iterr isuc k N) b))} (K-classifier.pre {L b} {L' b} (suc k) {U'.level (iterr isuc k N) b} (hiR.KR U' L' a N dq trunc' phi' k b) (cHom (psi b)))))
+             *> inv (->*.compose-assoc {EMLevel (L b) (iterr isuc k N + a)} {K (L b) (suc (suc k))} {K (L' b) (suc (suc k))} {U'.level (iterr isuc k N) b}
+                                       (hiR.KR U' L' a N dq trunc' phi' k b) (KMap (suc (suc k)) (cHom (psi b))) (emCast (L b) (lq a N dq k)))
+             *> pmap (->*.compose {EMLevel (L b) (iterr isuc k N + a)} {K (L' b) (suc (suc k))} {U'.level (iterr isuc k N) b} (hiR.KR U' L' a N dq trunc' phi' k b))
+                     (cast-natural (psi b) (lq a N dq k))
+             *> ->*.compose-assoc {EMLevel (L b) (iterr isuc k N + a)} {EMLevel (L' b) (iterr isuc k N + a)} {K (L' b) (suc (suc k))} {U'.level (iterr isuc k N) b}
+                                  (hiR.KR U' L' a N dq trunc' phi' k b) (emCast (L' b) (lq a N dq k)) (levelMap (psi b) (iterr isuc k N + a))
+
+        -- | Naturality of the recognition at every level, by descent from the high levels.
+        \func natural-all.{u} {B : \Type u} {U U' : Spectrum.{u} B} {L L' : B -> AbGroup.{u}} (a N : Int) (dq : N + a = pos 2)
+                              (trunc : \Pi (k : Nat) (b : B) -> U.level (iterr isuc k N) b ofHLevel_-1+ suc (suc (suc k)))
+                              (trunc' : \Pi (k : Nat) (b : B) -> U'.level (iterr isuc k N) b ofHLevel_-1+ suc (suc (suc k)))
+                              (phi : \Pi (k : Nat) (b : B) -> Iso {GroupCat.{u}} {AbGroup.toCGroup (L b)} {PiGroup (suc k) (U.level (iterr isuc k N) b)})
+                              (phi' : \Pi (k : Nat) (b : B) -> Iso {GroupCat.{u}} {AbGroup.toCGroup (L' b)} {PiGroup (suc k) (U'.level (iterr isuc k N) b)})
+                              (compat : \Pi (k : Nat) (b : B) -> Spectrum.Pi.adj U (iterr isuc k N) k b GroupHom.∘ Iso.f {phi k b} = Iso.f {phi (suc k) b})
+                              (compat' : \Pi (k : Nat) (b : B) -> Spectrum.Pi.adj U' (iterr isuc k N) k b GroupHom.∘ Iso.f {phi' k b} = Iso.f {phi' (suc k) b})
+                              (v : SpMap U U') (psi : \Pi (b : B) -> AddGroupHom (L b) (L' b))
+                              (nat : \Pi (k : Nat) (b : B) -> piGroupMap (suc k) (v.map (iterr isuc k N) b) GroupHom.∘ Iso.f {phi k b}
+                                                             = {GroupHom (AbGroup.toCGroup (L b)) (PiGroup (suc k) (U'.level (iterr isuc k N) b))} Iso.f {phi' k b} GroupHom.∘ cHom (psi b))
+                              (n : Int) (b : B)
+          : SpMap.Sq {B} {Spectrum.shift a (EMSpectrum L)} {U} {Spectrum.shift a (EMSpectrum L')} {U'}
+                     (recognize U L a N dq trunc phi compat) (recognize U' L' a N dq trunc' phi' compat')
+                     (SpMap.shift {B} a {EMSpectrum L} {EMSpectrum L'} (EMSpectrum.map psi)) v n b
+          => SpMap.natAll {B} {Spectrum.shift a (EMSpectrum L)} {U} {Spectrum.shift a (EMSpectrum L')} {U'}
+               (recognize U L a N dq trunc phi compat) (recognize U' L' a N dq trunc' phi' compat')
+               (SpMap.shift {B} a {EMSpectrum L} {EMSpectrum L'} (EMSpectrum.map psi)) v N
+               (\lam k b => pmap (->*.compose {EMLevel (L b) (iterr isuc k N + a)} {U.level (iterr isuc k N) b} {U'.level (iterr isuc k N) b} (v.map (iterr isuc k N) b))
+                                 (SpMap.fromAboveNat.high-eq {B} {Spectrum.shift a (EMSpectrum L)} {U} N (hiR U L a N dq trunc phi) (sqK U L a N dq trunc phi compat) k b)
+                            *> natural a N dq trunc trunc' phi phi' v psi nat k b
+                            *> inv (pmap (\lam (h : EMLevel (L' b) (iterr isuc k N + a) ->* U'.level (iterr isuc k N) b) =>
+                                           ->*.compose {EMLevel (L b) (iterr isuc k N + a)} {EMLevel (L' b) (iterr isuc k N + a)} {U'.level (iterr isuc k N) b}
+                                                       h (levelMap (psi b) (iterr isuc k N + a)))
+                                         (SpMap.fromAboveNat.high-eq {B} {Spectrum.shift a (EMSpectrum L')} {U'} N (hiR U' L' a N dq trunc' phi') (sqK U' L' a N dq trunc' phi' compat') k b)))
+               n b
+
+        \func cast-natural.{u} {G H : AbGroup.{u}} (psi : AddGroupHom G H) {x y : Int} (q : x = y)
+          : ->*.compose {EMLevel G x} {EMLevel G y} {EMLevel H y} (levelMap psi y) (emCast G q)
+            = ->*.compose {EMLevel G x} {EMLevel H x} {EMLevel H y} (emCast H q) (levelMap psi x) \elim y, q
+          | _, idp => ->*.compose-id _
+
+        \func emCast.{u} (G : AbGroup.{u}) {x y : Int} (q : x = y) : EMLevel G x ->* EMLevel G y \elim y, q
+          | _, idp => ->*.id
+
+        \lemma emCast-isEquiv.{u} (G : AbGroup.{u}) {x y : Int} (q : x = y) : IsEquiv (emCast G q).1 \elim y, q
+          | _, idp => inP idEquiv
+
+        \func recSq.{u} {B : \Type u} (L : B -> AbGroup.{u}) (b : B) {Y Y' : Pointed.{u}} (eU : Y ->* Loop Y') {m : Nat}
+                        (F : K (L b) (suc (suc m)) ->* Y) (F' : K (L b) (suc (suc (suc m))) ->* Y')
+                        (sq : ->*.compose {K (L b) (suc (suc m))} {Y} {Loop Y'} eU F = K-classifier.lu (suc m) F')
+                        {x y : Int} (q : x = pos (suc (suc m))) (c1 : isuc x = y) (q' : y = pos (suc (suc (suc m))))
+          : ->*.compose {EMLevel (L b) x} {Y} {Loop Y'} eU (->*.compose {EMLevel (L b) x} {K (L b) (suc (suc m))} {Y} F (emCast (L b) q))
+            = ->*.compose {EMLevel (L b) x} {Loop (EMLevel (L b) y)} {Loop Y'}
+                          (Loop-Func {EMLevel (L b) y} {Y'} (->*.compose {EMLevel (L b) y} {K (L b) (suc (suc (suc m)))} {Y'} F' (emCast (L b) q')))
+                          (->*.compose {EMLevel (L b) x} {Loop (EMLevel (L b) (isuc x))} {Loop (EMLevel (L b) y)}
+                                       (Loop-Func {EMLevel (L b) (isuc x)} {EMLevel (L b) y} (Spectrum.cast (EMSpectrum L) c1 b).map) (deloop (L b) x).map)
+            \elim x, y, q, c1
+          | _, _, idp, idp => rewrite (prop-pi {pos (suc (suc (suc m))) = pos (suc (suc (suc m)))} {q'} {idp})
+              (pmap (->*.compose {K (L b) (suc (suc m))} {Y} {Loop Y'} eU) (->*.compose-id F) *> sq
+               *> inv (pmap (\lam (h : K (L b) (suc (suc (suc m))) ->* Y') =>
+                              ->*.compose {K (L b) (suc (suc m))} {Loop (K (L b) (suc (suc (suc m))))} {Loop Y'} (Loop-Func {K (L b) (suc (suc (suc m)))} {Y'} h)
+                                          (->*.compose {K (L b) (suc (suc m))} {Loop (K (L b) (suc (suc (suc m))))} {Loop (K (L b) (suc (suc (suc m))))}
+                                                       (Loop-Func {K (L b) (suc (suc (suc m)))} {K (L b) (suc (suc (suc m)))} (->*.id {K (L b) (suc (suc (suc m)))})) (K-loopUnit (suc (suc m)))))
+                            (->*.compose-id F')
+                       *> pmap (->*.compose {K (L b) (suc (suc m))} {Loop (K (L b) (suc (suc (suc m))))} {Loop Y'} (Loop-Func {K (L b) (suc (suc (suc m)))} {Y'} F'))
+                               (pmap (\lam (h : Loop (K (L b) (suc (suc (suc m)))) ->* Loop (K (L b) (suc (suc (suc m))))) =>
+                                       ->*.compose {K (L b) (suc (suc m))} {Loop (K (L b) (suc (suc (suc m))))} {Loop (K (L b) (suc (suc (suc m))))} h (K-loopUnit (suc (suc m))))
+                                     (Loop-Func-id {K (L b) (suc (suc (suc m)))}))))
+      }
+
+    \func serreIso.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat)
+      : Iso {AbGroupCat.{u}} {CoHom n (Total P) G} {SpCoHom (FibSpectrum P (EMSpectrum {B} (\lam _ => G))) (pos n)}
+      => oIso (coHomIso {Total P} G n) (Iso.reverse {FibSpectrum.coHomIso P (EMSpectrum {B} (\lam _ => G)) (pos n)})
+
+    \lemma serre-level.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) (b : B)
+      : (FibSpectrum P (EMSpectrum {B} (\lam _ => G))).level (pos n) b ofHLevel_-1+ suc n
+      => HLevels-pi {P b} (\lam _ => K G n) {suc n} (\lam _ => K-level {G} n)
+
+    \func serrePi.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (m : Nat) (b : B)
+      : AddGroupHom (CoHom m (P b) G) (AddGroup.fromGroup (Spectrum.Pi (FibSpectrum P (EMSpectrum {B} (\lam _ => G))) (neg m) b))
+      => Spectrum.Pi0.toPi2 (FibSpectrum P (EMSpectrum {B} (\lam _ => G))) (pos m) b AddGroupHom.∘ fibLevel P G m b
+      \where {
+        \func fibLevel.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (m : Nat) (b : B)
+          : AddGroupHom (CoHom m (P b) G) (Spectrum.Pi0 (FibSpectrum P (EMSpectrum {B} (\lam _ => G))) (pos m) b) \cowith
+          | func c => c
+          | func-+ {c} {d} => Spectrum.Pi0.equiv-inj (FibSpectrum P (EMSpectrum {B} (\lam _ => G))) (pos m) b
+                                (CoHom.toPi2-+ m (P b) G c d *> inv (Spectrum.Pi0.equiv-+ (FibSpectrum P (EMSpectrum {B} (\lam _ => G))) (pos m) b c d))
+
+        \lemma isEquiv.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (m : Nat) (b : B) : IsEquiv (serrePi P G m b)
+          => Spectrum.Pi0.toPi2-isEquiv (FibSpectrum P (EMSpectrum {B} (\lam _ => G))) (pos m) b
+      }
+
+    \lemma serrePi-pos.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (k : Nat) (b : B)
+      : Contr (Spectrum.Pi (FibSpectrum P (EMSpectrum {B} (\lam _ => G))) (pos (suc k)) b) \elim k
+      | 0 => pi-vanishes-above {2} {2} {(FibSpectrum P (EMSpectrum {B} (\lam _ => G))).level (pos 1) b} (serre-level P G 1 b) (suc<=suc (suc<=suc (zero<=_ {0})))
+      | 1 => pi-vanishes-above {1} {2} {(FibSpectrum P (EMSpectrum {B} (\lam _ => G))).level (pos 0) b} (serre-level P G 0 b) (suc<=suc (zero<=_ {1}))
+      | suc (suc k) => Trunc0.contr (loop-contr (Loop ((FibSpectrum P (EMSpectrum {B} (\lam _ => G))).level (neg (suc k)) b))
+                                                (loop-contr ((FibSpectrum P (EMSpectrum {B} (\lam _ => G))).level (neg (suc k)) b)
+                                                            (\new Contr (\Pi (y : P b) -> EMLevel G (neg (suc k))) (\lam (_ : P b) => ()) (\lam _ => idp))))
+
+    \func serre-transport.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Int) {b b' : B} (g : b = b')
+                               (s : P b -> EMLevel G n)
+      : transport (\lam c => P c -> EMLevel G n) g s = (\lam y => s (transport P (inv g) y)) \elim g
+      | idp => idp
+
+    \lemma negative-contr.{u} {B : \Type u} (L : B -> AbGroup.{u}) (k : Nat) : Contr (SpCoHom (EMSpectrum L) (neg (suc k)))
+      => Trunc0.contr (Contr.make (\lam _ => ()) (\lam _ => idp))
+  }
