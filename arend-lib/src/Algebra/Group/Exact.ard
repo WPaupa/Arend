@@ -45,6 +45,12 @@
       => ExactAt-transport {_} {_} {_} {_} {_} {_} {AddGroupHom.toGroupHom f} {AddGroupHom.toGroupHom g}
                            (AddGroupHom.toGroupHom f') (AddGroupHom.toGroupHom g') (AddGroupHom.toGroupHom a) as
                            (AddGroupHom.toGroupHom b) bs bi (AddGroupHom.toGroupHom c) ci sq1 sq2 e
+
+    \func middle-iso.{l} {K G H Q : AbGroup.{l}} {u : AddGroupHom K G} {f : AddGroupHom G H} {v : AddGroupHom H Q}
+                         (e1 : AbExactAt u f) (e2 : AbExactAt f v) (Kc : Contr K) (Qc : Contr Q)
+      : Iso {AbGroupCat.{l}} f
+      => AbGroupCat.isoOfEquiv f (QEquiv.fromInjSurj (exact-middle-injective {K} {G} {H} {AddGroupHom.toGroupHom u} {AddGroupHom.toGroupHom f} e1 Kc)
+                                                     (exact-middle-surjective e2 Qc))
   }
 
 \func short-five.{l} {A B C A' B' C' : AbGroup.{l}} {i : AddGroupHom A B} {p : AddGroupHom B C} {i' : AddGroupHom A' B'} {p' : AddGroupHom B' C'}

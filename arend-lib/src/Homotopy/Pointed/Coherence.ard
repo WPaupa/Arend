@@ -1,0 +1,234 @@
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Paths
+
+\open ->* (∘*, compose-assoc \as assoc)
+
+\func pentagon {V W X Y Z : Pointed} (k : Y ->* Z) (h : X ->* Y) (g : W ->* X) (f : V ->* W)
+  : assoc k h (g ∘* f) *> assoc (k ∘* h) g f = pmap (k ∘*) (assoc h g f) *> assoc k (h ∘* g) f *> pmap (`∘* f) (assoc k h g)
+  => gen f.1 f.2 g.1 g.2 h.1 h.2 k.1 k.2
+  \where {
+    \func pm {A B : \Type} {a : A} {b : B} (f : A -> B) (p : f a = b) : Pointed.make a ->* Pointed.make b => (f, p)
+
+    \func gen {A B C D E : \Type} {a : A} (f : A -> B) {b : B} (fp : f a = b) (g : B -> C) {c : C} (gp : g b = c)
+              (h : C -> D) {d : D} (hp : h c = d) (k : D -> E) {e : E} (kp : k d = e)
+      : assoc (pm k kp) (pm h hp) (pm g gp ∘* pm f fp) *> assoc (pm k kp ∘* pm h hp) (pm g gp) (pm f fp)
+        = pmap (pm k kp ∘*) (assoc (pm h hp) (pm g gp) (pm f fp)) *> assoc (pm k kp) (pm h hp ∘* pm g gp) (pm f fp)
+          *> pmap (`∘* pm f fp) (assoc (pm k kp) (pm h hp) (pm g gp)) \elim b, fp, c, gp, d, hp, e, kp
+      | _, idp, _, idp, _, idp, _, idp => idp
+  }
+
+\func paste {X0 Y0 Z0 X1 Y1 Z1 : Pointed} {f : X0 ->* Y0} {g : Y0 ->* Z0} {F : X1 ->* Y1} {G : Y1 ->* Z1}
+            {d0 : X0 ->* X1} {d1 : Y0 ->* Y1} {d2 : Z0 ->* Z1} (t : d2 ∘* g = G ∘* d1) (s : d1 ∘* f = F ∘* d0)
+  : d2 ∘* (g ∘* f) = (G ∘* F) ∘* d0
+  => ->*.compose-assoc d2 g f *> pmap (`∘* f) t *> inv (->*.compose-assoc G d1 f) *> pmap (G ∘*) s *> ->*.compose-assoc G F d0
+  \where {
+    \func assoc {X0 Y0 Z0 W0 X1 Y1 Z1 W1 : Pointed} {f : X0 ->* Y0} {g : Y0 ->* Z0} {h : Z0 ->* W0} {F : X1 ->* Y1} {G : Y1 ->* Z1} {H : Z1 ->* W1}
+                {d0 : X0 ->* X1} {d1 : Y0 ->* Y1} {d2 : Z0 ->* Z1} {d3 : W0 ->* W1}
+                (u : d3 ∘* h = H ∘* d2) (t : d2 ∘* g = G ∘* d1) (s : d1 ∘* f = F ∘* d0)
+      : pmap (d3 ∘*) (->*.compose-assoc h g f)
+          *> paste {X0} {Y0} {W0} {X1} {Y1} {W1} {f} {h ∘* g} {F} {H ∘* G} {d0} {d1} {d3} (paste {Y0} {Z0} {W0} {Y1} {Z1} {W1} {g} {h} {G} {H} {d1} {d2} {d3} u t) s
+        = paste {X0} {Z0} {W0} {X1} {Z1} {W1} {g ∘* f} {h} {G ∘* F} {H} {d0} {d2} {d3} u (paste {X0} {Y0} {Z0} {X1} {Y1} {Z1} {f} {g} {F} {G} {d0} {d1} {d2} t s)
+          *> pmap (`∘* d0) (->*.compose-assoc H G F)
+      => alg (pmap (d3 ∘*) (->*.compose-assoc h g f)) (->*.compose-assoc d3 (h ∘* g) f) (pmap (`∘* f) (->*.compose-assoc d3 h g))
+             (pmap (\lam k => (k ∘* g) ∘* f) u) (pmap (`∘* f) (->*.compose-assoc H d2 g)) (pmap (\lam k => (H ∘* k) ∘* f) t)
+             (pmap (`∘* f) (->*.compose-assoc H G d1)) (->*.compose-assoc (H ∘* G) d1 f) (pmap ((H ∘* G) ∘*) s) (->*.compose-assoc (H ∘* G) F d0)
+             (->*.compose-assoc d3 h (g ∘* f)) (pmap (`∘* (g ∘* f)) u) (->*.compose-assoc H d2 (g ∘* f)) (pmap (H ∘*) (->*.compose-assoc d2 g f))
+             (pmap (\lam k => H ∘* (k ∘* f)) t) (pmap (H ∘*) (->*.compose-assoc G d1 f)) (pmap (\lam k => H ∘* (G ∘* k)) s)
+             (pmap (H ∘*) (->*.compose-assoc G F d0)) (->*.compose-assoc H (G ∘* F) d0) (pmap (`∘* d0) (->*.compose-assoc H G F))
+             (->*.compose-assoc (d3 ∘* h) g f) (->*.compose-assoc (H ∘* d2) g f) (->*.compose-assoc H (d2 ∘* g) f)
+             (->*.compose-assoc H (G ∘* d1) f) (->*.compose-assoc H G (d1 ∘* f)) (->*.compose-assoc H G (F ∘* d0))
+             (pentagon d3 h g f) (assoc-natural-left u g f) (pentagon H d2 g f) (assoc-natural-middle H t f)
+             (pentagon H G d1 f) (assoc-natural-right H G s) (pentagon H G F d0)
+             (dist (`∘* f) (->*.compose-assoc d3 h g) (pmap (`∘* g) u) (->*.compose-assoc H d2 g) (pmap (H ∘*) t) (->*.compose-assoc H G d1))
+             (dist (H ∘*) (->*.compose-assoc d2 g f) (pmap (`∘* f) t) (->*.compose-assoc G d1 f) (pmap (G ∘*) s) (->*.compose-assoc G F d0))
+
+    \func dist {A B : \Type} (phi : A -> B) {x0 x1 x2 x3 x4 x5 : A} (p1 : x0 = x1) (p2 : x1 = x2) (p3 : x3 = x2) (p4 : x3 = x4) (p5 : x4 = x5)
+      : pmap phi (p1 *> p2 *> inv p3 *> p4 *> p5) = pmap phi p1 *> pmap phi p2 *> inv (pmap phi p3) *> pmap phi p4 *> pmap phi p5
+      \elim p2, p3, p4, p5
+      | idp, idp, idp, idp => idp
+
+    \func alg {T : \Type} {v0 v1 v2 v3 v4 v5 v6 v7 v8 v9 v10 w1 w2 w3 w4 w5 w6 w7 w8 w9 : T}
+              (a1 : v0 = v1) (a2 : v1 = v2) (a3 : v2 = v3) (a4 : v3 = v4) (a5 : v5 = v4) (a6 : v5 = v6) (a7 : v6 = v7) (a8 : v8 = v7) (a9 : v8 = v9) (a10 : v9 = v10)
+              (b1 : v0 = w1) (b2 : w1 = w2) (b3 : w3 = w2) (b4 : w3 = w4) (b5 : w4 = w5) (b6 : w6 = w5) (b7 : w6 = w7) (b8 : w7 = w8) (b9 : w8 = w9) (b10 : w9 = v10)
+              (c1 : w1 = v3) (c2 : w2 = v4) (c3 : w4 = v5) (c4 : w5 = v6) (c5 : w6 = v8) (c6 : w7 = v9)
+              (P1 : b1 *> c1 = a1 *> a2 *> a3) (N2 : b2 *> c2 = c1 *> a4) (P2 : b3 *> c2 = b4 *> c3 *> a5) (N4 : b5 *> c4 = c3 *> a6)
+              (P3 : c5 *> a8 = b6 *> c4 *> a7) (N6 : b7 *> c6 = c5 *> a9) (P4 : c6 *> a10 = b8 *> b9 *> b10)
+              {X : v2 = v7} (DX : X = a3 *> a4 *> inv a5 *> a6 *> a7) {Y : w3 = w8} (DY : Y = b4 *> b5 *> inv b6 *> b7 *> b8)
+      : a1 *> a2 *> X *> inv a8 *> a9 *> a10 = (b1 *> b2 *> inv b3 *> Y *> b9) *> b10 \elim DX, DY
+      | idp, idp => pmap (\lam z => a1 *> a2 *> z) (cat5 a3 a4 (inv a5) a6 a7 (inv a8 *> a9 *> a10))
+                    *> pre3' (inv P1) (a4 *> inv a5 *> a6 *> a7 *> inv a8 *> a9 *> a10)
+                    *> pmap (b1 *>) (pre2 (inv N2) (inv a5 *> a6 *> a7 *> inv a8 *> a9 *> a10))
+                    *> pmap (\lam z => b1 *> b2 *> z) (solveA P2 (a6 *> a7 *> inv a8 *> a9 *> a10))
+                    *> pmap (\lam z => b1 *> b2 *> inv b3 *> b4 *> z) (pre2 (inv N4) (a7 *> inv a8 *> a9 *> a10))
+                    *> pmap (\lam z => b1 *> b2 *> inv b3 *> b4 *> b5 *> z) (solveB P3 (a9 *> a10))
+                    *> pmap (\lam z => b1 *> b2 *> inv b3 *> b4 *> b5 *> inv b6 *> z) (pre2 (inv N6) a10 *> pmap (b7 *>) P4)
+                    *> inv (tail b1 b2 b3 b4 b5 b6 b7 b8 b9 b10)
+
+    \func pre2 {T : \Type} {x y z w : T} {a : x = y} {b : y = z} {p : x = w} {q : w = z} (h : a *> b = p *> q) {e : T} (r : z = e)
+      : a *> b *> r = p *> q *> r \elim r
+      | idp => h
+
+    \func cat5 {T : \Type} {x0 x1 x2 x3 x4 x5 x6 : T} (p1 : x0 = x1) (p2 : x1 = x2) (p3 : x2 = x3) (p4 : x3 = x4) (p5 : x4 = x5) (r : x5 = x6)
+      : (p1 *> p2 *> p3 *> p4 *> p5) *> r = p1 *> p2 *> p3 *> p4 *> p5 *> r \elim r
+      | idp => idp
+
+    \func pre3' {T : \Type} {x y z w v : T} {a : x = y} {b : y = z} {c : z = w} {p : x = v} {q : v = w} (h : a *> b *> c = p *> q) {e : T} (r : w = e)
+      : a *> b *> c *> r = p *> q *> r \elim r
+      | idp => h
+
+    \func solveA {T : \Type} {x y z w v : T} {b3 : x = y} {c2 : y = z} {b4 : x = w} {c3 : w = v} {a5 : v = z}
+                 (h : b3 *> c2 = b4 *> c3 *> a5) {e : T} (r : v = e)
+      : c2 *> inv a5 *> r = inv b3 *> b4 *> c3 *> r \elim a5, r
+      | idp, idp => inv (rotatePathLeft (inv h))
+
+    \func solveB {T : \Type} {x y z w v : T} {c5 : x = y} {a8 : y = z} {b6 : x = w} {c4 : w = v} {a7 : v = z}
+                 (h : c5 *> a8 = b6 *> c4 *> a7) {e : T} (r : y = e)
+      : c4 *> a7 *> inv a8 *> r = inv b6 *> c5 *> r \elim a8, r
+      | idp, idp => inv (rotatePathLeft h)
+
+    \func tail {T : \Type} {v0 w1 w2 w3 w4 w5 w6 w7 w8 w9 v10 : T}
+               (b1 : v0 = w1) (b2 : w1 = w2) (b3 : w3 = w2) (b4 : w3 = w4) (b5 : w4 = w5) (b6 : w6 = w5) (b7 : w6 = w7) (b8 : w7 = w8) (b9 : w8 = w9) (b10 : w9 = v10)
+      : (b1 *> b2 *> inv b3 *> (b4 *> b5 *> inv b6 *> b7 *> b8) *> b9) *> b10
+        = b1 *> b2 *> inv b3 *> b4 *> b5 *> inv b6 *> b7 *> b8 *> b9 *> b10 \elim b6, b7, b8, b9, b10
+      | idp, idp, idp, idp, idp => idp
+  }
+
+\func assoc-natural-left{W X Y Z : Pointed} {h h' : Y ->* Z} (p : h = h') (g : X ->* Y) (f : W ->* X)
+  : pmap (`∘* (g ∘* f)) p *> assoc h' g f = assoc h g f *> pmap (\lam k => (k ∘* g) ∘* f) p \elim p
+  | idp => idp_*> _
+
+\func assoc-natural-middle {W X Y Z : Pointed} (h : Y ->* Z) {g g' : X ->* Y} (p : g = g') (f : W ->* X)
+  : pmap (\lam k => h ∘* (k ∘* f)) p *> assoc h g' f = assoc h g f *> pmap (\lam k => (h ∘* k) ∘* f) p \elim p
+  | idp => idp_*> _
+
+\func assoc-natural-right {W X Y Z : Pointed} (h : Y ->* Z) (g : X ->* Y) {f f' : W ->* X} (p : f = f')
+  : pmap (\lam k => h ∘* (g ∘* k)) p *> assoc h g f' = assoc h g f *> pmap ((h ∘* g) ∘*) p \elim p
+  | idp => idp_*> _
+
+\func Loop-Func-assoc {W X Y Z : Pointed} (h : Y ->* Z) (g : X ->* Y) (f : W ->* X)
+  : pmap Loop-Func (assoc h g f) *> Loop-Func-comp (h ∘* g) f *> pmap (`∘* Loop-Func f) (Loop-Func-comp h g)
+    = Loop-Func-comp h (g ∘* f) *> pmap (Loop-Func h ∘*) (Loop-Func-comp g f) *> assoc (Loop-Func h) (Loop-Func g) (Loop-Func f)
+  => gen f.1 f.2 g.1 g.2 h.1 h.2
+  \where {
+    \open pentagon (pm)
+
+    \func gen {A B C D : \Type} {a : A} (f : A -> B) {b : B} (fp : f a = b) (g : B -> C) {c : C} (gp : g b = c) (h : C -> D) {d : D} (hp : h c = d)
+      : pmap Loop-Func (assoc (pm h hp) (pm g gp) (pm f fp)) *> Loop-Func-comp (pm h hp ∘* pm g gp) (pm f fp)
+          *> pmap (`∘* Loop-Func (pm f fp)) (Loop-Func-comp (pm h hp) (pm g gp))
+        = Loop-Func-comp (pm h hp) (pm g gp ∘* pm f fp) *> pmap (Loop-Func (pm h hp) ∘*) (Loop-Func-comp (pm g gp) (pm f fp))
+          *> assoc (Loop-Func (pm h hp)) (Loop-Func (pm g gp)) (Loop-Func (pm f fp)) \elim b, fp, c, gp, d, hp
+      | _, idp, _, idp, _, idp => idp_*> _ *> core f g h
+
+    \func unit {B : \Type} (b : B) : Loop (Pointed.make b) ->* Loop (Pointed.make b)
+      => (\lam x => idp *> x, idp)
+
+    \func eta {B : \Type} (b : B) : ->*.id = unit b
+      => ->*.ext (\lam x => inv (idp_*> x)) idp
+
+    \func lp {A B : \Type} {a : A} (f : A -> B) : Loop (Pointed.make a) ->* Loop (Pointed.make (f a))
+      => (pmap f, idp)
+
+    \func hb {A B C : \Type} {a : A} (p : A -> B) (l : B -> C) {V : Loop (Pointed.make (p a)) ->* Loop (Pointed.make (p a))} (s : ->*.id = V)
+      : ->*.happly-base (pmap (\lam k => Loop-Func (pm l idp) ∘* (k ∘* lp p)) s)
+        = inv (pmap_*>-comm (Loop-Func (pm l idp)).1 (->*.happly s idp) (idp *> V.2))
+          *> pmap (pmap (Loop-Func (pm l idp)).1) (pmap (->*.happly s idp *>) (idp_*> V.2) *> ->*.happly-base s) \elim s
+      | idp => idp
+
+    \func edge {A B C : \Type} {a : A} (p : A -> B) (l : B -> C)
+      : Loop-Func-comp (pm l idp) (pm p idp) = pmap (\lam k => Loop-Func (pm l idp) ∘* (k ∘* lp p)) (eta (p a))
+      => pmap (->*.ext {Loop (Pointed.make a)} {Loop (Pointed.make (l (p a)))} {Loop-Func (pm l idp ∘* pm p idp)} {Loop-Func (pm l idp) ∘* Loop-Func (pm p idp)}
+                       (loopMap.comp p idp l idp))
+              (inv (hb p l (eta (p a))
+                    *> pmap (\lam c => inv (pmap_*>-comm (Loop-Func (pm l idp)).1 (->*.happly (eta (p a)) idp) (idp *> (unit (p a)).2))
+                                       *> pmap (pmap (Loop-Func (pm l idp)).1) (pmap (->*.happly (eta (p a)) idp *>) (idp_*> (unit (p a)).2) *> c))
+                            (->*.happly-base-ext {Loop (Pointed.make (p a))} {Loop (Pointed.make (p a))} { ->*.id} {unit (p a)} (\lam x => inv (idp_*> x)) idp)))
+         *> ->*.ext-happly (pmap (\lam k => Loop-Func (pm l idp) ∘* (k ∘* lp p)) (eta (p a)))
+
+    \func swap {K M R : \Type} (F : K -> M -> R) {k0 k1 : K} (e : k0 = k1) {m0 m1 : M} (e' : m0 = m1)
+      : pmap (F __ m0) e *> pmap (F k1) e' = pmap (F k0) e' *> pmap (F __ m1) e \elim e, e'
+      | idp, idp => idp
+
+    \func core {A B C D : \Type} {a : A} (f : A -> B) (g : B -> C) (h : C -> D)
+      : Loop-Func-comp (pm h idp ∘* pm g idp) (pm f idp) *> pmap (`∘* Loop-Func (pm f idp)) (Loop-Func-comp (pm h idp) (pm g idp))
+        = Loop-Func-comp (pm h idp) (pm g idp ∘* pm f idp) *> pmap (Loop-Func (pm h idp) ∘*) (Loop-Func-comp (pm g idp) (pm f idp))
+      => pmap2 (*>) (edge {A} {B} {D} {a} f (\lam y => h (g y))) (pmap (pmap (`∘* Loop-Func (pm f idp))) (edge {B} {C} {D} {f a} g h))
+         *> swap (\lam kB kC => (Loop-Func (pm h idp) ∘* (kC ∘* lp g)) ∘* (kB ∘* lp f)) (eta (f a)) (eta (g (f a)))
+         *> pmap (`*> pmap (\lam kB => (Loop-Func (pm h idp) ∘* (unit (g (f a)) ∘* lp g)) ∘* (kB ∘* lp f)) (eta (f a)))
+                 (homotopy-isNatural _ _ (\lam k => inv (assoc (Loop-Func (pm h idp)) (k ∘* lp g) (lp f)) *> pmap (Loop-Func (pm h idp) ∘*) (inv (assoc k (lp g) (lp f))))
+                                     (eta (g (f a))) *> idp_*> _)
+         *> inv (pmap2 (*>) (edge {A} {C} {D} {a} (\lam x => g (f x)) h) (pmap (pmap (Loop-Func (pm h idp) ∘*)) (edge {A} {B} {C} {a} f g)))
+
+    \func inverted {W X Y Z : Pointed} (h : Y ->* Z) (g : X ->* Y) (f : W ->* X)
+      : assoc (Loop-Func h) (Loop-Func g) (Loop-Func f) *> pmap (`∘* Loop-Func f) (inv (Loop-Func-comp h g)) *> inv (Loop-Func-comp (h ∘* g) f)
+        = pmap (Loop-Func h ∘*) (inv (Loop-Func-comp g f)) *> inv (Loop-Func-comp h (g ∘* f)) *> pmap Loop-Func (assoc h g f)
+      => pmap (\lam z => assoc (Loop-Func h) (Loop-Func g) (Loop-Func f) *> z *> inv (Loop-Func-comp (h ∘* g) f)) (pmap_inv-comm (`∘* Loop-Func f) (Loop-Func-comp h g))
+         *> invert3 (Loop-Func-assoc h g f)
+         *> inv (pmap (\lam z => z *> inv (Loop-Func-comp h (g ∘* f)) *> pmap Loop-Func (assoc h g f)) (pmap_inv-comm (Loop-Func h ∘*) (Loop-Func-comp g f)))
+
+    \func invert3 {T : \Type} {p0 p1 p2 p3 q1 q2 : T} {a : p0 = p1} {b : p1 = p2} {c : p2 = p3} {d : p0 = q1} {e : q1 = q2} {f : q2 = p3}
+                  (P : a *> b *> c = d *> e *> f) : f *> inv c *> inv b = inv e *> inv d *> a \elim a, b, c, d, e
+      | idp, idp, idp, idp, idp => inv (P *> idp_*> _ *> idp_*> f)
+  }
+
+\func paste-post {X0 Y0 Z0 X1 Y1 Z1 : Pointed} {f : X0 ->* Y0} {g : Y0 ->* Z0} {F' F : X1 ->* Y1} {G : Y1 ->* Z1}
+                 {d0 : X0 ->* X1} {d1 : Y0 ->* Y1} {d2 : Z0 ->* Z1} (t : d2 ∘* g = G ∘* d1) (s : d1 ∘* f = F' ∘* d0) (q : F' = F)
+  : paste t (s *> pmap (`∘* d0) q) = paste t s *> pmap (`∘* d0) (pmap (G ∘*) q) \elim q
+  | idp => idp
+
+\func paste-pre {X0 Y0 Z0 X1 Y1 Z1 : Pointed} {f : X0 ->* Y0} {g : Y0 ->* Z0} {F : X1 ->* Y1} {G' G : Y1 ->* Z1}
+                {d0 : X0 ->* X1} {d1 : Y0 ->* Y1} {d2 : Z0 ->* Z1} (t : d2 ∘* g = G' ∘* d1) (q : G' = G) (s : d1 ∘* f = F ∘* d0)
+  : paste (t *> pmap (`∘* d1) q) s = paste t s *> pmap (`∘* d0) (pmap (`∘* F) q) \elim q
+  | idp => idp
+
+-- | The square of a composite of spectrum maps.
+\func loopPaste {X0 Y0 Z0 X1 Y1 Z1 : Pointed} (eX : X0 ->* Loop X1) (eY : Y0 ->* Loop Y1) (eZ : Z0 ->* Loop Z1)
+                {g0 : Y0 ->* Z0} {f0 : X0 ->* Y0} {g1 : Y1 ->* Z1} {f1 : X1 ->* Y1}
+                (sg : eZ ∘* g0 = Loop-Func g1 ∘* eY) (sf : eY ∘* f0 = Loop-Func f1 ∘* eX)
+  : eZ ∘* (g0 ∘* f0) = Loop-Func (g1 ∘* f1) ∘* eX
+  => ->*.compose-assoc eZ g0 f0 *> pmap (`∘* f0) sg *> inv (->*.compose-assoc (Loop-Func g1) eY f0) *> pmap (Loop-Func g1 ∘*) sf
+     *> ->*.compose-assoc (Loop-Func g1) (Loop-Func f1) eX *> pmap (`∘* eX) (inv (Loop-Func-comp g1 f1))
+  \where {
+    \func split {X0 Y0 Z0 X1 Y1 Z1 : Pointed} (eX : X0 ->* Loop X1) (eY : Y0 ->* Loop Y1) (eZ : Z0 ->* Loop Z1)
+                {g0 : Y0 ->* Z0} {f0 : X0 ->* Y0} {g1 : Y1 ->* Z1} {f1 : X1 ->* Y1}
+                (sg : eZ ∘* g0 = Loop-Func g1 ∘* eY) (sf : eY ∘* f0 = Loop-Func f1 ∘* eX)
+      : loopPaste eX eY eZ sg sf = lpaste eX eY eZ sg sf *> pmap (`∘* eX) (inv (Loop-Func-comp g1 f1))
+      => inv (paste.cat5 (->*.compose-assoc eZ g0 f0) (pmap (`∘* f0) sg) (inv (->*.compose-assoc (Loop-Func g1) eY f0)) (pmap (Loop-Func g1 ∘*) sf)
+                         (->*.compose-assoc (Loop-Func g1) (Loop-Func f1) eX) (pmap (`∘* eX) (inv (Loop-Func-comp g1 f1))))
+
+    \func assoc {X0 Y0 Z0 W0 X1 Y1 Z1 W1 : Pointed} (eX : X0 ->* Loop X1) (eY : Y0 ->* Loop Y1) (eZ : Z0 ->* Loop Z1) (eW : W0 ->* Loop W1)
+                {h0 : Z0 ->* W0} {g0 : Y0 ->* Z0} {f0 : X0 ->* Y0} {h1 : Z1 ->* W1} {g1 : Y1 ->* Z1} {f1 : X1 ->* Y1}
+                (sh : eW ∘* h0 = Loop-Func h1 ∘* eZ) (sg : eZ ∘* g0 = Loop-Func g1 ∘* eY) (sf : eY ∘* f0 = Loop-Func f1 ∘* eX)
+      : pmap (eW ∘*) (->*.compose-assoc h0 g0 f0) *> loopPaste eX eY eW {h0 ∘* g0} {f0} {h1 ∘* g1} {f1} (loopPaste eY eZ eW sh sg) sf
+        = loopPaste eX eZ eW {h0} {g0 ∘* f0} {h1} {g1 ∘* f1} sh (loopPaste eX eY eZ sg sf) *> pmap (\lam k => Loop-Func k ∘* eX) (->*.compose-assoc h1 g1 f1)
+      => pmap (pmap (eW ∘*) (->*.compose-assoc h0 g0 f0) *>)
+              (split eX eY eW {h0 ∘* g0} {f0} {h1 ∘* g1} {f1} (loopPaste eY eZ eW sh sg) sf
+               *> pmap (\lam t => lpaste eX eY eW {h0 ∘* g0} {f0} {h1 ∘* g1} {f1} t sf *> pmap (`∘* eX) (inv (Loop-Func-comp (h1 ∘* g1) f1))) (split eY eZ eW sh sg)
+               *> pmap (`*> pmap (`∘* eX) (inv (Loop-Func-comp (h1 ∘* g1) f1)))
+                       (paste-pre {X0} {Y0} {W0} {Loop X1} {Loop Y1} {Loop W1} {f0} {h0 ∘* g0} {Loop-Func f1} {Loop-Func h1 ∘* Loop-Func g1} {Loop-Func (h1 ∘* g1)} {eX} {eY} {eW}
+                                  (lpaste eY eZ eW sh sg) (inv (Loop-Func-comp h1 g1)) sf))
+         *> fin (paste.assoc {X0} {Y0} {Z0} {W0} {Loop X1} {Loop Y1} {Loop Z1} {Loop W1} {f0} {g0} {h0} {Loop-Func f1} {Loop-Func g1} {Loop-Func h1} {eX} {eY} {eZ} {eW} sh sg sf)
+                (inv (dist3 (`∘* eX) _ _ _) *> pmap (pmap (`∘* eX)) (Loop-Func-assoc.inverted h1 g1 f1) *> dist3 (`∘* eX) _ _ _)
+         *> inv (pmap (`*> pmap (\lam k => Loop-Func k ∘* eX) (->*.compose-assoc h1 g1 f1))
+                      (split eX eZ eW {h0} {g0 ∘* f0} {h1} {g1 ∘* f1} sh (loopPaste eX eY eZ sg sf)
+                       *> pmap (\lam s => lpaste eX eZ eW {h0} {g0 ∘* f0} {h1} {g1 ∘* f1} sh s *> pmap (`∘* eX) (inv (Loop-Func-comp h1 (g1 ∘* f1)))) (split eX eY eZ sg sf)
+                       *> pmap (`*> pmap (`∘* eX) (inv (Loop-Func-comp h1 (g1 ∘* f1))))
+                               (paste-post {X0} {Z0} {W0} {Loop X1} {Loop Z1} {Loop W1} {g0 ∘* f0} {h0} {Loop-Func g1 ∘* Loop-Func f1} {Loop-Func (g1 ∘* f1)} {Loop-Func h1} {eX} {eZ} {eW}
+                                           sh (lpaste eX eY eZ sg sf) (inv (Loop-Func-comp g1 f1)))))
+
+    \func lpaste {X0 Y0 Z0 X1 Y1 Z1 : Pointed} (eX : X0 ->* Loop X1) (eY : Y0 ->* Loop Y1) (eZ : Z0 ->* Loop Z1)
+                 {g0 : Y0 ->* Z0} {f0 : X0 ->* Y0} {g1 : Y1 ->* Z1} {f1 : X1 ->* Y1}
+                 (sg : eZ ∘* g0 = Loop-Func g1 ∘* eY) (sf : eY ∘* f0 = Loop-Func f1 ∘* eX)
+      : eZ ∘* (g0 ∘* f0) = (Loop-Func g1 ∘* Loop-Func f1) ∘* eX
+      => paste {X0} {Y0} {Z0} {Loop X1} {Loop Y1} {Loop Z1} {f0} {g0} {Loop-Func f1} {Loop-Func g1} {eX} {eY} {eZ} sg sf
+
+    \func dist3 {A B : \Type} (phi : A -> B) {x0 x1 x2 x3 : A} (p1 : x0 = x1) (p2 : x1 = x2) (p3 : x2 = x3)
+      : pmap phi (p1 *> p2 *> p3) = pmap phi p1 *> pmap phi p2 *> pmap phi p3 \elim p2, p3
+      | idp, idp => idp
+
+    \func fin {T : \Type} {p0 p1 p2 p3 p4 q1 r1 r2 : T} {A : p0 = p1} {P1 : p1 = p2} {x1 : p2 = p3} {x2 : p3 = p4}
+              {P2 : p0 = q1} {M : q1 = p2} {y1 : q1 = r1} {y2 : r1 = r2} {y3 : r2 = p4}
+              (PA : A *> P1 = P2 *> M) (PE : M *> x1 *> x2 = y1 *> y2 *> y3)
+      : A *> (P1 *> x1) *> x2 = ((P2 *> y1) *> y2) *> y3 \elim x1, x2, y1, y2, y3, PE
+      | idp, idp, idp, idp, idp, idp => PA
+  }

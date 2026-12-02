@@ -388,6 +388,21 @@
                  (P : SpMap.comp x f = {SpMap A X'} SpMap.comp f' a) (n : Int) (b : B) : x.map n b ∘* f.map n b = f'.map n b ∘* a.map n b
       => Pn {B} {A} {X'} {SpMap.comp x f} {SpMap.comp f' a} P n b
 
+    \lemma isEquiv.{u} {B : \Type u} {A X A' X' : Spectrum.{u} B} (f : SpMap A X) (f' : SpMap A' X') (a : SpMap A A') (x : SpMap X X')
+                       (P : SpMap.comp x f = {SpMap A X'} SpMap.comp f' a)
+                       (ea : \Pi (n : Int) (b : B) -> IsEquiv (a.map n b).1) (ex : \Pi (n : Int) (b : B) -> IsEquiv (x.map n b).1) (n : Int) (b : B)
+      : IsEquiv ((SpFib-map f f' a x P).map n b).1
+      => transportInv (\lam (h : SpMap (SpFib f) (SpFib f')) => IsEquiv (h.map n b).1) (\peval SpFib-map f f' a x P)
+           (IsEquiv.trans {_} {_} {_} {\lam t => (SpMap.map {SpFib-congr {B} {A} {X'} {SpMap.comp x f} {SpMap.comp f' a} P} n b).1 ((SpMap.map {SpFib-post f x} n b).1 t)}
+                          (IsEquiv.trans {_} {_} {_} {(SpMap.map {SpFib-post f x} n b).1}
+                                         (PointedEquiv.map-isEquiv {fibEquivPost (f.map n b) (\new PointedEquiv (X.level n b) (X'.level n b) { | map => x.map n b | map-isEquiv => ex n b })})
+                                         {(SpMap.map {SpFib-congr {B} {A} {X'} {SpMap.comp x f} {SpMap.comp f' a} P} n b).1}
+                                         (congr-isEquiv {B} {A} {X'} {SpMap.comp x f} {SpMap.comp f' a} P n b))
+                          {(SpMap.map {SpFib-pre a f'} n b).1} (inP (fib-precomp (IsEquiv.toQEquiv (ea n b)) (f'.map n b).1 base)))
+
+    \lemma congr-isEquiv.{u} {B : \Type u} {A Y : Spectrum.{u} B} {k k' : SpMap A Y} (P : k = k') (n : Int) (b : B) : IsEquiv ((SpFib-congr P).map n b).1 \elim P
+      | idp => inP idEquiv
+
     \func congr-pt.{u} {B : \Type u} {A Y : Spectrum.{u} B} {k k' : SpMap A Y} (P : k = k') (n : Int) (b : B) (t : PointedFib (k.map n b))
       : ((SpFib-congr P).map n b).1 t = Fib.make {A.level n b} {Y.level n b} {(k'.map n b).1} {base} t.1 (inv (->*.happly (Pn P n b) t.1) *> t.2) \elim P
       | idp => pmap (Fib.make {A.level n b} {Y.level n b} {(k.map n b).1} {base} t.1) (inv (idp_*> t.2))

@@ -1,0 +1,226 @@
+\import Algebra.Group
+\import Algebra.Group.Exact
+\import Algebra.Group.FreeAbelian (ZFree)
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Meta
+\import Algebra.Module
+\import Algebra.Module.Differential (GradedMap)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Cumulative (iter)
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Module.ExactCouple.Window (WindowDiagram, WindowStep)
+\import Algebra.Module.LinearMap
+\import Algebra.Monoid
+\import Algebra.Ordered
+\import Algebra.Pointed (AddPointed)
+\import Arith.Int
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.Cover
+\import Homotopy.Spectrum.Section
+\import Homotopy.Spectrum.Window
+\import Logic
+\import Order.PartialOrder
+\import Paths
+\import Paths.Meta
+
+\open ZFree (intModule, intLinear)
+\open AddMonoid (*n)
+\open ExactCouple (jdeg)
+\open towerCouple (Dg, Eg, iG, jG, kG, le1, iter-eq, le-iter, deg-iter, s-j, deg-j, deg-k)
+
+-- | Geometric representatives of the page $n+1$ of the tower couple:
+-- cycle lifts $H^m[a,a+n+1)$, obstructions $H^{m+1}[a+1,a+n+1)$ and incoming boundaries $H^{m-1}[a-n,a)$.
+\func towerWindows.{u} {B : \Type u} (X : Spectrum.{u} B) (n : Nat) : WindowDiagram.{u} (towerCouple.{u} X) n \cowith
+  | W y => intModule (SpCoHom.{u} (Window.{u} X (lW n y.1)) y.2)
+  | rho y => intLinear (Window.upper.{u} X (le1 y.1) (lV n y.1) y.2)
+  | delta y => kapW.{u} X (lW n y.1) (topD n y) (degD n y)
+  | delta-rho y t => iter-eq.{u} X n (iterP n y) (lI n y) (dI n y) _
+                     *> dr-gen.{u} X (lV n y.1) (topD n y) (lI n y) _ (degD n y) (dI n y) _ t
+  | dshort y => Couple.j {towerCouple.{u} X} {lowD n y} {shortD n y} (shortP n y) LinearMap.∘ kapW.{u} X (lW n y.1) (topD n y) (degD n y)
+  | j-delta y t => pmap (\lam (P : (+) {Bi IntRing} (lowD n y) (0, 0) = shortD n y) => Couple.j {towerCouple.{u} X} {lowD n y} {shortD n y} P
+                                                                                         (kapW.{u} X (lW n y.1) (topD n y) (degD n y) t)) prop-pi
+  | V y => intModule (SpCoHom.{u} (Window.{u} X (lV n y.1)) (y.2 + 1))
+  | q y => intLinear (Window.j.{u} X (lV n y.1) (y.2 + 1))
+  | obstruction y => obsG.{u} X (le1 y.1) (lV n y.1) (towerCouple.isuc-eq y.2)
+  | obstruction-k y x => ok-gen.{u} X (lV n y.1) (towerCouple.isuc-eq y.2) _ _ x
+  | exact-rho y => er-gen.{u} X (le1 y.1) (lV n y.1) (towerCouple.isuc-eq y.2)
+  | exact-q y => Window.exact-eq {_} {_} {_} {iG.{u} X (lI n y) (dI n y)} {iter (towerCouple.{u} X) n (iterP n y)}
+                                 {intLinear (Window.j.{u} X (lV n y.1) (y.2 + 1))} {intLinear (Window.j.{u} X (lV n y.1) (y.2 + 1))}
+                                 (\lam u => iter-eq.{u} X n (iterP n y) (lI n y) (dI n y) u) (\lam _ => idp)
+                                 (eq-gen.{u} X (lV n y.1) (inv (topD n y)) (dI n y) (lI n y))
+  | S y => intModule (SpCoHom.{u} (Window.{u} X (lS n y)) (ipred (outD y).2))
+  | short y => Couple.j {towerCouple.{u} X} {outD y} {y} (GradedMap.pre {Bi IntRing} y (0, 0)) LinearMap.∘ kapW.{u} X (lS n y) idp (isuc_ipred _)
+  | tower y => kapW.{u} X (lS n y) idp (isuc_ipred _)
+  | exact-tower y => Window.exact-eq {_} {_} {_} {kapW.{u} X (lS n y) idp (isuc_ipred _)} {kapW.{u} X (lS n y) idp (isuc_ipred _)}
+                                     {iG.{u} X (lS n y) (dS n y)} {iter (towerCouple.{u} X) n (inP n y)}
+                                     (\lam _ => idp) (\lam u => iter-eq.{u} X n (inP n y) (lS n y) (dS n y) u)
+                                     (et-gen.{u} X (lS n y) (isuc_ipred _) (lS n y) (dS n y))
+  | tower-short y s => idp
+  | wrestrict {w} {y} p => jW.{u} X (lW n y.1) (s-j p) (deg-j p)
+  | rho-wrestrict {w} {y} p t => rw-gen.{u} X (lV n y.1) (s-j p) (deg-j p) t
+  \where {
+    -- | Correction of cycle lifts through the triangle $[a,a+n+2) \to [a,a+n+1) \to [a+n+1,a+n+2)$.
+    \func step.{u} {B : \Type u} (X : Spectrum.{u} B) (n : Nat) : WindowStep.{u} (towerCouple.{u} X) n \cowith
+      | WindowDiagram => towerWindows.{u} X n
+      | inner y => lowW.{u} X (le1 y.1) (lV n y.1) (er1 n y) (ed1 n y)
+      | rho-inner y s => ri-gen.{u} X (le1 y.1) (lV n y.1) (er1 n y) (ed1 n y) s
+      | dshort-inner y s => dsi-gen.{u} X (le1 y.1) (lV n y.1) (er1 n y) (ed1 n y) (topD n y) (degD n y) (isuc_ipred _)
+                                        (s-j {lowD n y} {shortD n y} (shortP n y)) (deg-j {lowD n y} {shortD n y} (shortP n y))
+                                        (s-j {outD (shortD n y)} {shortD n y} (GradedMap.pre {Bi IntRing} (shortD n y) (0, 0)))
+                                        (deg-j {outD (shortD n y)} {shortD n y} (GradedMap.pre {Bi IntRing} (shortD n y) (0, 0))) s
+      | Long y => intModule (SpCoHom.{u} (Window.{u} X (<=-transitive (lW n y.1) (le1 (y.1 + 1 + pos n)))) y.2)
+      | shrink y => intLinear (Window.upper.{u} X (lW n y.1) (le1 (y.1 + 1 + pos n)) y.2)
+      | exact-shrink y => es-gen.{u} X (lW n y.1) (topD n y) (degD n y) (s-j {lowD n y} {shortD n y} (shortP n y)) (deg-j {lowD n y} {shortD n y} (shortP n y))
+      | delta-long y => kapW.{u} X (<=-transitive (lW n y.1) (le1 (y.1 + 1 + pos n))) (topL n y) (degL n y)
+      | delta-long-rho y l => iter-eq.{u} X (suc n) (iterP (suc n) y) (lI (suc n) y) (dI (suc n) y) _
+                              *> dlr-gen.{u} X (lV n y.1) (topL n y) (lI (suc n) y) _ (degL n y) (dI (suc n) y) _ l
+
+    \lemma topL (n : Nat) (y : Bi IntRing) : y.1 + 1 + pos n + 1 = (lowD (suc n) y).1
+      => inv (pmap (\lam (t : Bi IntRing) => (y.1 + 1) - t.1) (Bi.ndi (suc n)) *> equation.cRing)
+
+    \lemma degL (n : Nat) (y : Bi IntRing) : isuc y.2 = (lowD (suc n) y).2
+      => towerCouple.isuc-eq y.2 *> inv (pmap (\lam (t : Bi IntRing) => (y.2 + 1) - t.2) (Bi.ndi (suc n)) *> equation.cRing)
+
+    \lemma er1 (n : Nat) (y : Bi IntRing)
+      : (((+) {Bi IntRing} (outD (shortD n y)) ((*n) {Bi IntRing} n (neg 1, 0))).1, (outD (shortD n y)).1, lS n (shortD n y))
+        = {\Sigma (q' s' : Int) (q' <= s')} (y.1 + 1, y.1 + 1 + pos n, lV n y.1)
+      => ext (pmap (\lam (j : Bi IntRing) => y.1 + (pos 1 + j.1) + negative (pos 0) + ((*n) {Bi IntRing} n (neg 1, 0)).1) (jdeg.eq {Bi IntRing} {(neg 1, 0)} {(0, 0)} n)
+              *> pmap (\lam (t : Bi IntRing) => y.1 + (pos 1 + (pos 0 + negative t.1)) + negative (pos 0) + t.1) (Bi.ndi n) *> equation.cRing,
+              pmap (\lam (j : Bi IntRing) => y.1 + (pos 1 + j.1) + negative (pos 0)) (jdeg.eq {Bi IntRing} {(neg 1, 0)} {(0, 0)} n)
+              *> pmap (\lam (t : Bi IntRing) => y.1 + (pos 1 + (pos 0 + negative t.1)) + negative (pos 0)) (Bi.ndi n) *> equation.cRing)
+
+    \lemma ed1 (n : Nat) (y : Bi IntRing) : ipred (outD (shortD n y)).2 = y.2
+      => pmap (\lam (j : Bi IntRing) => ipred (y.2 + (pos 1 + j.2) + negative (pos 0))) (jdeg.eq {Bi IntRing} {(neg 1, 0)} {(0, 0)} n)
+         *> pmap (\lam (t : Bi IntRing) => ipred (y.2 + (pos 1 + (pos 0 + negative t.2)) + negative (pos 0))) (Bi.ndi n)
+         *> Window.ipred-eq _ *> equation.cRing
+
+    \func lowW.{u} {B : \Type u} (X : Spectrum.{u} B) {p q s : Int} (le1 : p <= q) (le2 : q <= s) {r : \Sigma (q' s' : Int) (q' <= s')} (er : r = (q, s, le2))
+                   {m' m : Int} (e : m' = m)
+      : LinearMap (intModule (SpCoHom.{u} (Window.{u} X r.3) m')) (intModule (SpCoHom.{u} (Window.{u} X (<=-transitive le1 le2)) m)) \elim r, er, m', e
+      | _, idp, _, idp => intLinear (Window.lower.{u} X le1 le2 m)
+
+    \lemma ri-gen.{u} {B : \Type u} (X : Spectrum.{u} B) {p q s : Int} (le1 : p <= q) (le2 : q <= s) {r : \Sigma (q' s' : Int) (q' <= s')} (er : r = (q, s, le2))
+                      {m' m : Int} (e : m' = m) (x : SpCoHom.{u} (Window.{u} X r.3) m')
+      : Window.upper.{u} X le1 le2 m (lowW.{u} X le1 le2 er e x) = AddPointed.zro {SpCoHom.{u} (Window.{u} X le1) m} \elim r, er, m', e
+      | _, idp, _, idp => AbExactAt.zero {SpCoHom.{u} (Window.{u} X le2) m} {SpCoHom.{u} (Window.{u} X (<=-transitive le1 le2)) m} {SpCoHom.{u} (Window.{u} X le1) m}
+                                         {Window.lower.{u} X le1 le2 m} {Window.upper.{u} X le1 le2 m} (Window.exact-lower.{u} X le1 le2 m) x
+
+    \lemma dsi-gen.{u} {B : \Type u} (X : Spectrum.{u} B) {p q s : Int} (l1 : p <= q) (l2 : q <= s) {r : \Sigma (q' s' : Int) (q' <= s')} (er : r = (q, s, l2))
+                       {m' m : Int} (e : m' = m) {s1 : Int} (ts : s = s1) {m1 : Int} (te : isuc m = m1) {m2 : Int} (te' : isuc m' = m2)
+                       {t1 t2 : Int} (sj1 : s1 = t1) (dj1 : m1 = t2) (sj2 : r.2 = t1) (dj2 : m2 = t2) (x : SpCoHom.{u} (Window.{u} X r.3) m')
+      : jG.{u} X sj1 dj1 (kapW.{u} X (<=-transitive l1 l2) ts te (lowW.{u} X l1 l2 er e x)) = jG.{u} X sj2 dj2 (kapW.{u} X r.3 idp te' x)
+      \elim r, er, m', e, s1, ts, m1, te, m2, te', t1, t2, sj1, dj1
+      | _, idp, _, idp, _, idp, _, idp, _, idp, _, _, idp, idp =>
+        pmap (Window.j.{u} X (le1 s) (isuc m)) (Window.lower-kappa.{u} X l1 l2 m x)
+        *> pmap (\lam (w : \Sigma (s = s) (isuc m = isuc m)) => jG.{u} X w.1 w.2 (Window.kappa.{u} X l2 m x)) (prop-pi {\Sigma (s = s) (isuc m = isuc m)} {(idp, idp)} {(sj2, dj2)})
+
+    \lemma es-gen.{u} {B : \Type u} (X : Spectrum.{u} B) {p s : Int} (le : p <= s) {s1 : Int} (ts : s = s1) {m m1 : Int} (te : isuc m = m1)
+                      {t1 t2 : Int} (sj : s1 = t1) (dj : m1 = t2)
+      : AbExactAt (Window.upper.{u} X le (le1 s) m) (ks.{u} X le ts te sj dj) \elim s1, ts, m1, te, t1, t2, sj, dj
+      | _, idp, _, idp, _, _, idp, idp => Window.exact-eq {_} {_} {_} {Window.upper.{u} X le (le1 s) m} {Window.upper.{u} X le (le1 s) m}
+                                                          {Window.delta.{u} X le (le1 s) m} {ks.{u} X le idp idp idp idp}
+                                                          (\lam _ => idp) (\lam c => inv (Window.delta-jk.{u} X le (le1 s) m c))
+                                                          (Window.exact-upper.{u} X le (le1 s) m)
+
+    \func ks.{u} {B : \Type u} (X : Spectrum.{u} B) {p s : Int} (le : p <= s) {s1 : Int} (ts : s = s1) {m m1 : Int} (te : isuc m = m1)
+                 {t1 t2 : Int} (sj : s1 = t1) (dj : m1 = t2) : LinearMap (intModule (SpCoHom.{u} (Window.{u} X le) m)) (Eg.{u} X t1 t2)
+      => LinearMap.compose {IntRing} {intModule (SpCoHom.{u} (Window.{u} X le) m)} {Dg.{u} X s1 m1} {Eg.{u} X t1 t2} (jG.{u} X sj dj) (kapW.{u} X le ts te)
+
+    \lemma dlr-gen.{u} {B : \Type u} (X : Spectrum.{u} B) {p s : Int} (lv : p + 1 <= s) {s2 a' : Int} (ss : s + 1 = s2) (l : a' <= s2) (sk : p + 1 = a')
+                       {m m1 m' : Int} (e1 : isuc m = m1) (e : m1 = m') (ek : isuc m = m')
+                       (t : SpCoHom.{u} (Window.{u} X (<=-transitive (<=-transitive (le1 p) lv) (le1 s))) m)
+      : iG.{u} X l e (kapW.{u} X (<=-transitive (<=-transitive (le1 p) lv) (le1 s)) ss e1 t)
+        = kG.{u} X sk ek (Window.upper.{u} X (le1 p) lv m (Window.upper.{u} X (<=-transitive (le1 p) lv) (le1 s) m t))
+      \elim s2, a', ss, sk, m1, m', e1, e
+      | _, _, idp, idp, _, _, idp, idp =>
+        pmap (\lam (l' : p + 1 <= s + 1) => Window.i.{u} X l' (isuc m) (Window.kappa.{u} X (<=-transitive (<=-transitive (le1 p) lv) (le1 s)) m t))
+             (prop-pi {p + 1 <= s + 1} {l} {<=-transitive lv (le1 s)})
+        *> inv (Window.i-comp.{u} X lv (le1 s) (isuc m) _)
+        *> pmap (Window.i.{u} X lv (isuc m)) (Window.upper-kappa.{u} X (<=-transitive (le1 p) lv) (le1 s) m t)
+        *> Window.upper-kappa.{u} X (le1 p) lv m _
+        *> pmap (\lam (e' : isuc m = isuc m) => kG.{u} X {p} {p + 1} idp {m} {isuc m} e' _) (prop-pi {isuc m = isuc m} {idp} {ek})
+
+    \lemma lV (n : Nat) (a : Int) : a + 1 <= a + 1 + pos n => linarith
+
+    \lemma lW (n : Nat) (a : Int) : a <= a + 1 + pos n => <=-transitive (le1 a) (lV n a)
+
+    \lemma iterP (n : Nat) (y : Bi IntRing) : (+) {Bi IntRing} (lowD n y) ((*n) {Bi IntRing} n (neg 1, 0)) = (+) {Bi IntRing} y (1, 1)
+      => GradedMap.pre {Bi IntRing} ((+) {Bi IntRing} y (1, 1)) ((*n) {Bi IntRing} n (neg 1, 0))
+
+    \func outD (y : Bi IntRing) : Bi IntRing => (-) {Bi IntRing} y (0, 0)
+
+    \func inP (n : Nat) (y : Bi IntRing) : (+) {Bi IntRing} (outD y) ((*n) {Bi IntRing} n (neg 1, 0)) = (+) {Bi IntRing} (outD y) ((*n) {Bi IntRing} n (neg 1, 0))
+      => idp
+
+    \lemma lI (n : Nat) (y : Bi IntRing) : ((+) {Bi IntRing} y (1, 1)).1 <= (lowD n y).1
+      => le-iter n {lowD n y} {(+) {Bi IntRing} y (1, 1)} (iterP n y)
+
+    \lemma dI (n : Nat) (y : Bi IntRing) : (lowD n y).2 = ((+) {Bi IntRing} y (1, 1)).2
+      => deg-iter n {lowD n y} {(+) {Bi IntRing} y (1, 1)} (iterP n y)
+
+    \lemma lS (n : Nat) (y : Bi IntRing) : ((+) {Bi IntRing} (outD y) ((*n) {Bi IntRing} n (neg 1, 0))).1 <= (outD y).1
+      => le-iter n {outD y} {(+) {Bi IntRing} (outD y) ((*n) {Bi IntRing} n (neg 1, 0))} (inP n y)
+
+    \lemma dS (n : Nat) (y : Bi IntRing) : (outD y).2 = ((+) {Bi IntRing} (outD y) ((*n) {Bi IntRing} n (neg 1, 0))).2
+      => deg-iter n {outD y} {(+) {Bi IntRing} (outD y) ((*n) {Bi IntRing} n (neg 1, 0))} (inP n y)
+
+    \func lowD (n : Nat) (y : Bi IntRing) : Bi IntRing => (-) {Bi IntRing} ((+) {Bi IntRing} y (1, 1)) ((*n) {Bi IntRing} n (neg 1, 0))
+
+    \func shortD (n : Nat) (y : Bi IntRing) : Bi IntRing => (+) {Bi IntRing} y ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) n))
+
+    \lemma shortP (n : Nat) (y : Bi IntRing) : (+) {Bi IntRing} (lowD n y) (0, 0) = shortD n y
+      => jdeg.index {Bi IntRing} {(neg 1, 0)} {(0, 0)} {n} {(+) {Bi IntRing} y (1, 1)} {shortD n y} (+-assoc {Bi IntRing} {y} {(1, 1)} {jdeg {Bi IntRing} (neg 1, 0) (0, 0) n})
+
+    \lemma topD (n : Nat) (y : Bi IntRing) : y.1 + 1 + pos n = ((-) {Bi IntRing} ((+) {Bi IntRing} y (1, 1)) ((*n) {Bi IntRing} n (neg 1, 0))).1
+      => inv (pmap (\lam (t : Bi IntRing) => (y.1 + 1) - t.1) (Bi.ndi n) *> equation.cRing)
+
+    \lemma degD (n : Nat) (y : Bi IntRing) : isuc y.2 = ((-) {Bi IntRing} ((+) {Bi IntRing} y (1, 1)) ((*n) {Bi IntRing} n (neg 1, 0))).2
+      => towerCouple.isuc-eq y.2 *> inv (pmap (\lam (t : Bi IntRing) => (y.2 + 1) - t.2) (Bi.ndi n) *> equation.cRing)
+
+    \func kapW.{u} {B : \Type u} (X : Spectrum.{u} B) {p q : Int} (le : p <= q) {q' : Int} (s : q = q') {m m' : Int} (e : isuc m = m')
+      : LinearMap (intModule (SpCoHom.{u} (Window.{u} X le) m)) (Dg.{u} X q' m') \elim q', s, m', e
+      | _, idp, _, idp => intLinear (Window.kappa.{u} X le m)
+
+    \func jW.{u} {B : \Type u} (X : Spectrum.{u} B) {p q : Int} (le : p <= q) {p' : Int} (s : p' = p) {m' m : Int} (e : m' = m)
+      : LinearMap (Dg.{u} X p' m') (intModule (SpCoHom.{u} (Window.{u} X le) m)) \elim p', s, m', e
+      | _, idp, _, idp => intLinear (Window.j.{u} X le m)
+
+    \func obsG.{u} {B : \Type u} (X : Spectrum.{u} B) {p q s : Int} (le1 : p <= q) (le2 : q <= s) {m m' : Int} (e : isuc m = m')
+      : LinearMap (intModule (SpCoHom.{u} (Window.{u} X le1) m)) (intModule (SpCoHom.{u} (Window.{u} X le2) m')) \elim m', e
+      | _, idp => intLinear (Window.delta.{u} X le1 le2 m)
+
+    \lemma dr-gen.{u} {B : \Type u} (X : Spectrum.{u} B) {p s : Int} (lv : p + 1 <= s) {s' a' : Int} (ss : s = s') (l : a' <= s') (sk : p + 1 = a')
+                      {m m1 m' : Int} (e1 : isuc m = m1) (e : m1 = m') (ek : isuc m = m')
+                      (t : SpCoHom.{u} (Window.{u} X (<=-transitive (le1 p) lv)) m)
+      : iG.{u} X l e (kapW.{u} X (<=-transitive (le1 p) lv) ss e1 t) = kG.{u} X sk ek (Window.upper.{u} X (le1 p) lv m t)
+      \elim s', a', ss, sk, m1, m', e1, e
+      | _, _, idp, idp, _, _, idp, idp =>
+        pmap (\lam (l' : p + 1 <= s) => Window.i.{u} X l' (isuc m) (Window.kappa.{u} X (<=-transitive (le1 p) lv) m t)) (prop-pi {p + 1 <= s} {l} {lv})
+        *> Window.upper-kappa.{u} X (le1 p) lv m t
+        *> pmap (\lam (e' : isuc m = isuc m) => kG.{u} X {p} {p + 1} idp {m} {isuc m} e' (Window.upper.{u} X (le1 p) lv m t)) (prop-pi {isuc m = isuc m} {idp} {ek})
+
+    \lemma ok-gen.{u} {B : \Type u} (X : Spectrum.{u} B) {p s : Int} (lv : p + 1 <= s) {m m' : Int} (e : isuc m = m') (sk : p + 1 = p + 1) (ek : isuc m = m')
+                      (x : Eg.{u} X p m)
+      : obsG.{u} X (le1 p) lv e x = Window.j.{u} X lv m' (kG.{u} X {p} {p + 1} sk ek x) \elim m', e
+      | _, idp => Window.delta-jk.{u} X (le1 p) lv m x
+                  *> pmap (\lam (r : \Sigma (p + 1 = p + 1) (isuc m = isuc m)) => Window.j.{u} X lv (isuc m) (kG.{u} X {p} {p + 1} r.1 {m} {isuc m} r.2 x))
+                          (prop-pi {\Sigma (p + 1 = p + 1) (isuc m = isuc m)} {(idp, idp)} {(sk, ek)})
+
+    \lemma er-gen.{u} {B : \Type u} (X : Spectrum.{u} B) {p q s : Int} (le1 : p <= q) (le2 : q <= s) {m m' : Int} (e : isuc m = m')
+      : AbExactAt (Window.upper.{u} X le1 le2 m) (obsG.{u} X le1 le2 e) \elim m', e
+      | _, idp => Window.exact-upper.{u} X le1 le2 m
+
+    \lemma eq-gen.{u} {B : \Type u} (X : Spectrum.{u} B) {p s : Int} (lv : p <= s) {z1 : Int} (sz : z1 = s) {z2 m' : Int} (e : z2 = m') (l : p <= z1)
+      : AbExactAt (iG.{u} X {z1} {p} l {z2} {m'} e) (Window.j.{u} X lv m') \elim z1, sz, m', e
+      | _, idp, _, idp => transport (\lam (l' : p <= s) => AbExactAt (Window.i.{u} X l' z2) (Window.j.{u} X lv z2)) (prop-pi {p <= s} {lv} {l}) (Window.exact-i.{u} X lv z2)
+
+    \lemma et-gen.{u} {B : \Type u} (X : Spectrum.{u} B) {p q : Int} (le : p <= q) {m m1 m2 : Int} (e1 : isuc m = m1) (l : p <= q) (e : m1 = m2)
+      : AbExactAt (kapW.{u} X le idp e1) (iG.{u} X {q} {p} l {m1} {m2} e) \elim m1, m2, e1, e
+      | _, _, idp, idp => transport (\lam (l' : p <= q) => AbExactAt (Window.kappa.{u} X le m) (Window.i.{u} X l' (isuc m))) (prop-pi {p <= q} {le} {l})
+                                    (Window.exact-kappa.{u} X le m)
+
+    \lemma rw-gen.{u} {B : \Type u} (X : Spectrum.{u} B) {p s : Int} (lv : p + 1 <= s) {p' : Int} (sp : p' = p) {m' m : Int} (e : m' = m) (t : Dg.{u} X p' m')
+      : Window.upper.{u} X (le1 p) lv m (jW.{u} X (<=-transitive (le1 p) lv) sp e t) = jG.{u} X sp e t \elim p', sp, m', e
+      | _, idp, _, idp => Window.upper-j.{u} X (le1 p) lv m t
+  }

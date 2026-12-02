@@ -1,0 +1,143 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Group.Product
+\import Algebra.Meta
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Convergence
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Monoid
+\import Algebra.Ordered
+\import Algebra.Pointed (AddPointed)
+\import Arith.Int
+\import Category (Iso, Precat, oIso)
+\import Equiv
+\import Equiv.Sigma (pi-left)
+\import Homotopy.Spectrum.Layer
+\import Homotopy.Spectrum.Window
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Fibration (Total)
+\import Homotopy.HLevel
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.Cover
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Homotopy.Spectrum.EilenbergMacLane
+\import Homotopy.Spectrum.Section
+\import Logic
+\import Arith.Nat
+\import Paths
+\import Paths.Meta
+
+\open AddMonoid (*n)
+
+-- | The Serre input $W_b^n = (F_b \to K(G,n))$ for a family $P$ over $B$.
+\func SerreSpectrum.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) : Spectrum.{u} B
+  => FibSpectrum P (EMSpectrum {B} (\lam _ => G))
+  \where {
+    -- | The anchor $(a,n) = (-n,n)$ of total degree $n$.
+    \func anchor (n : Nat) : Bi IntRing => (neg n, pos n)
+
+    \lemma anchor-low (n : Nat) : (anchor n).2 + (anchor n).1 <= 0
+      => linarith
+
+    \func couple.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) => towerCouple.{u} (SerreSpectrum.{u} P G)
+
+    -- | $H^n(E;G) \cong D^{-n,n}$.
+    \func abutment.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat)
+      : Iso {AbGroupCat.{u}} {CoHom n (Total P) G} {SpCoHom.{u} (SpCover.{u} (SerreSpectrum.{u} P G) (neg n)) (pos n)}
+      => Category.oIso (EMSpectrum.serreIso.{u} P G n)
+                       (Iso.reverse {towerCouple.abutment.{u} (SerreSpectrum.{u} P G) {neg n} {pos n} (anchor-low n)})
+
+    -- | The tower filtration of $H^n(E;G)$ vanishes at stage $n+1$.
+    \lemma top.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat)
+                   (t : Couple.D {couple.{u} P G} ((-) {Bi IntRing} (anchor n) ((*n) {Bi IntRing} (suc n) (neg 1, 0))))
+      : t = AddPointed.zro {Couple.D {couple.{u} P G} ((-) {Bi IntRing} (anchor n) ((*n) {Bi IntRing} (suc n) (neg 1, 0)))}
+      => towerCouple.top-zero.{u} (SerreSpectrum.{u} P G) ((-) {Bi IntRing} (anchor n) ((*n) {Bi IntRing} (suc n) (neg 1, 0)))
+           (\lam b => transport2 (\lam (k : Int) (m : Nat) => (SerreSpectrum.{u} P G).level k b ofHLevel_-1+ m)
+                                 (inv (top-deg n)) (inv (pmap toNat (top-sum n))) (EMSpectrum.serre-level.{u} P G n b)) t
+
+    \lemma top-deg (n : Nat) : ((-) {Bi IntRing} (anchor n) ((*n) {Bi IntRing} (suc n) (neg 1, 0))).2 = pos n
+      => pmap (\lam (t : Bi IntRing) => pos n - t.2) (Bi.ndi (suc n)) *> IntRing.minus_zro
+
+    \lemma top-sum (n : Nat) : ((-) {Bi IntRing} (anchor n) ((*n) {Bi IntRing} (suc n) (neg 1, 0))).2
+                               + ((-) {Bi IntRing} (anchor n) ((*n) {Bi IntRing} (suc n) (neg 1, 0))).1 = pos (suc n)
+      => pmap2 (+) (top-deg n) (pmap (\lam (t : Bi IntRing) => neg n - t.1) (Bi.ndi (suc n))) *> equation.cRing
+
+    -- | At $(a,m)$ the page $r$ is already stable once $a + r \ge 0$ and $m + a \le r$.
+    \func stable-page.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (m : Nat) (a : Int) (r : Nat) (h1 : 0 <= a + pos r) (h2 : pos m + a <= pos r)
+      => late (couple.{u} P G) r (a, pos m)
+           (\lam t => towerCouple.top-zero.{u} (SerreSpectrum.{u} P G) ((-) {Bi IntRing} ((+) {Bi IntRing} (a, pos m) (1, 1)) ((*n) {Bi IntRing} r (neg 1, 0)))
+                        (\lam b => transport2 (\lam (k : Int) (j : Nat) => (SerreSpectrum.{u} P G).level k b ofHLevel_-1+ j) (inv (late-2 m a r)) idp
+                                     (HLevel_-1_<= _ _ (transport (\lam z => suc (suc m) <= toNat z) (inv (pmap2 (+) (late-2 m a r) (late-1 m a r)))
+                                                                  (toNat.monotone (linarith : pos (suc (suc m)) <= pos (suc m) + (a + 1 + pos r))))
+                                                   (EMSpectrum.serre-level.{u} P G (suc m) b))) t)
+           (transport (LeftStable (couple.{u} P G)) (late-3 m a r) (towerCouple.stable.{u} (SerreSpectrum.{u} P G) (linarith : pos m + (a + neg r) <= 0)))
+
+    \lemma late-1 (m : Nat) (a : Int) (r : Nat)
+      : ((-) {Bi IntRing} ((+) {Bi IntRing} (a, pos m) (1, 1)) ((*n) {Bi IntRing} r (neg 1, 0))).1 = a + 1 + pos r
+      => pmap (\lam (t : Bi IntRing) => (a + 1) - t.1) (Bi.ndi r) *> equation.cRing
+
+    \lemma late-2 (m : Nat) (a : Int) (r : Nat)
+      : ((-) {Bi IntRing} ((+) {Bi IntRing} (a, pos m) (1, 1)) ((*n) {Bi IntRing} r (neg 1, 0))).2 = pos (suc m)
+      => pmap (\lam (t : Bi IntRing) => (pos m + 1) - t.2) (Bi.ndi r) *> equation.cRing
+
+    \lemma late-3 (m : Nat) (a : Int) (r : Nat)
+      : (a + neg r, pos m) = {Bi IntRing} (+) {Bi IntRing} ((-) {Bi IntRing} (a, pos m) (0, 0)) ((*n) {Bi IntRing} r (neg 1, 0))
+      => ext (inv (pmap (\lam (t : Bi IntRing) => (a - 0) + t.1) (Bi.ndi r) *> equation.cRing),
+              inv (pmap (\lam (t : Bi IntRing) => (pos m - 0) + t.2) (Bi.ndi r) *> equation.cRing))
+
+    -- | $E_1^{-Q,j} \cong H^{j-Q}(B; b \mapsto H^Q(F_b;G))$.
+    \func E1.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (Q : Nat) (j : Int)
+      : Iso {AbGroupCat.{u}} {SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P G) (towerCouple.le1 (neg Q))) j}
+                             {SpCoHom.{u} (EMSpectrum.{u} {B} (\lam b => CoHom Q (P b) G)) (j + neg Q)}
+      => oIso (towerCouple.layerIso.{u} (SerreSpectrum.{u} P G) (neg Q) j)
+              (Iso.reverse {EMSpectrum.coeffIso.{u} {B} {\lam b => CoHom Q (P b) G} {Layer.coeff.{u} (SerreSpectrum.{u} P G) (neg Q)}
+                                                    (coeff.{u} P G Q) (\lam b => AbGroupCat.isoOfEquiv (coeff.{u} P G Q b) (IsEquiv.toQEquiv (EMSpectrum.serrePi.isEquiv.{u} P G Q b)))
+                                                    (j + neg Q)})
+
+    \func coeff.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (Q : Nat) (b : B)
+      : AddGroupHom (CoHom Q (P b) G) (Layer.coeff.{u} (SerreSpectrum.{u} P G) (neg Q) b) \cowith
+      | func x => EMSpectrum.serrePi.{u} P G Q b x
+      | func-+ => (EMSpectrum.serrePi.{u} P G Q b).func-+
+
+    -- | In Serre indexing, $E_2^{P,Q} = E_1^{-Q,P+Q} \cong H^P(B; b \mapsto H^Q(F_b;G))$.
+    \func E2.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (p Q : Nat)
+      : Iso {AbGroupCat.{u}} {SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P G) (towerCouple.le1 (neg Q))) (pos (p Nat.+ Q))}
+                             {SpCoHom.{u} (EMSpectrum.{u} {B} (\lam b => CoHom Q (P b) G)) (pos p)}
+      => oIso (E1.{u} P G Q (pos (p Nat.+ Q)))
+              (Precat.idtoiso {AbGroupCat.{u}} (pmap (SpCoHom.{u} (EMSpectrum.{u} {B} (\lam b => CoHom Q (P b) G))) (equation.cRing : pos (p Nat.+ Q) + neg Q = pos p)))
+
+    -- | Above $U_n = 1$ the top endpoint of a window can be lowered: $H^n[p,q) \cong H^n[p,q')$.
+    \func window-high.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) {p q' q : Int} (le1 : p <= q') (le2 : q' <= q) (h : pos 1 <= q')
+      : Iso {AbGroupCat.{u}} (Window.upper.{u} (SerreSpectrum.{u} P G) le1 le2 (pos n))
+      => Window.upper-iso.{u} (SerreSpectrum.{u} P G) le1 le2 (pos n)
+           (\lam b => HLevel_-1_<= _ _ (high-bound (suc n) h) (EMSpectrum.serre-level.{u} P G (suc n) b))
+           (\lam b => HLevel_-1_<= _ _ (high-bound (suc (suc n)) h) (EMSpectrum.serre-level.{u} P G (suc (suc n)) b))
+
+    \lemma high-bound (k : Nat) {q : Int} (h : pos 1 <= q) : suc k <= toNat (pos k + q)
+      => toNat.monotone (linarith : pos k + 1 <= pos k + q)
+
+    -- | A map of fibrations, given by $h : B' \to B$ and fibre maps $F'_{b'} \to F_{h(b')}$, induces a map of Serre couples.
+    \func fibMap.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (G : AbGroup.{u})
+      : CoupleMap.{u} (couple.{u} P G) (couple.{u} P' G)
+      => CoupleMap.compose.{u} {towerCouple.{u} (SerreSpectrum.{u} P G)} {towerCouple.{u} (Spectrum.pull h (SerreSpectrum.{u} P G))} {towerCouple.{u} (SerreSpectrum.{u} P' G)}
+                           (towerCouple.map.{u} {B'} {Spectrum.pull h (SerreSpectrum.{u} P G)} {SerreSpectrum.{u} P' G} (fibre.{u} {B'} {B} {P'} {P} h phi G))
+                           (towerCouple.pull.{u} h (SerreSpectrum.{u} P G))
+
+    -- | For a homotopy pullback square the fibre maps are equivalences, and the Serre couple of $P'$ is that of $h^*P$.
+    \func fibIso.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (G : AbGroup.{u})
+                     (e : \Pi (b' : B') -> IsEquiv (phi b'))
+      : CoupleIso.{u} (towerCouple.{u} (Spectrum.pull h (SerreSpectrum.{u} P G))) (towerCouple.{u} (SerreSpectrum.{u} P' G))
+      => towerCouple.map-iso.{u} {B'} {Spectrum.pull h (SerreSpectrum.{u} P G)} {SerreSpectrum.{u} P' G} (fibre.{u} {B'} {B} {P'} {P} h phi G)
+           (\lam n b' => inP (pi-left {P' b'} {P (h b')} {\lam _ => EMLevel G n} (IsEquiv.toQEquiv (e b'))))
+
+    \func fibre.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (G : AbGroup.{u})
+      : SpMap.{u} (Spectrum.pull h (SerreSpectrum.{u} P G)) (SerreSpectrum.{u} P' G)
+      => FibSpectrum.pre.{u} {B'} {\lam b' => P (h b')} {P'} phi (EMSpectrum {B'} (\lam _ => G))
+
+    -- | $F^P H^n(E;G)/F^{P+1} \cong E_\infty$ for the Serre tower.
+    \func graded.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) (k : Nat)
+      => towerCouple.converge.{u} (SerreSpectrum.{u} P G) {neg n} {pos n} (anchor-low n) k
+  }

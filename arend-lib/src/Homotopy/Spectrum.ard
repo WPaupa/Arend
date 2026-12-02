@@ -7,11 +7,14 @@
 \import Algebra.Monoid
 \import Arith.Int
 \import Equiv
+\import Equiv.Path (pmapIsEquiv)
+\import Equiv.Sigma (pi-right, sigma-equiv)
 \import Function (IsInj)
 \import Function.Iterate
 \import Homotopy.HomotopyGroup
 \import Homotopy.Loop
 \import Homotopy.Pointed
+\import Homotopy.Pointed.Coherence (loopPaste)
 \import Homotopy.Pointed.Mapping (loopExt, Map*)
 \import Algebra.Ordered
 \import Arith.Nat
@@ -232,9 +235,67 @@
         *> ->*.compose-assoc (Loop-Func (g.map (isuc n) b)) (Loop-Func (f.map (isuc n) b)) (X.deloop n b).map
         *> pmap (`∘* (X.deloop n b).map) (inv (Loop-Func-comp (g.map (isuc n) b) (f.map (isuc n) b)))
 
+    \func comp-assoc.{u} {B : \Type u} {X Y Z W : Spectrum.{u} B} (h : SpMap Z W) (g : SpMap Y Z) (f : SpMap X Y)
+      : comp h (comp g f) = comp (comp h g) f
+      => ext {B} {X} {W} {comp h (comp g f)} {comp (comp h g) f} (\lam n b => ->*.compose-assoc (h.map n b) (g.map n b) (f.map n b))
+             (\lam n b => loopPaste.assoc (X.deloop n b).map (Y.deloop n b).map (Z.deloop n b).map (W.deloop n b).map (h.square n b) (g.square n b) (f.square n b))
+
+    \lemma post-isEquiv.{u} {B : \Type u} {S T Y : Spectrum.{u} B} (p : SpMap T Y)
+                           (e : \Pi (n : Int) (b : B) -> IsEquiv (\lam (g : S.level n b ->* T.level n b) => p.map n b ∘* g))
+      : IsEquiv (\lam (F : SpMap S T) => comp p F)
+      => inP (transQEquiv (data {B} {S} {T})
+                (transQEquiv (sigma-equiv (pi-right \lam n => pi-right \lam b => IsEquiv.toQEquiv (e n b))
+                                          (\lam m => pi-right \lam n => pi-right \lam b => IsEquiv.toQEquiv (square-isEquiv p (e n b) (m n b) (m (isuc n) b))))
+                             (symQEquiv (data {B} {S} {Y}))))
+      \where {
+        \func Data.{u} {B : \Type u} (S T : Spectrum.{u} B)
+          => \Sigma (m : \Pi (n : Int) (b : B) -> S.level n b ->* T.level n b)
+                    (\Pi (n : Int) (b : B) -> (T.deloop n b).map ∘* m n b = Loop-Func (m (isuc n) b) ∘* (S.deloop n b).map)
+
+        \func data.{u} {B : \Type u} {S T : Spectrum.{u} B} : QEquiv {SpMap S T} {Data S T} \cowith
+          | f F => (F.map, F.square)
+          | ret d => \new SpMap S T {
+            | map => d.1
+            | square => d.2
+          }
+          | ret_f _ => idp
+          | f_sec _ => idp
+
+        \lemma square-isEquiv.{u} {B : \Type u} {S T Y : Spectrum.{u} B} (p : SpMap T Y) {n : Int} {b : B}
+                                  (e : IsEquiv (\lam (g : S.level n b ->* T.level n b) => p.map n b ∘* g))
+                                  (m0 : S.level n b ->* T.level n b) (m1 : S.level (isuc n) b ->* T.level (isuc n) b)
+          : IsEquiv (\lam (s : (T.deloop n b).map ∘* m0 = Loop-Func m1 ∘* (S.deloop n b).map) =>
+                       loopPaste (S.deloop n b).map (T.deloop n b).map (Y.deloop n b).map (p.square n b) s)
+          => concat-isEquiv (loop-isEquiv p e) {(T.deloop n b).map ∘* m0} {Loop-Func m1 ∘* (S.deloop n b).map} (->*.compose-assoc (Y.deloop n b).map (p.map n b) m0) (pmap (`∘* m0) (p.square n b))
+                            (inv (->*.compose-assoc (Loop-Func (p.map (isuc n) b)) (T.deloop n b).map m0))
+                            (->*.compose-assoc (Loop-Func (p.map (isuc n) b)) (Loop-Func m1) (S.deloop n b).map
+                             *> pmap (`∘* (S.deloop n b).map) (inv (Loop-Func-comp (p.map (isuc n) b) m1)))
+
+        \lemma loop-isEquiv.{u} {B : \Type u} {S T Y : Spectrum.{u} B} (p : SpMap T Y) {n : Int} {b : B}
+                                (e : IsEquiv (\lam (g : S.level n b ->* T.level n b) => p.map n b ∘* g))
+          : IsEquiv (\lam (k : S.level n b ->* Loop (T.level (isuc n) b)) => Loop-Func (p.map (isuc n) b) ∘* k)
+          => IsEquiv.rightFactor (Map*.postEquiv (S.level n b) (T.deloop n b)).map-isEquiv
+               (transport IsEquiv (path \lam i (g : S.level n b ->* T.level n b) =>
+                                     (->*.compose-assoc (Y.deloop n b).map (p.map n b) g *> pmap (`∘* g) (p.square n b)
+                                      *> inv (->*.compose-assoc (Loop-Func (p.map (isuc n) b)) (T.deloop n b).map g)) @ i)
+                                  (IsEquiv.trans {_} {_} {_} {\lam (g : S.level n b ->* T.level n b) => p.map n b ∘* g} e
+                                                 {(Map*.postEquiv (S.level n b) (Y.deloop n b)).map.1} (Map*.postEquiv (S.level n b) (Y.deloop n b)).map-isEquiv))
+
+        \lemma concat-isEquiv {A C : \Type} {phi : A -> C} (ephi : IsEquiv phi) {a a' : A} {x0 x1 x2 x4 : C}
+                              (p1 : x0 = x1) (p2 : x1 = x2) (p3 : x2 = phi a) (q : phi a' = x4)
+          : IsEquiv (\lam (s : a = a') => p1 *> p2 *> p3 *> pmap phi s *> q) \elim p1, p2, p3, q
+          | idp, idp, idp, idp => transport IsEquiv (path \lam i (s : a = a') => inv (idp_*> _ *> idp_*> _ *> idp_*> (pmap phi s)) @ i) (pmapIsEquiv ephi)
+      }
+
     \func pull.{u} {B' B : \Type u} (s : B' -> B) {X Y : Spectrum.{u} B} (f : SpMap X Y) : SpMap (Spectrum.pull s X) (Spectrum.pull s Y) \cowith
       | map n b => f.map n (s b)
       | square n b => f.square n (s b)
+
+    \sfunc pull-comp.{u} {B' B : \Type u} (s : B' -> B) {X Y Z : Spectrum.{u} B} (g : SpMap.{u} Y Z) (f : SpMap.{u} X Y)
+      : pull {B'} {B} s {X} {Z} (comp.{u} {B} {X} {Y} {Z} g f)
+        = {SpMap.{u} (Spectrum.pull s X) (Spectrum.pull s Z)} comp.{u} {B'} {Spectrum.pull s X} {Spectrum.pull s Y} {Spectrum.pull s Z}
+                                                                  (pull {B'} {B} s {Y} {Z} g) (pull {B'} {B} s {X} {Y} f)
+      => idp
 
     \func suspend.{u} {B : \Type u} {X Y : Spectrum.{u} B} (f : SpMap X Y) : SpMap (Spectrum.suspend X) (Spectrum.suspend Y) \cowith
       | map n b => f.map (isuc n) b

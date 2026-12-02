@@ -1,0 +1,314 @@
+\import Algebra.Group
+\import Algebra.Group.Exact
+\import Algebra.Group.FreeAbelian (ZFree)
+\import Algebra.Group.Product
+\import Algebra.Meta
+\import Algebra.Module
+\import Algebra.Module.Differential (GradedMap)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Convergence (LeftStable, convergence-iso)
+\import Algebra.Module.ExactCouple.Cumulative (iter)
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Category (Iso, Precat, oIso)
+\import Homotopy.Spectrum.EilenbergMacLane (EMSpectrum)
+\import Homotopy.Spectrum.Layer
+\import Homotopy.Spectrum.Composite
+\import Homotopy.Spectrum.Triangle
+\import Homotopy.Pointed
+\import Homotopy.HLevel
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Module.LinearMap
+\import Algebra.Module.ModuleIso (ModuleIso)
+\import Equiv (IsEquiv)
+\import Algebra.Monoid
+\import Algebra.Ordered
+\import Algebra.Pointed
+\import Arith.Int
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Cover
+\import Homotopy.Spectrum.Section
+\import Homotopy.Spectrum.Window
+\import Logic
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Paths
+\import Paths.Meta
+\import Set (in0)
+
+\open ZFree (intModule, intLinear)
+\open AddMonoid (*n)
+
+-- | The exact couple of the Whitehead tower: $D^{a,n} = H^n(B;T_aX)$, $E_1^{a,n} = H^n(a,a+1)$.
+\func towerCouple.{u} {B : \Type u} (X : Spectrum.{u} B) : ExactCouple.{u} IntRing (Bi IntRing) (neg 1, 0) (0, 0) (1, 1)
+  => ExactCouple.make (couple.{u} X) (\lam p q => exact-ij.{u} X p q, \lam p q => exact-jk.{u} X p q, \lam p q => exact-ki.{u} X p q)
+  \where {
+    \lemma le1 (a : Int) : a <= a + 1 => linarith
+
+    \lemma isuc-eq (n : Int) : isuc n = n + 1 => Window.isuc-eq n
+
+    \func Dg.{u} {B : \Type u} (X : Spectrum.{u} B) (a n : Int) : LModule.{u} IntRing => intModule (SpCoHom.{u} (SpCover.{u} X a) n)
+
+    \func Eg.{u} {B : \Type u} (X : Spectrum.{u} B) (a n : Int) : LModule.{u} IntRing => intModule (SpCoHom.{u} (Window.{u} X (le1 a)) n)
+
+    \func iG.{u} {B : \Type u} (X : Spectrum.{u} B) {a a' : Int} (le : a' <= a) {n n' : Int} (e : n = n') : LinearMap (Dg.{u} X a n) (Dg.{u} X a' n') \elim n', e
+      | _, idp => intLinear (Window.i.{u} X le n)
+
+    \func jG.{u} {B : \Type u} (X : Spectrum.{u} B) {a a' : Int} (s : a = a') {n n' : Int} (e : n = n') : LinearMap (Dg.{u} X a n) (Eg.{u} X a' n')
+      \elim a', s, n', e
+      | _, idp, _, idp => intLinear (Window.j.{u} X (le1 a) n)
+
+    \func kG.{u} {B : \Type u} (X : Spectrum.{u} B) {a a' : Int} (s : a + 1 = a') {n n' : Int} (e : isuc n = n') : LinearMap (Eg.{u} X a n) (Dg.{u} X a' n')
+      \elim a', s, n', e
+      | _, idp, _, idp => intLinear (Window.kappa.{u} X (le1 a) n)
+
+    \func couple.{u} {B : \Type u} (X : Spectrum.{u} B) : Couple.{u} IntRing (Bi IntRing) (neg 1, 0) (0, 0) (1, 1) \cowith
+      | D x => Dg.{u} X x.1 x.2
+      | E x => Eg.{u} X x.1 x.2
+      | i q => iG.{u} X (le-i q) (deg-i q)
+      | j q => jG.{u} X (s-j q) (deg-j q)
+      | k q => kG.{u} X (s-k q) (deg-k q)
+
+    \lemma le-i {x z : Bi IntRing} (q : (+) {Bi IntRing} x (neg 1, 0) = z) : z.1 <= x.1
+      => rewriteI (pmap __.1 q) (linarith : x.1 + neg 1 <= x.1)
+
+    \lemma deg-i {x z : Bi IntRing} (q : (+) {Bi IntRing} x (neg 1, 0) = z) : x.2 = z.2 => inv zro-right *> pmap __.2 q
+
+    \lemma s-j {x z : Bi IntRing} (q : (+) {Bi IntRing} x (0, 0) = z) : x.1 = z.1 => inv zro-right *> pmap __.1 q
+
+    \lemma deg-j {x z : Bi IntRing} (q : (+) {Bi IntRing} x (0, 0) = z) : x.2 = z.2 => inv zro-right *> pmap __.2 q
+
+    \lemma s-k {x z : Bi IntRing} (q : (+) {Bi IntRing} x (1, 1) = z) : x.1 + 1 = z.1 => pmap __.1 q
+
+    \lemma deg-k {x z : Bi IntRing} (q : (+) {Bi IntRing} x (1, 1) = z) : isuc x.2 = z.2 => isuc-eq x.2 *> pmap __.2 q
+
+    \lemma ij-gen.{u} {B : \Type u} (X : Spectrum.{u} B) {a a1 a2 : Int} {u v w : Int} (h1 : a1 <= a) (s1 : a1 + 1 = a) (s2 : a1 = a2) (e1 : u = v) (e2 : v = w)
+      : AbExactAt (iG.{u} X h1 e1) (jG.{u} X s2 e2) \elim a, a2, v, w, s1, s2, e1, e2
+      | _, _, _, _, idp, idp, idp, idp => transport (\lam (h : a1 <= a1 + 1) => AbExactAt (iG.{u} X {a1 + 1} {a1} h {u} {u} idp) (jG.{u} X {a1} {a1} idp {u} {u} idp)) prop-pi
+                                                    (Window.exact-i.{u} X (le1 a1) u)
+
+    \lemma jk-gen.{u} {B : \Type u} (X : Spectrum.{u} B) {a a1 a2 : Int} {u v w : Int} (s1 : a = a1) (s2 : a1 + 1 = a2) (e1 : u = v) (e2 : isuc v = w)
+      : AbExactAt (jG.{u} X s1 e1) (kG.{u} X s2 e2) \elim a1, a2, v, w, s1, s2, e1, e2
+      | _, _, _, _, idp, idp, idp, idp => Window.exact-j.{u} X (le1 a) u
+
+    \lemma ki-gen.{u} {B : \Type u} (X : Spectrum.{u} B) {a a1 a2 : Int} {u v w : Int} (s1 : a + 1 = a1) (h2 : a2 <= a1) (s2 : a2 = a) (e1 : isuc u = v) (e2 : v = w)
+      : AbExactAt (kG.{u} X s1 e1) (iG.{u} X h2 e2) \elim a1, a2, v, w, s1, s2, e1, e2
+      | _, _, _, _, idp, idp, idp, idp => transport (\lam (h : a <= a + 1) => AbExactAt (kG.{u} X {a} {a + 1} idp {u} {isuc u} idp) (iG.{u} X {a + 1} {a} h {isuc u} {isuc u} idp)) prop-pi
+                                                    (Window.exact-kappa.{u} X (le1 a) u)
+
+    -- | $r$ iterations of $i$ are the map induced by $t_{a+r,a}$.
+    \lemma iter-eq.{u} {B : \Type u} (X : Spectrum.{u} B) (r : Nat) {x y : Bi IntRing} (p : (+) {Bi IntRing} x ((*n) {Bi IntRing} r (neg 1, 0)) = y)
+                       (le : y.1 <= x.1) (e : x.2 = y.2) (u : Dg.{u} X x.1 x.2)
+      : iter (towerCouple.{u} X) r p u = iG.{u} X le e u \elim r
+      | 0 => base.{u} X p le e u
+      | suc r => iter.shift (towerCouple.{u} X) r p idp (shiftP r p) u
+                 *> iter-eq.{u} X r (shiftP r p) (le-iter r {(+) {Bi IntRing} x (neg 1, 0)} {y} (shiftP r p))
+                                (deg-iter r {(+) {Bi IntRing} x (neg 1, 0)} {y} (shiftP r p)) _
+                 *> iG-comp.{u} X (le-i {x} {(+) {Bi IntRing} x (neg 1, 0)} idp) _ (deg-i {x} {(+) {Bi IntRing} x (neg 1, 0)} idp) _ le e u
+      \where {
+        \lemma shiftP (r : Nat) {x y : Bi IntRing} (p : (+) {Bi IntRing} x ((*n) {Bi IntRing} (suc r) (neg 1, 0)) = y)
+          : (+) {Bi IntRing} ((+) {Bi IntRing} x (neg 1, 0)) ((*n) {Bi IntRing} r (neg 1, 0)) = y
+          => +-assoc {Bi IntRing} {x} {(neg 1, 0)} {(*n) {Bi IntRing} r (neg 1, 0)}
+             *> pmap ((+) {Bi IntRing} x) (+-comm {Bi IntRing} {(neg 1, 0)} {(*n) {Bi IntRing} r (neg 1, 0)}) *> p
+
+        \lemma base.{u} {B : \Type u} (X : Spectrum.{u} B) {x y : Bi IntRing} (p : (+) {Bi IntRing} x ((*n) {Bi IntRing} 0 (neg 1, 0)) = y)
+                        (le : y.1 <= x.1) (e : x.2 = y.2) (u : Dg.{u} X x.1 x.2)
+          : GradedMap.id {IntRing} {Bi IntRing} {Couple.D {towerCouple.{u} X}} p u = iG.{u} X le e u
+          => aux.{u} X (inv (zro-right {Bi IntRing} {x}) *> p) p le e u
+
+        \lemma aux.{u} {B : \Type u} (X : Spectrum.{u} B) {x y : Bi IntRing} (s : x = y) (p : (+) {Bi IntRing} x (0, 0) = y)
+                       (le : y.1 <= x.1) (e : x.2 = y.2) (u : Dg.{u} X x.1 x.2)
+          : GradedMap.id {IntRing} {Bi IntRing} {Couple.D {towerCouple.{u} X}} p u = iG.{u} X le e u \elim y, s
+          | _, idp => GradedMap.id-eval {IntRing} {Bi IntRing} {Couple.D {towerCouple.{u} X}} p u
+                      *> inv (pmap (\lam (e' : x.2 = x.2) => iG.{u} X le e' u) (prop-pi {x.2 = x.2} {e} {idp}) *> Window.i-refl.{u} X le x.2 u)
+      }
+
+    \lemma le-iter (r : Nat) {x y : Bi IntRing} (p : (+) {Bi IntRing} x ((*n) {Bi IntRing} r (neg 1, 0)) = y) : y.1 <= x.1
+      => transport (`<= x.1) (pmap (\lam (t : Bi IntRing) => x.1 + t.1) (inv (Bi.ndi r)) *> pmap __.1 p) (linarith : x.1 + neg r <= x.1)
+
+    \lemma deg-iter (r : Nat) {x y : Bi IntRing} (p : (+) {Bi IntRing} x ((*n) {Bi IntRing} r (neg 1, 0)) = y) : x.2 = y.2
+      => inv zro-right *> pmap (\lam (t : Bi IntRing) => x.2 + t.2) (inv (Bi.ndi r)) *> pmap __.2 p
+
+    \lemma iG-comp.{u} {B : \Type u} (X : Spectrum.{u} B) {a1 a2 a3 : Int} (l1 : a2 <= a1) (l2 : a3 <= a2) {n1 n2 n3 : Int} (e1 : n1 = n2) (e2 : n2 = n3)
+                       (l : a3 <= a1) (e : n1 = n3) (u : Dg.{u} X a1 n1)
+      : iG.{u} X l2 e2 (iG.{u} X l1 e1 u) = iG.{u} X l e u \elim n2, n3, e1, e2
+      | _, _, idp, idp => Window.i-comp.{u} X l2 l1 n1 u
+                          *> pmap (\lam (r : \Sigma (a3 <= a1) (n1 = n1)) => iG.{u} X r.1 r.2 u) (prop-pi {\Sigma (a3 <= a1) (n1 = n1)} {(<=-transitive l2 l1, idp)} {(l, e)})
+
+    -- | Below total degree $0$ the stages are identities, so the couple is stable there.
+    \lemma stable.{u} {B : \Type u} (X : Spectrum.{u} B) {a0 n0 : Int} (h0 : n0 + a0 <= 0) : LeftStable (towerCouple.{u} X) (a0, n0)
+      => \lam l {x} {y} q p t it => iG-inj.{u} X (le-i p) (deg-i p) (stable-index l q h0) it
+
+    \lemma stable-index {a0 n0 : Int} (l : Nat) {x : Bi IntRing} (q : (+) {Bi IntRing} (a0, n0) ((*n) {Bi IntRing} l (neg 1, 0)) = x) (h0 : n0 + a0 <= 0)
+      : x.2 + x.1 <= 0
+      => \let | e1 : x.1 = a0 + neg l => inv (pmap __.1 q) *> pmap (\lam (t : Bi IntRing) => a0 + t.1) (Bi.ndi l)
+              | e2 : x.2 = n0 => inv (pmap __.2 q) *> pmap (\lam (t : Bi IntRing) => n0 + t.2) (Bi.ndi l) *> zro-right
+         \in transportInv (\lam (w : \Sigma Int Int) => w.2 + w.1 <= 0) (path (\lam i => (e1 @ i, e2 @ i))) (linarith : n0 + (a0 + neg l) <= 0)
+
+    \lemma iG-inj.{u} {B : \Type u} (X : Spectrum.{u} B) {a a' : Int} (le : a' <= a) {n n' : Int} (e : n = n') (h : n + a <= 0) {t : Dg.{u} X a n}
+                      (z : iG.{u} X le e t = AddPointed.zro {Dg.{u} X a' n'}) : t = AddPointed.zro {Dg.{u} X a n} \elim n', e
+      | _, idp => (AbGroupCat.equivOfIso (SpCoHom.levelIso.{u} {B} {SpCover.{u} X a} {SpCover.{u} X a'} (SpCover.trans.{u} X le) n
+                                                            (\lam b => SpCover.trans-equiv.{u} X le h b))).isInj
+                    (z *> inv (LinearMap.func-zro {intLinear (Window.i.{u} X le n)}))
+
+    -- | Above the truncation degree the stages vanish.
+    \lemma top-zero.{u} {B : \Type u} (X : Spectrum.{u} B) (x : Bi IntRing) (h : \Pi (b : B) -> X.level x.2 b ofHLevel_-1+ toNat (x.2 + x.1)) (t : Dg.{u} X x.1 x.2)
+      : t = 0
+      => SpCoHom.level-zero.{u} {B} {SpCover.{u} X x.1} x.2 (\lam b => SpCover.level-contr.{u} X b (h b)) t
+
+    -- | The abutment $D^{a_0,n_0} \cong H^{n_0}(B;X)$ for $n_0 + a_0 \le 0$.
+    \func abutment.{u} {B : \Type u} (X : Spectrum.{u} B) {a0 n0 : Int} (h0 : n0 + a0 <= 0)
+      : Iso {AbGroupCat.{u}} (SpCoHom.map.{u} {B} {SpCover.{u} X a0} {X} (SpCover.proj.{u} X a0) n0)
+      => SpCoHom.levelIso.{u} {B} {SpCover.{u} X a0} {X} (SpCover.proj.{u} X a0) n0 (\lam b => SpCover.proj-equiv.{u} X h0 b)
+
+    -- | The associated graded of the tower filtration of $D^{a_0,n_0}$ is $E_\infty$.
+    \func converge.{u} {B : \Type u} (X : Spectrum.{u} B) {a0 n0 : Int} (h0 : n0 + a0 <= 0) (k : Nat)
+      => convergence-iso (towerCouple.{u} X) {(a0, n0)} {k} (stable.{u} X h0)
+
+    -- | $E_1^{a,m} \cong H^{m+a}(B; b \mapsto \pi_a X_b)$ via the one-layer recognition.
+    \func layerIso.{u} {B : \Type u} (X : Spectrum.{u} B) (a m : Int)
+      : Iso {AbGroupCat.{u}} {SpCoHom.{u} (Window.{u} X (le1 a)) m} {SpCoHom.{u} (EMSpectrum.{u} (Layer.coeff.{u} X a)) (m + a)}
+      => oIso (Precat.idtoiso {AbGroupCat.{u}} (pmap (\lam (r : \Sigma (q : Int) (a <= q)) => SpCoHom.{u} (Window.{u} X r.2) m)
+                                             (ext (inv (isuc-eq a)) : ((a + 1, le1 a) : \Sigma (q : Int) (a <= q)) = (isuc a, LinearOrder.<_<= id<isuc))))
+              (Layer.coHomIso.{u} X a m)
+
+    -- | A map of spectra induces a map of tower couples.
+    \func map.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap.{u} X X') : CoupleMap.{u} (towerCouple.{u} X) (towerCouple.{u} X') \cowith
+      | f x => intLinear (SpCoHom.map.{u} {B} {SpCover.{u} X x.1} {SpCover.{u} X' x.1} (SpCover.map.{u} v x.1) x.2)
+      | g x => intLinear (SpCoHom.map.{u} {B} {Window.{u} X (le1 x.1)} {Window.{u} X' (le1 x.1)} (layerMap.{u} v x.1) x.2)
+      | f-i p u => fi-gen.{u} v (le-i p) (deg-i p) u
+      | g-j p u => gj-gen.{u} v (s-j p) (deg-j p) u
+      | f-k p u => fk-gen.{u} v (s-k p) (deg-k p) u
+
+    \func layerMap.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap.{u} X X') (a : Int) : SpMap.{u} (Window.{u} X (le1 a)) (Window.{u} X' (le1 a))
+      => SpMap.suspend {B} {SpFib.{u} {B} {SpCover.{u} X (a + 1)} {SpCover.{u} X a} (SpCover.trans.{u} X (le1 a))}
+                       {SpFib.{u} {B} {SpCover.{u} X' (a + 1)} {SpCover.{u} X' a} (SpCover.trans.{u} X' (le1 a))}
+           (SpFib-map.{u} {B} {SpCover.{u} X (a + 1)} {SpCover.{u} X a} {SpCover.{u} X' (a + 1)} {SpCover.{u} X' a}
+                      (SpCover.trans.{u} X (le1 a)) (SpCover.trans.{u} X' (le1 a)) (SpCover.map.{u} v (a + 1)) (SpCover.map.{u} v a)
+                      (SpCover.trans-natural.{u} v (le1 a)))
+
+    \lemma fi-gen.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap.{u} X X') {a a' : Int} (le : a' <= a) {n n' : Int} (e : n = n') (u : Dg.{u} X a n)
+      : SpCoHom.map.{u} {B} {SpCover.{u} X a'} {SpCover.{u} X' a'} (SpCover.map.{u} v a') n' (iG.{u} X le e u)
+        = iG.{u} X' le e (SpCoHom.map.{u} {B} {SpCover.{u} X a} {SpCover.{u} X' a} (SpCover.map.{u} v a) n u) \elim n', e
+      | _, idp => pmap (\lam (h : AddGroupHom (SpCoHom.{u} (SpCover.{u} X a) n) (SpCoHom.{u} (SpCover.{u} X' a') n)) => h u)
+                       (SpCoHom.map-square.{u} {B} {SpCover.{u} X a} {SpCover.{u} X a'} {SpCover.{u} X' a} {SpCover.{u} X' a'}
+                          (SpCover.trans.{u} X le) (SpCover.map.{u} v a') (SpCover.map.{u} v a) (SpCover.trans.{u} X' le) n
+                          (\lam b t => ->*.happly (pmap (\lam (F : SpMap.{u} (SpCover.{u} X a) (SpCover.{u} X' a')) => F.map n b) (SpCover.trans-natural.{u} v le)) t))
+
+    \lemma gj-gen.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap.{u} X X') {a a' : Int} (s : a = a') {n n' : Int} (e : n = n') (u : Dg.{u} X a n)
+      : SpCoHom.map.{u} {B} {Window.{u} X (le1 a')} {Window.{u} X' (le1 a')} (layerMap.{u} v a') n' (jG.{u} X s e u)
+        = jG.{u} X' s e (SpCoHom.map.{u} {B} {SpCover.{u} X a} {SpCover.{u} X' a} (SpCover.map.{u} v a) n u) \elim a', s, n', e
+      | _, idp, _, idp => pmap (\lam (h : AddGroupHom (SpCoHom.{u} (SpCover.{u} X a) n) (SpCoHom.{u} (Window.{u} X' (le1 a)) n)) => h u)
+                               (SpCoHom.map-square.{u} {B} {SpCover.{u} X a} {Window.{u} X (le1 a)} {SpCover.{u} X' a} {Window.{u} X' (le1 a)}
+                                  (SpCof.proj.{u} {B} {SpCover.{u} X (a + 1)} {SpCover.{u} X a} (SpCover.trans.{u} X (le1 a))) (layerMap.{u} v a)
+                                  (SpCover.map.{u} v a) (SpCof.proj.{u} {B} {SpCover.{u} X' (a + 1)} {SpCover.{u} X' a} (SpCover.trans.{u} X' (le1 a))) n
+                                  (\lam b t => SpFib-map.proj-pt.{u} {B} {SpCover.{u} X (a + 1)} {SpCover.{u} X a} {SpCover.{u} X' (a + 1)} {SpCover.{u} X' a}
+                                                 (SpCover.trans.{u} X (le1 a)) (SpCover.trans.{u} X' (le1 a)) (SpCover.map.{u} v (a + 1)) (SpCover.map.{u} v a)
+                                                 (SpCover.trans-natural.{u} v (le1 a)) n b t))
+
+    \lemma fk-gen.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap.{u} X X') {a a' : Int} (s : a + 1 = a') {n n' : Int} (e : isuc n = n') (u : Eg.{u} X a n)
+      : SpCoHom.map.{u} {B} {SpCover.{u} X a'} {SpCover.{u} X' a'} (SpCover.map.{u} v a') n' (kG.{u} X s e u)
+        = kG.{u} X' s e (SpCoHom.map.{u} {B} {Window.{u} X (le1 a)} {Window.{u} X' (le1 a)} (layerMap.{u} v a) n u) \elim a', s, n', e
+      | _, idp, _, idp => windowBoundary.sign-natural (odd n) (SpCoHom.map.{u} {B} {SpCover.{u} X (a + 1)} {SpCover.{u} X' (a + 1)} (SpCover.map.{u} v (a + 1)) (isuc n)) _
+                          *> pmap (windowBoundary.sign (odd n) (SpCoHom.{u} (SpCover.{u} X' (a + 1)) (isuc n)))
+                                  (pmap (\lam (h : AddGroupHom (SpCoHom.{u} (Window.{u} X (le1 a)) n) (SpCoHom.{u} (Spectrum.suspend (SpCover.{u} X' (a + 1))) n)) => h u)
+                                        (SpCoHom.map-square.{u} {B} {Window.{u} X (le1 a)} {Spectrum.suspend (SpCover.{u} X (a + 1))} {Window.{u} X' (le1 a)} {Spectrum.suspend (SpCover.{u} X' (a + 1))}
+                                           (SpCof.incl.{u} {B} {SpCover.{u} X (a + 1)} {SpCover.{u} X a} (SpCover.trans.{u} X (le1 a)))
+                                           (SpMap.suspend {B} {SpCover.{u} X (a + 1)} {SpCover.{u} X' (a + 1)} (SpCover.map.{u} v (a + 1)))
+                                           (layerMap.{u} v a) (SpCof.incl.{u} {B} {SpCover.{u} X' (a + 1)} {SpCover.{u} X' a} (SpCover.trans.{u} X' (le1 a))) n
+                                           (\lam b t => inv (pmap __.1 (SpFib-map.pt.{u} {B} {SpCover.{u} X (a + 1)} {SpCover.{u} X a} {SpCover.{u} X' (a + 1)} {SpCover.{u} X' a}
+                                                                                 (SpCover.trans.{u} X (le1 a)) (SpCover.trans.{u} X' (le1 a)) (SpCover.map.{u} v (a + 1)) (SpCover.map.{u} v a)
+                                                                                 (SpCover.trans-natural.{u} v (le1 a)) (isuc n) b t)))))
+
+    -- | A levelwise equivalence of spectra induces an isomorphism of tower couples.
+    \func map-iso.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap.{u} X X') (e : \Pi (n : Int) (b : B) -> IsEquiv (v.map n b).1)
+      : CoupleIso.{u} (towerCouple.{u} X) (towerCouple.{u} X') \cowith
+      | CoupleMap => map.{u} v
+      | f-iso x => intIso (SpCoHom.levelIso.{u} {B} {SpCover.{u} X x.1} {SpCover.{u} X' x.1} (SpCover.map.{u} v x.1) x.2 (\lam b => SpCover.map-isEquiv.{u} v e x.1 x.2 b))
+      | g-iso x => intIso (SpCoHom.levelIso.{u} {B} {Window.{u} X (le1 x.1)} {Window.{u} X' (le1 x.1)} (layerMap.{u} v x.1) x.2
+                     (\lam b => SpFib-map.isEquiv.{u} {B} {SpCover.{u} X (x.1 + 1)} {SpCover.{u} X x.1} {SpCover.{u} X' (x.1 + 1)} {SpCover.{u} X' x.1}
+                                  (SpCover.trans.{u} X (le1 x.1)) (SpCover.trans.{u} X' (le1 x.1)) (SpCover.map.{u} v (x.1 + 1)) (SpCover.map.{u} v x.1)
+                                  (SpCover.trans-natural.{u} v (le1 x.1)) (SpCover.map-isEquiv.{u} v e (x.1 + 1)) (SpCover.map-isEquiv.{u} v e x.1) (isuc x.2) b))
+
+    \func intIso.{u} {A B : AbGroup.{u}} {h : AddGroupHom A B} (e : Iso {AbGroupCat.{u}} {A} {B} h) : ModuleIso {IntRing} {intModule A} {intModule B} (intLinear h) \cowith
+      | finv => intLinear {B} {A} (Iso.hinv {e})
+      | finv_f x => pmap (\lam (k : AddGroupHom A A) => k x) (Iso.hinv_f {e})
+      | f_finv y => pmap (\lam (k : AddGroupHom B B) => k y) (Iso.f_hinv {e})
+
+    -- | Base change along $s : B' \to B$ induces a map of tower couples.
+    \func pull.{u} {B' B : \Type u} (s : B' -> B) (X : Spectrum.{u} B) : CoupleMap.{u} (towerCouple.{u} X) (towerCouple.{u} (Spectrum.pull s X)) \cowith
+      | f x => intLinear (SpCoHom.pullback.{u} s (SpCover.{u} X x.1) x.2)
+      | g x => intLinear (pullE.{u} s X x.1 x.2)
+      | f-i p u => pull-i.{u} s X (le-i p) (deg-i p) u
+      | g-j p u => pull-j.{u} s X (s-j p) (deg-j p) u
+      | f-k p u => pull-k.{u} s X (s-k p) (deg-k p) u
+
+    \func pullE.{u} {B' B : \Type u} (s : B' -> B) (X : Spectrum.{u} B) (a n : Int)
+      : AddGroupHom (SpCoHom.{u} (Window.{u} X (le1 a)) n) (SpCoHom.{u} (Window.{u} (Spectrum.pull s X) (le1 a)) n)
+      => congrMap.{u} {B'} {SpCover.{u} (Spectrum.pull s X) (a + 1)} {SpCover.{u} (Spectrum.pull s X) a}
+                      {SpMap.pull s {SpCover.{u} X (a + 1)} {SpCover.{u} X a} (SpCover.trans.{u} X (le1 a))} {SpCover.trans.{u} (Spectrum.pull s X) (le1 a)}
+                      (SpCover.trans-pull.{u} s X (le1 a)) n
+           AddGroupHom.∘ SpCoHom.pullback.{u} s (Window.{u} X (le1 a)) n
+
+    \lemma pull-i.{u} {B' B : \Type u} (s : B' -> B) (X : Spectrum.{u} B) {a a' : Int} (le : a' <= a) {n n' : Int} (e : n = n') (u : Dg.{u} X a n)
+      : SpCoHom.pullback.{u} s (SpCover.{u} X a') n' (iG.{u} X le e u)
+        = iG.{u} (Spectrum.pull s X) le e (SpCoHom.pullback.{u} s (SpCover.{u} X a) n u) \elim n', e
+      | _, idp => pmap (\lam (h : AddGroupHom (SpCoHom.{u} (SpCover.{u} X a) n) (SpCoHom.{u} (SpCover.{u} (Spectrum.pull s X) a') n)) => h u)
+                       (SpCoHom.pullback-map.{u} s {SpCover.{u} X a} {SpCover.{u} X a'} (SpCover.trans.{u} X le) n)
+                  *> pmap (\lam (t : SpMap.{u} (SpCover.{u} (Spectrum.pull s X) a) (SpCover.{u} (Spectrum.pull s X) a'))
+                             => SpCoHom.map.{u} {B'} {SpCover.{u} (Spectrum.pull s X) a} {SpCover.{u} (Spectrum.pull s X) a'} t n (SpCoHom.pullback.{u} s (SpCover.{u} X a) n u))
+                          (SpCover.trans-pull.{u} s X le)
+
+    \lemma pull-j.{u} {B' B : \Type u} (s : B' -> B) (X : Spectrum.{u} B) {a a' : Int} (q : a = a') {n n' : Int} (e : n = n') (u : Dg.{u} X a n)
+      : pullE.{u} s X a' n' (jG.{u} X q e u) = jG.{u} (Spectrum.pull s X) q e (SpCoHom.pullback.{u} s (SpCover.{u} X a) n u) \elim a', q, n', e
+      | _, idp, _, idp => pmap (congrMap.{u} {B'} {SpCover.{u} (Spectrum.pull s X) (a + 1)} {SpCover.{u} (Spectrum.pull s X) a}
+                                             {SpMap.pull s {SpCover.{u} X (a + 1)} {SpCover.{u} X a} (SpCover.trans.{u} X (le1 a))} {SpCover.trans.{u} (Spectrum.pull s X) (le1 a)}
+                                             (SpCover.trans-pull.{u} s X (le1 a)) n)
+                               (pmap (\lam (h : AddGroupHom (SpCoHom.{u} (SpCover.{u} X a) n) (SpCoHom.{u} (Spectrum.pull s (Window.{u} X (le1 a))) n)) => h u)
+                                     (SpCoHom.pullback-map.{u} s {SpCover.{u} X a} {Window.{u} X (le1 a)}
+                                        (SpCof.proj.{u} {B} {SpCover.{u} X (a + 1)} {SpCover.{u} X a} (SpCover.trans.{u} X (le1 a))) n))
+                          *> congr-proj.{u} {B'} {SpCover.{u} (Spectrum.pull s X) (a + 1)} {SpCover.{u} (Spectrum.pull s X) a}
+                                            {SpMap.pull s {SpCover.{u} X (a + 1)} {SpCover.{u} X a} (SpCover.trans.{u} X (le1 a))} {SpCover.trans.{u} (Spectrum.pull s X) (le1 a)}
+                                            (SpCover.trans-pull.{u} s X (le1 a)) n (SpCoHom.pullback.{u} s (SpCover.{u} X a) n u)
+
+    \lemma pull-k.{u} {B' B : \Type u} (s : B' -> B) (X : Spectrum.{u} B) {a a' : Int} (q : a + 1 = a') {n n' : Int} (e : isuc n = n') (u : Eg.{u} X a n)
+      : SpCoHom.pullback.{u} s (SpCover.{u} X a') n' (kG.{u} X q e u) = kG.{u} (Spectrum.pull s X) q e (pullE.{u} s X a n u) \elim a', q, n', e
+      | _, idp, _, idp => windowBoundary.sign-natural (odd n) (SpCoHom.pullback.{u} s (SpCover.{u} X (a + 1)) (isuc n)) _
+                          *> pmap (windowBoundary.sign (odd n) (SpCoHom.{u} (SpCover.{u} (Spectrum.pull s X) (a + 1)) (isuc n)))
+                                  (pmap (\lam (h : AddGroupHom (SpCoHom.{u} (Window.{u} X (le1 a)) n) (SpCoHom.{u} (Spectrum.pull s (Spectrum.suspend (SpCover.{u} X (a + 1)))) n)) => h u)
+                                        (SpCoHom.pullback-map.{u} s {Window.{u} X (le1 a)} {Spectrum.suspend (SpCover.{u} X (a + 1))}
+                                           (SpCof.incl.{u} {B} {SpCover.{u} X (a + 1)} {SpCover.{u} X a} (SpCover.trans.{u} X (le1 a))) n)
+                                   *> inv (congr-incl.{u} {B'} {SpCover.{u} (Spectrum.pull s X) (a + 1)} {SpCover.{u} (Spectrum.pull s X) a}
+                                                      {SpMap.pull s {SpCover.{u} X (a + 1)} {SpCover.{u} X a} (SpCover.trans.{u} X (le1 a))} {SpCover.trans.{u} (Spectrum.pull s X) (le1 a)}
+                                                      (SpCover.trans-pull.{u} s X (le1 a)) n (SpCoHom.pullback.{u} s (Window.{u} X (le1 a)) n u)))
+
+    \func congrMap.{u} {B : \Type u} {S T : Spectrum.{u} B} {t k : SpMap.{u} S T} (P : t = k) (n : Int)
+      : AddGroupHom (SpCoHom.{u} (SpCof.{u} t) n) (SpCoHom.{u} (SpCof.{u} k) n)
+      => SpCoHom.map.{u} {B} {SpCof.{u} t} {SpCof.{u} k} (SpMap.suspend {B} {SpFib.{u} t} {SpFib.{u} k} (SpFib-congr.{u} {B} {S} {T} {t} {k} P)) n
+
+    \lemma map-pt.{u} {B : \Type u} {S T : Spectrum.{u} B} (f g : SpMap.{u} S T) (n : Int) (h : \Pi (b : B) (x : S.level n b) -> (f.map n b).1 x = (g.map n b).1 x)
+                      (c : SpCoHom.{u} S n) : SpCoHom.map.{u} {B} {S} {T} f n c = SpCoHom.map.{u} {B} {S} {T} g n c \elim c
+      | in0 w => pmap in0 (Sec.ext \lam b => h b (w b))
+
+    \lemma congr-proj.{u} {B : \Type u} {S T : Spectrum.{u} B} {t k : SpMap.{u} S T} (P : t = k) (n : Int) (c : SpCoHom.{u} T n)
+      : congrMap.{u} P n (SpCoHom.map.{u} {B} {T} {SpCof.{u} t} (SpCof.proj.{u} t) n c) = SpCoHom.map.{u} {B} {T} {SpCof.{u} k} (SpCof.proj.{u} k) n c \elim k, P
+      | _, idp => Window.congr-id.{u} {B} {SpFib.{u} t} n _
+
+    \lemma congr-incl.{u} {B : \Type u} {S T : Spectrum.{u} B} {t k : SpMap.{u} S T} (P : t = k) (n : Int) (c : SpCoHom.{u} (SpCof.{u} t) n)
+      : SpCoHom.map.{u} {B} {SpCof.{u} k} {Spectrum.suspend S} (SpCof.incl.{u} k) n (congrMap.{u} P n c) = SpCoHom.map.{u} {B} {SpCof.{u} t} {Spectrum.suspend S} (SpCof.incl.{u} t) n c
+      \elim k, P
+      | _, idp => pmap (SpCoHom.map.{u} {B} {SpCof.{u} t} {Spectrum.suspend S} (SpCof.incl.{u} t) n) (Window.congr-id.{u} {B} {SpFib.{u} t} n c)
+
+    \lemma exact-ij.{u} {B : \Type u} (X : Spectrum.{u} B) {x y z : Bi IntRing} (p : (+) {Bi IntRing} x (neg 1, 0) = y) (q : (+) {Bi IntRing} y (0, 0) = z)
+      : AbExactAt (Couple.i {couple.{u} X} p) (Couple.j {couple.{u} X} q)
+      => ij-gen.{u} X (le-i p) (pmap (\lam (t : Int) => t + 1) (inv (pmap __.1 p)) *> (linarith : x.1 + neg 1 + 1 = x.1)) (s-j q) (deg-i p) (deg-j q)
+
+    \lemma exact-jk.{u} {B : \Type u} (X : Spectrum.{u} B) {x y z : Bi IntRing} (p : (+) {Bi IntRing} x (0, 0) = y) (q : (+) {Bi IntRing} y (1, 1) = z)
+      : AbExactAt (Couple.j {couple.{u} X} p) (Couple.k {couple.{u} X} q)
+      => jk-gen.{u} X (s-j p) (s-k q) (deg-j p) (deg-k q)
+
+    \lemma exact-ki.{u} {B : \Type u} (X : Spectrum.{u} B) {x y z : Bi IntRing} (p : (+) {Bi IntRing} x (1, 1) = y) (q : (+) {Bi IntRing} y (neg 1, 0) = z)
+      : AbExactAt (Couple.k {couple.{u} X} p) (Couple.i {couple.{u} X} q)
+      => ki-gen.{u} X (s-k p) (le-i q)
+                (inv (pmap __.1 q) *> pmap (\lam (t : Int) => t + neg 1) (inv (pmap __.1 p)) *> (linarith : x.1 + 1 + neg 1 = x.1)) (deg-k p) (deg-i q)
+  }

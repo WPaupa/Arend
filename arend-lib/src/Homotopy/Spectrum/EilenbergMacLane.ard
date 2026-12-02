@@ -53,6 +53,24 @@
       | pos n => KMap n (cHom phi)
       | neg (suc _) => ->*.id
 
+    \lemma levelMap-isEquiv.{u} {G H : AbGroup.{u}} (phi : AddGroupHom G H) (e : Iso {AbGroupCat.{u}} phi) (n : Int) : IsEquiv (levelMap phi n).1 \elim n
+      | pos n => inP \new QEquiv {
+        | ret => (KMap n (cHom (Iso.hinv {e}))).1
+        | ret_f x => ->*.happly (inv (KMap.comp n (cHom (Iso.hinv {e})) (cHom phi)) *> pmap (KMap n) (cHom-inv (Iso.hinv_f {e})) *> KMap.id n) x
+        | f_sec y => ->*.happly (inv (KMap.comp n (cHom phi) (cHom (Iso.hinv {e}))) *> pmap (KMap n) (cHom-inv (Iso.f_hinv {e})) *> KMap.id n) y
+      }
+      | neg (suc _) => inP idEquiv
+
+    \lemma cHom-inv.{u} {G H : AbGroup.{u}} {phi : AddGroupHom G H} {psi : AddGroupHom H G} (h : psi AddGroupHom.∘ phi = AddGroupHom.id)
+      : cHom psi GroupHom.∘ cHom phi = GroupHom.id
+      => exts \lam g => pmap (\lam (k : AddGroupHom G G) => k g) h
+
+    -- | Change of coefficients along pointwise isomorphisms.
+    \func coeffIso.{u} {B : \Type u} {L L' : B -> AbGroup.{u}} (phi : \Pi (b : B) -> AddGroupHom (L b) (L' b))
+                       (e : \Pi (b : B) -> Iso {AbGroupCat.{u}} (phi b)) (n : Int)
+      : Iso {AbGroupCat.{u}} (SpCoHom.map {B} {EMSpectrum L} {EMSpectrum L'} (map phi) n)
+      => SpCoHom.levelIso {B} {EMSpectrum L} {EMSpectrum L'} (map phi) n (\lam b => levelMap-isEquiv (phi b) (e b) n)
+
     \func cHom.{u} {G H : AbGroup.{u}} (phi : AddGroupHom G H) : GroupHom (AbGroup.toCGroup G) (AbGroup.toCGroup H) \cowith
       | func => phi
       | func-* => phi.func-+

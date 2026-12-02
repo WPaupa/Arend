@@ -2,7 +2,7 @@
 
 \import Algebra.Group.Exact
 \import Algebra.Group.GroupCat
-\import Arith.Int (isuc, toNat)
+\import Arith.Int (id<isuc, isuc, toNat)
 \import Arith.Nat
 \import Category
 \import Data.Or
@@ -273,73 +273,140 @@
       | neg (suc 0) => ConnCover.loop0 X
       | neg (suc (suc _)) => PointedEquiv.id
 
-    \lemma contr.{u} {c : Int} {X : Pointed.{u}} (h : X ofHLevel_-1+ toNat (isuc c)) : Contr (Cover c X)
-      => {?}
+    \lemma contr.{u} {c : Int} {X : Pointed.{u}} (h : X ofHLevel_-1+ toNat (isuc c)) : Contr (Cover c X) \elim c
+      | pos k => ConnCover.contr h
+      | neg (suc _) => isProp=>isContr (ToProp.fromProp h) base
 
     \func postEquiv.{u} {c : Int} {S X : Pointed.{u}} (h : isNConnectedType (toNat (isuc c)) S)
-      : QEquiv {S ->* Cover c X} {S ->* X} (\lam (g : S ->* Cover c X) => proj c X ->*.∘* g)
-      => {?}
+      : QEquiv {S ->* Cover c X} {S ->* X} (\lam (g : S ->* Cover c X) => proj c X ->*.∘* g) \elim c
+      | pos k => ConnCover.postEquiv h
+      | neg (suc _) => \new QEquiv {
+        | ret g => g
+        | ret_f _ => idp
+        | f_sec _ => idp
+      }
 
     \func lift.{u} {c : Int} {S X : Pointed.{u}} (h : isNConnectedType (toNat (isuc c)) S) (f : S ->* X) : S ->* Cover c X
-      => {?}
+      => (postEquiv h).ret f
       \where {
         \func proj.{u} {c : Int} {S X : Pointed.{u}} (h : isNConnectedType (toNat (isuc c)) S) (f : S ->* X)
           : Cover.proj c X ->*.∘* lift h f = f
-          => {?}
+          => (postEquiv h).f_ret f
 
         \lemma space.{u} {c : Int} {S X : Pointed.{u}} (h : isNConnectedType (toNat (isuc c)) S) (f : S ->* X)
           : Contr (\Sigma (g : S ->* Cover c X) (Cover.proj c X ->*.∘* g = f))
-          => {?}
+          => IsEquiv=>contrFibers (inP (postEquiv h)) f
 
         \func pathEquiv.{u} {c : Int} {S X : Pointed.{u}} (h : isNConnectedType (toNat (isuc c)) S) {g g' : S ->* Cover c X}
           : QEquiv {g = g'} {Cover.proj c X ->*.∘* g = Cover.proj c X ->*.∘* g'} (pmap (Cover.proj c X ->*.∘*))
-          => {?}
+          => IsEquiv.toQEquiv (pmapIsEquiv (inP (postEquiv h)))
 
         \func path2Equiv.{u} {c : Int} {S X : Pointed.{u}} (h : isNConnectedType (toNat (isuc c)) S) {g g' : S ->* Cover c X} {s s' : g = g'}
           : QEquiv {s = s'} {pmap (Cover.proj c X ->*.∘*) s = pmap (Cover.proj c X ->*.∘*) s'} (pmap (pmap (Cover.proj c X ->*.∘*)))
-          => {?}
+          => IsEquiv.toQEquiv (pmapIsEquiv (inP (pathEquiv h {g} {g'})))
 
         \func pre.{u} {c : Int} {S S' X : Pointed.{u}} (h : isNConnectedType (toNat (isuc c)) S) (h' : isNConnectedType (toNat (isuc c)) S')
                       (f : S ->* X) (s : S' ->* S)
           : lift h' (f ->*.∘* s) = lift h f ->*.∘* s
-          => {?}
+          => (pathEquiv h' {lift h' (f ->*.∘* s)} {lift h f ->*.∘* s}).ret (proj h' (f ->*.∘* s) *> inv (->*.compose-assoc (Cover.proj c X) (lift h f) s *> pmap (->*.∘* s) (proj h f)))
       }
 
-    \func equiv.{u} {c : Int} {X : Pointed.{u}} (h : isNConnectedType (toNat (isuc c)) X) : IsEquiv (proj c X).1
-      => {?}
+    \lemma equiv.{u} {c : Int} {X : Pointed.{u}} (h : isNConnectedType (toNat (isuc c)) X) : IsEquiv (proj c X).1 \elim c
+      | pos k => (ConnCover.equiv h).map-isEquiv
+      | neg (suc _) => inP idEquiv
 
-    \func map.{u} {c : Int} {X X' : Pointed.{u}} (f : X ->* X') : Cover c X ->* Cover c X'
-      => {?}
+    \func map.{u} {c : Int} {X X' : Pointed.{u}} (f : X ->* X') : Cover c X ->* Cover c X' \elim c
+      | pos k => ConnCover.coverMap f
+      | neg (suc _) => f
       \where {
-        \func proj.{u} {c : Int} {X X' : Pointed.{u}} (f : X ->* X') : Cover.proj c X' ->*.∘* map {c} f = f ->*.∘* Cover.proj c X
-          => {?}
+        \func proj.{u} {c : Int} {X X' : Pointed.{u}} (f : X ->* X') : Cover.proj c X' ->*.∘* map {c} f = f ->*.∘* Cover.proj c X \elim c
+          | pos k => ConnCover.coverMap.proj f
+          | neg (suc _) => inv (->*.compose-id f)
 
-        \func id.{u} {c : Int} {X : Pointed.{u}} : map {c} (->*.id {X}) = ->*.id
-          => {?}
+        \func id.{u} {c : Int} {X : Pointed.{u}} : map {c} (->*.id {X}) = ->*.id \elim c
+          | pos k => ConnCover.coverMap.id
+          | neg (suc _) => idp
 
-        \func comp.{u} {c : Int} {X X' X'' : Pointed.{u}} (g : X' ->* X'') (f : X ->* X') : map {c} (g ->*.∘* f) = map {c} g ->*.∘* map {c} f
-          => {?}
+        \func comp.{u} {c : Int} {X X' X'' : Pointed.{u}} (g : X' ->* X'') (f : X ->* X') : map {c} (g ->*.∘* f) = map {c} g ->*.∘* map {c} f \elim c
+          | pos k => ConnCover.coverMap.comp g f
+          | neg (suc _) => idp
       }
 
-    \func step.{u} (c : Int) (X : Pointed.{u}) : Cover (isuc c) X ->* Cover c X
-      => {?}
+    \lemma proj-fib-level.{u} (c : Int) (X : Pointed.{u}) : Fib (proj c X).1 base ofHLevel_-1+ toNat c \elim c
+      | pos k => HLevel-retracts (proj-fib (\lam x => (Trunc_-1+.unit (suc k) X).1 x = inT base) base)
+                                 (isTruncated {Trunc_-1+.level (suc k) X} (inT base) (inT base))
+      | neg (suc _) => toProp (isContr=>isProp (rsigma base))
+
+    \func mapEquiv.{u} {c : Int} {X X' : Pointed.{u}} (e : PointedEquiv X X') : PointedEquiv (Cover c X) (Cover c X')
+      => PointedEquiv.fromInverse (map e.map) (map (PointedEquiv.inverse e).map)
+           (inv (map.comp (PointedEquiv.inverse e).map e.map) *> pmap map (PointedEquiv.inverse-ret e) *> map.id)
+           (inv (map.comp e.map (PointedEquiv.inverse e).map) *> pmap map (PointedEquiv.inverse-sec e) *> map.id)
+
+    \func cast.{u} {c c' : Int} (p : c = c') (X : Pointed.{u}) : PointedEquiv (Cover c X) (Cover c' X) \elim c', p
+      | _, idp => PointedEquiv.id
+      \where
+        \func proj.{u} {c c' : Int} (p : c = c') (X : Pointed.{u}) : Cover.proj c' X ->*.∘* (cast p X).map = Cover.proj c X \elim c', p
+          | _, idp => ->*.compose-id (Cover.proj c X)
+
+    \lemma pi-isEquiv.{u} {c : Int} {k : Nat} (q : c = pos (suc k)) (X : Pointed.{u}) : IsEquiv (piGroupMap (suc k) (proj c X)) \elim c, q
+      | _, idp => ConnCover.pi-isEquiv {suc k} {suc (suc k)} X <=-refl
+
+    \func step.{u} (c : Int) (X : Pointed.{u}) : Cover (isuc c) X ->* Cover c X \elim c
+      | pos k => ConnCover.step k X
+      | neg (suc 0) => ConnCover.proj 0 X
+      | neg (suc (suc _)) => ->*.id
       \where {
-        \func proj.{u} (c : Int) (X : Pointed.{u}) : Cover.proj c X ->*.∘* step c X = Cover.proj (isuc c) X
-          => {?}
+        \func proj.{u} (c : Int) (X : Pointed.{u}) : Cover.proj c X ->*.∘* step c X = Cover.proj (isuc c) X \elim c
+          | pos k => idp
+          | neg (suc 0) => idp
+          | neg (suc (suc _)) => idp
+
+        \func unique.{u} {c : Int} {X : Pointed.{u}} (t : Cover (isuc c) X ->* Cover c X) (tp : Cover.proj c X ->*.∘* t = Cover.proj (isuc c) X)
+          : t = step c X
+          => (lift.pathEquiv {c} {Cover (isuc c) X} {X} (nconnected-mono (toNat.monotone (LinearOrder.<_<= id<isuc)) (connected (isuc c) X))
+                             {t} {step c X}).ret (tp *> inv (proj c X))
+
+        \lemma fiber-connected.{u} {c : Int} {d : Nat} (q : c = pos d) (X : Pointed.{u}) : isNConnectedType d (Fib (step c X).1 base) \elim c, q
+          | _, idp => ConnCover.fiber-connected d X
+
+        \lemma fiber-level.{u} {c : Int} {d : Nat} (q : c = pos d) (X : Pointed.{u}) : Fib (step c X).1 base ofHLevel_-1+ suc d \elim c, q
+          | _, idp => ConnCover.fiber-level d X
+
+        \lemma trans-connected.{u} {c c' : Int} (r : isuc c = c') {X : Pointed.{u}} {t : Cover c' X ->* Cover c X}
+                                   (tp : Cover.proj c X ->*.∘* t = Cover.proj c' X) {d : Nat} (q : c = pos d)
+          : isNConnectedType d (Fib t.1 base) \elim c', r
+          | _, idp => transportInv (\lam (t' : Cover (isuc c) X ->* Cover c X) => isNConnectedType d (Fib t'.1 base)) (unique t tp) (fiber-connected q X)
+
+        \lemma trans-level.{u} {c c' : Int} (r : isuc c = c') {X : Pointed.{u}} {t : Cover c' X ->* Cover c X}
+                               (tp : Cover.proj c X ->*.∘* t = Cover.proj c' X) {d : Nat} (q : c = pos d)
+          : Fib t.1 base ofHLevel_-1+ suc d \elim c', r
+          | _, idp => transportInv (\lam (t' : Cover (isuc c) X ->* Cover c X) => Fib t'.1 base ofHLevel_-1+ suc d) (unique t tp) (fiber-level q X)
 
         \func natural.{u} (c : Int) {X X' : Pointed.{u}} (f : X ->* X')
-          : step c X' ->*.∘* map {isuc c} f = map {c} f ->*.∘* step c X
-          => {?}
+          : step c X' ->*.∘* map {isuc c} f = map {c} f ->*.∘* step c X \elim c
+          | pos k => ConnCover.coverMap.step f
+          | neg (suc 0) => ConnCover.coverMap.proj f
+          | neg (suc (suc _)) => inv (->*.compose-id f)
       }
 
-    \func loop-proj.{u} (c : Int) (X : Pointed.{u}) : proj c (Loop X) ->*.∘* (loop c X).map = Loop-Func (proj (isuc c) X)
-      => {?}
+    \func loop-proj.{u} (c : Int) (X : Pointed.{u}) : proj c (Loop X) ->*.∘* (loop c X).map = Loop-Func (proj (isuc c) X) \elim c
+      | pos k => ConnCover.loop.proj k X
+      | neg (suc 0) => loopFibMap.proj (Trunc_-1+.unit 1 X)
+      | neg (suc (suc _)) => inv Loop-Func-id
 
     \func loop-natural.{u} (c : Int) {X X' : Pointed.{u}} (f : X ->* X')
-      : map {c} {Loop X} {Loop X'} (Loop-Func f) ->*.∘* (loop c X).map = (loop c X').map ->*.∘* Loop-Func (map {isuc c} f)
-      => {?}
+      : map {c} {Loop X} {Loop X'} (Loop-Func f) ->*.∘* (loop c X).map = (loop c X').map ->*.∘* Loop-Func (map {isuc c} f) \elim c
+      | pos k => ConnCover.loop.natural k f
+      | neg (suc 0) => pmap (->*.compose {Loop (ConnCover 0 X)} {Loop X} {Loop X'} (Loop-Func f)) (loop-proj (neg 1) X) *> inv (Loop-Func-comp f (ConnCover.proj 0 X))
+                       *> pmap Loop-Func (inv (ConnCover.coverMap.proj f)) *> Loop-Func-comp (ConnCover.proj 0 X') (ConnCover.coverMap f)
+                       *> pmap (->*.∘* Loop-Func (ConnCover.coverMap f)) (inv (loop-proj (neg 1) X'))
+      | neg (suc (suc _)) => ->*.compose-id (Loop-Func f)
 
     \func loop-step.{u} (c : Int) (X : Pointed.{u})
-      : (loop c X).map ->*.∘* Loop-Func (step (isuc c) X) = step c (Loop X) ->*.∘* (loop (isuc c) X).map
-      => {?}
+      : (loop c X).map ->*.∘* Loop-Func (step (isuc c) X) = step c (Loop X) ->*.∘* (loop (isuc c) X).map \elim c
+      | pos k => ConnCover.loop.step k X
+      | neg (suc 0) => pmap (->*.∘* Loop-Func (ConnCover.step 0 X)) (loop-proj (neg 1) X) *> inv (Loop-Func-comp (ConnCover.proj 0 X) (ConnCover.step 0 X))
+                       *> inv (ConnCover.loop.proj 0 X)
+      | neg (suc (suc 0)) => inv (loop-proj (neg 1) X)
+      | neg (suc (suc (suc _))) => Loop-Func-id
   }

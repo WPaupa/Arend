@@ -1,42 +1,218 @@
+\import Algebra.Meta
 \import Algebra.Monoid
+\import Algebra.Ordered
 \import Arith.Int
+\import Arith.Nat
 \import Equiv
+\import Homotopy.ConnectedCover
 \import Homotopy.Connectivity
 \import Homotopy.FiberSequence
 \import Homotopy.Fibration
 \import Homotopy.HLevel
 \import Homotopy.HomotopyGroup
+\import Homotopy.Loop
 \import Homotopy.Pointed
 \import Homotopy.Spectrum
 \import Logic
+\import Logic.Unique (Contr)
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Paths
 
--- | The connective cover tower of a spectrum, constructed in H3.
-\sfunc SpCover.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) : Spectrum.{u} B => {?}
+\open ->* (∘*)
+\open PointedEquiv (∘~)
+
+-- | The Whitehead tower $(T_a X)^n_b = X^n_b\langle n+a-1\rangle$, with the identity stage below cover index $0$.
+\func SpCover.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) : Spectrum.{u} B \cowith
+  | level n b => Cover (n + ipred a) (X.level n b)
+  | deloop n b => loopEquiv (Cover.cast (isuc_+ n (ipred a)) (X.level (isuc n) b))
+                    ∘~ PointedEquiv.inverse (Cover.loop (n + ipred a) (X.level (isuc n) b)) ∘~ Cover.mapEquiv (X.deloop n b)
   \where {
-    \sfunc proj.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) : SpMap.{u} (SpCover.{u} X a) X => {?}
+    \lemma idx (n a : Int) : isuc (n + ipred a) = n + a
+      => pmap isuc +-comm *> isuc_+ (ipred a) n *> pmap (`+ n) (isuc_ipred a) *> +-comm
 
-    \sfunc step.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) : SpMap.{u} (SpCover.{u} X (isuc a)) (SpCover.{u} X a) => {?}
+    \func Conn.{u} {B : \Type u} (S : Spectrum.{u} B) (a : Int) : \Prop
+      => \Pi (n : Int) (b : B) -> isNConnectedType (toNat (n + a)) (S.level n b)
 
-    \sfunc map.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap X X') (a : Int) : SpMap.{u} (SpCover.{u} X a) (SpCover.{u} X' a) => {?}
+    \lemma conn.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) : Conn (SpCover.{u} X a) a
+      => \lam n b => transport (\lam k => isNConnectedType (toNat k) ((SpCover.{u} X a).level n b)) (idx n a) (Cover.connected (n + ipred a) (X.level n b))
 
-    \sfunc proj-natural.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap X X') (a : Int)
-      : SpMap.comp {B} {SpCover.{u} X a} {SpCover.{u} X' a} {X'} (proj.{u} X' a) (map.{u} v a)
-        = {SpMap (SpCover.{u} X a) X'} SpMap.comp {B} {SpCover.{u} X a} {X} {X'} v (proj.{u} X a) => {?}
+    \lemma conn-mono.{u} {B : \Type u} {S : Spectrum.{u} B} {a a' : Int} (le : a <= a') (c : Conn S a') : Conn S a
+      => \lam n b => nconnected-mono (toNat.monotone (linarith : n + a <= n + a')) (c n b)
 
-    \sfunc step-natural.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap X X') (a : Int)
-      : SpMap.comp {B} {SpCover.{u} X (isuc a)} {SpCover.{u} X a} {SpCover.{u} X' a} (map.{u} v a) (step.{u} X a)
-        = {SpMap (SpCover.{u} X (isuc a)) (SpCover.{u} X' a)}
-          SpMap.comp {B} {SpCover.{u} X (isuc a)} {SpCover.{u} X' (isuc a)} {SpCover.{u} X' a} (step.{u} X' a) (map.{u} v (isuc a)) => {?}
+    \func proj.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) : SpMap.{u} (SpCover.{u} X a) X \cowith
+      | map n b => Cover.proj (n + ipred a) (X.level n b)
+      | square n b => projSq (X.deloop n b).map (Cover.proj (n + ipred a) (X.level n b))
+                             (Cover.map {n + ipred a} {X.level n b} {Loop (X.level (isuc n) b)} (X.deloop n b).map)
+                             (Cover.proj (n + ipred a) (Loop (X.level (isuc n) b))) (Cover.loop (n + ipred a) (X.level (isuc n) b))
+                             (Cover.cast (isuc_+ n (ipred a)) (X.level (isuc n) b)).map (Cover.proj (isuc n + ipred a) (X.level (isuc n) b))
+                             (Cover.proj (isuc (n + ipred a)) (X.level (isuc n) b))
+                             (Cover.map.proj {n + ipred a} {X.level n b} {Loop (X.level (isuc n) b)} (X.deloop n b).map) (Cover.loop-proj (n + ipred a) (X.level (isuc n) b))
+                             (Cover.cast.proj (isuc_+ n (ipred a)) (X.level (isuc n) b))
+
+    \sfunc projSq {Y0 Y1 C0 C0' C1 C1' : Pointed} (e : Y0 ->* Loop Y1) (pr0 : C0 ->* Y0) (M : C0 ->* C0') (pr0' : C0' ->* Loop Y1)
+                 (L : PointedEquiv (Loop C1) C0') (K : C1 ->* C1') (pr1 : C1' ->* Y1) (pr1'' : C1 ->* Y1)
+                 (m : pr0' ∘* M = e ∘* pr0) (l : pr0' ∘* L.map = Loop-Func pr1'') (k : pr1 ∘* K = pr1'')
+      : e ∘* pr0 = Loop-Func pr1 ∘* ((Loop-Func K ∘* (PointedEquiv.inverse L).map) ∘* M)
+      => inv m *> pmap (`∘* M) (inv (->*.compose-id pr0') *> pmap (pr0' ∘*) (inv (PointedEquiv.inverse-sec L))
+                                *> ->*.compose-assoc pr0' L.map (PointedEquiv.inverse L).map
+                                *> pmap (`∘* (PointedEquiv.inverse L).map) (l *> pmap Loop-Func (inv k) *> Loop-Func-comp pr1 K)
+                                *> inv (->*.compose-assoc (Loop-Func pr1) (Loop-Func K) (PointedEquiv.inverse L).map))
+         *> inv (->*.compose-assoc (Loop-Func pr1) (Loop-Func K ∘* (PointedEquiv.inverse L).map) M)
+
+    \sfunc post.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) {S : Spectrum.{u} B} (c : Conn S a)
+      : QEquiv (\lam (F : SpMap.{u} S (SpCover.{u} X a)) => SpMap.comp.{u} {B} {S} {SpCover.{u} X a} {X} (proj.{u} X a) F)
+      => IsEquiv.toQEquiv (post-isEquiv.{u} X a c)
+
+    \lemma post-isEquiv.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) {S : Spectrum.{u} B} (c : Conn S a)
+      : IsEquiv (\lam (F : SpMap.{u} S (SpCover.{u} X a)) => SpMap.comp.{u} {B} {S} {SpCover.{u} X a} {X} (proj.{u} X a) F)
+      => SpMap.post-isEquiv.{u} {B} {S} {SpCover.{u} X a} {X} (proj.{u} X a) (post-level.{u} X a c)
+
+    \lemma post-level.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) {S : Spectrum.{u} B} (c : Conn S a) (n : Int) (b : B)
+      : IsEquiv (\lam (g : S.level n b ->* (SpCover.{u} X a).level n b) => (proj.{u} X a).map n b ∘* g)
+      => inP (Cover.postEquiv.{u} {n + ipred a} {S.level n b} {X.level n b}
+                (transportInv (\lam k => isNConnectedType (toNat k) (S.level n b)) (idx n a) (c n b)))
+
+    \func lift.{u} {B : \Type u} {X : Spectrum.{u} B} {a : Int} {S : Spectrum.{u} B} (c : Conn S a) (F : SpMap.{u} S X) : SpMap.{u} S (SpCover.{u} X a)
+      => QEquiv.ret {post.{u} X a c} F
+      \where {
+        \func proj.{u} {B : \Type u} {X : Spectrum.{u} B} {a : Int} {S : Spectrum.{u} B} (c : Conn S a) (F : SpMap.{u} S X)
+          : SpMap.comp.{u} {B} {S} {SpCover.{u} X a} {X} (SpCover.proj.{u} X a) (lift.{u} {B} {X} {a} {S} c F) = {SpMap.{u} S X} F
+          => QEquiv.f_sec {post.{u} X a c} F
+
+        \func unique.{u} {B : \Type u} {X : Spectrum.{u} B} {a : Int} {S : Spectrum.{u} B} (c : Conn S a) {F1 F2 : SpMap.{u} S (SpCover.{u} X a)}
+                         (P : SpMap.comp.{u} {B} {S} {SpCover.{u} X a} {X} (SpCover.proj.{u} X a) F1
+                              = {SpMap.{u} S X} SpMap.comp.{u} {B} {S} {SpCover.{u} X a} {X} (SpCover.proj.{u} X a) F2)
+          : F1 = F2
+          => QEquiv.isInj {post.{u} X a c} P
+      }
+
+    -- | The transition $t_{q,p} : T_q X \to T_p X$ for $p \le q$.
+    \sfunc trans.{u} {B : \Type u} (X : Spectrum.{u} B) {p q : Int} (le : p <= q) : SpMap.{u} (SpCover.{u} X q) (SpCover.{u} X p)
+      => lift.{u} {B} {X} {p} {SpCover.{u} X q} (conn-mono.{u} {B} {SpCover.{u} X q} le (conn.{u} X q)) (SpCover.proj.{u} X q)
+      \where {
+        \sfunc proj.{u} {B : \Type u} (X : Spectrum.{u} B) {p q : Int} (le : p <= q)
+          : SpMap.comp.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} {X} (SpCover.proj.{u} X p) (trans.{u} X le) = {SpMap.{u} (SpCover.{u} X q) X} SpCover.proj.{u} X q
+          => pmap (\lam (t : SpMap.{u} (SpCover.{u} X q) (SpCover.{u} X p)) => SpMap.comp.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} {X} (SpCover.proj.{u} X p) t)
+                  (\peval trans.{u} X le)
+             *> lift.proj.{u} {B} {X} {p} {SpCover.{u} X q} (conn-mono.{u} {B} {SpCover.{u} X q} le (conn.{u} X q)) (SpCover.proj.{u} X q)
+
+        \sfunc unique.{u} {B : \Type u} (X : Spectrum.{u} B) {p q : Int} (le : p <= q) (t : SpMap.{u} (SpCover.{u} X q) (SpCover.{u} X p))
+                          (h : SpMap.comp.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} {X} (SpCover.proj.{u} X p) t = {SpMap.{u} (SpCover.{u} X q) X} SpCover.proj.{u} X q)
+          : t = {SpMap.{u} (SpCover.{u} X q) (SpCover.{u} X p)} trans.{u} X le
+          => lift.unique.{u} {B} {X} {p} {SpCover.{u} X q} (conn-mono.{u} {B} {SpCover.{u} X q} le (conn.{u} X q)) {t} {trans.{u} X le}
+                         (h *> inv (proj.{u} X le))
+
+        \func refl-level.{u} {B : \Type u} (X : Spectrum.{u} B) {p : Int} (le : p <= p) (n : Int) (b : B)
+          : (trans.{u} X le).map n b = ->*.id
+          => (Cover.lift.pathEquiv {n + ipred p} {Cover (n + ipred p) (X.level n b)} {X.level n b} (Cover.connected (n + ipred p) (X.level n b))
+                                   {(trans.{u} X le).map n b} { ->*.id}).ret
+               (pmap (\lam (F : SpMap.{u} (SpCover.{u} X p) X) => F.map n b) (proj.{u} X le) *> inv (->*.compose-id (Cover.proj (n + ipred p) (X.level n b))))
+
+        \sfunc comp.{u} {B : \Type u} (X : Spectrum.{u} B) {p q s : Int} (le1 : p <= q) (le2 : q <= s)
+          : SpMap.comp.{u} {B} {SpCover.{u} X s} {SpCover.{u} X q} {SpCover.{u} X p} (trans.{u} X le1) (trans.{u} X le2)
+            = {SpMap.{u} (SpCover.{u} X s) (SpCover.{u} X p)} trans.{u} X (<=-transitive le1 le2)
+          => lift.unique.{u} {B} {X} {p} {SpCover.{u} X s} (conn-mono.{u} {B} {SpCover.{u} X s} (<=-transitive le1 le2) (conn.{u} X s))
+               {SpMap.comp.{u} {B} {SpCover.{u} X s} {SpCover.{u} X q} {SpCover.{u} X p} (trans.{u} X le1) (trans.{u} X le2)} {trans.{u} X (<=-transitive le1 le2)}
+               (SpMap.comp-assoc.{u} {B} {SpCover.{u} X s} {SpCover.{u} X q} {SpCover.{u} X p} {X} (SpCover.proj.{u} X p) (trans.{u} X le1) (trans.{u} X le2)
+                *> pmap (\lam (k : SpMap.{u} (SpCover.{u} X q) X) => SpMap.comp.{u} {B} {SpCover.{u} X s} {SpCover.{u} X q} {X} k (trans.{u} X le2)) (proj.{u} X le1)
+                *> proj.{u} X le2 *> inv (proj.{u} X (<=-transitive le1 le2)))
+      }
+
+    \func step.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) : SpMap.{u} (SpCover.{u} X (isuc a)) (SpCover.{u} X a)
+      => trans.{u} X (LinearOrder.<_<= id<isuc)
+
+    \sfunc map.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap.{u} X X') (a : Int) : SpMap.{u} (SpCover.{u} X a) (SpCover.{u} X' a)
+      => lift.{u} {B} {X'} {a} {SpCover.{u} X a} (conn.{u} X a) (SpMap.comp.{u} {B} {SpCover.{u} X a} {X} {X'} v (proj.{u} X a))
+
+    \func map-level.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap.{u} X X') (a n : Int) (b : B)
+      : (map.{u} v a).map n b = Cover.map {n + ipred a} {X.level n b} {X'.level n b} (v.map n b)
+      => (Cover.lift.pathEquiv {n + ipred a} {Cover (n + ipred a) (X.level n b)} {X'.level n b} (Cover.connected (n + ipred a) (X.level n b))
+                               {(map.{u} v a).map n b} {Cover.map {n + ipred a} {X.level n b} {X'.level n b} (v.map n b)}).ret
+           (pmap (\lam (F : SpMap.{u} (SpCover.{u} X a) X') => F.map n b) (proj-natural.{u} v a)
+            *> inv (Cover.map.proj {n + ipred a} {X.level n b} {X'.level n b} (v.map n b)))
+
+    \lemma map-isEquiv.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap.{u} X X') (e : \Pi (n : Int) (b : B) -> IsEquiv (v.map n b).1) (a n : Int) (b : B)
+      : IsEquiv ((map.{u} v a).map n b).1
+      => transportInv (\lam (g : (SpCover.{u} X a).level n b ->* (SpCover.{u} X' a).level n b) => IsEquiv g.1) (map-level.{u} v a n b)
+           (PointedEquiv.map-isEquiv {Cover.mapEquiv {n + ipred a} {X.level n b} {X'.level n b}
+                                        (\new PointedEquiv (X.level n b) (X'.level n b) { | map => v.map n b | map-isEquiv => e n b })})
+
+    \sfunc proj-natural.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap.{u} X X') (a : Int)
+      : SpMap.comp.{u} {B} {SpCover.{u} X a} {SpCover.{u} X' a} {X'} (proj.{u} X' a) (map.{u} v a)
+        = {SpMap.{u} (SpCover.{u} X a) X'} SpMap.comp.{u} {B} {SpCover.{u} X a} {X} {X'} v (proj.{u} X a)
+      => pmap (\lam (t : SpMap.{u} (SpCover.{u} X a) (SpCover.{u} X' a)) => SpMap.comp.{u} {B} {SpCover.{u} X a} {SpCover.{u} X' a} {X'} (proj.{u} X' a) t)
+              (\peval map.{u} v a)
+         *> lift.proj.{u} {B} {X'} {a} {SpCover.{u} X a} (conn.{u} X a) (SpMap.comp.{u} {B} {SpCover.{u} X a} {X} {X'} v (proj.{u} X a))
+
+    \sfunc trans-natural.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap.{u} X X') {p q : Int} (le : p <= q)
+      : SpMap.comp.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} {SpCover.{u} X' p} (map.{u} v p) (trans.{u} X le)
+        = {SpMap.{u} (SpCover.{u} X q) (SpCover.{u} X' p)} SpMap.comp.{u} {B} {SpCover.{u} X q} {SpCover.{u} X' q} {SpCover.{u} X' p} (trans.{u} X' le) (map.{u} v q)
+      => lift.unique.{u} {B} {X'} {p} {SpCover.{u} X q} (conn-mono.{u} {B} {SpCover.{u} X q} le (conn.{u} X q))
+           {SpMap.comp.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} {SpCover.{u} X' p} (map.{u} v p) (trans.{u} X le)}
+           {SpMap.comp.{u} {B} {SpCover.{u} X q} {SpCover.{u} X' q} {SpCover.{u} X' p} (trans.{u} X' le) (map.{u} v q)}
+           (gen.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} {SpCover.{u} X' p} {SpCover.{u} X' q} {X} {X'}
+                    (proj.{u} X' p) (map.{u} v p) (trans.{u} X le) (trans.{u} X' le) (map.{u} v q) v (proj.{u} X p) (proj.{u} X q) (proj.{u} X' q)
+                    (proj-natural.{u} v p) (trans.proj.{u} X le) (trans.proj.{u} X' le) (proj-natural.{u} v q))
+      \where
+        \sfunc gen.{u} {B : \Type u} {A T T' A' Y Y' : Spectrum.{u} B} (p' : SpMap.{u} T' Y') (m : SpMap.{u} T T') (t : SpMap.{u} A T) (t' : SpMap.{u} A' T')
+                       (m' : SpMap.{u} A A') (v : SpMap.{u} Y Y') (p : SpMap.{u} T Y) (q : SpMap.{u} A Y) (q' : SpMap.{u} A' Y')
+                       (P1 : SpMap.comp.{u} p' m = {SpMap.{u} T Y'} SpMap.comp.{u} v p) (P2 : SpMap.comp.{u} p t = {SpMap.{u} A Y} q)
+                       (P3 : SpMap.comp.{u} p' t' = {SpMap.{u} A' Y'} q') (P4 : SpMap.comp.{u} q' m' = {SpMap.{u} A Y'} SpMap.comp.{u} v q)
+          : SpMap.comp.{u} p' (SpMap.comp.{u} m t) = {SpMap.{u} A Y'} SpMap.comp.{u} p' (SpMap.comp.{u} t' m')
+          => SpMap.comp-assoc.{u} p' m t *> pmap (\lam (k : SpMap.{u} T Y') => SpMap.comp.{u} k t) P1 *> inv (SpMap.comp-assoc.{u} v p t)
+             *> pmap (SpMap.comp.{u} {B} {A} {Y} {Y'} v) P2
+             *> inv (SpMap.comp-assoc.{u} p' t' m' *> pmap (\lam (k : SpMap.{u} A' Y') => SpMap.comp.{u} k m') P3 *> P4)
+
+    \sfunc step-natural.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap.{u} X X') (a : Int)
+      : SpMap.comp.{u} {B} {SpCover.{u} X (isuc a)} {SpCover.{u} X a} {SpCover.{u} X' a} (map.{u} v a) (step.{u} X a)
+        = {SpMap.{u} (SpCover.{u} X (isuc a)) (SpCover.{u} X' a)}
+          SpMap.comp.{u} {B} {SpCover.{u} X (isuc a)} {SpCover.{u} X' (isuc a)} {SpCover.{u} X' a} (step.{u} X' a) (map.{u} v (isuc a))
+      => trans-natural.{u} v (LinearOrder.<_<= id<isuc)
 
     \lemma connected.{u} {B : \Type u} (X : Spectrum.{u} B) (a n : Int) (d : Nat) (q : n + a = pos d) (b : B)
-      : isNConnectedType d ((SpCover.{u} X a).level n b) => {?}
+      : isNConnectedType d ((SpCover.{u} X a).level n b)
+      => transport (\lam k => isNConnectedType (toNat k) ((SpCover.{u} X a).level n b)) q (conn.{u} X a n b)
 
     \lemma proj-pi.{u} {B : \Type u} (X : Spectrum.{u} B) (a n : Int) (k : Nat) (q : n + a = pos (suc (suc k))) (b : B)
-      : IsEquiv (piGroupMap.{u} (suc k) ((proj.{u} X a).map n b)) => {?}
+      : IsEquiv (piGroupMap.{u} (suc k) ((proj.{u} X a).map n b))
+      => Cover.pi-isEquiv (inv (ipred_isuc (n + ipred a)) *> pmap ipred (idx n a *> q)) (X.level n b)
 
     \lemma layer-connected.{u} {B : \Type u} (X : Spectrum.{u} B) (a n : Int) (d : Nat) (q : n + a = pos d) (b : B)
-      : isNConnectedType d (Fib ((step.{u} X a).map (isuc n) b).1 base) => {?}
+      : isNConnectedType d (Fib ((step.{u} X a).map (isuc n) b).1 base)
+      => Cover.step.trans-connected (idx (isuc n) a *> inv (pmap (isuc n +) (ipred_isuc a)))
+                                    (pmap (\lam (F : SpMap (SpCover.{u} X (isuc a)) X) => F.map (isuc n) b) (trans.proj.{u} X (LinearOrder.<_<= id<isuc)))
+                                    (inv (isuc_+ n (ipred a)) *> idx n a *> q)
 
     \lemma layer-level.{u} {B : \Type u} (X : Spectrum.{u} B) (a n : Int) (d : Nat) (q : n + a = pos d) (b : B)
-      : PointedFib ((step.{u} X a).map (isuc n) b) ofHLevel_-1+ suc d => {?}
+      : PointedFib ((step.{u} X a).map (isuc n) b) ofHLevel_-1+ suc d
+      => Cover.step.trans-level (idx (isuc n) a *> inv (pmap (isuc n +) (ipred_isuc a)))
+                                (pmap (\lam (F : SpMap (SpCover.{u} X (isuc a)) X) => F.map (isuc n) b) (trans.proj.{u} X (LinearOrder.<_<= id<isuc)))
+                                (inv (isuc_+ n (ipred a)) *> idx n a *> q)
+
+    \sfunc proj-pull.{u} {B' B : \Type u} (s : B' -> B) (X : Spectrum.{u} B) (a : Int)
+      : SpMap.pull {B'} {B} s {SpCover.{u} X a} {X} (proj.{u} X a)
+        = {SpMap.{u} (SpCover.{u} (Spectrum.pull s X) a) (Spectrum.pull s X)} proj.{u} (Spectrum.pull s X) a
+      => idp
+
+    \sfunc trans-pull.{u} {B' B : \Type u} (s : B' -> B) (X : Spectrum.{u} B) {p q : Int} (le : p <= q)
+      : SpMap.pull {B'} {B} s {SpCover.{u} X q} {SpCover.{u} X p} (trans.{u} X le)
+        = {SpMap.{u} (SpCover.{u} (Spectrum.pull s X) q) (SpCover.{u} (Spectrum.pull s X) p)} trans.{u} (Spectrum.pull s X) le
+      => trans.unique.{u} (Spectrum.pull s X) le (SpMap.pull {B'} {B} s {SpCover.{u} X q} {SpCover.{u} X p} (trans.{u} X le))
+           (inv (SpMap.pull-comp.{u} s {SpCover.{u} X q} {SpCover.{u} X p} {X} (proj.{u} X p) (trans.{u} X le))
+            *> pmap (SpMap.pull {B'} {B} s {SpCover.{u} X q} {X}) (trans.proj.{u} X le))
+
+    \lemma low-conn.{u} {Y : Pointed.{u}} {a n : Int} (h : n + a <= 0) : isNConnectedType (toNat (isuc (n + ipred a))) Y
+      => transportInv (\lam k => isNConnectedType k Y) (pmap toNat (idx n a) *> <=-antisymmetric (toNat.monotone h) zero<=_) (inhabited=>nconnected0.{u} base)
+
+    \lemma proj-equiv.{u} {B : \Type u} (X : Spectrum.{u} B) {a n : Int} (h : n + a <= 0) (b : B) : IsEquiv ((proj.{u} X a).map n b).1
+      => Cover.equiv (low-conn h)
+
+    \lemma trans-equiv.{u} {B : \Type u} (X : Spectrum.{u} B) {p q n : Int} (le : p <= q) (h : n + q <= 0) (b : B) : IsEquiv ((trans.{u} X le).map n b).1
+      => IsEquiv.leftFactor (proj-equiv.{u} X (<=-transitive (linarith : n + p <= n + q) h) b)
+           (transportInv IsEquiv (pmap (\lam (F : SpMap.{u} (SpCover.{u} X q) X) => (F.map n b).1) (trans.proj.{u} X le)) (proj-equiv.{u} X h b))
+
+    \lemma level-contr.{u} {B : \Type u} (X : Spectrum.{u} B) {a n : Int} (b : B) (h : X.level n b ofHLevel_-1+ toNat (n + a))
+      : Contr ((SpCover.{u} X a).level n b)
+      => Cover.contr (transportInv (\lam k => X.level n b ofHLevel_-1+ toNat k) (idx n a) h)
   }

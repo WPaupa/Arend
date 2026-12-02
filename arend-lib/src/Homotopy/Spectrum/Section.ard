@@ -2,6 +2,7 @@
 \import Algebra.Group.GroupCat
 \import Algebra.Group.GroupHom
 \import Algebra.Monoid
+\import Algebra.Pointed (AddPointed)
 \import Arith.Int
 \import Category (Iso, oIso)
 \import Equiv
@@ -13,6 +14,7 @@
 \import Homotopy.Pointed.Mapping (loopExt)
 \import Homotopy.Spectrum
 \import Logic
+\import Logic.Unique (Contr)
 \import Paths
 \import Paths.Meta
 \import Set
@@ -101,6 +103,10 @@
                                    (Sec.loop.{u} {P b} (\lam _ => S.level (isuc n) b)).map-isEquiv
   }
   \where {
+    \func pre.{u} {B : \Type u} {P P' : B -> \Type u} (phi : \Pi (b : B) -> P' b -> P b) (S : Spectrum.{u} B) : SpMap (FibSpectrum P S) (FibSpectrum P' S) \cowith
+      | map n b => Sec.pre (phi b) (\lam _ => S.level n b)
+      | square n b => loopExt {Sec {P b} (\lam _ => S.level n b)} {Sec {P' b} (\lam _ => S.level (isuc n) b)} \lam _ => inv (idp_*> _)
+
     \func curry.{u} {B : \Type u} (P : B -> \Type u) (S : Spectrum.{u} B)
       : SpMap (SecSpectrum (FibSpectrum P S)) (SecSpectrum (Spectrum.pull (\lam (p : Total P) => p.1) S)) \cowith
       | map n _ => (\lam s p => s p.1 p.2, idp)
@@ -144,7 +150,15 @@
 
     \func mapIso.{u} {B : \Type u} {X Y : Spectrum.{u} B} (f : SpMap X Y) (e : \Pi (n : Int) (b : B) -> IsEquiv (f.map n b).1) (n : Int)
       : Iso {AbGroupCat.{u}} (map f n)
-      => AbGroupCat.isoOfEquiv (map f n) (Trunc0.mapEquiv (pi-right \lam b => IsEquiv.toQEquiv (e n b)))
+      => levelIso f n (e n)
+
+    \func levelIso.{u} {B : \Type u} {X Y : Spectrum.{u} B} (f : SpMap X Y) (n : Int) (e : \Pi (b : B) -> IsEquiv (f.map n b).1)
+      : Iso {AbGroupCat.{u}} (map f n)
+      => AbGroupCat.isoOfEquiv (map f n) (Trunc0.mapEquiv (pi-right \lam b => IsEquiv.toQEquiv (e b)))
+
+    \lemma level-zero.{u} {B : \Type u} {S : Spectrum.{u} B} (n : Int) (c : \Pi (b : B) -> Contr (S.level n b)) (x : SpCoHom S n)
+      : x = AddPointed.zro {SpCoHom S n} \elim x
+      | in0 s => pmap in0 (Sec.ext \lam b => inv (Contr.contraction {c b} (s b)) *> Contr.contraction {c b} base)
 
     \func shiftIso.{u} {B : \Type u} (a : Int) (S : Spectrum.{u} B) (n : Int)
       : Iso {AbGroupCat.{u}} {SpCoHom (Spectrum.shift a S) n} {SpCoHom S (n + a)}

@@ -1,0 +1,371 @@
+\import Algebra.Group
+\import Algebra.Group.Exact
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom
+\import Category (Iso)
+\import Arith.Int
+\import Function (IsInj, IsSurj)
+\import Algebra.Meta
+\import Algebra.Monoid
+\import Algebra.Ordered
+\import Algebra.Pointed (AddPointed)
+\import Equiv
+\import Equiv.Fiber (IsEquiv=>contrFibers)
+\import Arith.Nat
+\import Homotopy.Connectivity
+\import Homotopy.FiberSequence.Connectivity (nconnected-fiber)
+\import Homotopy.ConnectedCover (Cover)
+\import Homotopy.FiberSequence
+\import Homotopy.FiberSequence.Square (fibPreMap)
+\import Homotopy.Fibration
+\import Homotopy.HLevel
+\import Homotopy.Loop (Loop)
+\import Homotopy.Pointed
+\import Logic.Unique (Contr, isContr=>isProp)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Composite
+\import Homotopy.Spectrum.Cover
+\import Homotopy.Spectrum.Section
+\import Homotopy.Spectrum.Triangle
+\import Logic
+\import Order.PartialOrder
+\import Paths
+\import Set (Trunc0, in0)
+
+\open SpCover (trans)
+\open ->* (∘*)
+\open windowBoundary (sign, exact-sign-left, exact-sign-right)
+
+-- | The window $[p,q)X = \mathrm{cofib}(T_q X \to T_p X)$.
+\func Window.{u} {B : \Type u} (X : Spectrum.{u} B) {p q : Int} (le : p <= q) : Spectrum.{u} B
+  => SpCof.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} (trans.{u} X le)
+  \where {
+    \func i.{u} {B : \Type u} (X : Spectrum.{u} B) {p q : Int} (le : p <= q) (n : Int)
+      : AddGroupHom (SpCoHom.{u} (SpCover.{u} X q) n) (SpCoHom.{u} (SpCover.{u} X p) n)
+      => SpCoHom.map.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} (trans.{u} X le) n
+
+    \lemma i-refl.{u} {B : \Type u} (X : Spectrum.{u} B) {p : Int} (le : p <= p) (n : Int) (c : SpCoHom.{u} (SpCover.{u} X p) n)
+      : i.{u} X le n c = c
+      => map-level-id.{u} (trans.{u} X le) n (trans.refl-level.{u} X le n) c
+
+    \lemma i-comp.{u} {B : \Type u} (X : Spectrum.{u} B) {p q s : Int} (le1 : p <= q) (le2 : q <= s) (n : Int) (c : SpCoHom.{u} (SpCover.{u} X s) n)
+      : i.{u} X le1 n (i.{u} X le2 n c) = i.{u} X (<=-transitive le1 le2) n c
+      => inv (pmap (\lam (h : AddGroupHom (SpCoHom.{u} (SpCover.{u} X s) n) (SpCoHom.{u} (SpCover.{u} X p) n)) => h c)
+                   (SpCoHom.map-comp.{u} {B} {SpCover.{u} X s} {SpCover.{u} X q} {SpCover.{u} X p} (trans.{u} X le1) (trans.{u} X le2) n))
+         *> pmap (\lam (t : SpMap.{u} (SpCover.{u} X s) (SpCover.{u} X p)) => SpCoHom.map.{u} {B} {SpCover.{u} X s} {SpCover.{u} X p} t n c) (trans.comp.{u} X le1 le2)
+
+    \lemma map-level-id.{u} {B : \Type u} {S : Spectrum.{u} B} (f : SpMap.{u} S S) (n : Int) (h : \Pi (b : B) -> f.map n b = ->*.id)
+                            (c : SpCoHom.{u} S n) : SpCoHom.map.{u} {B} {S} {S} f n c = c \elim c
+      | in0 s => pmap in0 (path \lam i b => pmap (\lam (k : S.level n b ->* S.level n b) => k.1 (s b)) (h b) @ i)
+
+    -- | Windows vanish when the defining transition is a levelwise equivalence.
+    \lemma zero-equiv.{u} {B : \Type u} (X : Spectrum.{u} B) {p q : Int} (le : p <= q) (n : Int)
+                          (e : \Pi (b : B) -> IsEquiv ((trans.{u} X le).map (isuc n) b).1) (c : SpCoHom.{u} (Window.{u} X le) n)
+      : c = AddPointed.zro {SpCoHom.{u} (Window.{u} X le) n}
+      => SpCoHom.level-zero.{u} {B} {Window.{u} X le} n (\lam b => IsEquiv=>contrFibers (e b) base) c
+
+    \lemma zero-refl.{u} {B : \Type u} (X : Spectrum.{u} B) {p : Int} (le : p <= p) (n : Int) (c : SpCoHom.{u} (Window.{u} X le) n)
+      : c = AddPointed.zro {SpCoHom.{u} (Window.{u} X le) n}
+      => zero-equiv.{u} X le n (\lam b => transportInv (\lam (t : (SpCover.{u} X p).level (isuc n) b ->* (SpCover.{u} X p).level (isuc n) b) => IsEquiv t.1)
+                                                        (trans.refl-level.{u} X le (isuc n) b) (inP idEquiv)) c
+
+    -- | Below the cutoff $q \le -n-1$ the window vanishes.
+    \lemma zero-low.{u} {B : \Type u} (X : Spectrum.{u} B) {p q : Int} (le : p <= q) (n : Int) (h : isuc n + q <= 0) (c : SpCoHom.{u} (Window.{u} X le) n)
+      : c = AddPointed.zro {SpCoHom.{u} (Window.{u} X le) n}
+      => zero-equiv.{u} X le n (\lam b => SpCover.trans-equiv.{u} X le h b) c
+
+    -- | Above the truncation degree of the next level the window vanishes.
+    \lemma zero-high.{u} {B : \Type u} (X : Spectrum.{u} B) {p q : Int} (le : p <= q) (n : Int)
+                         (h : \Pi (b : B) -> X.level (isuc n) b ofHLevel_-1+ toNat (isuc n + p)) (c : SpCoHom.{u} (Window.{u} X le) n)
+      : c = AddPointed.zro {SpCoHom.{u} (Window.{u} X le) n}
+      => zero-equiv.{u} X le n (\lam b => contr-isEquiv (SpCover.level-contr.{u} X b (HLevel_-1_<= _ _ (toNat.monotone (linarith : isuc n + p <= isuc n + q)) (h b)))
+                                                        (SpCover.level-contr.{u} X b (h b))) c
+
+    -- | The window level $([p,q)X)^k$ is $(p+k-1)$-connected.
+    \lemma level-connected.{u} {B : \Type u} (X : Spectrum.{u} B) {p q : Int} (le : p <= q) (k : Int) (d : Nat) (h : isuc k + p = pos (suc d)) (b : B)
+      : isNConnectedType d ((Window.{u} X le).level k b)
+      => nconnected-fiber {d} ((trans.{u} X le).map (isuc k) b)
+           (nconnected-map-between ((trans.{u} X le).map (isuc k) b).1
+              (nconnected-mono (<=-transitive id<=suc (transport (\lam m => toNat m <= toNat (isuc k + q)) h (toNat.monotone (linarith : isuc k + p <= isuc k + q))))
+                               (SpCover.conn.{u} X q (isuc k) b))
+              (transport (\lam m => isNConnectedType (toNat m) ((SpCover.{u} X p).level (isuc k) b)) h (SpCover.conn.{u} X p (isuc k) b)))
+
+    -- | The window level $([p,q)X)^k$ is $(q+k-1)$-truncated.
+    \lemma level-trunc.{u} {B : \Type u} (X : Spectrum.{u} B) {p q : Int} (le : p <= q) (k : Int) (b : B)
+      : (Window.{u} X le).level k b ofHLevel_-1+ toNat (isuc k + ipred q)
+      => trunc-gen ((trans.{u} X le).map (isuc k) b) (Cover.proj (isuc k + ipred p) (X.level (isuc k) b))
+                   (pmap (\lam (F : SpMap.{u} (SpCover.{u} X q) X) => F.map (isuc k) b) (trans.proj.{u} X le))
+                   (HLevel_-1_<= _ _ (<=-transitive (toNat.monotone (transport2 (\lam x y => isuc k + x <= isuc k + y) (inv (ipred-eq p)) (inv (ipred-eq q))
+                                                                                  (linarith : isuc k + (p + neg 1) <= isuc k + (q + neg 1)))) id<=suc)
+                                 (Cover.proj-fib-level (isuc k + ipred p) (X.level (isuc k) b)))
+                   (Cover.proj-fib-level (isuc k + ipred q) (X.level (isuc k) b))
+
+    -- | Below the cutoff $L_n = -n-1$ (here $n = m+1$) lowering the bottom endpoint is an isomorphism $H^n[p,q) \cong H^n[p',q)$.
+    \func lower-iso.{u} {B : \Type u} (X : Spectrum.{u} B) {p' p q : Int} (le1 : p' <= p) (le2 : p <= q) (m : Int) (h : isuc (isuc m) + p <= 0)
+      : Iso {AbGroupCat.{u}} (lower.{u} X le1 le2 (isuc m))
+      => AbExactAt.middle-iso {SpCoHom.{u} (Window.{u} X le1) m} {SpCoHom.{u} (Window.{u} X le2) (isuc m)}
+                              {SpCoHom.{u} (Window.{u} X (<=-transitive le1 le2)) (isuc m)} {SpCoHom.{u} (Window.{u} X le1) (isuc m)}
+                              {delta.{u} X le1 le2 m} {lower.{u} X le1 le2 (isuc m)} {upper.{u} X le1 le2 (isuc m)}
+           (exact-delta.{u} X le1 le2 m) (exact-lower.{u} X le1 le2 (isuc m))
+           (zero-contr {SpCoHom.{u} (Window.{u} X le1) m} (zero-low.{u} X le1 m (low-step h)))
+           (zero-contr {SpCoHom.{u} (Window.{u} X le1) (isuc m)} (zero-low.{u} X le1 (isuc m) h))
+
+    -- | Lowering the top endpoint within the vanishing range $[q',q)$ is an isomorphism $H^n[p,q) \cong H^n[p,q')$.
+    \func upper-iso.{u} {B : \Type u} (X : Spectrum.{u} B) {p q' q : Int} (le1 : p <= q') (le2 : q' <= q) (n : Int)
+                        (h0 : \Pi (b : B) -> X.level (isuc n) b ofHLevel_-1+ toNat (isuc n + q'))
+                        (h1 : \Pi (b : B) -> X.level (isuc (isuc n)) b ofHLevel_-1+ toNat (isuc (isuc n) + q'))
+      : Iso {AbGroupCat.{u}} (upper.{u} X le1 le2 n)
+      => AbExactAt.middle-iso {SpCoHom.{u} (Window.{u} X le2) n} {SpCoHom.{u} (Window.{u} X (<=-transitive le1 le2)) n}
+                              {SpCoHom.{u} (Window.{u} X le1) n} {SpCoHom.{u} (Window.{u} X le2) (isuc n)}
+                              {lower.{u} X le1 le2 n} {upper.{u} X le1 le2 n} {delta.{u} X le1 le2 n}
+           (exact-lower.{u} X le1 le2 n) (exact-upper.{u} X le1 le2 n)
+           (zero-contr {SpCoHom.{u} (Window.{u} X le2) n} (zero-high.{u} X le2 n h0))
+           (zero-contr {SpCoHom.{u} (Window.{u} X le2) (isuc n)} (zero-high.{u} X le2 (isuc n) h1))
+
+    \lemma low-step {m p : Int} (h : isuc (isuc m) + p <= 0) : isuc m + p <= 0
+      => transportInv (\lam x => x + p <= 0) (isuc-eq m) (aux (transport (\lam x => x + p <= 0) (isuc-eq (isuc m) *> pmap (`+ 1) (isuc-eq m)) h))
+      \where \lemma aux {m p : Int} (h : m + 1 + 1 + p <= 0) : m + 1 + p <= 0 => linarith
+
+    \lemma isuc-eq (n : Int) : isuc n = n + 1
+      => pmap isuc (inv zro-left) *> isuc_+ 0 n *> +-comm
+
+    \func zero-contr {G : AbGroup} (h : \Pi (c : G) -> c = 0) : Contr G
+      => \new Contr { | center => 0 | contraction c => inv (h c) }
+
+    \lemma level-conn.{u} {B : \Type u} (X : Spectrum.{u} B) {p q : Int} (le : p <= q) (k : Int) (b : B)
+      : isNConnectedType (toNat (isuc k + ipred p)) ((Window.{u} X le).level k b)
+      => conn-gen.{u} X le k b (isuc k + ipred p) idp
+      \where
+        \lemma conn-gen.{u} {B : \Type u} (X : Spectrum.{u} B) {p q : Int} (le : p <= q) (k : Int) (b : B) (z : Int) (e : isuc k + ipred p = z)
+          : isNConnectedType (toNat z) ((Window.{u} X le).level k b) \elim z
+          | pos d => level-connected.{u} X le k d ((linarith : isuc k + p = isuc k + (p + neg 1) + 1)
+                                                   *> pmap (\lam x => x + 1) (transport (\lam x => isuc k + x = pos d) (ipred-eq p) e)) b
+          | neg (suc _) => inhabited=>nconnected0 (base {(Window.{u} X le).level k b})
+
+    -- | For disjoint windows $q' \le p$ the interval map $[p,q) \to [p',q')$ vanishes on section cohomology.
+    \lemma disjoint.{u} {B : \Type u} (X : Spectrum.{u} B) {p q p' q' : Int} (le : p <= q) (le' : p' <= q') (lp : p' <= p) (lq : q' <= q) (d : q' <= p)
+                        (n : Int) (c : SpCoHom.{u} (Window.{u} X le) n)
+      : SpCoHom.map.{u} {B} {Window.{u} X le} {Window.{u} X le'} (map.{u} X le le' lp lq) n c = AddPointed.zro {SpCoHom.{u} (Window.{u} X le') n} \elim c
+      | in0 w => pmap in0 (Sec.ext \lam b => const {(Window.{u} X le).level n b} {(Window.{u} X le').level n b}
+                   (nconnected-pointed-contr {_} {(Window.{u} X le).level n b} {(Window.{u} X le').level n b} (level-conn.{u} X le n b)
+                      (HLevel_-1_<= _ _ (toNat.monotone (transport2 (\lam x y => isuc n + x <= isuc n + y) (inv (ipred-eq q')) (inv (ipred-eq p))
+                                                                    (linarith : isuc n + (q' + neg 1) <= isuc n + (p + neg 1))))
+                                    (level-trunc.{u} X le' n b)))
+                   ((map.{u} X le le' lp lq).map n b) (w b))
+      \where
+        \func const {Y Z : Pointed} (c : Contr (Y ->* Z)) (g : Y ->* Z) (y : Y) : g.1 y = base
+          => ->*.happly (isContr=>isProp c g (->*.zero Y Z)) y
+
+    -- | Pointed maps from the stage $(T_s X)^k$ into $([p,q)X)^k$ form a contractible type when $q \le s$.
+    \lemma stage-maps-contr.{u} {B : \Type u} (X : Spectrum.{u} B) {p q s : Int} (le : p <= q) (ls : q <= s) (k : Int) (b : B)
+      : Contr ((SpCover.{u} X s).level k b ->* (Window.{u} X le).level k b)
+      => nconnected-pointed-contr {_} {(SpCover.{u} X s).level k b} {(Window.{u} X le).level k b} (SpCover.conn.{u} X s k b)
+           (HLevel_-1_<= _ _ (toNat.monotone (transport (\lam x => isuc k + x <= k + s) (inv (ipred-eq q))
+                                                        (transport (\lam y => y + (q + neg 1) <= k + s) (inv (isuc-eq k)) (linarith : k + 1 + (q + neg 1) <= k + s))))
+                         (level-trunc.{u} X le k b))
+
+    \lemma ipred-eq (x : Int) : ipred x = x + neg 1
+      => pmap ipred (inv zro-right) *> inv IntRing.pred-right
+
+    \lemma trunc-gen {A' A Y : Pointed} (t : A' ->* A) (pr : A ->* Y) {pr' : A' ->* Y} (tp : pr ∘* t = pr') {m : Nat}
+                     (hA : Fib pr.1 base ofHLevel_-1+ suc m) (hA' : Fib pr'.1 base ofHLevel_-1+ m)
+      : Fib t.1 base ofHLevel_-1+ m
+      => HLevel-retracts (symQEquiv (PointedEquiv.toHAEquiv (SpFib-pre.fibEquiv t pr)))
+           (HLevels-sigma (\lam s => (fibPreMap t pr).1 s = base) {m}
+                          (transportInv (\lam (g : A' ->* Y) => Fib g.1 base ofHLevel_-1+ m) tp hA')
+                          (\lam s => hA _ _))
+
+    \lemma contr-isEquiv {A C : \Type} {f : A -> C} (cA : Contr A) (cC : Contr C) : IsEquiv f
+      => inP \new QEquiv {
+        | ret _ => cA.center
+        | ret_f a => cA.contraction a
+        | f_sec c => inv (cC.contraction (f cA.center)) *> cC.contraction c
+      }
+
+    \func j.{u} {B : \Type u} (X : Spectrum.{u} B) {p q : Int} (le : p <= q) (n : Int)
+      : AddGroupHom (SpCoHom.{u} (SpCover.{u} X p) n) (SpCoHom.{u} (Window.{u} X le) n)
+      => SpCoHom.map.{u} {B} {SpCover.{u} X p} {Window.{u} X le} (SpCof.proj.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} (trans.{u} X le)) n
+
+    -- | The normalized boundary $\kappa^n_{p,q} = (-1)^n \iota_*$.
+    \func kappa.{u} {B : \Type u} (X : Spectrum.{u} B) {p q : Int} (le : p <= q) (n : Int)
+      : AddGroupHom (SpCoHom.{u} (Window.{u} X le) n) (SpCoHom.{u} (SpCover.{u} X q) (isuc n))
+      => sign (odd n) (SpCoHom.{u} (SpCover.{u} X q) (isuc n))
+           AddGroupHom.∘ SpCoHom.map.{u} {B} {Window.{u} X le} {Spectrum.suspend (SpCover.{u} X q)} (SpCof.incl.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} (trans.{u} X le)) n
+
+    \lemma exact-i.{u} {B : \Type u} (X : Spectrum.{u} B) {p q : Int} (le : p <= q) (n : Int) : AbExactAt (i.{u} X le n) (j.{u} X le n)
+      => SpCof.coHom-exact-X.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} (trans.{u} X le) n
+
+    \lemma exact-j.{u} {B : \Type u} (X : Spectrum.{u} B) {p q : Int} (le : p <= q) (n : Int) : AbExactAt (j.{u} X le n) (kappa.{u} X le n)
+      => exact-sign-right (odd n) {SpCoHom.{u} (SpCover.{u} X p) n} {SpCoHom.{u} (Window.{u} X le) n} {SpCoHom.{u} (SpCover.{u} X q) (isuc n)}
+                          {j.{u} X le n} {SpCoHom.map.{u} {B} {Window.{u} X le} {Spectrum.suspend (SpCover.{u} X q)} (SpCof.incl.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} (trans.{u} X le)) n}
+                          (SpCof.coHom-exact-C.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} (trans.{u} X le) n)
+
+    \lemma exact-kappa.{u} {B : \Type u} (X : Spectrum.{u} B) {p q : Int} (le : p <= q) (n : Int) : AbExactAt (kappa.{u} X le n) (i.{u} X le (isuc n))
+      => exact-sign-left (odd n) {SpCoHom.{u} (Window.{u} X le) n} {SpCoHom.{u} (SpCover.{u} X q) (isuc n)} {SpCoHom.{u} (SpCover.{u} X p) (isuc n)}
+                         {SpCoHom.map.{u} {B} {Window.{u} X le} {Spectrum.suspend (SpCover.{u} X q)} (SpCof.incl.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} (trans.{u} X le)) n}
+                         {i.{u} X le (isuc n)}
+                         (SpCof.coHom-exact-A.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} (trans.{u} X le) n)
+
+    -- | The window map $[q,s) \to [p,s)$ changing the lower endpoint.
+    \func lower.{u} {B : \Type u} (X : Spectrum.{u} B) {p q s : Int} (le1 : p <= q) (le2 : q <= s) (n : Int)
+      : AddGroupHom (SpCoHom.{u} (Window.{u} X le2) n) (SpCoHom.{u} (Window.{u} X (<=-transitive le1 le2)) n)
+      => lowerG.{u} {B} {SpCover.{u} X s} {SpCover.{u} X q} {SpCover.{u} X p} (trans.{u} X le2) (trans.{u} X le1) {trans.{u} X (<=-transitive le1 le2)}
+                    (trans.comp.{u} X le1 le2) n
+
+    -- | The window map $[p,s) \to [p,q)$ changing the upper endpoint.
+    \func upper.{u} {B : \Type u} (X : Spectrum.{u} B) {p q s : Int} (le1 : p <= q) (le2 : q <= s) (n : Int)
+      : AddGroupHom (SpCoHom.{u} (Window.{u} X (<=-transitive le1 le2)) n) (SpCoHom.{u} (Window.{u} X le1) n)
+      => upperG.{u} {B} {SpCover.{u} X s} {SpCover.{u} X q} {SpCover.{u} X p} (trans.{u} X le2) (trans.{u} X le1) {trans.{u} X (<=-transitive le1 le2)}
+                    (trans.comp.{u} X le1 le2) n
+
+    -- | The connecting map $\delta^n_{p,q,s} = j_{q,s} \circ \kappa^n_{p,q}$.
+    \func delta.{u} {B : \Type u} (X : Spectrum.{u} B) {p q s : Int} (le1 : p <= q) (le2 : q <= s) (n : Int)
+      : AddGroupHom (SpCoHom.{u} (Window.{u} X le1) n) (SpCoHom.{u} (Window.{u} X le2) (isuc n))
+      => windowBoundary.delta.{u} {B} {SpCover.{u} X s} {SpCover.{u} X q} {SpCover.{u} X p} (trans.{u} X le2) (trans.{u} X le1) n
+
+    \lemma exact-lower.{u} {B : \Type u} (X : Spectrum.{u} B) {p q s : Int} (le1 : p <= q) (le2 : q <= s) (n : Int)
+      : AbExactAt (lower.{u} X le1 le2 n) (upper.{u} X le1 le2 n)
+      => tri-gf.{u} {B} {SpCover.{u} X s} {SpCover.{u} X q} {SpCover.{u} X p} (trans.{u} X le2) (trans.{u} X le1) {trans.{u} X (<=-transitive le1 le2)}
+                    (trans.comp.{u} X le1 le2) n
+
+    \lemma exact-upper.{u} {B : \Type u} (X : Spectrum.{u} B) {p q s : Int} (le1 : p <= q) (le2 : q <= s) (n : Int)
+      : AbExactAt (upper.{u} X le1 le2 n) (delta.{u} X le1 le2 n)
+      => tri-g.{u} {B} {SpCover.{u} X s} {SpCover.{u} X q} {SpCover.{u} X p} (trans.{u} X le2) (trans.{u} X le1) {trans.{u} X (<=-transitive le1 le2)}
+                   (trans.comp.{u} X le1 le2) n
+
+    \lemma exact-delta.{u} {B : \Type u} (X : Spectrum.{u} B) {p q s : Int} (le1 : p <= q) (le2 : q <= s) (n : Int)
+      : AbExactAt (delta.{u} X le1 le2 n) (lower.{u} X le1 le2 (isuc n))
+      => tri-f.{u} {B} {SpCover.{u} X s} {SpCover.{u} X q} {SpCover.{u} X p} (trans.{u} X le2) (trans.{u} X le1) {trans.{u} X (<=-transitive le1 le2)}
+                   (trans.comp.{u} X le1 le2) n
+
+    \lemma upper-j.{u} {B : \Type u} (X : Spectrum.{u} B) {p q s : Int} (le1 : p <= q) (le2 : q <= s) (m : Int) (c : SpCoHom.{u} (SpCover.{u} X p) m)
+      : upper.{u} X le1 le2 m (j.{u} X (<=-transitive le1 le2) m c) = j.{u} X le1 m c
+      => upperG-proj.{u} {B} {SpCover.{u} X s} {SpCover.{u} X q} {SpCover.{u} X p} (trans.{u} X le2) (trans.{u} X le1) (trans.comp.{u} X le1 le2) m c
+
+    \lemma upper-kappa.{u} {B : \Type u} (X : Spectrum.{u} B) {p q s : Int} (le1 : p <= q) (le2 : q <= s) (m : Int) (t : SpCoHom.{u} (Window.{u} X (<=-transitive le1 le2)) m)
+      : i.{u} X le2 (isuc m) (kappa.{u} X (<=-transitive le1 le2) m t) = kappa.{u} X le1 m (upper.{u} X le1 le2 m t)
+      => windowBoundary.sign-natural (odd m) (i.{u} X le2 (isuc m)) _
+         *> pmap (sign (odd m) (SpCoHom.{u} (SpCover.{u} X q) (isuc m)))
+                 (upperG-incl.{u} {B} {SpCover.{u} X s} {SpCover.{u} X q} {SpCover.{u} X p} (trans.{u} X le2) (trans.{u} X le1) (trans.comp.{u} X le1 le2) m t)
+
+    \lemma lower-kappa.{u} {B : \Type u} (X : Spectrum.{u} B) {p q s : Int} (le1 : p <= q) (le2 : q <= s) (m : Int) (t : SpCoHom.{u} (Window.{u} X le2) m)
+      : kappa.{u} X (<=-transitive le1 le2) m (lower.{u} X le1 le2 m t) = kappa.{u} X le2 m t
+      => pmap (sign (odd m) (SpCoHom.{u} (SpCover.{u} X s) (isuc m)))
+              (lowerG-incl.{u} {B} {SpCover.{u} X s} {SpCover.{u} X q} {SpCover.{u} X p} (trans.{u} X le2) (trans.{u} X le1) (trans.comp.{u} X le1 le2) m t)
+
+    \lemma lowerG-incl.{u} {B : \Type u} {A Y Z : Spectrum.{u} B} (f : SpMap.{u} A Y) (g : SpMap.{u} Y Z) {k : SpMap.{u} A Z}
+                           (P : SpMap.comp.{u} {B} {A} {Y} {Z} g f = k) (n : Int) (c : SpCoHom.{u} (SpCof.{u} f) n)
+      : SpCoHom.map.{u} {B} {SpCof.{u} k} {Spectrum.suspend A} (SpCof.incl.{u} k) n (lowerG.{u} f g P n c)
+        = SpCoHom.map.{u} {B} {SpCof.{u} f} {Spectrum.suspend A} (SpCof.incl.{u} f) n c \elim k, P
+      | _, idp => pmap (SpCoHom.map.{u} {B} {SpCof.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)} {Spectrum.suspend A} (SpCof.incl.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)) n)
+                       (congr-id.{u} {B} {SpFib.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)} n (post.{u} f g n c))
+                  *> incl-post.{u} f g n c
+
+    \lemma incl-post.{u} {B : \Type u} {A Y Z : Spectrum.{u} B} (f : SpMap.{u} A Y) (g : SpMap.{u} Y Z) (n : Int) (c : SpCoHom.{u} (SpCof.{u} f) n)
+      : SpCoHom.map.{u} {B} {SpCof.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)} {Spectrum.suspend A} (SpCof.incl.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)) n (post.{u} f g n c)
+        = SpCoHom.map.{u} {B} {SpCof.{u} f} {Spectrum.suspend A} (SpCof.incl.{u} f) n c \elim c
+      | in0 _ => idp
+
+    -- | $\delta^m_{p,q,s} = j_{q,s} \circ \kappa^m_{p,q}$.
+    \lemma delta-jk.{u} {B : \Type u} (X : Spectrum.{u} B) {p q s : Int} (le1 : p <= q) (le2 : q <= s) (m : Int) (c : SpCoHom.{u} (Window.{u} X le1) m)
+      : delta.{u} X le1 le2 m c = j.{u} X le2 (isuc m) (kappa.{u} X le1 m c)
+      => pmap (\lam (h : AddGroupHom (SpCoHom.{u} (Window.{u} X le1) m) (SpCoHom.{u} (Window.{u} X le2) (isuc m))) => h c)
+              (windowBoundary.delta-eq.{u} {B} {SpCover.{u} X s} {SpCover.{u} X q} {SpCover.{u} X p} (trans.{u} X le2) (trans.{u} X le1) m)
+         *> inv (windowBoundary.sign-natural (odd m) (j.{u} X le2 (isuc m)) _)
+
+    \lemma upperG-proj.{u} {B : \Type u} {A Y Z : Spectrum.{u} B} (f : SpMap.{u} A Y) (g : SpMap.{u} Y Z) {k : SpMap.{u} A Z}
+                           (P : SpMap.comp.{u} {B} {A} {Y} {Z} g f = k) (n : Int) (c : SpCoHom.{u} Z n)
+      : upperG.{u} f g P n (SpCoHom.map.{u} {B} {Z} {SpCof.{u} k} (SpCof.proj.{u} k) n c) = SpCoHom.map.{u} {B} {Z} {SpCof.{u} g} (SpCof.proj.{u} g) n c \elim k, P
+      | _, idp => pmap (pre.{u} f g n) (congr-id.{u} {B} {SpFib.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)} n _) *> pre-proj.{u} f g n c
+
+    \lemma pre-proj.{u} {B : \Type u} {A Y Z : Spectrum.{u} B} (f : SpMap.{u} A Y) (g : SpMap.{u} Y Z) (n : Int) (c : SpCoHom.{u} Z n)
+      : pre.{u} f g n (SpCoHom.map.{u} {B} {Z} {SpCof.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)} (SpCof.proj.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)) n c)
+        = SpCoHom.map.{u} {B} {Z} {SpCof.{u} g} (SpCof.proj.{u} g) n c \elim c
+      | in0 w => pmap in0 (Sec.ext \lam b => pre-boundary (f.map (isuc n) b) (g.map (isuc n) b) _)
+
+    \func pre-boundary {A Y Z : Pointed} (u : A ->* Y) (g : Y ->* Z) (r : Loop Z) : (fibPreMap u g).1 ((fibBoundary (g ∘* u)).1 r) = (fibBoundary g).1 r
+      => Fib.ext base _ _ u.2 (inv (*>-assoc _ _ _))
+
+    \lemma upperG-incl.{u} {B : \Type u} {A Y Z : Spectrum.{u} B} (f : SpMap.{u} A Y) (g : SpMap.{u} Y Z) {k : SpMap.{u} A Z}
+                           (P : SpMap.comp.{u} {B} {A} {Y} {Z} g f = k) (n : Int) (c : SpCoHom.{u} (SpCof.{u} k) n)
+      : SpCoHom.map.{u} {B} {A} {Y} f (isuc n) (SpCoHom.map.{u} {B} {SpCof.{u} k} {Spectrum.suspend A} (SpCof.incl.{u} k) n c)
+        = SpCoHom.map.{u} {B} {SpCof.{u} g} {Spectrum.suspend Y} (SpCof.incl.{u} g) n (upperG.{u} f g P n c) \elim k, P
+      | _, idp => incl-pre.{u} f g n c
+                  *> inv (pmap (\lam d => SpCoHom.map.{u} {B} {SpCof.{u} g} {Spectrum.suspend Y} (SpCof.incl.{u} g) n (pre.{u} f g n d))
+                               (congr-id.{u} {B} {SpFib.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)} n c))
+
+    \lemma incl-pre.{u} {B : \Type u} {A Y Z : Spectrum.{u} B} (f : SpMap.{u} A Y) (g : SpMap.{u} Y Z) (n : Int) (c : SpCoHom.{u} (SpCof.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)) n)
+      : SpCoHom.map.{u} {B} {A} {Y} f (isuc n) (SpCoHom.map.{u} {B} {SpCof.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)} {Spectrum.suspend A} (SpCof.incl.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)) n c)
+        = SpCoHom.map.{u} {B} {SpCof.{u} g} {Spectrum.suspend Y} (SpCof.incl.{u} g) n (pre.{u} f g n c) \elim c
+      | in0 _ => idp
+
+    \func lowerG.{u} {B : \Type u} {A Y Z : Spectrum.{u} B} (f : SpMap.{u} A Y) (g : SpMap.{u} Y Z) {k : SpMap.{u} A Z}
+                     (P : SpMap.comp.{u} {B} {A} {Y} {Z} g f = k) (n : Int)
+      : AddGroupHom (SpCoHom.{u} (SpCof.{u} f) n) (SpCoHom.{u} (SpCof.{u} k) n)
+      => SpCoHom.map.{u} {B} {SpCof.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)} {SpCof.{u} k}
+                         (SpMap.suspend {B} {SpFib.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)} {SpFib.{u} k}
+                                        (SpFib-congr.{u} {B} {A} {Z} {SpMap.comp.{u} {B} {A} {Y} {Z} g f} {k} P)) n
+           AddGroupHom.∘ post.{u} f g n
+
+    \func upperG.{u} {B : \Type u} {A Y Z : Spectrum.{u} B} (f : SpMap.{u} A Y) (g : SpMap.{u} Y Z) {k : SpMap.{u} A Z}
+                     (P : SpMap.comp.{u} {B} {A} {Y} {Z} g f = k) (n : Int)
+      : AddGroupHom (SpCoHom.{u} (SpCof.{u} k) n) (SpCoHom.{u} (SpCof.{u} g) n)
+      => pre.{u} f g n
+           AddGroupHom.∘ SpCoHom.map.{u} {B} {SpCof.{u} k} {SpCof.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)}
+                                        (SpMap.suspend {B} {SpFib.{u} k} {SpFib.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)}
+                                                       (SpFib-congr.{u} {B} {A} {Z} {k} {SpMap.comp.{u} {B} {A} {Y} {Z} g f} (inv P))) n
+
+    \func post.{u} {B : \Type u} {A Y Z : Spectrum.{u} B} (f : SpMap.{u} A Y) (g : SpMap.{u} Y Z) (n : Int)
+      : AddGroupHom (SpCoHom.{u} (SpCof.{u} f) n) (SpCoHom.{u} (SpCof.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)) n)
+      => SpCoHom.map.{u} {B} {SpCof.{u} f} {SpCof.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)}
+                         (SpMap.suspend {B} {SpFib.{u} f} {SpFib.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)} (SpFib-post.{u} {B} {A} {Y} {Z} f g)) n
+
+    \func pre.{u} {B : \Type u} {A Y Z : Spectrum.{u} B} (f : SpMap.{u} A Y) (g : SpMap.{u} Y Z) (n : Int)
+      : AddGroupHom (SpCoHom.{u} (SpCof.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)) n) (SpCoHom.{u} (SpCof.{u} g) n)
+      => SpCoHom.map.{u} {B} {SpCof.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)} {SpCof.{u} g}
+                         (SpMap.suspend {B} {SpFib.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)} {SpFib.{u} g} (SpFib-pre.{u} {B} {A} {Y} {Z} f g)) n
+
+    \lemma tri-gf.{u} {B : \Type u} {A Y Z : Spectrum.{u} B} (f : SpMap.{u} A Y) (g : SpMap.{u} Y Z) {k : SpMap.{u} A Z}
+                      (P : SpMap.comp.{u} {B} {A} {Y} {Z} g f = k) (n : Int)
+      : AbExactAt (lowerG.{u} f g P n) (upperG.{u} f g P n) \elim k, P
+      | _, idp => exact-eq {_} {_} {_} {post.{u} f g n} {lowerG.{u} f g idp n} {pre.{u} f g n} {upperG.{u} f g idp n}
+                           (\lam c => congr-id.{u} {B} {SpFib.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)} n (post.{u} f g n c))
+                           (\lam c => pmap (pre.{u} f g n) (congr-id.{u} {B} {SpFib.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)} n c))
+                           (windowBoundary.cof-exact-gf.{u} f g n)
+
+    \lemma tri-g.{u} {B : \Type u} {A Y Z : Spectrum.{u} B} (f : SpMap.{u} A Y) (g : SpMap.{u} Y Z) {k : SpMap.{u} A Z}
+                     (P : SpMap.comp.{u} {B} {A} {Y} {Z} g f = k) (n : Int)
+      : AbExactAt (upperG.{u} f g P n) (windowBoundary.delta.{u} f g n) \elim k, P
+      | _, idp => exact-eq {_} {_} {_} {pre.{u} f g n} {upperG.{u} f g idp n} {windowBoundary.delta.{u} f g n} {windowBoundary.delta.{u} f g n}
+                           (\lam c => pmap (pre.{u} f g n) (congr-id.{u} {B} {SpFib.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)} n c)) (\lam _ => idp)
+                           (windowBoundary.cof-exact-g.{u} f g n)
+
+    \lemma tri-f.{u} {B : \Type u} {A Y Z : Spectrum.{u} B} (f : SpMap.{u} A Y) (g : SpMap.{u} Y Z) {k : SpMap.{u} A Z}
+                     (P : SpMap.comp.{u} {B} {A} {Y} {Z} g f = k) (n : Int)
+      : AbExactAt (windowBoundary.delta.{u} f g n) (lowerG.{u} f g P (isuc n)) \elim k, P
+      | _, idp => exact-eq {_} {_} {_} {windowBoundary.delta.{u} f g n} {windowBoundary.delta.{u} f g n} {post.{u} f g (isuc n)} {lowerG.{u} f g idp (isuc n)}
+                           (\lam _ => idp) (\lam c => congr-id.{u} {B} {SpFib.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)} (isuc n) (post.{u} f g (isuc n) c))
+                           (windowBoundary.cof-exact-f.{u} f g n)
+
+    \lemma congr-id.{u} {B : \Type u} {S : Spectrum.{u} B} (n : Int) (c : SpCoHom.{u} (Spectrum.suspend S) n)
+      : SpCoHom.map.{u} {B} {Spectrum.suspend S} {Spectrum.suspend S} (SpMap.suspend {B} {S} {S} (SpMap.id {B} {S})) n c = c \elim c
+      | in0 _ => idp
+
+    \lemma exact-eq {U V W : AbGroup} {f f' : AddGroupHom U V} {g g' : AddGroupHom V W}
+                    (pf : \Pi (u : U) -> f' u = f u) (pg : \Pi (v : V) -> g' v = g v) (e : AbExactAt f g) : AbExactAt f' g'
+      => AbExactAt.transport f g f' g' AddGroupHom.id (\lam u => inP (u, idp)) AddGroupHom.id (\lam v => inP (v, idp)) (\lam p => p)
+                             AddGroupHom.id (\lam p => p) pf pg e
+
+    -- | The interval map $[p,q) \to [p',q')$ for $p' \le p$ and $q' \le q$.
+    \func map.{u} {B : \Type u} (X : Spectrum.{u} B) {p q p' q' : Int} (le : p <= q) (le' : p' <= q') (lp : p' <= p) (lq : q' <= q)
+      : SpMap.{u} (Window.{u} X le) (Window.{u} X le')
+      => SpMap.suspend {B} {SpFib.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} (trans.{u} X le)} {SpFib.{u} {B} {SpCover.{u} X q'} {SpCover.{u} X p'} (trans.{u} X le')}
+           (SpFib-map.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} {SpCover.{u} X q'} {SpCover.{u} X p'}
+                      (trans.{u} X le) (trans.{u} X le') (trans.{u} X lq) (trans.{u} X lp) (square.{u} X le le' lp lq))
+
+    \func square.{u} {B : \Type u} (X : Spectrum.{u} B) {p q p' q' : Int} (le : p <= q) (le' : p' <= q') (lp : p' <= p) (lq : q' <= q)
+      : SpMap.comp.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} {SpCover.{u} X p'} (trans.{u} X lp) (trans.{u} X le)
+        = {SpMap.{u} (SpCover.{u} X q) (SpCover.{u} X p')}
+          SpMap.comp.{u} {B} {SpCover.{u} X q} {SpCover.{u} X q'} {SpCover.{u} X p'} (trans.{u} X le') (trans.{u} X lq)
+      => trans.comp.{u} X lp le *> pmap (\lam (r : p' <= q) => trans.{u} X r) prop-pi *> inv (trans.comp.{u} X le' lq)
+  }
