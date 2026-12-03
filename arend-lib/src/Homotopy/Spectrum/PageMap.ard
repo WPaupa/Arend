@@ -1,0 +1,146 @@
+\import Algebra.Group
+\import Algebra.Group.FreeAbelian (ZFree)
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Module.Differential (GradedMap)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Module.ExactCouple.Window (WindowMap)
+\import Algebra.Module.LinearMap
+\import Algebra.Ordered
+\import Arith.Int
+\import Order.LinearOrder
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Coherence (paste)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Composite
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.Cover
+\import Homotopy.Spectrum.Pages
+\import Homotopy.Spectrum.Section
+\import Homotopy.Spectrum.Triangle
+\import Homotopy.Spectrum.Window
+\import Order.PartialOrder
+\import Paths
+
+\open ZFree (intModule, intLinear)
+\open towerCouple (Dg, le1, windowMap)
+\open towerWindows (kapW, lV, lW, lS, topD, degD, shortP, lowD, shortD, outD)
+
+-- | The page morphism of geometric window representatives induced by a map of spectra $v : X \to X'$.
+-- On a long window $[a,a+n+1)$ it uses the square pasted from the adjacent transition squares.
+\func pageMap.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap.{u} X X') (n : Nat)
+  : WindowMap.{u} {towerCouple.{u} X} {towerCouple.{u} X'} {n} (towerCouple.map.{u} v) (towerWindows.{u} X n) (towerWindows.{u} X' n) \cowith
+  | w y => intLinear (SpCoHom.map.{u} {B} {Window.{u} X (lW n y.1)} {Window.{u} X' (lW n y.1)} (longMap.{u} v (le1 y.1) (lV n y.1)) y.2)
+  | s y => intLinear (SpCoHom.map.{u} {B} {Window.{u} X (lS n y)} {Window.{u} X' (lS n y)} (windowMap.{u} v (lS n y)) (ipred (outD y).2))
+  | w-rho y t => upper-natural.{u} v (le1 y.1) (lV n y.1) y.2 t
+  | w-delta y t => kapW-nat.{u} v (lW n y.1) (longSq.{u} v (le1 y.1) (lV n y.1)) (topD n y) (degD n y) t
+  | w-dshort y t => CoupleMap.g-j {towerCouple.map.{u} v} (shortP n y) _
+                    *> pmap (Couple.j {towerCouple.{u} X'} (shortP n y)) (kapW-nat.{u} v (lW n y.1) (longSq.{u} v (le1 y.1) (lV n y.1)) (topD n y) (degD n y) t)
+  | s-short y x => CoupleMap.g-j {towerCouple.map.{u} v} (GradedMap.pre {Bi IntRing} y (0, 0)) _
+                   *> pmap (Couple.j {towerCouple.{u} X'} (GradedMap.pre {Bi IntRing} y (0, 0))) (kapW-nat.{u} v (lS n y) (SpCover.trans-natural.{u} v (lS n y)) idp (isuc_ipred _) x)
+  | s-tower y x => kapW-nat.{u} v (lS n y) (SpCover.trans-natural.{u} v (lS n y)) idp (isuc_ipred _) x
+  \where {
+    -- | The square on a composite transition $t_{s,p}$ pasted from the squares of $t_{q,p}$ and $t_{s,q}$.
+    \func longSq.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap.{u} X X') {p q s : Int} (le1 : p <= q) (le2 : q <= s)
+      : SpMap.comp.{u} {B} {SpCover.{u} X s} {SpCover.{u} X p} {SpCover.{u} X' p} (SpCover.map.{u} v p) (SpCover.trans.{u} X (<=-transitive le1 le2))
+        = {SpMap.{u} (SpCover.{u} X s) (SpCover.{u} X' p)}
+          SpMap.comp.{u} {B} {SpCover.{u} X s} {SpCover.{u} X' s} {SpCover.{u} X' p} (SpCover.trans.{u} X' (<=-transitive le1 le2)) (SpCover.map.{u} v s)
+      => outer.{u} {B} {SpCover.{u} X s} {SpCover.{u} X q} {SpCover.{u} X p} {SpCover.{u} X' s} {SpCover.{u} X' q} {SpCover.{u} X' p} (SpCover.trans.{u} X le2) (SpCover.trans.{u} X le1) (SpCover.trans.{u} X' le2) (SpCover.trans.{u} X' le1)
+                   (SpCover.map.{u} v s) (SpCover.map.{u} v q) (SpCover.map.{u} v p) (SpCover.trans-natural.{u} v le2) (SpCover.trans-natural.{u} v le1)
+                   (SpCover.trans.comp.{u} X le1 le2) (SpCover.trans.comp.{u} X' le1 le2)
+
+    \func longMap.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap.{u} X X') {p q s : Int} (le1 : p <= q) (le2 : q <= s)
+      : SpMap.{u} (Window.{u} X (<=-transitive le1 le2)) (Window.{u} X' (<=-transitive le1 le2))
+      => SpMap.suspend.{u} {B} {SpFib.{u} {B} {SpCover.{u} X s} {SpCover.{u} X p} (SpCover.trans.{u} X (<=-transitive le1 le2))}
+                           {SpFib.{u} {B} {SpCover.{u} X' s} {SpCover.{u} X' p} (SpCover.trans.{u} X' (<=-transitive le1 le2))}
+           (SpFib-map.{u} {B} {SpCover.{u} X s} {SpCover.{u} X p} {SpCover.{u} X' s} {SpCover.{u} X' p}
+                          (SpCover.trans.{u} X (<=-transitive le1 le2)) (SpCover.trans.{u} X' (<=-transitive le1 le2)) (SpCover.map.{u} v s) (SpCover.map.{u} v p)
+                          (longSq.{u} v le1 le2))
+
+    -- | Restriction of the long window to its bottom layer commutes with the induced maps.
+    \lemma upper-natural.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap.{u} X X') {p q s : Int} (le1 : p <= q) (le2 : q <= s) (m : Int)
+                             (t : SpCoHom.{u} (Window.{u} X (<=-transitive le1 le2)) m)
+      : SpCoHom.map.{u} {B} {Window.{u} X le1} {Window.{u} X' le1} (windowMap.{u} v le1) m (Window.upper.{u} X le1 le2 m t)
+        = Window.upper.{u} X' le1 le2 m (SpCoHom.map.{u} {B} {Window.{u} X (<=-transitive le1 le2)} {Window.{u} X' (<=-transitive le1 le2)} (longMap.{u} v le1 le2) m t)
+      => upper-gen.{u} {B} {SpCover.{u} X s} {SpCover.{u} X q} {SpCover.{u} X p} {SpCover.{u} X' s} {SpCover.{u} X' q} {SpCover.{u} X' p} (SpCover.trans.{u} X le2) (SpCover.trans.{u} X le1) (SpCover.trans.{u} X' le2) (SpCover.trans.{u} X' le1)
+                       (SpCover.map.{u} v s) (SpCover.map.{u} v q) (SpCover.map.{u} v p) (SpCover.trans-natural.{u} v le2) (SpCover.trans-natural.{u} v le1)
+                       (SpCover.trans.comp.{u} X le1 le2) (SpCover.trans.comp.{u} X' le1 le2) m t
+
+
+    -- | The pasted square of spectrum maps, $y(gf) = (g'f')a$.
+    \sfunc spPaste.{u} {B : \Type u} {A Y Z A' Y' Z' : Spectrum.{u} B} {f : SpMap.{u} A Y} {g : SpMap.{u} Y Z} {f' : SpMap.{u} A' Y'} {g' : SpMap.{u} Y' Z'}
+                      {a : SpMap.{u} A A'} {x : SpMap.{u} Y Y'} {y : SpMap.{u} Z Z'}
+                      (P2 : SpMap.comp.{u} y g = {SpMap.{u} Y Z'} SpMap.comp.{u} g' x) (P1 : SpMap.comp.{u} x f = {SpMap.{u} A Y'} SpMap.comp.{u} f' a)
+      : SpMap.comp.{u} y (SpMap.comp.{u} g f) = {SpMap.{u} A Z'} SpMap.comp.{u} (SpMap.comp.{u} g' f') a
+      => SpMap.comp-assoc.{u} y g f *> pmap (\lam (k : SpMap.{u} Y Z') => SpMap.comp.{u} k f) P2 *> inv (SpMap.comp-assoc.{u} g' x f)
+         *> pmap (SpMap.comp.{u} g') P1 *> SpMap.comp-assoc.{u} g' f' a
+
+    \sfunc outer.{u} {B : \Type u} {A Y Z A' Y' Z' : Spectrum.{u} B} (f : SpMap.{u} A Y) (g : SpMap.{u} Y Z) (f' : SpMap.{u} A' Y') (g' : SpMap.{u} Y' Z')
+                    (a : SpMap.{u} A A') (x : SpMap.{u} Y Y') (y : SpMap.{u} Z Z')
+                    (P1 : SpMap.comp.{u} x f = {SpMap.{u} A Y'} SpMap.comp.{u} f' a) (P2 : SpMap.comp.{u} y g = {SpMap.{u} Y Z'} SpMap.comp.{u} g' x)
+                    {k : SpMap.{u} A Z} (C : SpMap.comp.{u} g f = k) {k' : SpMap.{u} A' Z'} (C' : SpMap.comp.{u} g' f' = k')
+      : SpMap.comp.{u} y k = {SpMap.{u} A Z'} SpMap.comp.{u} k' a
+      => pmap (SpMap.comp.{u} y) (inv C) *> spPaste.{u} P2 P1 *> pmap (\lam (j : SpMap.{u} A' Z') => SpMap.comp.{u} j a) C'
+
+    \lemma upper-gen.{u} {B : \Type u} {A Y Z A' Y' Z' : Spectrum.{u} B} (f : SpMap.{u} A Y) (g : SpMap.{u} Y Z) (f' : SpMap.{u} A' Y') (g' : SpMap.{u} Y' Z')
+                         (a : SpMap.{u} A A') (x : SpMap.{u} Y Y') (y : SpMap.{u} Z Z')
+                         (P1 : SpMap.comp.{u} x f = {SpMap.{u} A Y'} SpMap.comp.{u} f' a) (P2 : SpMap.comp.{u} y g = {SpMap.{u} Y Z'} SpMap.comp.{u} g' x)
+                         {k : SpMap.{u} A Z} (C : SpMap.comp.{u} g f = k) {k' : SpMap.{u} A' Z'} (C' : SpMap.comp.{u} g' f' = k') (m : Int) (t : SpCoHom.{u} (SpCof.{u} k) m)
+      : SpCoHom.map.{u} {B} {SpCof.{u} g} {SpCof.{u} g'} (SpMap.suspend.{u} {B} {SpFib.{u} g} {SpFib.{u} g'} (SpFib-map.{u} g g' x y P2)) m (Window.upperG.{u} f g C m t)
+        = Window.upperG.{u} f' g' C' m (SpCoHom.map.{u} {B} {SpCof.{u} k} {SpCof.{u} k'}
+                                          (SpMap.suspend.{u} {B} {SpFib.{u} k} {SpFib.{u} k'} (SpFib-map.{u} k k' a y (outer.{u} f g f' g' a x y P1 P2 C C'))) m t)
+      \elim k, C, k', C'
+      | _, idp, _, idp =>
+        pmap (SpCoHom.map.{u} {B} {SpCof.{u} g} {SpCof.{u} g'} (SpMap.suspend.{u} {B} {SpFib.{u} g} {SpFib.{u} g'} (SpFib-map.{u} g g' x y P2)) m)
+             (pmap (Window.pre.{u} f g m) (Window.congr-id.{u} {B} {SpFib.{u} (SpMap.comp.{u} g f)} m t))
+        *> pmap (\lam (h : AddGroupHom (SpCoHom.{u} (SpFib.{u} (SpMap.comp.{u} g f)) (isuc m)) (SpCoHom.{u} (SpFib.{u} g') (isuc m))) => h t)
+                (windowNatural-pre.{u} f g f' g' a x y P1 P2 (spPaste.{u} P2 P1) (pairPaste.{u} f g f' g' a x y P1 P2) (isuc m))
+        *> pmap (Window.pre.{u} f' g' m)
+                (pmap (\lam (P : SpMap.comp.{u} y (SpMap.comp.{u} g f) = {SpMap.{u} A Z'} SpMap.comp.{u} (SpMap.comp.{u} g' f') a) =>
+                        SpCoHom.map.{u} {B} {SpCof.{u} (SpMap.comp.{u} g f)} {SpCof.{u} (SpMap.comp.{u} g' f')}
+                                        (SpMap.suspend.{u} {B} {SpFib.{u} (SpMap.comp.{u} g f)} {SpFib.{u} (SpMap.comp.{u} g' f')}
+                                                           (SpFib-map.{u} (SpMap.comp.{u} g f) (SpMap.comp.{u} g' f') a y P)) m t)
+                      (inv ((\peval outer.{u} f g f' g' a x y P1 P2 idp idp) *> idp_*> (spPaste.{u} P2 P1)))
+                 *> inv (Window.congr-id.{u} {B} {SpFib.{u} (SpMap.comp.{u} g' f')} m _))
+
+    -- | Pointwise, the pasted square is the composite of the two squares.
+    \func pairPaste.{u} {B : \Type u} {A Y Z A' Y' Z' : Spectrum.{u} B} (f : SpMap.{u} A Y) (g : SpMap.{u} Y Z) (f' : SpMap.{u} A' Y') (g' : SpMap.{u} Y' Z')
+                        (a : SpMap.{u} A A') (x : SpMap.{u} Y Y') (y : SpMap.{u} Z Z')
+                        (P1 : SpMap.comp.{u} x f = {SpMap.{u} A Y'} SpMap.comp.{u} f' a) (P2 : SpMap.comp.{u} y g = {SpMap.{u} Y Z'} SpMap.comp.{u} g' x)
+      : PairMap-paste.{u} f g f' g' a x y P1 P2 (spPaste.{u} P2 P1)
+      => \lam n b a0 => pmap (\lam (P : SpMap.comp.{u} y (SpMap.comp.{u} g f) = {SpMap.{u} A Z'} SpMap.comp.{u} (SpMap.comp.{u} g' f') a) =>
+                                ->*.happly (pmap (\lam (F : SpMap.{u} A Z') => F.map n b) P) a0) (\peval spPaste.{u} P2 P1)
+                        *> pmap (\lam p => ->*.happly p a0)
+                             (paste.dist (\lam (F : SpMap.{u} A Z') => F.map n b) (SpMap.comp-assoc.{u} y g f) (pmap (\lam (k : SpMap.{u} Y Z') => SpMap.comp.{u} k f) P2)
+                                         (SpMap.comp-assoc.{u} g' x f) (pmap (SpMap.comp.{u} g') P1) (SpMap.comp-assoc.{u} g' f' a))
+                        *> paste-happly (pmap (\lam (F : SpMap.{u} Y Z') => F.map n b) P2) (pmap (\lam (F : SpMap.{u} A Y') => F.map n b) P1) a0
+
+    \func paste-happly {X0 Y0 Z0 X1 Y1 Z1 : Pointed} {f : X0 ->* Y0} {g : Y0 ->* Z0} {F : X1 ->* Y1} {G : Y1 ->* Z1}
+                       {d0 : X0 ->* X1} {d1 : Y0 ->* Y1} {d2 : Z0 ->* Z1} (t : d2 ->*.∘* g = G ->*.∘* d1) (s : d1 ->*.∘* f = F ->*.∘* d0) (z : X0)
+      : ->*.happly (paste t s) z = ->*.happly t (f.1 z) *> pmap G.1 (->*.happly s z)
+      => paste.dist (\lam (h : X0 ->* Z1) => h.1 z) (->*.compose-assoc d2 g f) (pmap (->*.∘* f) t) (->*.compose-assoc G d1 f) (pmap (G ->*.∘*) s) (->*.compose-assoc G F d0)
+         *> idp_*> _ *> pmap (->*.happly t (f.1 z) *>) (idp_*> _)
+
+    -- | $\kappa$ commutes with the map of cofibres induced by any square.
+    \lemma kapW-nat.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap.{u} X X') {p q : Int} (le : p <= q)
+                        (P : SpMap.comp.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} {SpCover.{u} X' p} (SpCover.map.{u} v p) (SpCover.trans.{u} X le)
+                             = {SpMap.{u} (SpCover.{u} X q) (SpCover.{u} X' p)}
+                             SpMap.comp.{u} {B} {SpCover.{u} X q} {SpCover.{u} X' q} {SpCover.{u} X' p} (SpCover.trans.{u} X' le) (SpCover.map.{u} v q))
+                        {q' : Int} (sq : q = q') {m m' : Int} (e : isuc m = m') (t : SpCoHom.{u} (Window.{u} X le) m)
+      : SpCoHom.map.{u} {B} {SpCover.{u} X q'} {SpCover.{u} X' q'} (SpCover.map.{u} v q') m' (kapW.{u} X le sq e t)
+        = kapW.{u} X' le sq e (SpCoHom.map.{u} {B} {Window.{u} X le} {Window.{u} X' le}
+                                (SpMap.suspend.{u} {B} {SpFib.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} (SpCover.trans.{u} X le)} {SpFib.{u} {B} {SpCover.{u} X' q} {SpCover.{u} X' p} (SpCover.trans.{u} X' le)}
+                                                   (SpFib-map.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} {SpCover.{u} X' q} {SpCover.{u} X' p} (SpCover.trans.{u} X le) (SpCover.trans.{u} X' le) (SpCover.map.{u} v q) (SpCover.map.{u} v p) P)) m t)
+      \elim q', sq, m', e
+      | _, idp, _, idp =>
+        windowBoundary.sign-natural (odd m) (SpCoHom.map.{u} {B} {SpCover.{u} X q} {SpCover.{u} X' q} (SpCover.map.{u} v q) (isuc m)) _
+        *> pmap (windowBoundary.sign (odd m) (SpCoHom.{u} (SpCover.{u} X' q) (isuc m)))
+                (pmap (\lam (h : AddGroupHom (SpCoHom.{u} (Window.{u} X le) m) (SpCoHom.{u} (Spectrum.suspend.{u} (SpCover.{u} X' q)) m)) => h t)
+                      (SpCoHom.map-square.{u} {B} {Window.{u} X le} {Spectrum.suspend.{u} (SpCover.{u} X q)} {Window.{u} X' le} {Spectrum.suspend.{u} (SpCover.{u} X' q)}
+                                              (SpCof.incl.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} (SpCover.trans.{u} X le)) (SpMap.suspend.{u} {B} {SpCover.{u} X q} {SpCover.{u} X' q} (SpCover.map.{u} v q))
+                                              (SpMap.suspend.{u} {B} {SpFib.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} (SpCover.trans.{u} X le)} {SpFib.{u} {B} {SpCover.{u} X' q} {SpCover.{u} X' p} (SpCover.trans.{u} X' le)}
+                                                                 (SpFib-map.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} {SpCover.{u} X' q} {SpCover.{u} X' p} (SpCover.trans.{u} X le) (SpCover.trans.{u} X' le) (SpCover.map.{u} v q) (SpCover.map.{u} v p) P))
+                                              (SpCof.incl.{u} {B} {SpCover.{u} X' q} {SpCover.{u} X' p} (SpCover.trans.{u} X' le)) m
+                                              (\lam b t' => inv (pmap __.1 (SpFib-map.pt.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} {SpCover.{u} X' q} {SpCover.{u} X' p} (SpCover.trans.{u} X le) (SpCover.trans.{u} X' le) (SpCover.map.{u} v q) (SpCover.map.{u} v p) P
+                                                                                               (isuc m) b t')))))
+  }

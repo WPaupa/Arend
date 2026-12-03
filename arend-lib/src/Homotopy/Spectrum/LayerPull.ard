@@ -1,0 +1,186 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat
+\import Algebra.Group.GroupHom
+\import Algebra.Meta
+\import Algebra.Monoid
+\import Arith.Int
+\import Category (Iso)
+\import Function.Iterate (iterr)
+\import Homotopy.EilenbergMacLane.Definition (K)
+\import Homotopy.FiberSequence (PointedFib)
+\import Homotopy.HomotopyGroup
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Composite
+\import Homotopy.Spectrum.Cover
+\import Homotopy.Spectrum.EilenbergMacLane
+\import Homotopy.Spectrum.Layer
+\import Homotopy.Spectrum.Section
+\import Homotopy.Spectrum.Triangle
+\import Order.LinearOrder
+\import Paths
+\import Paths.Meta
+\import Set (in0)
+
+\open ->* (∘*)
+\open PointedEquiv (∘~)
+\open Layer (coeff, recognize, isEquiv, coHomIso, trunc, phi, compat, base-deg, lv, projIso, jPi, j)
+
+-- | Base change of $H^n(Q^1_a X) \cong H^{n+a}(B;\pi_a X)$ along $h : B' \to B$.
+\lemma coHomIso-pull.{u} {B' B : \Type u} (h : B' -> B) (X : Spectrum.{u} B) (a n : Int) (c : SpCoHom.{u} (Layer.{u} X a) n)
+  : Iso.f {coHomIso.{u} (Spectrum.pull.{u} h X) a n}
+          (SpCoHom.map.{u} {B'} {Spectrum.pull.{u} h (Layer.{u} X a)} {Layer.{u} (Spectrum.pull.{u} h X) a} (pullD.{u} h X a) n (SpCoHom.pullback.{u} h (Layer.{u} X a) n c))
+    = SpCoHom.pullback.{u} h (EMSpectrum.{u} (coeff.{u} X a)) (n + a) (Iso.f {coHomIso.{u} X a n} c)
+  => \let | e => SpCoHom.mapIso.{u} {B} {Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} X a))} {Layer.{u} X a} (recognize.{u} X a) (isEquiv.{u} X a) n
+          | e' => SpCoHom.mapIso.{u} {B'} {Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} (Spectrum.pull.{u} h X) a))} {Layer.{u} (Spectrum.pull.{u} h X) a}
+                                    (recognize.{u} (Spectrum.pull.{u} h X) a) (isEquiv.{u} (Spectrum.pull.{u} h X) a) n
+          | d => Iso.hinv {e} c
+          | d' => SpCoHom.pullback.{u} h (Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} X a))) n d
+          | sh' => SpCoHom.shiftIso.{u} a (EMSpectrum.{u} (coeff.{u} (Spectrum.pull.{u} h X) a)) n
+     \in pmap (\lam (z : SpCoHom.{u} (Layer.{u} X a) n) => Iso.f {sh'}
+                (Iso.hinv {e'} (SpCoHom.map.{u} {B'} {Spectrum.pull.{u} h (Layer.{u} X a)} {Layer.{u} (Spectrum.pull.{u} h X) a} (pullD.{u} h X a) n
+                                  (SpCoHom.pullback.{u} h (Layer.{u} X a) n z))))
+             (inv (pmap (\lam (k : AddGroupHom (SpCoHom.{u} (Layer.{u} X a) n) (SpCoHom.{u} (Layer.{u} X a) n)) => k c) (Iso.f_hinv {e})))
+        *> pmap (\lam (z : SpCoHom.{u} (Spectrum.pull.{u} h (Layer.{u} X a)) n) => Iso.f {sh'}
+                  (Iso.hinv {e'} (SpCoHom.map.{u} {B'} {Spectrum.pull.{u} h (Layer.{u} X a)} {Layer.{u} (Spectrum.pull.{u} h X) a} (pullD.{u} h X a) n z)))
+                (pmap (\lam (k : AddGroupHom (SpCoHom.{u} (Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} X a))) n) (SpCoHom.{u} (Spectrum.pull.{u} h (Layer.{u} X a)) n)) => k d)
+                      (SpCoHom.pullback-map.{u} h {Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} X a))} {Layer.{u} X a} (recognize.{u} X a) n))
+        *> pmap (\lam (z : SpCoHom.{u} (Layer.{u} (Spectrum.pull.{u} h X) a) n) => Iso.f {sh'} (Iso.hinv {e'} z))
+                (pmap (\lam (k : AddGroupHom (SpCoHom.{u} (Spectrum.pull.{u} h (Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} X a)))) n) (SpCoHom.{u} (Layer.{u} (Spectrum.pull.{u} h X) a) n)) => k d')
+                      (SpCoHom.map-square.{u} {B'} {Spectrum.pull.{u} h (Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} X a)))} {Spectrum.pull.{u} h (Layer.{u} X a)}
+                                              {Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} (Spectrum.pull.{u} h X) a))} {Layer.{u} (Spectrum.pull.{u} h X) a}
+                                              (SpMap.pull.{u} {B'} {B} h {Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} X a))} {Layer.{u} X a} (recognize.{u} X a)) (pullD.{u} h X a)
+                                              (pullEM.{u} h X a) (recognize.{u} (Spectrum.pull.{u} h X) a) n
+                                              (\lam b t => ->*.happly {(Spectrum.pull.{u} h (Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} X a)))).level n b} {(Layer.{u} (Spectrum.pull.{u} h X) a).level n b}
+                                                                      (pullSq.{u} h X a n b) t)))
+        *> pmap (Iso.f {sh'})
+                (pmap (\lam (k : AddGroupHom (SpCoHom.{u} (Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} (Spectrum.pull.{u} h X) a))) n)
+                                             (SpCoHom.{u} (Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} (Spectrum.pull.{u} h X) a))) n))
+                        => k (SpCoHom.map.{u} {B'} {Spectrum.pull.{u} h (Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} X a)))} {Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} (Spectrum.pull.{u} h X) a))}
+                                              (pullEM.{u} h X a) n d'))
+                      (Iso.hinv_f {e'}))
+        *> shift-pull.{u} h X a n d
+  \where {
+    -- | $\Sigma^a$ of the pulled-back EM spectrum, compared with the shift of the pullback.
+    \func pullEM.{u} {B' B : \Type u} (h : B' -> B) (X : Spectrum.{u} B) (a : Int)
+      : SpMap.{u} (Spectrum.pull.{u} h (Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} X a)))) (Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} (Spectrum.pull.{u} h X) a)))
+      => SpMap.comp.{u} {B'} {Spectrum.pull.{u} h (Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} X a)))} {Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} (Spectrum.pull.{u} h X) a))}
+                    {Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} (Spectrum.pull.{u} h X) a))}
+                    (SpMap.shift.{u} {B'} a {EMSpectrum.{u} (coeff.{u} (Spectrum.pull.{u} h X) a)} {EMSpectrum.{u} (coeff.{u} (Spectrum.pull.{u} h X) a)}
+                                 (EMSpectrum.map.{u} {B'} {coeff.{u} (Spectrum.pull.{u} h X) a} {coeff.{u} (Spectrum.pull.{u} h X) a} (\lam b => AddGroupHom.id)))
+                    (pullShift.{u} h a (EMSpectrum.{u} (coeff.{u} X a)))
+
+    \lemma shift-pull.{u} {B' B : \Type u} (h : B' -> B) (X : Spectrum.{u} B) (a n : Int) (d : SpCoHom.{u} (Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} X a))) n)
+      : Iso.f {SpCoHom.shiftIso.{u} a (EMSpectrum.{u} (coeff.{u} (Spectrum.pull.{u} h X) a)) n}
+              (SpCoHom.map.{u} {B'} {Spectrum.pull.{u} h (Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} X a)))} {Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} (Spectrum.pull.{u} h X) a))}
+                               (pullEM.{u} h X a) n (SpCoHom.pullback.{u} h (Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} X a))) n d))
+        = SpCoHom.pullback.{u} h (EMSpectrum.{u} (coeff.{u} X a)) (n + a) (Iso.f {SpCoHom.shiftIso.{u} a (EMSpectrum.{u} (coeff.{u} X a)) n} d) \elim d
+      | in0 s => pmap in0 (Sec.ext \lam b => EMSpectrum.levelMap-id (coeff.{u} X a (h b)) (n + a) (s (h b)))
+
+    \func pullShift.{u} {B' B : \Type u} (h : B' -> B) (a : Int) (S : Spectrum.{u} B) : SpMap.{u} (Spectrum.pull.{u} h (Spectrum.shift.{u} a S)) (Spectrum.shift.{u} a (Spectrum.pull.{u} h S)) \cowith
+      | map n b => ->*.id
+      | square n b => ps-sq h S (isuc_+ n a) b
+      \where
+        \func ps-sq.{u} {B' B : \Type u} (h : B' -> B) (S : Spectrum.{u} B) {x y : Int} (c : isuc x = y) (b : B')
+          : (loopEquiv (Spectrum.cast (Spectrum.pull.{u} h S) c b) ∘~ S.deloop x (h b)).map ∘* ->*.id
+            = Loop-Func (->*.id {S.level y (h b)}) ∘* (loopEquiv (Spectrum.cast S c (h b)) ∘~ S.deloop x (h b)).map \elim y, c
+          | _, idp => ->*.compose-id (loopEquiv (PointedEquiv.id {S.level (isuc x) (h b)}) ∘~ S.deloop x (h b)).map
+                      *> inv (pmap (\lam (g : Loop (S.level (isuc x) (h b)) ->* Loop (S.level (isuc x) (h b))) => g ∘* (loopEquiv (PointedEquiv.id {S.level (isuc x) (h b)}) ∘~ S.deloop x (h b)).map)
+                                   (Loop-Func-id {S.level (isuc x) (h b)})
+                              *> idl (loopEquiv (PointedEquiv.id {S.level (isuc x) (h b)}) ∘~ S.deloop x (h b)).map)
+
+    \func idl {X Y : Pointed} (f : X ->* Y) : ->*.id ∘* f = f => ->*.ext (\lam _ => idp) (idp_*> _)
+
+    \func pullD.{u} {B' B : \Type u} (h : B' -> B) (X : Spectrum.{u} B) (a : Int) : SpMap.{u} (Spectrum.pull.{u} h (Layer.{u} X a)) (Layer.{u} (Spectrum.pull.{u} h X) a)
+      => SpMap.suspend.{u} {B'} {SpFib.{u} {B'} {Spectrum.pull.{u} h (SpCover.{u} X (isuc a))} {Spectrum.pull.{u} h (SpCover.{u} X a)} (SpMap.pull.{u} {B'} {B} h {SpCover.{u} X (isuc a)} {SpCover.{u} X a} (SpCover.step.{u} X a))}
+                       {SpFib.{u} {B'} {SpCover.{u} (Spectrum.pull.{u} h X) (isuc a)} {SpCover.{u} (Spectrum.pull.{u} h X) a} (SpCover.step.{u} (Spectrum.pull.{u} h X) a)}
+           (SpFib-congr.{u} {B'} {Spectrum.pull.{u} h (SpCover.{u} X (isuc a))} {Spectrum.pull.{u} h (SpCover.{u} X a)} {SpMap.pull.{u} {B'} {B} h {SpCover.{u} X (isuc a)} {SpCover.{u} X a} (SpCover.step.{u} X a)}
+                        {SpCover.step.{u} (Spectrum.pull.{u} h X) a} (SpCover.trans-pull.{u} h X (LinearOrder.<_<= id<isuc)))
+
+    -- | The recognition maps of $X$ and $h^*X$ commute with the comparison maps at every level.
+    \func pullSq.{u} {B' B : \Type u} (h : B' -> B) (X : Spectrum.{u} B) (a n : Int) (b : B')
+      => SpMap.natAll.{u} {B'} {Spectrum.pull.{u} h (Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} X a)))} {Spectrum.pull.{u} h (Layer.{u} X a)}
+                          {Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} (Spectrum.pull.{u} h X) a))} {Layer.{u} (Spectrum.pull.{u} h X) a}
+                          (SpMap.pull.{u} {B'} {B} h {Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} X a))} {Layer.{u} X a} (recognize.{u} X a)) (recognize.{u} (Spectrum.pull.{u} h X) a)
+                          (pullEM.{u} h X a) (pullD.{u} h X a) (Spectrum.lowest a) (\lam k b' => pullHi.{u} h X a k b') n b
+
+    \func pullHi.{u} {B' B : \Type u} (h : B' -> B) (X : Spectrum.{u} B) (a : Int) (k : Nat) (b : B')
+      : SpMap.Sq.{u} {B'} {Spectrum.pull.{u} h (Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} X a)))} {Spectrum.pull.{u} h (Layer.{u} X a)}
+                 {Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} (Spectrum.pull.{u} h X) a))} {Layer.{u} (Spectrum.pull.{u} h X) a}
+                 (SpMap.pull.{u} {B'} {B} h {Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} X a))} {Layer.{u} X a} (recognize.{u} X a)) (recognize.{u} (Spectrum.pull.{u} h X) a) (pullEM.{u} h X a) (pullD.{u} h X a) (lv a k) b
+      => pmap (->*.compose {EMLevel (coeff.{u} X a (h b)) (lv a k + a)} {(Layer.{u} X a).level (lv a k) (h b)} {(Layer.{u} (Spectrum.pull.{u} h X) a).level (lv a k) b}
+                           ((pullD.{u} h X a).map (lv a k) b))
+              (hiPull.{u} h X a k b)
+         *> EMSpectrum.recognize.natural.{u} {B'} {Spectrum.pull.{u} h (Layer.{u} X a)} {Layer.{u} (Spectrum.pull.{u} h X) a} {coeff.{u} (Spectrum.pull.{u} h X) a} {coeff.{u} (Spectrum.pull.{u} h X) a}
+              a (Spectrum.lowest a) (base-deg a) (\lam k' b' => trunc.{u} X a k' (h b')) (trunc.{u} (Spectrum.pull.{u} h X) a)
+              (\lam k' b' => phi.{u} X a k' (h b')) (phi.{u} (Spectrum.pull.{u} h X) a) (pullD.{u} h X a) (\lam _ => AddGroupHom.id) (pullNat.{u} h X a) k b
+         *> pmap (\lam (H : EMLevel (coeff.{u} X a (h b)) (lv a k + a) ->* (Layer.{u} (Spectrum.pull.{u} h X) a).level (lv a k) b) =>
+                   ->*.compose {EMLevel (coeff.{u} X a (h b)) (lv a k + a)} {EMLevel (coeff.{u} X a (h b)) (lv a k + a)} {(Layer.{u} (Spectrum.pull.{u} h X) a).level (lv a k) b}
+                               H (EMSpectrum.levelMap (AddGroupHom.id {coeff.{u} X a (h b)}) (lv a k + a)))
+                 (inv (SpMap.fromAboveNat.high-eq.{u} {B'} {Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} (Spectrum.pull.{u} h X) a))} {Layer.{u} (Spectrum.pull.{u} h X) a} (Spectrum.lowest a)
+                                                  (EMSpectrum.recognize.hiR.{u} (Layer.{u} (Spectrum.pull.{u} h X) a) (coeff.{u} (Spectrum.pull.{u} h X) a) a (Spectrum.lowest a) (base-deg a)
+                                                                                (trunc.{u} (Spectrum.pull.{u} h X) a) (phi.{u} (Spectrum.pull.{u} h X) a))
+                                                  (EMSpectrum.recognize.sqK.{u} (Layer.{u} (Spectrum.pull.{u} h X) a) (coeff.{u} (Spectrum.pull.{u} h X) a) a (Spectrum.lowest a) (base-deg a)
+                                                                                (trunc.{u} (Spectrum.pull.{u} h X) a) (phi.{u} (Spectrum.pull.{u} h X) a) (compat.{u} (Spectrum.pull.{u} h X) a))
+                                                  k b))
+         *> inv (pmap (->*.compose {EMLevel (coeff.{u} X a (h b)) (lv a k + a)} {EMLevel (coeff.{u} X a (h b)) (lv a k + a)} {(Layer.{u} (Spectrum.pull.{u} h X) a).level (lv a k) b}
+                                   ((recognize.{u} (Spectrum.pull.{u} h X) a).map (lv a k) b))
+                      (->*.compose-id (EMSpectrum.levelMap (AddGroupHom.id {coeff.{u} X a (h b)}) (lv a k + a))))
+
+    \func hiPull.{u} {B' B : \Type u} (h : B' -> B) (X : Spectrum.{u} B) (a : Int) (k : Nat) (b : B')
+      : (recognize.{u} X a).map (lv a k) (h b)
+        = EMSpectrum.recognize.hiR.{u} (Spectrum.pull.{u} h (Layer.{u} X a)) (coeff.{u} (Spectrum.pull.{u} h X) a) a (Spectrum.lowest a) (base-deg a)
+                                       (\lam k' b' => trunc.{u} X a k' (h b')) (\lam k' b' => phi.{u} X a k' (h b')) k b
+      => SpMap.fromAboveNat.high-eq.{u} {B} {Spectrum.shift.{u} a (EMSpectrum.{u} (coeff.{u} X a))} {Layer.{u} X a} (Spectrum.lowest a)
+                                    (EMSpectrum.recognize.hiR.{u} (Layer.{u} X a) (coeff.{u} X a) a (Spectrum.lowest a) (base-deg a) (trunc.{u} X a) (phi.{u} X a))
+                                    (EMSpectrum.recognize.sqK.{u} (Layer.{u} X a) (coeff.{u} X a) a (Spectrum.lowest a) (base-deg a) (trunc.{u} X a) (phi.{u} X a) (compat.{u} X a))
+                                    k (h b)
+         *> pmap (\lam (H : K (coeff.{u} X a (h b)) (suc (suc k)) ->* (Layer.{u} X a).level (lv a k) (h b)) =>
+                   ->*.compose {EMLevel (coeff.{u} X a (h b)) (lv a k + a)} {K (coeff.{u} X a (h b)) (suc (suc k))} {(Layer.{u} X a).level (lv a k) (h b)}
+                               H (EMSpectrum.recognize.emCast (coeff.{u} X a (h b)) (EMSpectrum.recognize.lq a (Spectrum.lowest a) (base-deg a) k)))
+                 (EMSpectrum.recognize.hiR.KR-eval.{u} (Layer.{u} X a) (coeff.{u} X a) a (Spectrum.lowest a) (base-deg a) (trunc.{u} X a) (phi.{u} X a) k (h b)
+                  *> inv (EMSpectrum.recognize.hiR.KR-eval.{u} (Spectrum.pull.{u} h (Layer.{u} X a)) (coeff.{u} (Spectrum.pull.{u} h X) a) a (Spectrum.lowest a) (base-deg a)
+                                                              (\lam k' b' => trunc.{u} X a k' (h b')) (\lam k' b' => phi.{u} X a k' (h b')) k b))
+
+    \lemma pullNat.{u} {B' B : \Type u} (h : B' -> B) (X : Spectrum.{u} B) (a : Int) (k : Nat) (b : B')
+      : piGroupMap (suc k) {(Spectrum.pull.{u} h (Layer.{u} X a)).level (lv a k) b} {(Layer.{u} (Spectrum.pull.{u} h X) a).level (lv a k) b} ((pullD.{u} h X a).map (lv a k) b)
+          GroupHom.∘ Iso.f {phi.{u} X a k (h b)}
+        = {GroupHom (AbGroup.toCGroup (coeff.{u} X a (h b))) (PiGroup (suc k) ((Layer.{u} (Spectrum.pull.{u} h X) a).level (lv a k) b))}
+          Iso.f {phi.{u} (Spectrum.pull.{u} h X) a k b} GroupHom.∘ EMSpectrum.cHom (AddGroupHom.id {coeff.{u} X a (h b)})
+      => exts (pullNat-pt.{u} h X a k b)
+
+    \lemma pullNat-pt.{u} {B' B : \Type u} (h : B' -> B) (X : Spectrum.{u} B) (a : Int) (k : Nat) (b : B') (x : coeff.{u} X a (h b))
+      : piMap (suc (suc k)) {(Spectrum.pull.{u} h (Layer.{u} X a)).level (lv a k) b} {(Layer.{u} (Spectrum.pull.{u} h X) a).level (lv a k) b} ((pullD.{u} h X a).map (lv a k) b)
+              (jPi.{u} X a k (h b) (Iso.hinv {projIso.{u} X a k (h b)} (Spectrum.Pi.up.{u} X a (h b) k x)))
+        = jPi.{u} (Spectrum.pull.{u} h X) a k b (Iso.hinv {projIso.{u} (Spectrum.pull.{u} h X) a k b} (Spectrum.Pi.up.{u} (Spectrum.pull.{u} h X) a b k x))
+      => pullJ.{u} h X a k b (Iso.hinv {projIso.{u} X a k (h b)} (Spectrum.Pi.up.{u} X a (h b) k x))
+         *> pmap (jPi.{u} (Spectrum.pull.{u} h X) a k b)
+                 (hinv-same.{u} {_} {_} {piGroupMap.{u} (suc k) ((SpCover.proj.{u} X a).map (lv a k) (h b))}
+                                (projIso.{u} X a k (h b)) (projIso.{u} (Spectrum.pull.{u} h X) a k b) (Spectrum.Pi.up.{u} X a (h b) k x)
+                  *> pmap (Iso.hinv {projIso.{u} (Spectrum.pull.{u} h X) a k b}) (inv (up-pull.{u} h X a b k x)))
+
+    \lemma pullJ.{u} {B' B : \Type u} (h : B' -> B) (X : Spectrum.{u} B) (a : Int) (k : Nat) (b : B') (z : PiGroup (suc k) ((SpCover.{u} X a).level (lv a k) (h b)))
+      : piMap (suc (suc k)) {(Spectrum.pull.{u} h (Layer.{u} X a)).level (lv a k) b} {(Layer.{u} (Spectrum.pull.{u} h X) a).level (lv a k) b} ((pullD.{u} h X a).map (lv a k) b)
+              (jPi.{u} X a k (h b) z)
+        = jPi.{u} (Spectrum.pull.{u} h X) a k b z
+      => inv (piMap-comp (suc (suc k)) {(SpCover.{u} X a).level (lv a k) (h b)} {(Spectrum.pull.{u} h (Layer.{u} X a)).level (lv a k) b} {(Layer.{u} (Spectrum.pull.{u} h X) a).level (lv a k) b}
+                         ((pullD.{u} h X a).map (lv a k) b) (j.{u} X a (lv a k) (h b)) z)
+         *> pmap (\lam (f : (SpCover.{u} X a).level (lv a k) (h b) ->* (Layer.{u} (Spectrum.pull.{u} h X) a).level (lv a k) b) => piMap (suc (suc k)) f z)
+                 (congr-proj.{u} {B'} {Spectrum.pull.{u} h (SpCover.{u} X (isuc a))} {Spectrum.pull.{u} h (SpCover.{u} X a)} (SpCover.trans-pull.{u} h X (LinearOrder.<_<= id<isuc)) (lv a k) b)
+
+    \func congr-proj.{u} {B : \Type u} {A Y : Spectrum.{u} B} {t t' : SpMap.{u} A Y} (c : t = t') (n : Int) (b : B)
+      : ->*.compose {Y.level n b} {PointedFib (t.map (isuc n) b)} {PointedFib (t'.map (isuc n) b)}
+                    (SpMap.map {SpMap.suspend.{u} {B} {SpFib.{u} t} {SpFib.{u} t'} (SpFib-congr.{u} c)} n b) (SpCof.projMap.{u} t n b)
+        = SpCof.projMap.{u} t' n b \elim c
+      | idp => idl (SpCof.projMap.{u} t n b)
+
+    \lemma up-pull.{u} {B' B : \Type u} (h : B' -> B) (X : Spectrum.{u} B) (a : Int) (b : B') (k : Nat) (x : Spectrum.Pi.{u} X a (h b))
+      : Spectrum.Pi.up.{u} (Spectrum.pull.{u} h X) a b k x = Spectrum.Pi.up.{u} X a (h b) k x \elim k
+      | 0 => idp
+      | suc k => pmap (Spectrum.Pi.adj.{u} X (lv a k) k (h b)) (up-pull h X a b k x)
+
+    \lemma hinv-same.{u} {G H : Group.{u}} {f : GroupHom G H} (e1 e2 : Iso {GroupCat.{u}} f) (y : H) : Iso.hinv {e1} y = Iso.hinv {e2} y
+      => pmap (Iso.hinv {e1}) (inv (pmap (\lam (k : GroupHom H H) => k y) (Iso.f_hinv {e2})))
+         *> pmap (\lam (k : GroupHom G G) => k (Iso.hinv {e2} y)) (Iso.hinv_f {e1})
+  }

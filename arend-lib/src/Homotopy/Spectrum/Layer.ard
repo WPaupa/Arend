@@ -22,9 +22,16 @@
 \import Homotopy.Spectrum.EilenbergMacLane
 \import Homotopy.Spectrum.Section
 \import Homotopy.Spectrum.Triangle
+\import Homotopy.EilenbergMacLane.Definition (K)
+\import Homotopy.Loop
 \import Logic
+\import Order.LinearOrder
 \import Paths
 \import Paths.Meta
+\import Set (in0)
+
+\open ->* (∘*)
+\open PointedEquiv (∘~)
 
 -- | The layer $Q_a^1X$ of the cover tower and its identification with $\Sigma^a H(\pi_a X)$.
 \func Layer.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) : Spectrum.{u} B
@@ -133,6 +140,36 @@
       => EMSpectrum.recognize.natural-all.{u} {B} {Layer.{u} X a} {Layer.{u} X' a} {coeff.{u} X a} {coeff.{u} X' a} a (Spectrum.lowest a) (base-deg a)
            (trunc.{u} X a) (trunc.{u} X' a) (phi.{u} X a) (phi.{u} X' a) (compat.{u} X a) (compat.{u} X' a)
            (map.{u} v a) (\lam b => coeffMap.{u} v a b) (nat.{u} v a) n b
+
+    -- | Naturality of $H^n(Q^1_a X) \cong H^{n+a}(B;\pi_a X)$ in maps of spectra.
+    \lemma coHomIso-natural.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap X X') (a n : Int) (c : SpCoHom.{u} (Layer.{u} X a) n)
+      : Iso.f {coHomIso.{u} X' a n} (SpCoHom.map.{u} {B} {Layer.{u} X a} {Layer.{u} X' a} (map.{u} v a) n c)
+        = SpCoHom.map.{u} {B} {EMSpectrum.{u} (coeff.{u} X a)} {EMSpectrum.{u} (coeff.{u} X' a)} (EMSpectrum.map.{u} {B} {coeff.{u} X a} {coeff.{u} X' a} (\lam b => coeffMap.{u} v a b)) (n + a)
+                      (Iso.f {coHomIso.{u} X a n} c)
+      => pmap (Iso.f {SpCoHom.shiftIso.{u} a (EMSpectrum.{u} (coeff.{u} X' a)) n}) (rec-inv.{u} v a n c)
+         *> SpCoHom.shiftIso-natural.{u} a {EMSpectrum.{u} (coeff.{u} X a)} {EMSpectrum.{u} (coeff.{u} X' a)} (EMSpectrum.map.{u} {B} {coeff.{u} X a} {coeff.{u} X' a} (\lam b => coeffMap.{u} v a b)) n _
+
+    \lemma rec-inv.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap X X') (a n : Int) (c : SpCoHom.{u} (Layer.{u} X a) n)
+      : Iso.hinv {SpCoHom.mapIso.{u} {B} {Spectrum.shift a (EMSpectrum.{u} (coeff.{u} X' a))} {Layer.{u} X' a} (recognize.{u} X' a) (isEquiv.{u} X' a) n}
+                 (SpCoHom.map.{u} {B} {Layer.{u} X a} {Layer.{u} X' a} (map.{u} v a) n c)
+        = SpCoHom.map.{u} {B} {Spectrum.shift a (EMSpectrum.{u} (coeff.{u} X a))} {Spectrum.shift a (EMSpectrum.{u} (coeff.{u} X' a))}
+                      (SpMap.shift {B} a {EMSpectrum.{u} (coeff.{u} X a)} {EMSpectrum.{u} (coeff.{u} X' a)} (EMSpectrum.map.{u} {B} {coeff.{u} X a} {coeff.{u} X' a} (\lam b => coeffMap.{u} v a b))) n
+                      (Iso.hinv {SpCoHom.mapIso.{u} {B} {Spectrum.shift a (EMSpectrum.{u} (coeff.{u} X a))} {Layer.{u} X a} (recognize.{u} X a) (isEquiv.{u} X a) n} c)
+      => \let | e => SpCoHom.mapIso.{u} {B} {Spectrum.shift a (EMSpectrum.{u} (coeff.{u} X a))} {Layer.{u} X a} (recognize.{u} X a) (isEquiv.{u} X a) n
+              | e' => SpCoHom.mapIso.{u} {B} {Spectrum.shift a (EMSpectrum.{u} (coeff.{u} X' a))} {Layer.{u} X' a} (recognize.{u} X' a) (isEquiv.{u} X' a) n
+              | E => SpMap.shift {B} a {EMSpectrum.{u} (coeff.{u} X a)} {EMSpectrum.{u} (coeff.{u} X' a)} (EMSpectrum.map.{u} {B} {coeff.{u} X a} {coeff.{u} X' a} (\lam b => coeffMap.{u} v a b))
+         \in pmap (\lam d => Iso.hinv {e'} (SpCoHom.map.{u} {B} {Layer.{u} X a} {Layer.{u} X' a} (map.{u} v a) n d))
+                  (inv (pmap (\lam (k : AddGroupHom (SpCoHom.{u} (Layer.{u} X a) n) (SpCoHom.{u} (Layer.{u} X a) n)) => k c) (Iso.f_hinv {e})))
+             *> pmap (Iso.hinv {e'})
+                     (pmap (\lam (k : AddGroupHom (SpCoHom.{u} (Spectrum.shift a (EMSpectrum.{u} (coeff.{u} X a))) n) (SpCoHom.{u} (Layer.{u} X' a) n)) => k (Iso.hinv {e} c))
+                           (SpCoHom.map-square.{u} {B} {Spectrum.shift a (EMSpectrum.{u} (coeff.{u} X a))} {Layer.{u} X a}
+                                                  {Spectrum.shift a (EMSpectrum.{u} (coeff.{u} X' a))} {Layer.{u} X' a}
+                                                  (recognize.{u} X a) (map.{u} v a) E (recognize.{u} X' a) n
+                                                  (\lam b t => ->*.happly {(Spectrum.shift a (EMSpectrum.{u} (coeff.{u} X a))).level n b} {(Layer.{u} X' a).level n b}
+                                                                          (recognize-natural-all.{u} v a n b) t)))
+             *> pmap (\lam (k : AddGroupHom (SpCoHom.{u} (Spectrum.shift a (EMSpectrum.{u} (coeff.{u} X' a))) n) (SpCoHom.{u} (Spectrum.shift a (EMSpectrum.{u} (coeff.{u} X' a))) n))
+                       => k (SpCoHom.map.{u} {B} {Spectrum.shift a (EMSpectrum.{u} (coeff.{u} X a))} {Spectrum.shift a (EMSpectrum.{u} (coeff.{u} X' a))} E n (Iso.hinv {e} c)))
+                     (Iso.hinv_f {e'})
 
     \lemma nat.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap X X') (a : Int) (k : Nat) (b : B)
       : piGroupMap (suc k) {(Layer.{u} X a).level (lv a k) b} {(Layer.{u} X' a).level (lv a k) b} ((map.{u} v a).map (lv a k) b) GroupHom.∘ Iso.f {phi.{u} X a k b}

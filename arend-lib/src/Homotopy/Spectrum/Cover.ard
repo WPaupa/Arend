@@ -4,6 +4,7 @@
 \import Arith.Int
 \import Arith.Nat
 \import Equiv
+\import Equiv.Path (pmapIsEquiv)
 \import Homotopy.ConnectedCover
 \import Homotopy.Connectivity
 \import Homotopy.FiberSequence
@@ -85,6 +86,20 @@
                               = {SpMap.{u} S X} SpMap.comp.{u} {B} {S} {SpCover.{u} X a} {X} (SpCover.proj.{u} X a) F2)
           : F1 = F2
           => QEquiv.isInj {post.{u} X a c} P
+
+        -- | The computation rule for uniqueness: projecting the produced path returns the given one.
+        \func unique-proj.{u} {B : \Type u} {X : Spectrum.{u} B} {a : Int} {S : Spectrum.{u} B} (c : Conn S a) {F1 F2 : SpMap.{u} S (SpCover.{u} X a)}
+                              (P : SpMap.comp.{u} {B} {S} {SpCover.{u} X a} {X} (SpCover.proj.{u} X a) F1
+                                   = {SpMap.{u} S X} SpMap.comp.{u} {B} {S} {SpCover.{u} X a} {X} (SpCover.proj.{u} X a) F2)
+          : pmap (\lam (F : SpMap.{u} S (SpCover.{u} X a)) => SpMap.comp.{u} {B} {S} {SpCover.{u} X a} {X} (SpCover.proj.{u} X a) F) (unique.{u} c P) = P
+          => pmap-isInj (post.{u} X a c) P
+
+        \func pmap-isInj {A B : \Type} (e : QEquiv {A} {B}) {a a' : A} (D : e a = e a') : pmap e (e.isInj D) = D
+          => transport (\lam D' => pmap e (e.isInj D') = D') (IsEquiv.f_ret (pmapIsEquiv {A} {B} {e} (inP e) {a} {a'}) {D})
+                       (pmap (pmap e) (isInj-pmap e (IsEquiv.ret (pmapIsEquiv {A} {B} {e} (inP e) {a} {a'}) D)))
+          \where
+            \func isInj-pmap {A B : \Type} (e : QEquiv {A} {B}) {a a' : A} (d : a = a') : e.isInj (pmap e d) = d \elim d
+              | idp => pmap (inv (e.ret_f a) *>) (idp_*> (e.ret_f a)) *> inv_*> (e.ret_f a)
       }
 
     -- | The transition $t_{q,p} : T_q X \to T_p X$ for $p \le q$.
@@ -118,6 +133,26 @@
                 *> pmap (\lam (k : SpMap.{u} (SpCover.{u} X q) X) => SpMap.comp.{u} {B} {SpCover.{u} X s} {SpCover.{u} X q} {X} k (trans.{u} X le2)) (proj.{u} X le1)
                 *> proj.{u} X le2 *> inv (proj.{u} X (<=-transitive le1 le2)))
       }
+
+    -- | Projecting the composition witness of transitions recovers its defining path.
+    \func comp-proj.{u} {B : \Type u} (X : Spectrum.{u} B) {p q s : Int} (le1 : p <= q) (le2 : q <= s)
+      : pmap (\lam (F : SpMap.{u} (SpCover.{u} X s) (SpCover.{u} X p)) => SpMap.comp.{u} {B} {SpCover.{u} X s} {SpCover.{u} X p} {X} (proj.{u} X p) F) (trans.comp.{u} X le1 le2)
+        = SpMap.comp-assoc.{u} {B} {SpCover.{u} X s} {SpCover.{u} X q} {SpCover.{u} X p} {X} (proj.{u} X p) (trans.{u} X le1) (trans.{u} X le2)
+          *> pmap (\lam (k : SpMap.{u} (SpCover.{u} X q) X) => SpMap.comp.{u} {B} {SpCover.{u} X s} {SpCover.{u} X q} {X} k (trans.{u} X le2)) (trans.proj.{u} X le1)
+          *> trans.proj.{u} X le2 *> inv (trans.proj.{u} X (<=-transitive le1 le2))
+      => pmap (pmap (\lam (F : SpMap.{u} (SpCover.{u} X s) (SpCover.{u} X p)) => SpMap.comp.{u} {B} {SpCover.{u} X s} {SpCover.{u} X p} {X} (proj.{u} X p) F))
+              (\peval trans.comp.{u} X le1 le2)
+         *> lift.unique-proj.{u} {B} {X} {p} {SpCover.{u} X s} (conn-mono.{u} {B} {SpCover.{u} X s} (<=-transitive le1 le2) (conn.{u} X s)) _
+
+    -- | Projecting the naturality witness of transitions recovers its defining path.
+    \func natural-proj.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap.{u} X X') {p q : Int} (le : p <= q)
+      : pmap (\lam (F : SpMap.{u} (SpCover.{u} X q) (SpCover.{u} X' p)) => SpMap.comp.{u} {B} {SpCover.{u} X q} {SpCover.{u} X' p} {X'} (proj.{u} X' p) F) (trans-natural.{u} v le)
+        = trans-natural.gen.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} {SpCover.{u} X' p} {SpCover.{u} X' q} {X} {X'}
+                                (proj.{u} X' p) (map.{u} v p) (trans.{u} X le) (trans.{u} X' le) (map.{u} v q) v (proj.{u} X p) (proj.{u} X q) (proj.{u} X' q)
+                                (proj-natural.{u} v p) (trans.proj.{u} X le) (trans.proj.{u} X' le) (proj-natural.{u} v q)
+      => pmap (pmap (\lam (F : SpMap.{u} (SpCover.{u} X q) (SpCover.{u} X' p)) => SpMap.comp.{u} {B} {SpCover.{u} X q} {SpCover.{u} X' p} {X'} (proj.{u} X' p) F))
+              (\peval trans-natural.{u} v le)
+         *> lift.unique-proj.{u} {B} {X'} {p} {SpCover.{u} X q} (conn-mono.{u} {B} {SpCover.{u} X q} le (conn.{u} X q)) _
 
     \func step.{u} {B : \Type u} (X : Spectrum.{u} B) (a : Int) : SpMap.{u} (SpCover.{u} X (isuc a)) (SpCover.{u} X a)
       => trans.{u} X (LinearOrder.<_<= id<isuc)

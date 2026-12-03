@@ -13,6 +13,7 @@
 \import Category (Iso, Precat, oIso)
 \import Equiv
 \import Equiv.Sigma (pi-left)
+\import Homotopy.Cohomology.Functor (pullback \as coPull)
 \import Homotopy.Spectrum.Layer
 \import Homotopy.Spectrum.Window
 \import Homotopy.Cohomology (CoHom)
@@ -94,8 +95,7 @@
                              {SpCoHom.{u} (EMSpectrum.{u} {B} (\lam b => CoHom Q (P b) G)) (j + neg Q)}
       => oIso (towerCouple.layerIso.{u} (SerreSpectrum.{u} P G) (neg Q) j)
               (Iso.reverse {EMSpectrum.coeffIso.{u} {B} {\lam b => CoHom Q (P b) G} {Layer.coeff.{u} (SerreSpectrum.{u} P G) (neg Q)}
-                                                    (coeff.{u} P G Q) (\lam b => AbGroupCat.isoOfEquiv (coeff.{u} P G Q b) (IsEquiv.toQEquiv (EMSpectrum.serrePi.isEquiv.{u} P G Q b)))
-                                                    (j + neg Q)})
+                                                    (coeff.{u} P G Q) (coeffE.{u} P G Q) (j + neg Q)})
 
     \func coeff.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (Q : Nat) (b : B)
       : AddGroupHom (CoHom Q (P b) G) (Layer.coeff.{u} (SerreSpectrum.{u} P G) (neg Q) b) \cowith
@@ -107,7 +107,7 @@
       : Iso {AbGroupCat.{u}} {SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P G) (towerCouple.le1 (neg Q))) (pos (p Nat.+ Q))}
                              {SpCoHom.{u} (EMSpectrum.{u} {B} (\lam b => CoHom Q (P b) G)) (pos p)}
       => oIso (E1.{u} P G Q (pos (p Nat.+ Q)))
-              (Precat.idtoiso {AbGroupCat.{u}} (pmap (SpCoHom.{u} (EMSpectrum.{u} {B} (\lam b => CoHom Q (P b) G))) (equation.cRing : pos (p Nat.+ Q) + neg Q = pos p)))
+              (Precat.idtoiso {AbGroupCat.{u}} (pmap (SpCoHom.{u} (EMSpectrum.{u} {B} (\lam b => CoHom Q (P b) G))) (E2-deg p Q)))
 
     -- | Above $U_n = 1$ the top endpoint of a window can be lowered: $H^n[p,q) \cong H^n[p,q')$.
     \func window-high.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) {p q' q : Int} (le1 : p <= q') (le2 : q' <= q) (h : pos 1 <= q')
@@ -122,19 +122,114 @@
     -- | A map of fibrations, given by $h : B' \to B$ and fibre maps $F'_{b'} \to F_{h(b')}$, induces a map of Serre couples.
     \func fibMap.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (G : AbGroup.{u})
       : CoupleMap.{u} (couple.{u} P G) (couple.{u} P' G)
-      => CoupleMap.compose.{u} {towerCouple.{u} (SerreSpectrum.{u} P G)} {towerCouple.{u} (Spectrum.pull h (SerreSpectrum.{u} P G))} {towerCouple.{u} (SerreSpectrum.{u} P' G)}
-                           (towerCouple.map.{u} {B'} {Spectrum.pull h (SerreSpectrum.{u} P G)} {SerreSpectrum.{u} P' G} (fibre.{u} {B'} {B} {P'} {P} h phi G))
+      => CoupleMap.compose.{u} {towerCouple.{u} (SerreSpectrum.{u} P G)} {towerCouple.{u} (Spectrum.pull.{u} h (SerreSpectrum.{u} P G))} {towerCouple.{u} (SerreSpectrum.{u} P' G)}
+                           (towerCouple.map.{u} {B'} {Spectrum.pull.{u} h (SerreSpectrum.{u} P G)} {SerreSpectrum.{u} P' G} (fibre.{u} {B'} {B} {P'} {P} h phi G))
                            (towerCouple.pull.{u} h (SerreSpectrum.{u} P G))
 
     -- | For a homotopy pullback square the fibre maps are equivalences, and the Serre couple of $P'$ is that of $h^*P$.
     \func fibIso.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (G : AbGroup.{u})
                      (e : \Pi (b' : B') -> IsEquiv (phi b'))
-      : CoupleIso.{u} (towerCouple.{u} (Spectrum.pull h (SerreSpectrum.{u} P G))) (towerCouple.{u} (SerreSpectrum.{u} P' G))
-      => towerCouple.map-iso.{u} {B'} {Spectrum.pull h (SerreSpectrum.{u} P G)} {SerreSpectrum.{u} P' G} (fibre.{u} {B'} {B} {P'} {P} h phi G)
+      : CoupleIso.{u} (towerCouple.{u} (Spectrum.pull.{u} h (SerreSpectrum.{u} P G))) (towerCouple.{u} (SerreSpectrum.{u} P' G))
+      => towerCouple.map-iso.{u} {B'} {Spectrum.pull.{u} h (SerreSpectrum.{u} P G)} {SerreSpectrum.{u} P' G} (fibre.{u} {B'} {B} {P'} {P} h phi G)
            (\lam n b' => inP (pi-left {P' b'} {P (h b')} {\lam _ => EMLevel G n} (IsEquiv.toQEquiv (e b'))))
 
+    -- | Naturality of $\pi_{-q}(W_b) \cong H^q(F_b;G)$ in fibre maps.
+    \lemma serrePi-natural.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (G : AbGroup.{u})
+                               (Q : Nat) (b' : B') (c : CoHom Q (P (h b')) G)
+      : Layer.coeffMap.{u} {B'} {Spectrum.pull.{u} h (SerreSpectrum.{u} P G)} {SerreSpectrum.{u} P' G} (fibre.{u} {B'} {B} {P'} {P} h phi G) (neg Q) b' (coeff.{u} P G Q (h b') c) = coeff.{u} P' G Q b' (coPull Q (phi b') c)
+      => inv (Spectrum.Pi0.hom-square {B'} {B'} {Spectrum.pull.{u} h (SerreSpectrum.{u} P G)} {SerreSpectrum.{u} P' G} {pos Q} {pos Q} {b'} {b'}
+                                      ((fibre.{u} {B'} {B} {P'} {P} h phi G).map (pos Q) b') ((fibre.{u} {B'} {B} {P'} {P} h phi G).map (pos (suc (suc Q))) b')
+                                      (Spectrum.Pi0.double-square {B'} {Spectrum.pull.{u} h (SerreSpectrum.{u} P G)} {SerreSpectrum.{u} P' G} (fibre.{u} {B'} {B} {P'} {P} h phi G) (pos Q) b') c)
+
+    \func E1pull.{u} {B' B : \Type u} (h : B' -> B) (P : B -> \Type u) (G : AbGroup.{u}) (Q : Nat) (j : Int)
+      : Iso {AbGroupCat.{u}} {SpCoHom.{u} (Window.{u} (Spectrum.pull.{u} h (SerreSpectrum.{u} P G)) (towerCouple.le1 (neg Q))) j}
+                             {SpCoHom.{u} (EMSpectrum.{u} {B'} (\lam b' => CoHom Q (P (h b')) G)) (j + neg Q)}
+      => oIso (towerCouple.layerIso.{u} (Spectrum.pull.{u} h (SerreSpectrum.{u} P G)) (neg Q) j)
+              (Iso.reverse {EMSpectrum.coeffIso.{u} {B'} {\lam b' => CoHom Q (P (h b')) G} {Layer.coeff.{u} (Spectrum.pull.{u} h (SerreSpectrum.{u} P G)) (neg Q)}
+                                                    (\lam b' => coeff.{u} P G Q (h b')) (\lam b' => coeffE.{u} P G Q (h b')) (j + neg Q)})
+
+    \func coeffE.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (Q : Nat) (b : B) : Iso {AbGroupCat.{u}} (coeff.{u} P G Q b)
+      => AbGroupCat.isoOfEquiv (coeff.{u} P G Q b) (IsEquiv.toQEquiv (EMSpectrum.serrePi.isEquiv.{u} P G Q b))
+
+    -- | The fibre-map factor of `fibMap` on $E_1$: precomposition with $\phi$ on fibre cohomology coefficients.
+    \lemma fibre-E1.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (G : AbGroup.{u})
+                        (Q : Nat) (j : Int) (c : SpCoHom.{u} (Window.{u} (Spectrum.pull.{u} h (SerreSpectrum.{u} P G)) (towerCouple.le1 (neg Q))) j)
+      : Iso.f {E1.{u} P' G Q j} (SpCoHom.map.{u} {B'} {Window.{u} (Spectrum.pull.{u} h (SerreSpectrum.{u} P G)) (towerCouple.le1 (neg Q))}
+                                                 {Window.{u} (SerreSpectrum.{u} P' G) (towerCouple.le1 (neg Q))}
+                                                 (towerCouple.layerMap.{u} {B'} {Spectrum.pull.{u} h (SerreSpectrum.{u} P G)} {SerreSpectrum.{u} P' G} (fibre.{u} {B'} {B} {P'} {P} h phi G) (neg Q)) j c)
+        = SpCoHom.map.{u} {B'} {EMSpectrum.{u} {B'} (\lam b' => CoHom Q (P (h b')) G)} {EMSpectrum.{u} {B'} (\lam b' => CoHom Q (P' b') G)}
+                      (EMSpectrum.map.{u} {B'} {\lam b' => CoHom Q (P (h b')) G} {\lam b' => CoHom Q (P' b') G} (\lam b' => coPull Q (phi b'))) (j + neg Q)
+                      (Iso.f {E1pull.{u} h P G Q j} c)
+      => towerCouple.layerIso-coeff-natural.{u} {B'} {Spectrum.pull.{u} h (SerreSpectrum.{u} P G)} {SerreSpectrum.{u} P' G} (fibre.{u} {B'} {B} {P'} {P} h phi G) (neg Q) j
+           {\lam b' => CoHom Q (P (h b')) G} {\lam b' => CoHom Q (P' b') G}
+           (\lam b' => coeff.{u} P G Q (h b')) (\lam b' => coeffE.{u} P G Q (h b')) (coeff.{u} P' G Q) (coeffE.{u} P' G Q)
+           (\lam b' => coPull Q (phi b')) (serrePi-natural.{u} {B'} {B} {P'} {P} h phi G Q) c
+
+    -- | The base-change factor of `fibMap` on $E_1$ is pullback of coefficient sections.
+    \lemma pull-E1.{u} {B' B : \Type u} (h : B' -> B) (P : B -> \Type u) (G : AbGroup.{u}) (Q : Nat) (j : Int)
+                       (c : SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P G) (towerCouple.le1 (neg Q))) j)
+      : Iso.f {E1pull.{u} h P G Q j} (towerCouple.pullE.{u} h (SerreSpectrum.{u} P G) (neg Q) j c)
+        = SpCoHom.pullback.{u} h (EMSpectrum.{u} {B} (\lam b => CoHom Q (P b) G)) (j + neg Q) (Iso.f {E1.{u} P G Q j} c)
+      => pmap (Iso.hinv {EMSpectrum.coeffIso.{u} {B'} {\lam b' => CoHom Q (P (h b')) G} {Layer.coeff.{u} (Spectrum.pull.{u} h (SerreSpectrum.{u} P G)) (neg Q)}
+                                                 (\lam b' => coeff.{u} P G Q (h b')) (\lam b' => coeffE.{u} P G Q (h b')) (j + neg Q)})
+              (towerCouple.layerIso-pull.{u} h (SerreSpectrum.{u} P G) (neg Q) j c)
+         *> EMSpectrum.coeffIso-pull.{u} h {\lam b => CoHom Q (P b) G} {Layer.coeff.{u} (SerreSpectrum.{u} P G) (neg Q)} (coeff.{u} P G Q) (coeffE.{u} P G Q) (j + neg Q)
+              (Iso.f {towerCouple.layerIso.{u} (SerreSpectrum.{u} P G) (neg Q) j} c)
+
+    -- | On $E_1$, `fibMap` is pullback along $h$ followed by precomposition with the fibre maps on coefficients.
+    \lemma E1-natural.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (G : AbGroup.{u})
+                          (Q : Nat) (j : Int) (c : SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P G) (towerCouple.le1 (neg Q))) j)
+      : Iso.f {E1.{u} P' G Q j} (CoupleMap.g {fibMap.{u} h phi G} (neg Q, j) c)
+        = SpCoHom.map.{u} {B'} {EMSpectrum.{u} {B'} (\lam b' => CoHom Q (P (h b')) G)} {EMSpectrum.{u} {B'} (\lam b' => CoHom Q (P' b') G)}
+                      (EMSpectrum.map.{u} {B'} {\lam b' => CoHom Q (P (h b')) G} {\lam b' => CoHom Q (P' b') G} (\lam b' => coPull Q (phi b'))) (j + neg Q)
+                      (SpCoHom.pullback.{u} h (EMSpectrum.{u} {B} (\lam b => CoHom Q (P b) G)) (j + neg Q) (Iso.f {E1.{u} P G Q j} c))
+      => pmap (Iso.f {E1.{u} P' G Q j}) (fibMap-g.{u} h phi G Q j c) *> E1-square.{u} h phi G Q j c
+
+    \lemma fibMap-g.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (G : AbGroup.{u})
+                        (Q : Nat) (j : Int) (c : SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P G) (towerCouple.le1 (neg Q))) j)
+      : CoupleMap.g {fibMap.{u} h phi G} (neg Q, j) c
+        = SpCoHom.map.{u} {B'} {Window.{u} (Spectrum.pull.{u} h (SerreSpectrum.{u} P G)) (towerCouple.le1 (neg Q))} {Window.{u} (SerreSpectrum.{u} P' G) (towerCouple.le1 (neg Q))}
+                          (towerCouple.layerMap.{u} {B'} {Spectrum.pull.{u} h (SerreSpectrum.{u} P G)} {SerreSpectrum.{u} P' G} (fibre.{u} {B'} {B} {P'} {P} h phi G) (neg Q)) j
+                          (towerCouple.pullE.{u} h (SerreSpectrum.{u} P G) (neg Q) j c)
+      => idp
+
+    \lemma E1-square.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (G : AbGroup.{u})
+                         (Q : Nat) (j : Int) (c : SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P G) (towerCouple.le1 (neg Q))) j)
+      : Iso.f {E1.{u} P' G Q j}
+              (SpCoHom.map.{u} {B'} {Window.{u} (Spectrum.pull.{u} h (SerreSpectrum.{u} P G)) (towerCouple.le1 (neg Q))} {Window.{u} (SerreSpectrum.{u} P' G) (towerCouple.le1 (neg Q))}
+                               (towerCouple.layerMap.{u} {B'} {Spectrum.pull.{u} h (SerreSpectrum.{u} P G)} {SerreSpectrum.{u} P' G} (fibre.{u} {B'} {B} {P'} {P} h phi G) (neg Q)) j
+                               (towerCouple.pullE.{u} h (SerreSpectrum.{u} P G) (neg Q) j c))
+        = SpCoHom.map.{u} {B'} {EMSpectrum.{u} {B'} (\lam b' => CoHom Q (P (h b')) G)} {EMSpectrum.{u} {B'} (\lam b' => CoHom Q (P' b') G)}
+                      (EMSpectrum.map.{u} {B'} {\lam b' => CoHom Q (P (h b')) G} {\lam b' => CoHom Q (P' b') G} (\lam b' => coPull Q (phi b'))) (j + neg Q)
+                      (SpCoHom.pullback.{u} h (EMSpectrum.{u} {B} (\lam b => CoHom Q (P b) G)) (j + neg Q) (Iso.f {E1.{u} P G Q j} c))
+      => fibre-E1.{u} h phi G Q j (towerCouple.pullE.{u} h (SerreSpectrum.{u} P G) (neg Q) j c)
+         *> pmap (SpCoHom.map.{u} {B'} {EMSpectrum.{u} {B'} (\lam b' => CoHom Q (P (h b')) G)} {EMSpectrum.{u} {B'} (\lam b' => CoHom Q (P' b') G)}
+                                  (EMSpectrum.map.{u} {B'} {\lam b' => CoHom Q (P (h b')) G} {\lam b' => CoHom Q (P' b') G} (\lam b' => coPull Q (phi b'))) (j + neg Q))
+                 (pull-E1.{u} h P G Q j c)
+
+    -- | On $E_2^{p,Q} \cong H^p(B; H^Q(F;G))$, `fibMap` is $H^p(\phi^*) \circ h^*$.
+    \lemma E2-natural.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (G : AbGroup.{u})
+                          (p Q : Nat) (c : SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P G) (towerCouple.le1 (neg Q))) (pos (p Nat.+ Q)))
+      : Iso.f {E2.{u} P' G p Q} (CoupleMap.g {fibMap.{u} h phi G} (neg Q, pos (p Nat.+ Q)) c)
+        = SpCoHom.map.{u} {B'} {EMSpectrum.{u} {B'} (\lam b' => CoHom Q (P (h b')) G)} {EMSpectrum.{u} {B'} (\lam b' => CoHom Q (P' b') G)}
+                      (EMSpectrum.map.{u} {B'} {\lam b' => CoHom Q (P (h b')) G} {\lam b' => CoHom Q (P' b') G} (\lam b' => coPull Q (phi b'))) (pos p)
+                      (SpCoHom.pullback.{u} h (EMSpectrum.{u} {B} (\lam b => CoHom Q (P b) G)) (pos p) (Iso.f {E2.{u} P G p Q} c))
+      => pmap (Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (SpCoHom.{u} (EMSpectrum.{u} {B'} (\lam b' => CoHom Q (P' b') G))) (E2-deg p Q))})
+              (E1-natural.{u} h phi G Q (pos (p Nat.+ Q)) c)
+         *> deg-gen.{u} {B'} {B} {EMSpectrum.{u} {B} (\lam b => CoHom Q (P b) G)} {EMSpectrum.{u} {B'} (\lam b' => CoHom Q (P' b') G)} (\lam n => SpCoHom.map.{u} {B'} {EMSpectrum.{u} {B'} (\lam b' => CoHom Q (P (h b')) G)} {EMSpectrum.{u} {B'} (\lam b' => CoHom Q (P' b') G)}
+                                     (EMSpectrum.map.{u} {B'} {\lam b' => CoHom Q (P (h b')) G} {\lam b' => CoHom Q (P' b') G} (\lam b' => coPull Q (phi b'))) n
+                                   AddGroupHom.∘ SpCoHom.pullback.{u} h (EMSpectrum.{u} {B} (\lam b => CoHom Q (P b) G)) n)
+                         (E2-deg p Q) (Iso.f {E1.{u} P G Q (pos (p Nat.+ Q))} c)
+
+    \lemma deg-gen.{u} {B' B : \Type u} {S : Spectrum.{u} B} {S' : Spectrum.{u} B'} (F : \Pi (n : Int) -> AddGroupHom (SpCoHom.{u} S n) (SpCoHom.{u} S' n))
+                       {x y : Int} (e : x = y) (z : SpCoHom.{u} S x)
+      : Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (SpCoHom.{u} S') e)} (F x z) = F y (Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (SpCoHom.{u} S) e)} z) \elim y, e
+      | _, idp => idp
+
+    \lemma E2-deg (p Q : Nat) : pos (p Nat.+ Q) + neg Q = pos p => equation.cRing
+
     \func fibre.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (G : AbGroup.{u})
-      : SpMap.{u} (Spectrum.pull h (SerreSpectrum.{u} P G)) (SerreSpectrum.{u} P' G)
+      : SpMap.{u} (Spectrum.pull.{u} h (SerreSpectrum.{u} P G)) (SerreSpectrum.{u} P' G)
       => FibSpectrum.pre.{u} {B'} {\lam b' => P (h b')} {P'} phi (EMSpectrum {B'} (\lam _ => G))
 
     -- | $F^P H^n(E;G)/F^{P+1} \cong E_\infty$ for the Serre tower.

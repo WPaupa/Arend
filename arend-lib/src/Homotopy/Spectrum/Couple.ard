@@ -13,6 +13,7 @@
 \import Category (Iso, Precat, oIso)
 \import Homotopy.Spectrum.EilenbergMacLane (EMSpectrum)
 \import Homotopy.Spectrum.Layer
+\import Homotopy.Spectrum.LayerPull (coHomIso-pull)
 \import Homotopy.Spectrum.Composite
 \import Homotopy.Spectrum.Triangle
 \import Homotopy.Pointed
@@ -168,8 +169,7 @@
     -- | $E_1^{a,m} \cong H^{m+a}(B; b \mapsto \pi_a X_b)$ via the one-layer recognition.
     \func layerIso.{u} {B : \Type u} (X : Spectrum.{u} B) (a m : Int)
       : Iso {AbGroupCat.{u}} {SpCoHom.{u} (Window.{u} X (le1 a)) m} {SpCoHom.{u} (EMSpectrum.{u} (Layer.coeff.{u} X a)) (m + a)}
-      => oIso (Precat.idtoiso {AbGroupCat.{u}} (pmap (\lam (r : \Sigma (q : Int) (a <= q)) => SpCoHom.{u} (Window.{u} X r.2) m)
-                                             (ext (inv (isuc-eq a)) : ((a + 1, le1 a) : \Sigma (q : Int) (a <= q)) = (isuc a, LinearOrder.<_<= id<isuc))))
+      => oIso (Precat.idtoiso {AbGroupCat.{u}} (pmap (\lam (r : \Sigma (q : Int) (a <= q)) => SpCoHom.{u} (Window.{u} X r.2) m) (stepPath a)))
               (Layer.coHomIso.{u} X a m)
 
     -- | A map of spectra induces a map of tower couples.
@@ -181,11 +181,90 @@
       | f-k p u => fk-gen.{u} v (s-k p) (deg-k p) u
 
     \func layerMap.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap.{u} X X') (a : Int) : SpMap.{u} (Window.{u} X (le1 a)) (Window.{u} X' (le1 a))
-      => SpMap.suspend {B} {SpFib.{u} {B} {SpCover.{u} X (a + 1)} {SpCover.{u} X a} (SpCover.trans.{u} X (le1 a))}
-                       {SpFib.{u} {B} {SpCover.{u} X' (a + 1)} {SpCover.{u} X' a} (SpCover.trans.{u} X' (le1 a))}
-           (SpFib-map.{u} {B} {SpCover.{u} X (a + 1)} {SpCover.{u} X a} {SpCover.{u} X' (a + 1)} {SpCover.{u} X' a}
-                      (SpCover.trans.{u} X (le1 a)) (SpCover.trans.{u} X' (le1 a)) (SpCover.map.{u} v (a + 1)) (SpCover.map.{u} v a)
-                      (SpCover.trans-natural.{u} v (le1 a)))
+      => windowMap.{u} v (le1 a)
+
+    -- | The map $[p,q)X \to [p,q)X'$ induced by $v : X \to X'$.
+    \func windowMap.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap.{u} X X') {p q : Int} (le : p <= q) : SpMap.{u} (Window.{u} X le) (Window.{u} X' le)
+      => SpMap.suspend.{u} {B} {SpFib.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} (SpCover.trans.{u} X le)}
+                       {SpFib.{u} {B} {SpCover.{u} X' q} {SpCover.{u} X' p} (SpCover.trans.{u} X' le)}
+           (SpFib-map.{u} {B} {SpCover.{u} X q} {SpCover.{u} X p} {SpCover.{u} X' q} {SpCover.{u} X' p}
+                      (SpCover.trans.{u} X le) (SpCover.trans.{u} X' le) (SpCover.map.{u} v q) (SpCover.map.{u} v p) (SpCover.trans-natural.{u} v le))
+
+    -- | Naturality of the one-layer identification $E_1^{a,m} \cong H^{m+a}(B;\pi_a X)$.
+    \lemma layerIso-natural.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap.{u} X X') (a m : Int) (c : SpCoHom.{u} (Window.{u} X (le1 a)) m)
+      : Iso.f {layerIso.{u} X' a m} (SpCoHom.map.{u} {B} {Window.{u} X (le1 a)} {Window.{u} X' (le1 a)} (layerMap.{u} v a) m c)
+        = SpCoHom.map.{u} {B} {EMSpectrum.{u} (Layer.coeff.{u} X a)} {EMSpectrum.{u} (Layer.coeff.{u} X' a)}
+                      (EMSpectrum.map.{u} {B} {Layer.coeff.{u} X a} {Layer.coeff.{u} X' a} (\lam b => Layer.coeffMap.{u} v a b)) (m + a) (Iso.f {layerIso.{u} X a m} c)
+      => pmap (Iso.f {Layer.coHomIso.{u} X' a m})
+              (tr-gen.{u} v a m (stepPath a) c
+               *> lm-gen.{u} v a m (inv (\peval SpCover.step-natural.{u} v a))
+                             (Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (\lam (r' : \Sigma (q : Int) (a <= q)) => SpCoHom.{u} (Window.{u} X r'.2) m) (stepPath a))} c))
+         *> Layer.coHomIso-natural.{u} v a m
+              (Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (\lam (r' : \Sigma (q : Int) (a <= q)) => SpCoHom.{u} (Window.{u} X r'.2) m) (stepPath a))} c)
+
+    -- | Layer naturality after identifying the coefficients through isomorphisms $c : L \cong \pi_a X$, $c' : L' \cong \pi_a X'$.
+    \lemma layerIso-coeff-natural.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap.{u} X X') (a m : Int) {L L' : B -> AbGroup.{u}}
+                                      (c : \Pi (b : B) -> AddGroupHom (L b) (Layer.coeff.{u} X a b)) (e : \Pi (b : B) -> Iso {AbGroupCat.{u}} (c b))
+                                      (c' : \Pi (b : B) -> AddGroupHom (L' b) (Layer.coeff.{u} X' a b)) (e' : \Pi (b : B) -> Iso {AbGroupCat.{u}} (c' b))
+                                      (psi : \Pi (b : B) -> AddGroupHom (L b) (L' b))
+                                      (hc : \Pi (b : B) (x : L b) -> Layer.coeffMap.{u} v a b (c b x) = c' b (psi b x)) (x : SpCoHom.{u} (Window.{u} X (le1 a)) m)
+      : Iso.hinv {EMSpectrum.coeffIso.{u} {B} {L'} {Layer.coeff.{u} X' a} c' e' (m + a)}
+                 (Iso.f {layerIso.{u} X' a m} (SpCoHom.map.{u} {B} {Window.{u} X (le1 a)} {Window.{u} X' (le1 a)} (layerMap.{u} v a) m x))
+        = SpCoHom.map.{u} {B} {EMSpectrum.{u} L} {EMSpectrum.{u} L'} (EMSpectrum.map.{u} {B} {L} {L'} psi) (m + a)
+                          (Iso.hinv {EMSpectrum.coeffIso.{u} {B} {L} {Layer.coeff.{u} X a} c e (m + a)} (Iso.f {layerIso.{u} X a m} x))
+      => pmap (Iso.hinv {EMSpectrum.coeffIso.{u} {B} {L'} {Layer.coeff.{u} X' a} c' e' (m + a)}) (layerIso-natural.{u} v a m x)
+         *> inv (EMSpectrum.coeffIso-natural.{u} {B} {L} {L'} {Layer.coeff.{u} X a} {Layer.coeff.{u} X' a} c e c' e' psi (\lam b => Layer.coeffMap.{u} v a b) hc (m + a)
+                                                (Iso.f {layerIso.{u} X a m} x))
+
+    -- | Base change of the one-layer identification along $h : B' \to B$.
+    \lemma layerIso-pull.{u} {B' B : \Type u} (h : B' -> B) (X : Spectrum.{u} B) (a m : Int) (c : SpCoHom.{u} (Window.{u} X (le1 a)) m)
+      : Iso.f {layerIso.{u} (Spectrum.pull.{u} h X) a m} (pullE.{u} h X a m c)
+        = SpCoHom.pullback.{u} h (EMSpectrum.{u} (Layer.coeff.{u} X a)) (m + a) (Iso.f {layerIso.{u} X a m} c)
+      => pmap (Iso.f {Layer.coHomIso.{u} (Spectrum.pull.{u} h X) a m}) (tp-gen.{u} h X a m (stepPath a) c)
+         *> coHomIso-pull.{u} h X a m
+              (Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (\lam (r' : \Sigma (q : Int) (a <= q)) => SpCoHom.{u} (Window.{u} X r'.2) m) (stepPath a))} c)
+
+    \lemma tp-gen.{u} {B' B : \Type u} (h : B' -> B) (X : Spectrum.{u} B) (a m : Int) {r : \Sigma (q : Int) (a <= q)} (P : ((a + 1, le1 a) : \Sigma (q : Int) (a <= q)) = r)
+                      (c : SpCoHom.{u} (Window.{u} X (le1 a)) m)
+      : Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (\lam (r' : \Sigma (q : Int) (a <= q)) => SpCoHom.{u} (Window.{u} (Spectrum.pull.{u} h X) r'.2) m) P)} (pullE.{u} h X a m c)
+        = SpCoHom.map.{u} {B'} {Spectrum.pull.{u} h (Window.{u} X r.2)} {Window.{u} (Spectrum.pull.{u} h X) r.2}
+                          (SpMap.suspend.{u} {B'} {SpFib.{u} {B'} {Spectrum.pull.{u} h (SpCover.{u} X r.1)} {Spectrum.pull.{u} h (SpCover.{u} X a)}
+                                                              (SpMap.pull.{u} {B'} {B} h {SpCover.{u} X r.1} {SpCover.{u} X a} (SpCover.trans.{u} X r.2))}
+                                         {SpFib.{u} {B'} {SpCover.{u} (Spectrum.pull.{u} h X) r.1} {SpCover.{u} (Spectrum.pull.{u} h X) a} (SpCover.trans.{u} (Spectrum.pull.{u} h X) r.2)}
+                                         (SpFib-congr.{u} {B'} {Spectrum.pull.{u} h (SpCover.{u} X r.1)} {Spectrum.pull.{u} h (SpCover.{u} X a)}
+                                                      {SpMap.pull.{u} {B'} {B} h {SpCover.{u} X r.1} {SpCover.{u} X a} (SpCover.trans.{u} X r.2)}
+                                                      {SpCover.trans.{u} (Spectrum.pull.{u} h X) r.2} (SpCover.trans-pull.{u} h X r.2))) m
+                          (SpCoHom.pullback.{u} h (Window.{u} X r.2) m
+                             (Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (\lam (r' : \Sigma (q : Int) (a <= q)) => SpCoHom.{u} (Window.{u} X r'.2) m) P)} c)) \elim r, P
+      | _, idp => idp
+
+    \lemma stepPath (a : Int) : ((a + 1, le1 a) : \Sigma (q : Int) (a <= q)) = (isuc a, LinearOrder.<_<= id<isuc)
+      => ext (inv (isuc-eq a))
+
+    \lemma lm-gen.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap.{u} X X') (a m : Int)
+                      {P P' : SpMap.comp.{u} {B} {SpCover.{u} X (isuc a)} {SpCover.{u} X a} {SpCover.{u} X' a} (SpCover.map.{u} v a) (SpCover.step.{u} X a)
+                              = {SpMap.{u} (SpCover.{u} X (isuc a)) (SpCover.{u} X' a)}
+                              SpMap.comp.{u} {B} {SpCover.{u} X (isuc a)} {SpCover.{u} X' (isuc a)} {SpCover.{u} X' a} (SpCover.step.{u} X' a) (SpCover.map.{u} v (isuc a))}
+                      (e : P = P') (d : SpCoHom.{u} (Layer.{u} X a) m)
+      : SpCoHom.map.{u} {B} {Layer.{u} X a} {Layer.{u} X' a}
+                        (SpMap.suspend.{u} {B} {SpFib.{u} {B} {SpCover.{u} X (isuc a)} {SpCover.{u} X a} (SpCover.step.{u} X a)}
+                                       {SpFib.{u} {B} {SpCover.{u} X' (isuc a)} {SpCover.{u} X' a} (SpCover.step.{u} X' a)}
+                                       (SpFib-map.{u} {B} {SpCover.{u} X (isuc a)} {SpCover.{u} X a} {SpCover.{u} X' (isuc a)} {SpCover.{u} X' a}
+                                                      (SpCover.step.{u} X a) (SpCover.step.{u} X' a) (SpCover.map.{u} v (isuc a)) (SpCover.map.{u} v a) P)) m d
+        = SpCoHom.map.{u} {B} {Layer.{u} X a} {Layer.{u} X' a}
+                          (SpMap.suspend.{u} {B} {SpFib.{u} {B} {SpCover.{u} X (isuc a)} {SpCover.{u} X a} (SpCover.step.{u} X a)}
+                                         {SpFib.{u} {B} {SpCover.{u} X' (isuc a)} {SpCover.{u} X' a} (SpCover.step.{u} X' a)}
+                                         (SpFib-map.{u} {B} {SpCover.{u} X (isuc a)} {SpCover.{u} X a} {SpCover.{u} X' (isuc a)} {SpCover.{u} X' a}
+                                                        (SpCover.step.{u} X a) (SpCover.step.{u} X' a) (SpCover.map.{u} v (isuc a)) (SpCover.map.{u} v a) P')) m d \elim e
+      | idp => idp
+
+    \lemma tr-gen.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap.{u} X X') (a m : Int) {r : \Sigma (q : Int) (a <= q)} (P : ((a + 1, le1 a) : \Sigma (q : Int) (a <= q)) = r)
+                      (c : SpCoHom.{u} (Window.{u} X (le1 a)) m)
+      : Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (\lam (r' : \Sigma (q : Int) (a <= q)) => SpCoHom.{u} (Window.{u} X' r'.2) m) P)}
+              (SpCoHom.map.{u} {B} {Window.{u} X (le1 a)} {Window.{u} X' (le1 a)} (windowMap.{u} v (le1 a)) m c)
+        = SpCoHom.map.{u} {B} {Window.{u} X r.2} {Window.{u} X' r.2} (windowMap.{u} v r.2) m
+                      (Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (\lam (r' : \Sigma (q : Int) (a <= q)) => SpCoHom.{u} (Window.{u} X r'.2) m) P)} c) \elim r, P
+      | _, idp => idp
 
     \lemma fi-gen.{u} {B : \Type u} {X X' : Spectrum.{u} B} (v : SpMap.{u} X X') {a a' : Int} (le : a' <= a) {n n' : Int} (e : n = n') (u : Dg.{u} X a n)
       : SpCoHom.map.{u} {B} {SpCover.{u} X a'} {SpCover.{u} X' a'} (SpCover.map.{u} v a') n' (iG.{u} X le e u)

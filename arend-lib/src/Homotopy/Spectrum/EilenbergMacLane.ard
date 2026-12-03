@@ -71,6 +71,44 @@
       : Iso {AbGroupCat.{u}} (SpCoHom.map {B} {EMSpectrum L} {EMSpectrum L'} (map phi) n)
       => SpCoHom.levelIso {B} {EMSpectrum L} {EMSpectrum L'} (map phi) n (\lam b => levelMap-isEquiv (phi b) (e b) n)
 
+    \lemma coeffIso-natural.{u} {B : \Type u} {L1 L2 M1 M2 : B -> AbGroup.{u}}
+                                (c1 : \Pi (b : B) -> AddGroupHom (L1 b) (M1 b)) (e1 : \Pi (b : B) -> Iso {AbGroupCat.{u}} (c1 b))
+                                (c2 : \Pi (b : B) -> AddGroupHom (L2 b) (M2 b)) (e2 : \Pi (b : B) -> Iso {AbGroupCat.{u}} (c2 b))
+                                (psi : \Pi (b : B) -> AddGroupHom (L1 b) (L2 b)) (mu : \Pi (b : B) -> AddGroupHom (M1 b) (M2 b))
+                                (h : \Pi (b : B) (x : L1 b) -> mu b (c1 b x) = c2 b (psi b x)) (n : Int) (x : SpCoHom {B} (EMSpectrum M1) n)
+      : SpCoHom.map {B} {EMSpectrum L1} {EMSpectrum L2} (map psi) n (Iso.hinv {coeffIso c1 e1 n} x)
+        = Iso.hinv {coeffIso c2 e2 n} (SpCoHom.map {B} {EMSpectrum M1} {EMSpectrum M2} (map mu) n x)
+      => inv (pmap (\lam (k : AddGroupHom (SpCoHom {B} (EMSpectrum L2) n) (SpCoHom {B} (EMSpectrum L2) n)) => k _) (Iso.hinv_f {coeffIso c2 e2 n}))
+         *> pmap (Iso.hinv {coeffIso c2 e2 n})
+                 (inv (pmap (\lam (k : AddGroupHom (SpCoHom {B} (EMSpectrum L1) n) (SpCoHom {B} (EMSpectrum M2) n)) => k (Iso.hinv {coeffIso c1 e1 n} x))
+                            (SpCoHom.map-square {B} {EMSpectrum L1} {EMSpectrum M1} {EMSpectrum L2} {EMSpectrum M2} (map c1) (map mu) (map psi) (map c2) n
+                                                (\lam b t => levelMap-sq (c1 b) (c2 b) (psi b) (mu b) (h b) n t)))
+                  *> pmap (SpCoHom.map {B} {EMSpectrum M1} {EMSpectrum M2} (map mu) n)
+                          (pmap (\lam (k : AddGroupHom (SpCoHom {B} (EMSpectrum M1) n) (SpCoHom {B} (EMSpectrum M1) n)) => k x) (Iso.f_hinv {coeffIso c1 e1 n})))
+
+    \lemma coeffIso-pull.{u} {B' B : \Type u} (h : B' -> B) {L M : B -> AbGroup.{u}} (c : \Pi (b : B) -> AddGroupHom (L b) (M b))
+                             (e : \Pi (b : B) -> Iso {AbGroupCat.{u}} (c b)) (n : Int) (y : SpCoHom {B} (EMSpectrum M) n)
+      : Iso.hinv {coeffIso {B'} {\lam b' => L (h b')} {\lam b' => M (h b')} (\lam b' => c (h b')) (\lam b' => e (h b')) n} (SpCoHom.pullback h (EMSpectrum M) n y)
+        = SpCoHom.pullback h (EMSpectrum L) n (Iso.hinv {coeffIso c e n} y)
+      => pmap (\lam z => Iso.hinv {coeffIso {B'} {\lam b' => L (h b')} {\lam b' => M (h b')} (\lam b' => c (h b')) (\lam b' => e (h b')) n} (SpCoHom.pullback h (EMSpectrum M) n z))
+              (inv (pmap (\lam (k : AddGroupHom (SpCoHom {B} (EMSpectrum M) n) (SpCoHom {B} (EMSpectrum M) n)) => k y) (Iso.f_hinv {coeffIso c e n})))
+         *> pmap (Iso.hinv {coeffIso {B'} {\lam b' => L (h b')} {\lam b' => M (h b')} (\lam b' => c (h b')) (\lam b' => e (h b')) n})
+                 (pmap (\lam (k : AddGroupHom (SpCoHom {B} (EMSpectrum L) n) (SpCoHom {B'} (Spectrum.pull h (EMSpectrum M)) n)) => k (Iso.hinv {coeffIso c e n} y))
+                       (SpCoHom.pullback-map h {EMSpectrum L} {EMSpectrum M} (map c) n))
+         *> pmap (\lam (k : AddGroupHom (SpCoHom {B'} (EMSpectrum {B'} (\lam b' => L (h b'))) n) (SpCoHom {B'} (EMSpectrum {B'} (\lam b' => L (h b'))) n))
+                   => k (SpCoHom.pullback h (EMSpectrum L) n (Iso.hinv {coeffIso c e n} y)))
+                 (Iso.hinv_f {coeffIso {B'} {\lam b' => L (h b')} {\lam b' => M (h b')} (\lam b' => c (h b')) (\lam b' => e (h b')) n})
+
+    \func levelMap-id.{u} (G : AbGroup.{u}) (n : Int) (t : EMLevel G n) : (levelMap (AddGroupHom.id {G}) n).1 t = t \elim n
+      | pos n => ->*.happly (pmap (KMap n) (exts \lam _ => idp : cHom (AddGroupHom.id {G}) = GroupHom.id) *> KMap.id n) t
+      | neg (suc _) => idp
+
+    \func levelMap-sq.{u} {G1 G2 H1 H2 : AbGroup.{u}} (c1 : AddGroupHom G1 H1) (c2 : AddGroupHom G2 H2) (psi : AddGroupHom G1 G2) (mu : AddGroupHom H1 H2)
+                           (h : \Pi (x : G1) -> mu (c1 x) = c2 (psi x)) (n : Int) (t : EMLevel G1 n)
+      : (levelMap mu n).1 ((levelMap c1 n).1 t) = (levelMap c2 n).1 ((levelMap psi n).1 t) \elim n
+      | pos n => ->*.happly (inv (KMap.comp n (cHom mu) (cHom c1)) *> pmap (KMap n) (exts h) *> KMap.comp n (cHom c2) (cHom psi)) t
+      | neg (suc _) => idp
+
     \func cHom.{u} {G H : AbGroup.{u}} (phi : AddGroupHom G H) : GroupHom (AbGroup.toCGroup G) (AbGroup.toCGroup H) \cowith
       | func => phi
       | func-* => phi.func-+

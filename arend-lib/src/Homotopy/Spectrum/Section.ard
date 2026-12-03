@@ -166,6 +166,10 @@
                                      (Trunc0.mapEquiv idEquiv))
               (Spectrum.Pi0.shiftIso a (SecSpectrum S) n ())
 
+    \lemma shiftIso-natural.{u} {B : \Type u} (a : Int) {S S' : Spectrum.{u} B} (f : SpMap S S') (n : Int) (d : SpCoHom (Spectrum.shift a S) n)
+      : Iso.f {shiftIso a S' n} (map {B} {Spectrum.shift a S} {Spectrum.shift a S'} (SpMap.shift a f) n d) = map f (n + a) (Iso.f {shiftIso a S n} d) \elim d
+      | in0 _ => idp
+
     \func pullback.{u} {B' B : \Type u} (s : B' -> B) (S : Spectrum.{u} B) (n : Int)
       : AddGroupHom (SpCoHom S n) (SpCoHom (Spectrum.pull s S) n)
       => Spectrum.Pi0.map {\Sigma} {SecSpectrum S} {SecSpectrum (Spectrum.pull s S)} (SecSpectrum.pull s S) n ()
