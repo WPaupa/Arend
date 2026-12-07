@@ -1,0 +1,98 @@
+\import Algebra.Group
+\import Algebra.Group.GroupHom
+\import Algebra.Group.Pairing
+\import Algebra.Meta
+\import Arith.Nat
+\import Equiv
+\import Homotopy.Cohomology.Smash (smashCup)
+\import Homotopy.EilenbergMacLane.Representability (K-classifier)
+\import Homotopy.HLevel
+\import Homotopy.HomotopyGroup
+\import Set (in0)
+\import Homotopy.EilenbergMacLane.Cup (K-cup)
+\import Homotopy.EilenbergMacLane.Definition (K)
+\import Homotopy.EilenbergMacLane.Loop (K-loopEquiv, K-loopUnit)
+\import Homotopy.EilenbergMacLane.GradedComm (K-cup-loop-right)
+\import Homotopy.EilenbergMacLane.Mapping (K-homogenExt, K-mapLoop, K-sign)
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Smash (Smash, SmashCocone)
+\import Homotopy.Spectrum.Pairing
+\import Paths
+\import Paths.Meta
+
+\open ->* (∘*)
+\open PointedEquiv (∘~)
+
+-- | The pointed cup product $K(A,N) \wedge K(B,M) \to K(C,N+M)$ of a coefficient pairing.
+\func cupP.{u} {A B C : AbGroup.{u}} (m : Pairing A B C) (N M : Nat) : Smash (K A N) (K B M) ->* K C (N Nat.+ M)
+  => smashCup.raw m N M ->*.id ->*.id
+  \where {
+    \func adj.{u} {A B C : AbGroup.{u}} (m : Pairing A B C) (N M : Nat) : Smash.adjunction (cupP m N M) = K-cup m N M
+      => K-homogenExt.map (N Nat.+ M) (\lam x => K-homogenExt (N Nat.+ M) (\lam y => idp))
+
+    -- | Closures X2.4: $\smile^{N,M} = F(\smile^{N+1,M})$.
+    \func left.{u} {A B C : AbGroup.{u}} (m : Pairing A B C) (N M : Nat)
+      : cupP m N M = descL (K-loopEquiv N) (K-loopEquiv (N Nat.+ M)) (cupP m (suc N) M)
+      => inv (QEquiv.ret_f {Smash.adjunction} (cupP m N M)) *> pmap (QEquiv.ret {Smash.adjunction}) (left-adj m N M)
+         *> inv (\peval descL (K-loopEquiv N) (K-loopEquiv (N Nat.+ M)) (cupP m (suc N) M))
+
+    \func left-adj.{u} {A B C : AbGroup.{u}} (m : Pairing A B C) (N M : Nat)
+      : Smash.adjunction (cupP m N M) = loopAdj (K-loopEquiv N) (K-loopEquiv (N Nat.+ M)) (Smash.adjunction (cupP m (suc N) M))
+      => K-homogenExt.map (N Nat.+ M) \lam x =>
+           K-homogenExt (N Nat.+ M) (\lam y => idp)
+           *> inv (->*.happly (PointedEquiv.inverse-ret (K-mapLoop (N Nat.+ M) (K B M) C)) ((K-cup m N M).1 x))
+           *> pmap (PointedEquiv.inverse (K-mapLoop (N Nat.+ M) (K B M) C)).map.1
+                   (inv (K-cup.loop m N M x)
+                    *> pmap (\lam (g : K A (suc N) ->* Map* (K B M) (K C (suc N Nat.+ M))) => (Loop-Func g).1 ((K-loopUnit N).1 x)) (inv (adj m (suc N) M)))
+
+    -- | Closures X2.4: $(-1)^N \smile^{N,M} = G(\smile^{N,M+1})$.
+    \func right.{u} {A B C : AbGroup.{u}} (m : Pairing A B C) (N M : Nat)
+      : K-sign N (N Nat.+ M) ∘* cupP m N M = descR (K-loopEquiv M) (K-loopEquiv (N Nat.+ M)) (cupP m N (suc M))
+      => QEquiv.isInj {Smash.adjunction} (K-homogenExt.map (N Nat.+ M) \lam x => K-homogenExt (N Nat.+ M) \lam y => right-pt m N M x y)
+
+    \func right-pt.{u} {A B C : AbGroup.{u}} (m : Pairing A B C) (N M : Nat) (x : K A N) (y : K B M)
+      : (K-sign N (N Nat.+ M)).1 (((K-cup m N M).1 x).1 y)
+        = (descR (K-loopEquiv M) (K-loopEquiv (N Nat.+ M)) (cupP m N (suc M))).1 (Smash.proj.1 (x, y))
+      => IsEquiv.isInj (K-loopEquiv {C} (N Nat.+ M)).map-isEquiv
+           (inv (K-cup-loop-right m N M x y)
+            *> pmap (\lam (g : K B (suc M) ->* K C (suc (N Nat.+ M))) => (Loop-Func g).1 ((K-loopUnit M).1 y))
+                    (K-homogenExt {_} {_} (suc (N Nat.+ M)) {(K-cup m N (suc M)).1 x} {(Smash.adjunction (cupP m N (suc M))).1 x} (\lam _ => idp))
+            *> inv (descR.pt (K-loopEquiv M) (K-loopEquiv (N Nat.+ M)) (cupP m N (suc M)) x y))
+  }
+
+-- | Maps out of $K(G,p+1)$ into a $(p+1)$-type are determined by their loop adjoints.
+\func lu-inj.{u} {G : CGroup.{u}} (p : Nat) {Y : Pointed.{u}} (h : Y ofHLevel_-1+ suc (suc p)) {F F' : K G (suc p) ->* Y}
+                 (e : Loop-Func F ∘* K-loopUnit p = Loop-Func F' ∘* K-loopUnit p) : F = F' \elim p
+  | 0 => K-classifier.inj 0 h (exts \lam g => pmap (\lam (k : K G 0 ->* Loop Y) => in0 (k.1 g)) e)
+  | suc r => K-classifier.inj (suc r) h (K-classifier.suc-eq r F
+                                         *> pmap (\lam (k : K G (suc r) ->* Loop Y) => PiGroup_LoopShift.hom r Y GroupHom.∘ K-classifier {G} r {Loop Y} k) e
+                                         *> inv (K-classifier.suc-eq r F'))
+
+-- | The left descent from $K(G,p+1)$ is injective on maps whose adjoints land in a $(p+1)$-type.
+\func descL-inj.{u} {G : CGroup.{u}} (p : Nat) {Y Z Z' : Pointed.{u}} (eZ : PointedEquiv Z (Loop Z')) (h : Map* Y Z' ofHLevel_-1+ suc (suc p))
+                     {F F' : Smash (K G (suc p)) Y ->* Z'} (e : descL (K-loopEquiv p) eZ F = descL (K-loopEquiv p) eZ F') : F = F'
+  => QEquiv.isInj {Smash.adjunction {K G (suc p)} {Y} {Z'}}
+       (lu-inj p h (IsEquiv.isInj (Map*.postEquiv (K G p) (PointedEquiv.inverse (mapLoop* Y Z' ∘~ Map*.postEquiv Y eZ))).map-isEquiv
+                     (inv (adj-descL (K-loopEquiv p) eZ F) *> pmap Smash.adjunction e *> adj-descL (K-loopEquiv p) eZ F')))
+  \where
+    \func adj-descL.{u} {X X' Y Z Z' : Pointed.{u}} (eX : PointedEquiv X (Loop X')) (eZ : PointedEquiv Z (Loop Z')) (F : Smash X' Y ->* Z')
+      : Smash.adjunction {X} {Y} {Z} (descL {X} {X'} {Y} {Z} {Z'} eX eZ F) = loopAdj {X} {X'} {Y} {Z} {Z'} eX eZ (Smash.adjunction {X'} {Y} {Z'} F)
+      => pmap (Smash.adjunction {X} {Y} {Z}) (\peval descL {X} {X'} {Y} {Z} {Z'} eX eZ F)
+         *> QEquiv.f_sec {Smash.adjunction {X} {Y} {Z}} (loopAdj {X} {X'} {Y} {Z} {Z'} eX eZ (Smash.adjunction {X'} {Y} {Z'} F))
+
+-- | The right descent from $K(H,q+1)$ is injective on maps whose right adjoints land in a $(q+1)$-type.
+\func descR-inj.{u} {H : CGroup.{u}} (q : Nat) {X Z Z' : Pointed.{u}} (eZ : PointedEquiv Z (Loop Z')) (h : Map* X Z' ofHLevel_-1+ suc (suc q))
+                    {F F' : Smash X (K H (suc q)) ->* Z'} (e : descR (K-loopEquiv q) eZ F = descR (K-loopEquiv q) eZ F') : F = F'
+  => inv (ret-adjR F)
+     *> pmap (adjR.ret {X} {K H (suc q)} {Z'})
+          (lu-inj q h {adjR {X} {K H (suc q)} {Z'} F} {adjR {X} {K H (suc q)} {Z'} F'} (IsEquiv.isInj (Map*.postEquiv (K H q) (PointedEquiv.inverse (mapLoop* X Z' ∘~ Map*.postEquiv X eZ))).map-isEquiv
+                        (inv (adjR.sec (loopAdj (K-loopEquiv q) eZ (adjR F))) *> pmap adjR (inv (\peval descR (K-loopEquiv q) eZ F) *> e *> \peval descR (K-loopEquiv q) eZ F')
+                         *> adjR.sec (loopAdj (K-loopEquiv q) eZ (adjR F')))))
+     *> ret-adjR F'
+  \where
+    \func ret-adjR.{u} {X Y Z : Pointed.{u}} (F : Smash X Y ->* Z) : adjR.ret (adjR F) = F
+      => pmap (\lam (d : SmashCocone Y X Z) => QEquiv.ret {Smash.mapsOut {X} {Y} {Z}} (SmashCocone.flip d)) (QEquiv.ret_f {SmashCocone.curryEquiv} (SmashCocone.flip (Smash.restrict F)))
+         *> pmap (QEquiv.ret {Smash.mapsOut}) (SmashCocone.flip.flip (Smash.restrict F))
+         *> QEquiv.ret_f {Smash.mapsOut} F

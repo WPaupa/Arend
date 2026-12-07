@@ -1,0 +1,232 @@
+\import Equiv
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Algebra.Group
+\import Algebra.Group.FreeAbelian (ZFree)
+\import Algebra.Group.GroupHom
+\import Algebra.Module
+\import Algebra.Module.BilinearMap
+\import Algebra.Module.LinearMap
+\import Algebra.Monoid
+\import Arith.Int
+\import Data.Bool
+\import Homotopy.EilenbergMacLane.Algebra (deloopNeg)
+\import Homotopy.Spectrum.Section (Sec, SecSpectrum, SpCoHom)
+\import Set (Trunc0, in0)
+\import Homotopy.Smash (Smash)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Pairing
+\import Homotopy.Spectrum.PairingDescent
+\import Order.PartialOrder
+\import Paths
+
+\open ->* (∘*)
+\open ZFree (intModule, intLinear)
+
+-- | The pairing of section spectra $(s,t) \mapsto (b \mapsto F_b(s(b) \wedge t(b)))$.
+\func secPair.{u} {B : \Type u} {U V T : Spectrum.{u} B} {i j n : Int} (F : \Pi (b : B) -> Pair U V T b i j n)
+  : Pair (SecSpectrum.{u} U) (SecSpectrum.{u} V) (SecSpectrum.{u} T) () i j n
+  => ->*.compose {Smash.{u} (Sec.{u} (U.level i)) (Sec.{u} (V.level j))} {Sec.{u} (\lam b => Smash.{u} (U.level i b) (V.level j b))} {Sec.{u} (T.level n)}
+                 (Sec.post.{u} {B} {\lam b => Smash.{u} (U.level i b) (V.level j b)} {T.level n} F) (Sec.smash.{u} (U.level i) (V.level j))
+  \where {
+    \func left.{u} {B : \Type u} {U V T : Spectrum.{u} B} {i j n : Int} (F : \Pi (b : B) -> Pair U V T b (isuc i) j (isuc n))
+      : secPair (\lam b => stepL U V T b i j n (F b))
+        = stepL (SecSpectrum.{u} U) (SecSpectrum.{u} V) (SecSpectrum.{u} T) () i j n (secPair F)
+      => smashExt {Sec.{u} (U.level i)} {Sec.{u} (V.level j)} {Sec.{u} (T.level n)} {Sec.{u} (T.level (isuc n))} ((SecSpectrum.{u} T).deloop n ()) \lam s t =>
+           IsEquiv.isInj ((SecSpectrum.{u} T).deloop n ()).map-isEquiv
+             (path (\lam k => Sec.ext (\lam b => descL.pt (U.deloop i b) (T.deloop n b) (F b) (s b) (t b) @ k))
+              *> inv (Sec.loop-post {B} {U.level (isuc i)} {T.level (isuc n)} (\lam b => partL F t b) (\lam b => (U.deloop i b).map.1 (s b)))
+              *> loopMap-deloop {_} {Sec.{u} (T.level (isuc n))} {Sec.{u} (T.level (isuc (isuc n)))} ((SecSpectrum.{u} T).deloop (isuc n) ())
+                                {\lam u => (secPair F).1 ((Smash.proj {Sec.{u} (U.level (isuc i))} {Sec.{u} (V.level j)}).1 (u, t))} _ _
+                                (((SecSpectrum.{u} U).deloop i ()).map.1 s)
+              *> inv (descL.pt ((SecSpectrum.{u} U).deloop i ()) ((SecSpectrum.{u} T).deloop n ()) (secPair F) s t))
+
+    \func partL.{u} {B : \Type u} {U V T : Spectrum.{u} B} {i j n : Int} (F : \Pi (b : B) -> Pair U V T b i j n) (t : Sec.{u} (V.level j)) (b : B)
+      : U.level i b ->* T.level n b
+      => (\lam u => (F b).1 (Smash.proj.1 (u, t b)), pmap (\lam (g : Map* (V.level j b) (T.level n b)) => g.1 (t b)) (Smash.adjunction (F b)).2)
+
+    \func right.{u} {B : \Type u} {U V T : Spectrum.{u} B} {i j n : Int} (F : \Pi (b : B) -> Pair U V T b i (isuc j) (isuc n))
+      : secPair (\lam b => descR.{u} {U.level i b} {V.level j b} {V.level (isuc j) b} {T.level n b} {T.level (isuc n) b} (V.deloop j b) (T.deloop n b) (F b))
+        = descR.{u} {Sec.{u} (U.level i)} {Sec.{u} (V.level j)} {Sec.{u} (V.level (isuc j))} {Sec.{u} (T.level n)} {Sec.{u} (T.level (isuc n))}
+                    ((SecSpectrum.{u} V).deloop j ()) ((SecSpectrum.{u} T).deloop n ()) (secPair F)
+      => smashExt {Sec.{u} (U.level i)} {Sec.{u} (V.level j)} {Sec.{u} (T.level n)} {Sec.{u} (T.level (isuc n))} ((SecSpectrum.{u} T).deloop n ()) \lam s t =>
+           IsEquiv.isInj ((SecSpectrum.{u} T).deloop n ()).map-isEquiv
+             (path (\lam k => Sec.ext (\lam b => descR.pt (V.deloop j b) (T.deloop n b) (F b) (s b) (t b) @ k))
+              *> inv (Sec.loop-post {B} {V.level (isuc j)} {T.level (isuc n)} (\lam b => (Smash.adjunction (F b)).1 (s b)) (\lam b => (V.deloop j b).map.1 (t b)))
+              *> loopMap-deloop {_} {Sec.{u} (T.level (isuc n))} {Sec.{u} (T.level (isuc (isuc n)))} ((SecSpectrum.{u} T).deloop (isuc n) ())
+                                {\lam v => (secPair F).1 ((Smash.proj {Sec.{u} (U.level i)} {Sec.{u} (V.level (isuc j))}).1 (s, v))} _ _
+                                (((SecSpectrum.{u} V).deloop j ()).map.1 t)
+              *> inv (descR.pt ((SecSpectrum.{u} V).deloop j ()) ((SecSpectrum.{u} T).deloop n ()) (secPair F) s t))
+
+    \func sign.{u} {B : \Type u} {U V T : Spectrum.{u} B} {i j n : Int} (s : Bool) (F : \Pi (b : B) -> Pair U V T b i j n)
+      : secPair (\lam b => signNeg {Smash.{u} (U.level i b) (V.level j b)} {T.level n b} {T.level (isuc n) b} (T.deloop n b) s (F b))
+        = signNeg {Smash.{u} (Sec.{u} (U.level i)) (Sec.{u} (V.level j))} {Sec.{u} (T.level n)} {Sec.{u} (T.level (isuc n))} ((SecSpectrum.{u} T).deloop n ()) s (secPair F) \elim s
+      | false => idp
+      | true => smashExt {Sec.{u} (U.level i)} {Sec.{u} (V.level j)} {Sec.{u} (T.level n)} {Sec.{u} (T.level (isuc n))} ((SecSpectrum.{u} T).deloop n ()) \lam x y =>
+          IsEquiv.isInj ((SecSpectrum.{u} T).deloop n ()).map-isEquiv
+            (path (\lam k => Sec.ext (\lam b => deloopNeg.map (T.deloop n b) ((F b).1 (Smash.proj.1 (x b, y b))) @ k))
+             *> Sec.ext.inverse (\lam b => (T.deloop n b).map.1 ((F b).1 (Smash.proj.1 (x b, y b))))
+             *> inv (deloopNeg.map ((SecSpectrum.{u} T).deloop n ()) ((secPair F).1 ((Smash.proj {Sec.{u} (U.level i)} {Sec.{u} (V.level j)}).1 (x, y)))))
+
+    \func stepR-eq.{u} {B : \Type u} {U V T : Spectrum.{u} B} {i j n : Int} (F : \Pi (b : B) -> Pair U V T b i (isuc j) (isuc n))
+      : secPair (\lam b => stepR U V T b i j n (F b))
+        = stepR (SecSpectrum.{u} U) (SecSpectrum.{u} V) (SecSpectrum.{u} T) () i j n (secPair F)
+      => sign (odd i) (\lam b => descR.{u} {U.level i b} {V.level j b} {V.level (isuc j) b} {T.level n b} {T.level (isuc n) b} (V.deloop j b) (T.deloop n b) (F b))
+         *> pmap (signNeg {Smash.{u} (Sec.{u} (U.level i)) (Sec.{u} (V.level j))} {Sec.{u} (T.level n)} {Sec.{u} (T.level (isuc n))} ((SecSpectrum.{u} T).deloop n ()) (odd i))
+                 (right F)
+  }
+
+-- | The product on cohomology of a family of pairings with (PL) and (PR) at every level: $([s],[t]) \mapsto [b \mapsto F_b(s(b) \wedge t(b))]$.
+\func cohMul.{u} {B : \Type u} {U V T : Spectrum.{u} B} (F : \Pi (b : B) (i j n : Int) -> i + j = n -> Pair U V T b i j n)
+                 (Fl : \Pi (b : B) (i j n : Int) (e : i + j = n) -> F b i j n e = stepL U V T b i j n (F b (isuc i) j (isuc n) (pairing.eL e)))
+                 (Fr : \Pi (b : B) (i j n : Int) (e : i + j = n) -> F b i j n e = stepR U V T b i j n (F b i (isuc j) (isuc n) (pairing.eR e)))
+                 (i j n : Int) (e : i + j = n)
+  : BilinearMap (intModule (SpCoHom.{u} U i)) (intModule (SpCoHom.{u} V j)) (intModule (SpCoHom.{u} T n)) \cowith
+  | func => mulFun F i j n e
+  | linear-left {d} => linL F Fl i j n e d
+  | linear-right {c} => linR F Fr i j n e c
+  \where {
+    -- | The product of the extensions of a family of high pairings.
+    \func ofHigh.{u} {B : \Type u} {U V T : Spectrum.{u} B} {I J : Int} (H : \Pi (b : B) -> HighPairing.{u} U V T b I J) (i j n : Int) (e : i + j = n)
+      : BilinearMap (intModule (SpCoHom.{u} U i)) (intModule (SpCoHom.{u} V j)) (intModule (SpCoHom.{u} T n))
+      => cohMul (\lam b => pairing (H b)) (\lam b => pairing.left (H b)) (\lam b => pairing.right (H b)) i j n e
+
+    \lemma ofHigh-natural.{u} {B : \Type u} {U V T U' V' T' : Spectrum.{u} B} {I J : Int}
+                              (H : \Pi (b : B) -> HighPairing.{u} U V T b I J) (H' : \Pi (b : B) -> HighPairing.{u} U' V' T' b I J)
+                              (a : SpMap.{u} U U') (c : SpMap.{u} V V') (t : SpMap.{u} T T')
+                              (h : \Pi (b : B) (i j n : Int) (pi : I <= i) (pj : J <= j) (e : i + j = n)
+                                   -> pairing-natural.Lhs (H b) a c t i j n ((H b).hi i j n pi pj e) = pairing-natural.Rhs (H' b) a c t i j n ((H' b).hi i j n pi pj e))
+                              (i j n : Int) (e : i + j = n) (x : SpCoHom.{u} U i) (y : SpCoHom.{u} V j)
+      : SpCoHom.map.{u} {B} {T} {T'} t n (ofHigh H i j n e x y) = ofHigh H' i j n e (SpCoHom.map.{u} {B} {U} {U'} a i x) (SpCoHom.map.{u} {B} {V} {V'} c j y)
+      => natural (\lam b => pairing (H b)) (\lam b => pairing.left (H b)) (\lam b => pairing.right (H b))
+                 (\lam b => pairing (H' b)) (\lam b => pairing.left (H' b)) (\lam b => pairing.right (H' b)) a c t i j n e
+                 (\lam b => pairing-natural (H b) (H' b) a c t (h b) i j n e) x y
+
+    -- | Maps of spectra commuting with the pairings at the levels $(i,j,n)$ commute with the products on classes.
+    \lemma natural.{u} {B : \Type u} {U V T U' V' T' : Spectrum.{u} B}
+                       (F : \Pi (b : B) (i j n : Int) -> i + j = n -> Pair U V T b i j n)
+                       (Fl : \Pi (b : B) (i j n : Int) (e : i + j = n) -> F b i j n e = stepL U V T b i j n (F b (isuc i) j (isuc n) (pairing.eL e)))
+                       (Fr : \Pi (b : B) (i j n : Int) (e : i + j = n) -> F b i j n e = stepR U V T b i j n (F b i (isuc j) (isuc n) (pairing.eR e)))
+                       (F' : \Pi (b : B) (i j n : Int) -> i + j = n -> Pair U' V' T' b i j n)
+                       (Fl' : \Pi (b : B) (i j n : Int) (e : i + j = n) -> F' b i j n e = stepL U' V' T' b i j n (F' b (isuc i) j (isuc n) (pairing.eL e)))
+                       (Fr' : \Pi (b : B) (i j n : Int) (e : i + j = n) -> F' b i j n e = stepR U' V' T' b i j n (F' b i (isuc j) (isuc n) (pairing.eR e)))
+                       (a : SpMap.{u} U U') (c : SpMap.{u} V V') (t : SpMap.{u} T T') (i j n : Int) (e : i + j = n)
+                       (h : \Pi (b : B) -> ->*.compose {Smash.{u} (U.level i b) (V.level j b)} {T.level n b} {T'.level n b} (t.map n b) (F b i j n e)
+                                          = ->*.compose {Smash.{u} (U.level i b) (V.level j b)} {Smash.{u} (U'.level i b) (V'.level j b)} {T'.level n b}
+                                                        (F' b i j n e) (Smash.map.{u} {U.level i b} {U'.level i b} {V.level j b} {V'.level j b} (a.map i b) (c.map j b)))
+                       (x : SpCoHom.{u} U i) (y : SpCoHom.{u} V j)
+      : SpCoHom.map.{u} {B} {T} {T'} t n (cohMul F Fl Fr i j n e x y)
+        = cohMul F' Fl' Fr' i j n e (SpCoHom.map.{u} {B} {U} {U'} a i x) (SpCoHom.map.{u} {B} {V} {V'} c j y) \elim x, y
+      | in0 s, in0 r => pmap in0 (Sec.ext \lam b => ->*.happly (h b) ((Smash.proj {U.level i b} {V.level j b}).1 (s b, r b)))
+
+    \func G.{u} {B : \Type u} {U V T : Spectrum.{u} B} (F : \Pi (b : B) (i j n : Int) -> i + j = n -> Pair U V T b i j n) (i j n : Int) (e : i + j = n)
+      : Pair (SecSpectrum.{u} U) (SecSpectrum.{u} V) (SecSpectrum.{u} T) () i j n
+      => secPair (\lam b => F b i j n e)
+
+    \func mulFun.{u} {B : \Type u} {U V T : Spectrum.{u} B} (F : \Pi (b : B) (i j n : Int) -> i + j = n -> Pair U V T b i j n) (i j n : Int) (e : i + j = n)
+                     (c : SpCoHom.{u} U i) (d : SpCoHom.{u} V j) : SpCoHom.{u} T n \elim d
+      | in0 t => Trunc0.map c (\lam s => (G F i j n e).1 ((Smash.proj {Sec.{u} (U.level i)} {Sec.{u} (V.level j)}).1 (s, t)))
+
+    \func eqL.{u} {B : \Type u} {U V T : Spectrum.{u} B} (F : \Pi (b : B) (i j n : Int) -> i + j = n -> Pair U V T b i j n)
+              (Fl : \Pi (b : B) (i j n : Int) (e : i + j = n) -> F b i j n e = stepL U V T b i j n (F b (isuc i) j (isuc n) (pairing.eL e)))
+              (i j n : Int) (e : i + j = n)
+      : G F i j n e = stepL (SecSpectrum.{u} U) (SecSpectrum.{u} V) (SecSpectrum.{u} T) () i j n
+                            (stepL (SecSpectrum.{u} U) (SecSpectrum.{u} V) (SecSpectrum.{u} T) () (isuc i) j (isuc n)
+                                   (G F (isuc (isuc i)) j (isuc (isuc n)) (pairing.eL (pairing.eL e))))
+      => path (\lam k => secPair (\lam b => (Fl b i j n e *> pmap (stepL U V T b i j n) (Fl b (isuc i) j (isuc n) (pairing.eL e))) @ k))
+         *> secPair.left (\lam b => stepL U V T b (isuc i) j (isuc n) (F b (isuc (isuc i)) j (isuc (isuc n)) (pairing.eL (pairing.eL e))))
+         *> pmap (stepL (SecSpectrum.{u} U) (SecSpectrum.{u} V) (SecSpectrum.{u} T) () i j n)
+                 (secPair.left (\lam b => F b (isuc (isuc i)) j (isuc (isuc n)) (pairing.eL (pairing.eL e))))
+
+    \func eqR.{u} {B : \Type u} {U V T : Spectrum.{u} B} (F : \Pi (b : B) (i j n : Int) -> i + j = n -> Pair U V T b i j n)
+              (Fr : \Pi (b : B) (i j n : Int) (e : i + j = n) -> F b i j n e = stepR U V T b i j n (F b i (isuc j) (isuc n) (pairing.eR e)))
+              (i j n : Int) (e : i + j = n)
+      : G F i j n e = stepR (SecSpectrum.{u} U) (SecSpectrum.{u} V) (SecSpectrum.{u} T) () i j n
+                            (stepR (SecSpectrum.{u} U) (SecSpectrum.{u} V) (SecSpectrum.{u} T) () i (isuc j) (isuc n)
+                                   (G F i (isuc (isuc j)) (isuc (isuc n)) (pairing.eR (pairing.eR e))))
+      => path (\lam k => secPair (\lam b => (Fr b i j n e *> pmap (stepR U V T b i j n) (Fr b i (isuc j) (isuc n) (pairing.eR e))) @ k))
+         *> secPair.stepR-eq (\lam b => stepR U V T b i (isuc j) (isuc n) (F b i (isuc (isuc j)) (isuc (isuc n)) (pairing.eR (pairing.eR e))))
+         *> pmap (stepR (SecSpectrum.{u} U) (SecSpectrum.{u} V) (SecSpectrum.{u} T) () i j n)
+                 (secPair.stepR-eq (\lam b => F b i (isuc (isuc j)) (isuc (isuc n)) (pairing.eR (pairing.eR e))))
+
+    \func linL.{u} {B : \Type u} {U V T : Spectrum.{u} B} (F : \Pi (b : B) (i j n : Int) -> i + j = n -> Pair U V T b i j n)
+               (Fl : \Pi (b : B) (i j n : Int) (e : i + j = n) -> F b i j n e = stepL U V T b i j n (F b (isuc i) j (isuc n) (pairing.eL e)))
+               (i j n : Int) (e : i + j = n) (d : SpCoHom.{u} V j)
+      : LinearMap (intModule (SpCoHom.{u} U i)) (intModule (SpCoHom.{u} T n)) (mulFun F i j n e __ d) \elim d
+      | in0 t => intLinear (leftHom {\Sigma} {SecSpectrum.{u} U} {SecSpectrum.{u} V} {SecSpectrum.{u} T} {()} {i} {j} {n} (G F i j n e) (G F (isuc (isuc i)) j (isuc (isuc n)) (pairing.eL (pairing.eL e))) (eqL F Fl i j n e) t)
+
+    \func linR.{u} {B : \Type u} {U V T : Spectrum.{u} B} (F : \Pi (b : B) (i j n : Int) -> i + j = n -> Pair U V T b i j n)
+               (Fr : \Pi (b : B) (i j n : Int) (e : i + j = n) -> F b i j n e = stepR U V T b i j n (F b i (isuc j) (isuc n) (pairing.eR e)))
+               (i j n : Int) (e : i + j = n) (c : SpCoHom.{u} U i)
+      : LinearMap (intModule (SpCoHom.{u} V j)) (intModule (SpCoHom.{u} T n)) (mulFun F i j n e c) \elim c
+      | in0 s => \new LinearMap {
+        | func-+ {x} {y} => ag F Fr i j n e s ((+) {SpCoHom.{u} V j} x y) *> (hR F Fr i j n e s).func-+
+                            *> inv (pmap2 ((+) {SpCoHom.{u} T n}) (ag F Fr i j n e s x) (ag F Fr i j n e s y))
+        | func-*c {r} {x} => ag F Fr i j n e s ((*c) {intModule (SpCoHom.{u} V j)} r x) *> (hR F Fr i j n e s).func-*i
+                             *> pmap ((*c) {intModule (SpCoHom.{u} T n)} r) (inv (ag F Fr i j n e s x))
+      }
+
+    \func hR.{u} {B : \Type u} {U V T : Spectrum.{u} B} (F : \Pi (b : B) (i j n : Int) -> i + j = n -> Pair U V T b i j n)
+             (Fr : \Pi (b : B) (i j n : Int) (e : i + j = n) -> F b i j n e = stepR U V T b i j n (F b i (isuc j) (isuc n) (pairing.eR e)))
+             (i j n : Int) (e : i + j = n) (s : Sec.{u} (U.level i))
+      : AddGroupHom (SpCoHom.{u} V j) (SpCoHom.{u} T n)
+      => rightHom {\Sigma} {SecSpectrum.{u} U} {SecSpectrum.{u} V} {SecSpectrum.{u} T} {()} {i} {j} {n} (G F i j n e) (G F i (isuc (isuc j)) (isuc (isuc n)) (pairing.eR (pairing.eR e))) (eqR F Fr i j n e) s
+
+    \lemma ag.{u} {B : \Type u} {U V T : Spectrum.{u} B} (F : \Pi (b : B) (i j n : Int) -> i + j = n -> Pair U V T b i j n)
+              (Fr : \Pi (b : B) (i j n : Int) (e : i + j = n) -> F b i j n e = stepR U V T b i j n (F b i (isuc j) (isuc n) (pairing.eR e)))
+              (i j n : Int) (e : i + j = n) (s : Sec.{u} (U.level i)) (d : SpCoHom.{u} V j)
+      : mulFun F i j n e (in0 s) d = hR F Fr i j n e s d \elim d
+      | in0 t => idp
+  }
+
+-- | A pairing with two left steps is additive in the first variable, closures X2.2(4).
+\func leftHom.{u} {B : \Type u} {U V T : Spectrum.{u} B} {b : B} {i j n : Int} (G : Pair U V T b i j n)
+                  (G2 : Pair U V T b (isuc (isuc i)) j (isuc (isuc n)))
+                  (eq : G = stepL U V T b i j n (stepL U V T b (isuc i) j (isuc n) G2)) (t : V.level j b)
+  : AddGroupHom (Spectrum.Pi0 U i b) (Spectrum.Pi0 T n b)
+  => Spectrum.Pi0.hom {B} {B} {U} {T} {i} {n} {b} {b} ((adjR {U.level i b} {V.level j b} {T.level n b} G).1 t)
+                      ((adjR {U.level (isuc (isuc i)) b} {V.level j b} {T.level (isuc (isuc n)) b} G2).1 t)
+       (\lam x => pmap (\lam (F : Pair U V T b i j n) => (Loop-Func (T.deloop (isuc n) b).map).1 ((T.deloop n b).map.1 (F.1 (Smash.proj.1 (x, t))))) eq
+                  *> double-left (U.deloop i b) (U.deloop (isuc i) b) (T.deloop n b) (T.deloop (isuc n) b) (T.deloop (isuc (isuc n)) b) G2 t x)
+
+-- | A pairing with two right steps is additive in the second variable.
+\func rightHom.{u} {B : \Type u} {U V T : Spectrum.{u} B} {b : B} {i j n : Int} (G : Pair U V T b i j n)
+                   (G2 : Pair U V T b i (isuc (isuc j)) (isuc (isuc n)))
+                   (eq : G = stepR U V T b i j n (stepR U V T b i (isuc j) (isuc n) G2)) (s : U.level i b)
+  : AddGroupHom (Spectrum.Pi0 V j b) (Spectrum.Pi0 T n b)
+  => Spectrum.Pi0.hom {B} {B} {V} {T} {j} {n} {b} {b} ((Smash.adjunction {U.level i b} {V.level j b} {T.level n b} G).1 s)
+                      ((Smash.adjunction {U.level i b} {V.level (isuc (isuc j)) b} {T.level (isuc (isuc n)) b} G2).1 s)
+       (\lam y => pmap (\lam (F : Pair U V T b i j n) => (Loop-Func (T.deloop (isuc n) b).map).1 ((T.deloop n b).map.1 (F.1 (Smash.proj.1 (s, y)))))
+                       (eq *> stepR-twice U V T b i j n G2)
+                  *> double-right (V.deloop j b) (V.deloop (isuc j) b) (T.deloop n b) (T.deloop (isuc n) b) (T.deloop (isuc (isuc n)) b) G2 s y)
+
+-- | Two left descents act on the double delooping as $\Omega^2$ of the partial map at $y$, closures X2.2(4).
+\func double-left.{u} {X X1 X2 Y Z Z1 Z2 Z3 : Pointed.{u}} (eX : PointedEquiv X (Loop X1)) (eX1 : PointedEquiv X1 (Loop X2))
+                      (eZ : PointedEquiv Z (Loop Z1)) (eZ1 : PointedEquiv Z1 (Loop Z2)) (eZ2 : PointedEquiv Z2 (Loop Z3))
+                      (G2 : Smash X2 Y ->* Z2) (y : Y) (x : X)
+  : (Loop-Func eZ1.map).1 (eZ.map.1 ((descL eX eZ (descL eX1 eZ1 G2)).1 (Smash.proj.1 (x, y))))
+    = (Loop-Func (Loop-Func ((adjR G2).1 y))).1 ((Loop-Func eX1.map).1 (eX.map.1 x))
+  => pmap (Loop-Func eZ1.map).1 (descL.pt eX eZ (descL eX1 eZ1 G2) x y)
+     *> inv (loopMap.comp (\lam u => (descL eX1 eZ1 G2).1 (Smash.proj.1 (u, y)))
+                          (pmap (\lam (g : Map* Y Z1) => g.1 y) (Smash.adjunction (descL eX1 eZ1 G2)).2) eZ1.map.1 eZ1.map.2 (eX.map.1 x))
+     *> loopMap-htpy (\lam u => descL.pt eX1 eZ1 G2 u y
+                                *> loopMap-deloop eZ2 {\lam w => G2.1 (Smash.proj.1 (w, y))} _ ((adjR G2).1 y).2 (eX1.map.1 u))
+                     _ (eX.map.1 x)
+     *> loopMap-base {_} {Z2} {\lam u => (Loop-Func ((adjR G2).1 y)).1 (eX1.map.1 u)} _ _ (eX.map.1 x)
+     *> loopMap.comp eX1.map.1 eX1.map.2 (Loop-Func ((adjR G2).1 y)).1 (Loop-Func ((adjR G2).1 y)).2 (eX.map.1 x)
+
+-- | Two right descents act on the double delooping as $\Omega^2$ of the partial map at $x$.
+\func double-right.{u} {X Y Y1 Y2 Z Z1 Z2 Z3 : Pointed.{u}} (eY : PointedEquiv Y (Loop Y1)) (eY1 : PointedEquiv Y1 (Loop Y2))
+                       (eZ : PointedEquiv Z (Loop Z1)) (eZ1 : PointedEquiv Z1 (Loop Z2)) (eZ2 : PointedEquiv Z2 (Loop Z3))
+                       (G2 : Smash X Y2 ->* Z2) (x : X) (y : Y)
+  : (Loop-Func eZ1.map).1 (eZ.map.1 ((descR eY eZ (descR eY1 eZ1 G2)).1 (Smash.proj.1 (x, y))))
+    = (Loop-Func (Loop-Func ((Smash.adjunction G2).1 x))).1 ((Loop-Func eY1.map).1 (eY.map.1 y))
+  => pmap (Loop-Func eZ1.map).1 (descR.pt eY eZ (descR eY1 eZ1 G2) x y)
+     *> inv (loopMap.comp (\lam v => (descR eY1 eZ1 G2).1 (Smash.proj.1 (x, v)))
+                          ((Smash.adjunction (descR eY1 eZ1 G2)).1 x).2 eZ1.map.1 eZ1.map.2 (eY.map.1 y))
+     *> loopMap-htpy (\lam v => descR.pt eY1 eZ1 G2 x v
+                                *> loopMap-deloop eZ2 {\lam w => G2.1 (Smash.proj.1 (x, w))} _ ((Smash.adjunction G2).1 x).2 (eY1.map.1 v))
+                     _ (eY.map.1 y)
+     *> loopMap-base {_} {Z2} {\lam v => (Loop-Func ((Smash.adjunction G2).1 x)).1 (eY1.map.1 v)} _ _ (eY.map.1 y)
+     *> loopMap.comp eY1.map.1 eY1.map.2 (Loop-Func ((Smash.adjunction G2).1 x)).1 (Loop-Func ((Smash.adjunction G2).1 x)).2 (eY.map.1 y)

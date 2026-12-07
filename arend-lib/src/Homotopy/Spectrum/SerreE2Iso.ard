@@ -1,0 +1,140 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Monoid
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Category (Iso, Precat, oIso)
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.EilenbergMacLane
+\import Homotopy.Spectrum.Layer
+\import Homotopy.Spectrum.Pairing
+\import Homotopy.Spectrum.Section (SpCoHom)
+\import Homotopy.Spectrum.Serre
+\import Homotopy.Spectrum.SerreBottom
+\import Homotopy.Spectrum.SerreDegree
+\import Homotopy.Spectrum.SerreE2Prod
+\import Homotopy.Spectrum.Window
+\import Order.PartialOrder
+\import Paths
+
+\open serreCup (W)
+
+-- | The one-layer identification $H^i[a, a+1) \cong H^{i+a}(B; b \mapsto H^N(F_b;R))$ along a path $a = -N$.
+\func E1A.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (a3 : Int) (N : Nat) (ea : a3 = neg N) (i : Int)
+  : Iso {AbGroupCat.{u}} {SpCoHom.{u} (Window.{u} (W.{u} P R) (irr (lw a3))) i} {SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R N)) (i + a3)}
+  => oIso (Iso.reverse {SpCoHom.mapIso.{u} {B} {Spectrum.shift a3 (EMSpectrum.{u} (L1.{u} P R N))} {Window.{u} (W.{u} P R) (irr (lw a3))}
+                                            (recA.{u} P R a3 N ea) (\lam n b => recA-isEquiv.{u} P R a3 N ea b n) i})
+          (SpCoHom.shiftIso.{u} a3 (EMSpectrum.{u} (L1.{u} P R N)) i)
+
+-- | The EM cup of the fibre cup on $H^*(B; b \mapsto H^*(F_b;R))$, in unshifted degrees.
+\func emCup.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) (i j n : Int) (e : i + j = n)
+            (u : SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R Q)) (i + neg Q)) (v : SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R Q')) (j + neg Q'))
+  : SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) (n + (neg Q + neg Q'))
+  => Iso.f {SpCoHom.shiftIso.{u} (neg Q + neg Q') (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) n}
+       (emMul.{u} P R Q Q' i j n e (Iso.hinv {SpCoHom.shiftIso.{u} (neg Q) (EMSpectrum.{u} (L1.{u} P R Q)) i} u)
+                                   (Iso.hinv {SpCoHom.shiftIso.{u} (neg Q') (EMSpectrum.{u} (L1.{u} P R Q')) j} v))
+
+-- | The single-layer product under the one-layer identifications: $E_1(u \cdot v) = E_1(u) \smile E_1(v)$.
+\lemma E1A-mul.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) (i j n : Int) (e : i + j = n)
+                   (u : SpCoHom.{u} (Wq.{u} P R Q) i) (v : SpCoHom.{u} (Wq.{u} P R Q') j)
+  : Iso.f {E1A.{u} P R (neg Q + neg Q') (Q Nat.+ Q') (la Q Q') n} (wmul.{u} P R (lw (neg Q)) (lw (neg Q')) (lw (neg Q + neg Q')) (lh1 Q Q') (lh2 Q Q') i j n e u v)
+    = emCup.{u} P R Q Q' i j n e (Iso.f {E1A.{u} P R (neg Q) Q idp i} u) (Iso.f {E1A.{u} P R (neg Q') Q' idp j} v)
+  => pmap (\lam w => Iso.f {SpCoHom.shiftIso.{u} (neg Q + neg Q') (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) n} (Iso.hinv {mT.{u} P R Q Q' n} w))
+          (pmap2 (\lam a c => wmul.{u} P R (lw (neg Q)) (lw (neg Q')) (lw (neg Q + neg Q')) (lh1 Q Q') (lh2 Q Q') i j n e a c)
+                 (inv (sec.{u} (mU.{u} P R Q i) u)) (inv (sec.{u} (mU.{u} P R Q' j) v))
+           *> inv (e1-mul.{u} P R Q Q' i j n e (Iso.hinv {mU.{u} P R Q i} u) (Iso.hinv {mU.{u} P R Q' j} v)))
+     *> pmap (Iso.f {SpCoHom.shiftIso.{u} (neg Q + neg Q') (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) n})
+             (ret.{u} (mT.{u} P R Q Q' n) (emMul.{u} P R Q Q' i j n e (Iso.hinv {mU.{u} P R Q i} u) (Iso.hinv {mU.{u} P R Q' j} v)))
+     *> inv (pmap2 (\lam a c => Iso.f {SpCoHom.shiftIso.{u} (neg Q + neg Q') (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) n} (emMul.{u} P R Q Q' i j n e a c))
+                   (ret.{u} (SpCoHom.shiftIso.{u} (neg Q) (EMSpectrum.{u} (L1.{u} P R Q)) i) (Iso.hinv {mU.{u} P R Q i} u))
+                   (ret.{u} (SpCoHom.shiftIso.{u} (neg Q') (EMSpectrum.{u} (L1.{u} P R Q')) j) (Iso.hinv {mU.{u} P R Q' j} v)))
+  \where {
+    \func mU.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q : Nat) (i : Int)
+      : Iso {AbGroupCat.{u}} (SpCoHom.map.{u} {B} {Us.{u} P R Q} {Wq.{u} P R Q} (rC.{u} P R Q) i)
+      => SpCoHom.mapIso.{u} {B} {Us.{u} P R Q} {Wq.{u} P R Q} (rC.{u} P R Q) (\lam n b => recC-isEquiv.{u} P R Q b n) i
+
+    \func mT.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) (n : Int)
+      : Iso {AbGroupCat.{u}} (SpCoHom.map.{u} {B} {Ts.{u} P R Q Q'} {WT.{u} P R Q Q'} (rT.{u} P R Q Q') n)
+      => SpCoHom.mapIso.{u} {B} {Ts.{u} P R Q Q'} {WT.{u} P R Q Q'} (rT.{u} P R Q Q') (\lam n b => recA-isEquiv.{u} P R (neg Q + neg Q') (Q Nat.+ Q') (la Q Q') b n) n
+  }
+
+-- | Transport of window classes from $[a, a+1)$ to $[a, \mathrm{isuc}\,a)$.
+\func stepTr.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (a i : Int) (u : SpCoHom.{u} (Window.{u} (W.{u} P R) (towerCouple.le1 a)) i)
+  : SpCoHom.{u} (Window.{u} (W.{u} P R) (irr (lw a))) i
+  => Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (\lam (r : \Sigma (q : Int) (a <= q)) => SpCoHom.{u} (Window.{u} (W.{u} P R) r.2) i) (towerCouple.stepPath a))} u
+
+-- | `E1A` is the existing $E_1$ identification of the Serre couple (`SerreSpectrum.E1`).
+\lemma E1-agree.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q : Nat) (i : Int) (u : SpCoHom.{u} (Window.{u} (W.{u} P R) (towerCouple.le1 (neg Q))) i)
+  : Iso.f {E1A.{u} P R (neg Q) Q idp i} (stepTr.{u} P R (neg Q) i u) = Iso.f {SerreSpectrum.E1.{u} P R Q i} u
+  => inv (ret.{u} (cI.{u} P R Q i) (Iso.f {SpCoHom.shiftIso.{u} (neg Q) (EMSpectrum.{u} (L1.{u} P R Q)) i} (Iso.hinv {mA.{u} P R Q i} (stepTr.{u} P R (neg Q) i u))))
+     *> pmap (Iso.hinv {cI.{u} P R Q i})
+          (inv (SpCoHom.shiftIso-natural.{u} (neg Q) {EMSpectrum.{u} (L1.{u} P R Q)} {EMSpectrum.{u} (Layer.coeff.{u} (W.{u} P R) (neg Q))}
+                                          (EMSpectrum.map.{u} {B} {L1.{u} P R Q} {Layer.coeff.{u} (W.{u} P R) (neg Q)} (\lam b => SerreSpectrum.coeff.{u} P R Q b)) i
+                                          (Iso.hinv {mA.{u} P R Q i} (stepTr.{u} P R (neg Q) i u)))
+           *> pmap (Iso.f {SpCoHom.shiftIso.{u} (neg Q) (EMSpectrum.{u} (Layer.coeff.{u} (W.{u} P R) (neg Q))) i})
+                (inv (ret.{u} (mR.{u} P R Q i) (SpCoHom.map.{u} {B} {Us.{u} P R Q} {Spectrum.shift (neg Q) (EMSpectrum.{u} (Layer.coeff.{u} (W.{u} P R) (neg Q)))} (sC.{u} P R Q) i
+                                                               (Iso.hinv {mA.{u} P R Q i} (stepTr.{u} P R (neg Q) i u))))
+                 *> pmap (Iso.hinv {mR.{u} P R Q i})
+                      (inv (pmap (\lam (k : AddGroupHom (SpCoHom.{u} (Us.{u} P R Q) i) (SpCoHom.{u} (Layer.{u} (W.{u} P R) (neg Q)) i)) => k (Iso.hinv {mA.{u} P R Q i} (stepTr.{u} P R (neg Q) i u)))
+                                 (SpCoHom.map-comp.{u} {B} {Us.{u} P R Q} {Spectrum.shift (neg Q) (EMSpectrum.{u} (Layer.coeff.{u} (W.{u} P R) (neg Q)))} {Layer.{u} (W.{u} P R) (neg Q)}
+                                                       (Layer.recognize.{u} (W.{u} P R) (neg Q)) (sC.{u} P R Q) i))
+                       *> sec.{u} (mA.{u} P R Q i) (stepTr.{u} P R (neg Q) i u))))
+  \where {
+    \func mA.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q : Nat) (i : Int)
+      => SpCoHom.mapIso.{u} {B} {Spectrum.shift (neg Q) (EMSpectrum.{u} (L1.{u} P R Q))} {Window.{u} (W.{u} P R) (irr (lw (neg Q)))}
+                            (recA.{u} P R (neg Q) Q idp) (\lam n b => recA-isEquiv.{u} P R (neg Q) Q idp b n) i
+
+    \func mR.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q : Nat) (i : Int)
+      => SpCoHom.mapIso.{u} {B} {Spectrum.shift (neg Q) (EMSpectrum.{u} (Layer.coeff.{u} (W.{u} P R) (neg Q)))} {Layer.{u} (W.{u} P R) (neg Q)}
+                            (Layer.recognize.{u} (W.{u} P R) (neg Q)) (Layer.isEquiv.{u} (W.{u} P R) (neg Q)) i
+
+    \func cI.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q : Nat) (i : Int)
+      => EMSpectrum.coeffIso.{u} {B} {L1.{u} P R Q} {Layer.coeff.{u} (W.{u} P R) (neg Q)} (\lam b => SerreSpectrum.coeff.{u} P R Q b) (\lam b => SerreSpectrum.coeffE.{u} P R Q b) (i + neg Q)
+
+    \func sC.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q : Nat)
+      : SpMap.{u} (Us.{u} P R Q) (Spectrum.shift (neg Q) (EMSpectrum.{u} (Layer.coeff.{u} (W.{u} P R) (neg Q))))
+      => SpMap.shift {B} (neg Q) {EMSpectrum.{u} (L1.{u} P R Q)} {EMSpectrum.{u} (Layer.coeff.{u} (W.{u} P R) (neg Q))}
+                     (EMSpectrum.map.{u} {B} {L1.{u} P R Q} {Layer.coeff.{u} (W.{u} P R) (neg Q)} (\lam b => SerreSpectrum.coeff.{u} P R Q b))
+  }
+
+-- | `E1A` at an index given by a path $a = -N$ is `SerreSpectrum.E1` moved along the path.
+\lemma E1A-agree.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (a3 : Int) (N : Nat) (ea : a3 = neg N) (i : Int)
+                     (u : SpCoHom.{u} (Window.{u} (W.{u} P R) (towerCouple.le1 a3)) i)
+  : Iso.f {E1A.{u} P R a3 N ea i} (stepTr.{u} P R a3 i u)
+    = transport (\lam t => SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R N)) (i + t)) (inv ea)
+                (Iso.f {SerreSpectrum.E1.{u} P R N i} (transport (\lam t => SpCoHom.{u} (Window.{u} (W.{u} P R) (towerCouple.le1 t)) i) ea u)) \elim a3, ea
+  | _, idp => E1-agree.{u} P R N i u
+
+-- | The single-layer product on the Serre couple's $E_1$ windows $[a, a+1)$.
+\func layerMul.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) (i j n : Int) (e : i + j = n)
+                   (u : SpCoHom.{u} (Window.{u} (W.{u} P R) (towerCouple.le1 (neg Q))) i) (v : SpCoHom.{u} (Window.{u} (W.{u} P R) (towerCouple.le1 (neg Q'))) j)
+  : SpCoHom.{u} (Window.{u} (W.{u} P R) (towerCouple.le1 (neg Q + neg Q'))) n
+  => Iso.hinv {stepI.{u} P R (neg Q + neg Q') n}
+       (wmul.{u} P R (lw (neg Q)) (lw (neg Q')) (lw (neg Q + neg Q')) (lh1 Q Q') (lh2 Q Q') i j n e (stepTr.{u} P R (neg Q) i u) (stepTr.{u} P R (neg Q') j v))
+  \where
+    \func stepI.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (a i : Int)
+      => Precat.idtoiso {AbGroupCat.{u}} (pmap (\lam (r : \Sigma (q : Int) (a <= q)) => SpCoHom.{u} (Window.{u} (W.{u} P R) r.2) i) (towerCouple.stepPath a))
+
+-- | The $E_1$ (hence $E_2$) product formula, closures X3.3: under `SerreSpectrum.E1` the single-layer product is the EM cup of the fibre cup.
+\lemma E1-mul.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) (i j n : Int) (e : i + j = n)
+                  (u : SpCoHom.{u} (Window.{u} (W.{u} P R) (towerCouple.le1 (neg Q))) i) (v : SpCoHom.{u} (Window.{u} (W.{u} P R) (towerCouple.le1 (neg Q'))) j)
+  : transport (\lam t => SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) (n + t)) (inv (la Q Q'))
+              (Iso.f {SerreSpectrum.E1.{u} P R (Q Nat.+ Q') n}
+                     (transport (\lam t => SpCoHom.{u} (Window.{u} (W.{u} P R) (towerCouple.le1 t)) n) (la Q Q') (layerMul.{u} P R Q Q' i j n e u v)))
+    = emCup.{u} P R Q Q' i j n e (Iso.f {SerreSpectrum.E1.{u} P R Q i} u) (Iso.f {SerreSpectrum.E1.{u} P R Q' j} v)
+  => inv (E1A-agree.{u} P R (neg Q + neg Q') (Q Nat.+ Q') (la Q Q') n (layerMul.{u} P R Q Q' i j n e u v))
+     *> pmap (Iso.f {E1A.{u} P R (neg Q + neg Q') (Q Nat.+ Q') (la Q Q') n})
+             (sec.{u} (layerMul.stepI.{u} P R (neg Q + neg Q') n)
+                      (wmul.{u} P R (lw (neg Q)) (lw (neg Q')) (lw (neg Q + neg Q')) (lh1 Q Q') (lh2 Q Q') i j n e (stepTr.{u} P R (neg Q) i u) (stepTr.{u} P R (neg Q') j v)))
+     *> E1A-mul.{u} P R Q Q' i j n e (stepTr.{u} P R (neg Q) i u) (stepTr.{u} P R (neg Q') j v)
+     *> pmap2 (emCup.{u} P R Q Q' i j n e) (E1-agree.{u} P R Q i u) (E1-agree.{u} P R Q' j v)
+
+\func ret.{u} {X Y : AbGroup.{u}} (e : Iso {AbGroupCat.{u}} {X} {Y}) (x : X) : Iso.hinv {e} (Iso.f {e} x) = x
+  => pmap (\lam (k : AddGroupHom X X) => k x) (Iso.hinv_f {e})
+
+\func sec.{u} {X Y : AbGroup.{u}} (e : Iso {AbGroupCat.{u}} {X} {Y}) (y : Y) : Iso.f {e} (Iso.hinv {e} y) = y
+  => pmap (\lam (k : AddGroupHom Y Y) => k y) (Iso.f_hinv {e})

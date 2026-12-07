@@ -1,0 +1,558 @@
+\import Algebra.Group
+\import Algebra.Monoid
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Data.Bool
+\import Equiv
+\import Homotopy.Connectivity
+\import Homotopy.ConnectedCover
+\import Homotopy.EilenbergMacLane.Algebra (deloopNeg)
+\import Homotopy.EilenbergMacLane.Definition (K)
+\import Homotopy.EilenbergMacLane.Loop (K-loopEquiv)
+\import Homotopy.EilenbergMacLane.Mapping (K-sign)
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Smash (Smash)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Cover
+\import Homotopy.Spectrum.Pairing
+\import Homotopy.Spectrum.Section (Sec)
+\import Homotopy.Spectrum.SerreProduct
+\import Homotopy.Spectrum.SerreRestrict
+\import Homotopy.Spectrum.SerreBoundary
+\import Homotopy.Spectrum.Comparison
+\import Homotopy.Spectrum.TowerPairing
+\import Homotopy.Spectrum.Transfer
+\import Homotopy.Spectrum.Triangle (SpCof)
+\import Homotopy.Spectrum.Window
+\import Homotopy.Cofiber
+\import Order.PartialOrder
+\import Paths
+
+\open ->* (∘*)
+\open serreCup (W, L)
+
+-- | (PL) on cover stages, closures X2.5: two stage maps over $\smile^{N,M}$ and $\smile^{N+1,M}$ satisfy $F = L(F')$.
+\func stage-left.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (a a' t : Int) (N M : Nat) (b : B)
+                     (cn : isNConnectedType (toNat (isuc (pos (N Nat.+ M) + ipred t))) (Smash.{u} (Cv.{u} P R a N b) (Cv.{u} P R a' M b)))
+                     {F : Smash.{u} (Cv.{u} P R a N b) (Cv.{u} P R a' M b) ->* Cv.{u} P R t (N Nat.+ M) b}
+                     {F' : Smash.{u} (Cv.{u} P R a (suc N) b) (Cv.{u} P R a' M b) ->* Cv.{u} P R t (suc (N Nat.+ M)) b}
+                     (pF : ->*.compose {_} {Cv.{u} P R t (N Nat.+ M) b} {L.{u} P R (N Nat.+ M) b} (pr.{u} P R t (N Nat.+ M) b) F = Phi.{u} P R a a' N M b)
+                     (pF' : ->*.compose {_} {Cv.{u} P R t (suc (N Nat.+ M)) b} {L.{u} P R (suc (N Nat.+ M)) b} (pr.{u} P R t (suc (N Nat.+ M)) b) F'
+                            = Phi.{u} P R a a' (suc N) M b)
+  : F = descL.{u} {Cv.{u} P R a N b} {Cv.{u} P R a (suc N) b} {Cv.{u} P R a' M b} {Cv.{u} P R t (N Nat.+ M) b} {Cv.{u} P R t (suc (N Nat.+ M)) b}
+                  ((SpCover.{u} (W.{u} P R) a).deloop (pos N) b) ((SpCover.{u} (W.{u} P R) t).deloop (pos (N Nat.+ M)) b) F'
+  => (Cover.lift.pathEquiv.{u} cn).ret
+       (pF
+        *> pmap (\lam (G : Smash.{u} (L.{u} P R N b) (L.{u} P R M b) ->* L.{u} P R (N Nat.+ M) b)
+                   => ->*.compose {Smash.{u} (Cv.{u} P R a N b) (Cv.{u} P R a' M b)} {Smash.{u} (L.{u} P R N b) (L.{u} P R M b)} {L.{u} P R (N Nat.+ M) b}
+                                  G (Smash.map.{u} (pr.{u} P R a N b) (pr.{u} P R a' M b)))
+                (serreCup.left.{u} P R N M b)
+        *> descL.pre.{u} {L.{u} P R N b} {Cv.{u} P R a N b} {L.{u} P R (suc N) b} {Cv.{u} P R a (suc N) b} {L.{u} P R M b} {Cv.{u} P R a' M b}
+                         {L.{u} P R (N Nat.+ M) b} {L.{u} P R (suc (N Nat.+ M)) b} {L.{u} P R (suc (suc (N Nat.+ M))) b}
+                         ((W.{u} P R).deloop (pos N) b) ((SpCover.{u} (W.{u} P R) a).deloop (pos N) b)
+                         ((W.{u} P R).deloop (pos (N Nat.+ M)) b) ((W.{u} P R).deloop (pos (suc (N Nat.+ M))) b)
+                         (pr.{u} P R a N b) (pr.{u} P R a (suc N) b) ((SpCover.proj.{u} (W.{u} P R) a).square (pos N) b)
+                         (pr.{u} P R a' M b) (serreCup.{u} P R (suc N) M b)
+        *> pmap (descL.{u} {Cv.{u} P R a N b} {Cv.{u} P R a (suc N) b} {Cv.{u} P R a' M b} {L.{u} P R (N Nat.+ M) b} {L.{u} P R (suc (N Nat.+ M)) b}
+                           ((SpCover.{u} (W.{u} P R) a).deloop (pos N) b) ((W.{u} P R).deloop (pos (N Nat.+ M)) b))
+                (inv pF')
+        *> inv (descL.post.{u} {Cv.{u} P R a N b} {Cv.{u} P R a (suc N) b} {Cv.{u} P R a' M b}
+                               {Cv.{u} P R t (N Nat.+ M) b} {Cv.{u} P R t (suc (N Nat.+ M)) b}
+                               {L.{u} P R (N Nat.+ M) b} {L.{u} P R (suc (N Nat.+ M)) b} {L.{u} P R (suc (suc (N Nat.+ M))) b}
+                               ((SpCover.{u} (W.{u} P R) a).deloop (pos N) b) ((SpCover.{u} (W.{u} P R) t).deloop (pos (N Nat.+ M)) b)
+                               ((W.{u} P R).deloop (pos (N Nat.+ M)) b) ((W.{u} P R).deloop (pos (suc (N Nat.+ M))) b)
+                               (pr.{u} P R t (N Nat.+ M) b) (pr.{u} P R t (suc (N Nat.+ M)) b)
+                               ((SpCover.proj.{u} (W.{u} P R) t).square (pos (N Nat.+ M)) b) F'))
+  \where {
+    \func Cv.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (a : Int) (n : Nat) (b : B) : Pointed.{u}
+      => (SpCover.{u} (W.{u} P R) a).level (pos n) b
+
+    \func pr.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (a : Int) (n : Nat) (b : B) : Cv.{u} P R a n b ->* L.{u} P R n b
+      => (SpCover.proj.{u} (W.{u} P R) a).map (pos n) b
+
+    -- | The Serre pairing on the stages $a, a'$.
+    \func Phi.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (a a' : Int) (N M : Nat) (b : B)
+      : Smash.{u} (Cv.{u} P R a N b) (Cv.{u} P R a' M b) ->* L.{u} P R (N Nat.+ M) b
+      => ->*.compose {Smash.{u} (Cv.{u} P R a N b) (Cv.{u} P R a' M b)} {Smash.{u} (L.{u} P R N b) (L.{u} P R M b)} {L.{u} P R (N Nat.+ M) b}
+                     (serreCup.{u} P R N M b)
+                     (Smash.map.{u} {Cv.{u} P R a N b} {L.{u} P R N b} {Cv.{u} P R a' M b} {L.{u} P R M b} (pr.{u} P R a N b) (pr.{u} P R a' M b))
+  }
+
+-- | (PR) on cover stages, closures X2.5: $\nu^{N} F = R(F')$ for stage maps over $\smile^{N,M}$ and $\smile^{N,M+1}$.
+\func stage-right.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (a a' t : Int) (N M : Nat) (b : B)
+                      (cn : isNConnectedType (toNat (isuc (pos (N Nat.+ M) + ipred t))) (Smash.{u} (Cv.{u} P R a N b) (Cv.{u} P R a' M b)))
+                      {F : Smash.{u} (Cv.{u} P R a N b) (Cv.{u} P R a' M b) ->* Cv.{u} P R t (N Nat.+ M) b}
+                      {F' : Smash.{u} (Cv.{u} P R a N b) (Cv.{u} P R a' (suc M) b) ->* Cv.{u} P R t (suc (N Nat.+ M)) b}
+                      (pF : ->*.compose {_} {Cv.{u} P R t (N Nat.+ M) b} {L.{u} P R (N Nat.+ M) b} (pr.{u} P R t (N Nat.+ M) b) F = Phi.{u} P R a a' N M b)
+                      (pF' : ->*.compose {_} {Cv.{u} P R t (suc (N Nat.+ M)) b} {L.{u} P R (suc (N Nat.+ M)) b} (pr.{u} P R t (suc (N Nat.+ M)) b) F'
+                             = Phi.{u} P R a a' N (suc M) b)
+  : signNeg {Smash.{u} (Cv.{u} P R a N b) (Cv.{u} P R a' M b)} {Cv.{u} P R t (N Nat.+ M) b} {Cv.{u} P R t (suc (N Nat.+ M)) b}
+            ((SpCover.{u} (W.{u} P R) t).deloop (pos (N Nat.+ M)) b) (odd (pos N)) F
+    = descR.{u} {Cv.{u} P R a N b} {Cv.{u} P R a' M b} {Cv.{u} P R a' (suc M) b} {Cv.{u} P R t (N Nat.+ M) b} {Cv.{u} P R t (suc (N Nat.+ M)) b}
+                ((SpCover.{u} (W.{u} P R) a').deloop (pos M) b) ((SpCover.{u} (W.{u} P R) t).deloop (pos (N Nat.+ M)) b) F'
+  => (Cover.lift.pathEquiv.{u} cn).ret
+       (signNeg.post.{u} {Cv.{u} P R a N b} {Cv.{u} P R a' M b} {Cv.{u} P R t (N Nat.+ M) b} {Cv.{u} P R t (suc (N Nat.+ M)) b}
+                         {L.{u} P R (N Nat.+ M) b} {L.{u} P R (suc (N Nat.+ M)) b}
+                         ((SpCover.{u} (W.{u} P R) t).deloop (pos (N Nat.+ M)) b) ((W.{u} P R).deloop (pos (N Nat.+ M)) b)
+                         (pr.{u} P R t (N Nat.+ M) b) (pr.{u} P R t (suc (N Nat.+ M)) b)
+                         ((SpCover.proj.{u} (W.{u} P R) t).square (pos (N Nat.+ M)) b) (odd (pos N)) F
+        *> pmap (signNeg {Smash.{u} (Cv.{u} P R a N b) (Cv.{u} P R a' M b)} {L.{u} P R (N Nat.+ M) b} {L.{u} P R (suc (N Nat.+ M)) b}
+                         ((W.{u} P R).deloop (pos (N Nat.+ M)) b) (odd (pos N))) pF
+        *> inv (signNeg.pre.{u} {L.{u} P R N b} {L.{u} P R M b} {Cv.{u} P R a N b} {Cv.{u} P R a' M b} {L.{u} P R (N Nat.+ M) b} {L.{u} P R (suc (N Nat.+ M)) b}
+                                ((W.{u} P R).deloop (pos (N Nat.+ M)) b) (odd (pos N)) (serreCup.{u} P R N M b)
+                                (Smash.map.{u} (pr.{u} P R a N b) (pr.{u} P R a' M b)))
+        *> pmap (\lam (G : Smash.{u} (L.{u} P R N b) (L.{u} P R M b) ->* L.{u} P R (N Nat.+ M) b)
+                   => ->*.compose {Smash.{u} (Cv.{u} P R a N b) (Cv.{u} P R a' M b)} {Smash.{u} (L.{u} P R N b) (L.{u} P R M b)} {L.{u} P R (N Nat.+ M) b}
+                                  G (Smash.map.{u} (pr.{u} P R a N b) (pr.{u} P R a' M b)))
+                (inv (sign-bridge.{u} P R N (N Nat.+ M) b {L.{u} P R N b} {L.{u} P R M b} (serreCup.{u} P R N M b)) *> serreCup.right.{u} P R N M b)
+        *> descR.pre.{u} {L.{u} P R N b} {Cv.{u} P R a N b} {L.{u} P R M b} {Cv.{u} P R a' M b} {L.{u} P R (suc M) b} {Cv.{u} P R a' (suc M) b}
+                         {L.{u} P R (N Nat.+ M) b} {L.{u} P R (suc (N Nat.+ M)) b} {L.{u} P R (suc (suc (N Nat.+ M))) b}
+                         ((W.{u} P R).deloop (pos M) b) ((SpCover.{u} (W.{u} P R) a').deloop (pos M) b)
+                         ((W.{u} P R).deloop (pos (N Nat.+ M)) b) ((W.{u} P R).deloop (pos (suc (N Nat.+ M))) b)
+                         (pr.{u} P R a N b) (pr.{u} P R a' M b) (pr.{u} P R a' (suc M) b) ((SpCover.proj.{u} (W.{u} P R) a').square (pos M) b)
+                         (serreCup.{u} P R N (suc M) b)
+        *> pmap (descR.{u} {Cv.{u} P R a N b} {Cv.{u} P R a' M b} {Cv.{u} P R a' (suc M) b} {L.{u} P R (N Nat.+ M) b} {L.{u} P R (suc (N Nat.+ M)) b}
+                           ((SpCover.{u} (W.{u} P R) a').deloop (pos M) b) ((W.{u} P R).deloop (pos (N Nat.+ M)) b))
+                (inv pF')
+        *> inv (descR.post.{u} {Cv.{u} P R a N b} {Cv.{u} P R a' M b} {Cv.{u} P R a' (suc M) b}
+                               {Cv.{u} P R t (N Nat.+ M) b} {Cv.{u} P R t (suc (N Nat.+ M)) b}
+                               {L.{u} P R (N Nat.+ M) b} {L.{u} P R (suc (N Nat.+ M)) b} {L.{u} P R (suc (suc (N Nat.+ M))) b}
+                               ((SpCover.{u} (W.{u} P R) a').deloop (pos M) b) ((SpCover.{u} (W.{u} P R) t).deloop (pos (N Nat.+ M)) b)
+                               ((W.{u} P R).deloop (pos (N Nat.+ M)) b) ((W.{u} P R).deloop (pos (suc (N Nat.+ M))) b)
+                               (pr.{u} P R t (N Nat.+ M) b) (pr.{u} P R t (suc (N Nat.+ M)) b)
+                               ((SpCover.proj.{u} (W.{u} P R) t).square (pos (N Nat.+ M)) b) F'))
+  \where {
+    \open stage-left (Cv, pr, Phi)
+
+    -- | The pointwise sign $(-1)^N$ of `serreCup.right` is the inversion $\nu^N$ of the target level.
+    \func sign-bridge.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (N n : Nat) (b : B) {X Y : Pointed.{u}} (G : Smash.{u} X Y ->* L.{u} P R n b)
+      : Sec.post {P b} {\lam _ => K R n} {\lam _ => K R n} (\lam _ => K-sign N n) ∘* G
+        = signNeg {Smash.{u} X Y} {L.{u} P R n b} {L.{u} P R (suc n) b} ((W.{u} P R).deloop (pos n) b) (odd (pos N)) G
+      => smashExt {X} {Y} {L.{u} P R n b} {L.{u} P R (suc n) b} ((W.{u} P R).deloop (pos n) b) \lam x y =>
+           IsEquiv.isInj ((W.{u} P R).deloop (pos n) b).map-isEquiv
+             (path (\lam j => Sec.ext (\lam s => ksign-loop.{u} {R} N n (G.1 (Smash.proj.1 (x, y)) s) @ j))
+              *> ext-invIf (odd (pos N)) (\lam s => (K-loopEquiv {R} n).map.1 (G.1 (Smash.proj.1 (x, y)) s))
+              *> inv (signNeg.eval ((W.{u} P R).deloop (pos n) b) (odd (pos N)) G (Smash.proj.1 (x, y))))
+
+    \func ksign-loop.{u} {G : CGroup.{u}} (k n : Nat) (x : K G n)
+      : (K-loopEquiv n).map.1 ((K-sign k n).1 x) = invIf (odd (pos k)) ((K-loopEquiv n).map.1 x) \elim k
+      | 0 => idp
+      | 1 => deloopNeg.map (K-loopEquiv n) x
+      | suc (suc k) => ksign-loop k n x *> pmap (\lam s => invIf s ((K-loopEquiv n).map.1 x)) (inv not-isInv)
+
+    \func ext-invIf {A : \Type} {Z : A -> \Type} {s : \Pi (a : A) -> Z a} (t : Bool) (h : \Pi (a : A) -> s a = s a)
+      : Sec.ext (\lam a => invIf t (h a)) = invIf t (Sec.ext h) \elim t
+      | false => idp
+      | true => Sec.ext.inverse h
+  }
+
+-- | (PR) for the stable window product: $\nu^N \bar\mu^{N,M} = R(\bar\mu^{N,M+1})$.
+\func wprod-right.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                      (D : SerreWindows.{u} P R N M b p q p' q' c) (D' : SerreWindows.{u} P R N (suc M) b p q p' q' c)
+  : signNeg {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))} {SerreWindows.Tl.{u} D (pos (suc (N Nat.+ M)))}
+            ((SerreWindows.Tw.{u} D).deloop (pos (N Nat.+ M)) b) (odd (pos N)) (SerreWindows.wprod.{u} D)
+    = descR.{u} {SerreWindows.Ul.{u} D} {SerreWindows.Vl.{u} D} {SerreWindows.Vl.{u} D'} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))}
+                {SerreWindows.Tl.{u} D (pos (suc (N Nat.+ M)))}
+                ((SerreWindows.Vw.{u} D).deloop (pos M) b) ((SerreWindows.Tw.{u} D).deloop (pos (N Nat.+ M)) b) (SerreWindows.wprod.{u} D')
+  => wprod-left.wprod-detect.{u} D
+       (signNeg.pre.{u} {SerreWindows.Ul.{u} D} {SerreWindows.Vl.{u} D} {Cv.{u} P R p N b} {Cv.{u} P R p' M b}
+                        {SerreWindows.Tl.{u} D (pos (N Nat.+ M))} {SerreWindows.Tl.{u} D (pos (suc (N Nat.+ M)))}
+                        ((SerreWindows.Tw.{u} D).deloop (pos (N Nat.+ M)) b) (odd (pos N)) (SerreWindows.wprod.{u} D)
+                        (Smash.map.{u} {Cv.{u} P R p N b} {SerreWindows.Ul.{u} D} {Cv.{u} P R p' M b} {SerreWindows.Vl.{u} D} (jU.{u} D) (jV.{u} D))
+        *> pmap (signNeg {Smash.{u} (Cv.{u} P R p N b) (Cv.{u} P R p' M b)} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))} {SerreWindows.Tl.{u} D (pos (suc (N Nat.+ M)))}
+                         ((SerreWindows.Tw.{u} D).deloop (pos (N Nat.+ M)) b) (odd (pos N)))
+                (wprod-left.wprod-value.{u} D)
+        *> inv (signNeg.post.{u} {Cv.{u} P R p N b} {Cv.{u} P R p' M b} {Cv.{u} P R (p + p') (N Nat.+ M) b} {Cv.{u} P R (p + p') (suc (N Nat.+ M)) b}
+                                 {SerreWindows.Tl.{u} D (pos (N Nat.+ M))} {SerreWindows.Tl.{u} D (pos (suc (N Nat.+ M)))}
+                                 ((SpCover.{u} (W.{u} P R) (p + p')).deloop (pos (N Nat.+ M)) b) ((SerreWindows.Tw.{u} D).deloop (pos (N Nat.+ M)) b)
+                                 (jT.{u} D (pos (N Nat.+ M))) (jT.{u} D (pos (suc (N Nat.+ M))))
+                                 ((SpCof.proj.{u} {B} {SpCover.{u} (W.{u} P R) c} {SpCover.{u} (W.{u} P R) (p + p')} (SpCover.trans.{u} (W.{u} P R) D.lc)).square (pos (N Nat.+ M)) b)
+                                 (odd (pos N)) (CoverSquare.mu.{u} (SerreWindows.square.{u} D)))
+        *> pmap (->*.compose {Smash.{u} (Cv.{u} P R p N b) (Cv.{u} P R p' M b)} {Cv.{u} P R (p + p') (N Nat.+ M) b} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))}
+                             (jT.{u} D (pos (N Nat.+ M))))
+                (stage-right.{u} P R p p' (p + p') N M b (CoverSquare.nXY {SerreWindows.square.{u} D})
+                                 (CoverSquare.mu.proj.{u} (SerreWindows.square.{u} D)) (CoverSquare.mu.proj.{u} (SerreWindows.square.{u} D')))
+        *> descR.post.{u} {Cv.{u} P R p N b} {Cv.{u} P R p' M b} {Cv.{u} P R p' (suc M) b} {Cv.{u} P R (p + p') (N Nat.+ M) b}
+                          {Cv.{u} P R (p + p') (suc (N Nat.+ M)) b} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))} {SerreWindows.Tl.{u} D (pos (suc (N Nat.+ M)))}
+                          {SerreWindows.Tl.{u} D (pos (suc (suc (N Nat.+ M))))}
+                          ((SpCover.{u} (W.{u} P R) p').deloop (pos M) b) ((SpCover.{u} (W.{u} P R) (p + p')).deloop (pos (N Nat.+ M)) b)
+                          ((SerreWindows.Tw.{u} D).deloop (pos (N Nat.+ M)) b) ((SerreWindows.Tw.{u} D).deloop (pos (suc (N Nat.+ M))) b)
+                          (jT.{u} D (pos (N Nat.+ M))) (jT.{u} D (pos (suc (N Nat.+ M))))
+                          ((SpCof.proj.{u} {B} {SpCover.{u} (W.{u} P R) c} {SpCover.{u} (W.{u} P R) (p + p')} (SpCover.trans.{u} (W.{u} P R) D.lc)).square (pos (N Nat.+ M)) b)
+                          (CoverSquare.mu.{u} (SerreWindows.square.{u} D'))
+        *> pmap (descR.{u} {Cv.{u} P R p N b} {Cv.{u} P R p' M b} {Cv.{u} P R p' (suc M) b} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))}
+                           {SerreWindows.Tl.{u} D (pos (suc (N Nat.+ M)))}
+                           ((SpCover.{u} (W.{u} P R) p').deloop (pos M) b) ((SerreWindows.Tw.{u} D).deloop (pos (N Nat.+ M)) b))
+                (inv (wprod-left.wprod-value.{u} D'))
+        *> inv (descR.pre.{u} {SerreWindows.Ul.{u} D} {Cv.{u} P R p N b} {SerreWindows.Vl.{u} D} {Cv.{u} P R p' M b} {SerreWindows.Vl.{u} D'}
+                              {Cv.{u} P R p' (suc M) b} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))} {SerreWindows.Tl.{u} D (pos (suc (N Nat.+ M)))}
+                              {SerreWindows.Tl.{u} D (pos (suc (suc (N Nat.+ M))))}
+                              ((SerreWindows.Vw.{u} D).deloop (pos M) b) ((SpCover.{u} (W.{u} P R) p').deloop (pos M) b)
+                              ((SerreWindows.Tw.{u} D).deloop (pos (N Nat.+ M)) b) ((SerreWindows.Tw.{u} D).deloop (pos (suc (N Nat.+ M))) b)
+                              (jU.{u} D) (jV.{u} D) (jV.{u} D')
+                              ((SpCof.proj.{u} {B} {SpCover.{u} (W.{u} P R) q'} {SpCover.{u} (W.{u} P R) p'} (SpCover.trans.{u} (W.{u} P R) D.le2)).square (pos M) b)
+                              (SerreWindows.wprod.{u} D')))
+  \where {
+    \open stage-left (Cv)
+    \open wprod-left (jU, jV, jT)
+  }
+
+-- | (PL) for the stable window product: $\bar\mu^{N,M} = L(\bar\mu^{N+1,M})$.
+\func wprod-left.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                     (D : SerreWindows.{u} P R N M b p q p' q' c) (D' : SerreWindows.{u} P R (suc N) M b p q p' q' c)
+  : SerreWindows.wprod.{u} D
+    = descL.{u} {SerreWindows.Ul.{u} D} {SerreWindows.Ul.{u} D'} {SerreWindows.Vl.{u} D} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))}
+                {SerreWindows.Tl.{u} D (pos (suc (N Nat.+ M)))}
+                ((SerreWindows.Uw.{u} D).deloop (pos N) b) ((SerreWindows.Tw.{u} D).deloop (pos (N Nat.+ M)) b) (SerreWindows.wprod.{u} D')
+  => wprod-detect.{u} D
+       (wprod-value.{u} D
+        *> pmap (->*.compose {Smash.{u} (Cv.{u} P R p N b) (Cv.{u} P R p' M b)} {Cv.{u} P R (p + p') (N Nat.+ M) b} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))}
+                             (jT.{u} D (pos (N Nat.+ M))))
+                (stage-left.{u} P R p p' (p + p') N M b (CoverSquare.nXY {SerreWindows.square.{u} D})
+                                (CoverSquare.mu.proj.{u} (SerreWindows.square.{u} D)) (CoverSquare.mu.proj.{u} (SerreWindows.square.{u} D')))
+        *> descL.post.{u} {Cv.{u} P R p N b} {Cv.{u} P R p (suc N) b} {Cv.{u} P R p' M b} {Cv.{u} P R (p + p') (N Nat.+ M) b}
+                          {Cv.{u} P R (p + p') (suc (N Nat.+ M)) b} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))} {SerreWindows.Tl.{u} D (pos (suc (N Nat.+ M)))}
+                          {SerreWindows.Tl.{u} D (pos (suc (suc (N Nat.+ M))))}
+                          ((SpCover.{u} (W.{u} P R) p).deloop (pos N) b) ((SpCover.{u} (W.{u} P R) (p + p')).deloop (pos (N Nat.+ M)) b)
+                          ((SerreWindows.Tw.{u} D).deloop (pos (N Nat.+ M)) b) ((SerreWindows.Tw.{u} D).deloop (pos (suc (N Nat.+ M))) b)
+                          (jT.{u} D (pos (N Nat.+ M))) (jT.{u} D (pos (suc (N Nat.+ M))))
+                          ((SpCof.proj.{u} {B} {SpCover.{u} (W.{u} P R) c} {SpCover.{u} (W.{u} P R) (p + p')} (SpCover.trans.{u} (W.{u} P R) D.lc)).square (pos (N Nat.+ M)) b)
+                          (CoverSquare.mu.{u} (SerreWindows.square.{u} D'))
+        *> pmap (descL.{u} {Cv.{u} P R p N b} {Cv.{u} P R p (suc N) b} {Cv.{u} P R p' M b} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))}
+                           {SerreWindows.Tl.{u} D (pos (suc (N Nat.+ M)))}
+                           ((SpCover.{u} (W.{u} P R) p).deloop (pos N) b) ((SerreWindows.Tw.{u} D).deloop (pos (N Nat.+ M)) b))
+                (inv (wprod-value.{u} D'))
+        *> inv (descL.pre.{u} {SerreWindows.Ul.{u} D} {Cv.{u} P R p N b} {SerreWindows.Ul.{u} D'} {Cv.{u} P R p (suc N) b} {SerreWindows.Vl.{u} D}
+                              {Cv.{u} P R p' M b} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))} {SerreWindows.Tl.{u} D (pos (suc (N Nat.+ M)))}
+                              {SerreWindows.Tl.{u} D (pos (suc (suc (N Nat.+ M))))}
+                              ((SerreWindows.Uw.{u} D).deloop (pos N) b) ((SpCover.{u} (W.{u} P R) p).deloop (pos N) b)
+                              ((SerreWindows.Tw.{u} D).deloop (pos (N Nat.+ M)) b) ((SerreWindows.Tw.{u} D).deloop (pos (suc (N Nat.+ M))) b)
+                              (jU.{u} D) (jU.{u} D')
+                              ((SpCof.proj.{u} {B} {SpCover.{u} (W.{u} P R) q} {SpCover.{u} (W.{u} P R) p} (SpCover.trans.{u} (W.{u} P R) D.le1)).square (pos N) b)
+                              (jV.{u} D) (SerreWindows.wprod.{u} D')))
+  \where {
+    \open stage-left (Cv)
+
+    -- | The value on stages: $\bar\mu \circ (j_U \wedge j_V) = j_T \circ \mu$.
+    \func wprod-value.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                          (D : SerreWindows.{u} P R N M b p q p' q' c)
+      : ->*.compose {Smash.{u} (Cv.{u} P R p N b) (Cv.{u} P R p' M b)} {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))}
+                    (SerreWindows.wprod.{u} D)
+                    (Smash.map.{u} {Cv.{u} P R p N b} {SerreWindows.Ul.{u} D} {Cv.{u} P R p' M b} {SerreWindows.Vl.{u} D} (jU.{u} D) (jV.{u} D))
+        = ->*.compose {Smash.{u} (Cv.{u} P R p N b) (Cv.{u} P R p' M b)} {Cv.{u} P R (p + p') (N Nat.+ M) b} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))}
+                      (jT.{u} D (pos (N Nat.+ M))) (CoverSquare.mu.{u} (SerreWindows.square.{u} D))
+      => value-gen.{u} {Cv.{u} P R p N b} {Cv.{u} P R p' M b} {SerreWindows.DU.{u} D} {SerreWindows.DV.{u} D} {SerreWindows.Ul.{u} D} {SerreWindows.Vl.{u} D}
+                       {SerreWindows.Tl.{u} D (pos (N Nat.+ M))} {Cv.{u} P R (p + p') (N Nat.+ M) b}
+                       {Cof.inc ((SpCover.trans.{u} (W.{u} P R) D.le1).map (pos N) b)} {Cof.inc ((SpCover.trans.{u} (W.{u} P R) D.le2).map (pos M) b)}
+                       {SerreWindows.kU.{u} D} {SerreWindows.kV.{u} D} {jU.{u} D} {jV.{u} D} {SerreWindows.wprod.{u} D} {SerreWindows.push.{u} D}
+                       {CoverSquare.mu.{u} (SerreWindows.square.{u} D)} {jT.{u} D (pos (N Nat.+ M))}
+                       (wprod-restrict.cnt.{u} D) (push-inc.{u} D)
+                       (comparison.inc.{u} {B} {SpCover.{u} (W.{u} P R) q} {SpCover.{u} (W.{u} P R) p} (SpCover.trans.{u} (W.{u} P R) D.le1) (pos N) b)
+                       (comparison.inc.{u} {B} {SpCover.{u} (W.{u} P R) q'} {SpCover.{u} (W.{u} P R) p'} (SpCover.trans.{u} (W.{u} P R) D.le2) (pos M) b)
+
+    -- | Maps $[p,q)^N \wedge [p',q')^M \to [p+p',c)^{N+M}$ are determined by their values on stages.
+    \func wprod-detect.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                           (D : SerreWindows.{u} P R N M b p q p' q' c)
+                           {F G : Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D) ->* SerreWindows.Tl.{u} D (pos (N Nat.+ M))}
+                           (e : ->*.compose {Smash.{u} (Cv.{u} P R p N b) (Cv.{u} P R p' M b)} {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)}
+                                            {SerreWindows.Tl.{u} D (pos (N Nat.+ M))} F
+                                            (Smash.map.{u} {Cv.{u} P R p N b} {SerreWindows.Ul.{u} D} {Cv.{u} P R p' M b} {SerreWindows.Vl.{u} D} (jU.{u} D) (jV.{u} D))
+                                = ->*.compose {Smash.{u} (Cv.{u} P R p N b) (Cv.{u} P R p' M b)} {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)}
+                                              {SerreWindows.Tl.{u} D (pos (N Nat.+ M))} G
+                                              (Smash.map.{u} {Cv.{u} P R p N b} {SerreWindows.Ul.{u} D} {Cv.{u} P R p' M b} {SerreWindows.Vl.{u} D} (jU.{u} D) (jV.{u} D)))
+      : F = G
+      => transfer.unique.{u} {SerreWindows.DU.{u} D} {SerreWindows.Ul.{u} D} {SerreWindows.DV.{u} D} {SerreWindows.Vl.{u} D} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))}
+           (SerreWindows.kU.{u} D) (SerreWindows.kV.{u} D) (SerreWindows.eL.{u} D D.lc D.h2) (SerreWindows.eR.{u} D D.lc D.h1) {F} {G}
+           (wprod-restrict.detG.{u} D {SerreWindows.Tl.{u} D (pos (N Nat.+ M))} (wprod-restrict.contr1.{u} D D.lc D.h2) (wprod-restrict.contr2.{u} D D.lc D.h1)
+              { ->*.compose {Smash.{u} (SerreWindows.DU.{u} D) (SerreWindows.DV.{u} D)} {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)}
+                            {SerreWindows.Tl.{u} D (pos (N Nat.+ M))} F
+                            (Smash.map.{u} {SerreWindows.DU.{u} D} {SerreWindows.Ul.{u} D} {SerreWindows.DV.{u} D} {SerreWindows.Vl.{u} D} (SerreWindows.kU.{u} D) (SerreWindows.kV.{u} D))}
+              { ->*.compose {Smash.{u} (SerreWindows.DU.{u} D) (SerreWindows.DV.{u} D)} {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)}
+                            {SerreWindows.Tl.{u} D (pos (N Nat.+ M))} G
+                            (Smash.map.{u} {SerreWindows.DU.{u} D} {SerreWindows.Ul.{u} D} {SerreWindows.DV.{u} D} {SerreWindows.Vl.{u} D} (SerreWindows.kU.{u} D) (SerreWindows.kV.{u} D))}
+              (detect-gen.{u} {Cv.{u} P R p N b} {Cv.{u} P R p' M b} {SerreWindows.DU.{u} D} {SerreWindows.DV.{u} D} {SerreWindows.Ul.{u} D} {SerreWindows.Vl.{u} D}
+                              {SerreWindows.Tl.{u} D (pos (N Nat.+ M))}
+                              {Cof.inc ((SpCover.trans.{u} (W.{u} P R) D.le1).map (pos N) b)} {Cof.inc ((SpCover.trans.{u} (W.{u} P R) D.le2).map (pos M) b)}
+                              {SerreWindows.kU.{u} D} {SerreWindows.kV.{u} D} {jU.{u} D} {jV.{u} D}
+                              (comparison.inc.{u} {B} {SpCover.{u} (W.{u} P R) q} {SpCover.{u} (W.{u} P R) p} (SpCover.trans.{u} (W.{u} P R) D.le1) (pos N) b)
+                              (comparison.inc.{u} {B} {SpCover.{u} (W.{u} P R) q'} {SpCover.{u} (W.{u} P R) p'} (SpCover.trans.{u} (W.{u} P R) D.le2) (pos M) b)
+                              {F} {G} e))
+
+    \func value-gen.{u} {X Y DU DV U V T Z : Pointed.{u}} {iU : X ->* DU} {iV : Y ->* DV} {kU : DU ->* U} {kV : DV ->* V} {jU : X ->* U} {jV : Y ->* V}
+                        {w : Smash.{u} U V ->* T} {pT : Smash.{u} DU DV ->* T} {m : Smash.{u} X Y ->* Z} {jT : Z ->* T}
+                        (cnt : w ∘* Smash.map.{u} kU kV = pT) (pinc : pT ∘* Smash.map.{u} iU iV = jT ∘* m) (ki : kU ∘* iU = jU) (kj : kV ∘* iV = jV)
+      : w ∘* Smash.map.{u} jU jV = jT ∘* m
+      => pmap (w ∘*) (pmap2 Smash.map.{u} (inv ki) (inv kj) *> Smash.map.comp.{u} iU kU iV kV)
+         *> ->*.compose-assoc w (Smash.map.{u} kU kV) (Smash.map.{u} iU iV) *> pmap (`∘* Smash.map.{u} iU iV) cnt *> pinc
+
+    \func detect-gen.{u} {X Y DU DV U V T : Pointed.{u}} {iU : X ->* DU} {iV : Y ->* DV} {kU : DU ->* U} {kV : DV ->* V} {jU : X ->* U} {jV : Y ->* V}
+                         (ki : kU ∘* iU = jU) (kj : kV ∘* iV = jV) {F G : Smash.{u} U V ->* T}
+                         (e : F ∘* Smash.map.{u} jU jV = G ∘* Smash.map.{u} jU jV)
+      : (F ∘* Smash.map.{u} kU kV) ∘* Smash.map.{u} iU iV = (G ∘* Smash.map.{u} kU kV) ∘* Smash.map.{u} iU iV
+      => inv (->*.compose-assoc F (Smash.map.{u} kU kV) (Smash.map.{u} iU iV))
+         *> pmap (F ∘*) (inv (Smash.map.comp.{u} iU kU iV kV) *> pmap2 Smash.map.{u} ki kj) *> e
+         *> pmap (G ∘*) (inv (pmap2 Smash.map.{u} ki kj) *> Smash.map.comp.{u} iU kU iV kV)
+         *> ->*.compose-assoc G (Smash.map.{u} kU kV) (Smash.map.{u} iU iV)
+
+    -- | The signed projections $j_U$, $j_V$, $j_T$ of the stages into the windows.
+    \func jU.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                 (D : SerreWindows.{u} P R N M b p q p' q' c) : Cv.{u} P R p N b ->* SerreWindows.Ul.{u} D
+      => SpCof.projMap.{u} {B} {SpCover.{u} (W.{u} P R) q} {SpCover.{u} (W.{u} P R) p} (SpCover.trans.{u} (W.{u} P R) D.le1) (pos N) b
+
+    \func jV.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                 (D : SerreWindows.{u} P R N M b p q p' q' c) : Cv.{u} P R p' M b ->* SerreWindows.Vl.{u} D
+      => SpCof.projMap.{u} {B} {SpCover.{u} (W.{u} P R) q'} {SpCover.{u} (W.{u} P R) p'} (SpCover.trans.{u} (W.{u} P R) D.le2) (pos M) b
+
+    \func jT.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                 (D : SerreWindows.{u} P R N M b p q p' q' c) (n : Int) : (SpCover.{u} (W.{u} P R) (p + p')).level n b ->* SerreWindows.Tl.{u} D n
+      => SpCof.projMap.{u} {B} {SpCover.{u} (W.{u} P R) c} {SpCover.{u} (W.{u} P R) (p + p')} (SpCover.trans.{u} (W.{u} P R) D.lc) n b
+  }
+
+-- | (PL) for the product with an upper-stage left input: $\bar\mu_L^{N,M} = L(\bar\mu_L^{N+1,M})$.
+\func wprodL-left.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                      (D : SerreWindows.{u} P R N M b p q p' q' c) (D' : SerreWindows.{u} P R (suc N) M b p q p' q' c)
+                      {d : Int} (lcd : c <= d) (hd : d <= q + q')
+  : wprodL.{u} D lcd hd
+    = descL.{u} {Cv.{u} P R q N b} {Cv.{u} P R q (suc N) b} {SerreWindows.Vl.{u} D} {Td.{u} P R b lcd (N Nat.+ M)} {Td.{u} P R b lcd (suc (N Nat.+ M))}
+                ((SpCover.{u} (W.{u} P R) q).deloop (pos N) b) ((Window.{u} (W.{u} P R) lcd).deloop (pos (N Nat.+ M)) b) (wprodL.{u} D' lcd hd)
+  => wprodL-detect.{u} D lcd hd
+       (wprodL-value.{u} D lcd hd
+        *> pmap (->*.compose {Smash.{u} (Cv.{u} P R q N b) (Cv.{u} P R p' M b)} {Cv.{u} P R c (N Nat.+ M) b} {Td.{u} P R b lcd (N Nat.+ M)}
+                             (jD.{u} P R b lcd (N Nat.+ M)))
+                (stage-left.{u} P R q p' c N M b (CoverSquare.nAY {SerreWindows.square.{u} D})
+                                (CoverSquare.muL.proj.{u} (SerreWindows.square.{u} D)) (CoverSquare.muL.proj.{u} (SerreWindows.square.{u} D')))
+        *> descL.post.{u} {Cv.{u} P R q N b} {Cv.{u} P R q (suc N) b} {Cv.{u} P R p' M b} {Cv.{u} P R c (N Nat.+ M) b} {Cv.{u} P R c (suc (N Nat.+ M)) b}
+                          {Td.{u} P R b lcd (N Nat.+ M)} {Td.{u} P R b lcd (suc (N Nat.+ M))} {Td.{u} P R b lcd (suc (suc (N Nat.+ M)))}
+                          ((SpCover.{u} (W.{u} P R) q).deloop (pos N) b) ((SpCover.{u} (W.{u} P R) c).deloop (pos (N Nat.+ M)) b)
+                          ((Window.{u} (W.{u} P R) lcd).deloop (pos (N Nat.+ M)) b) ((Window.{u} (W.{u} P R) lcd).deloop (pos (suc (N Nat.+ M))) b)
+                          (jD.{u} P R b lcd (N Nat.+ M)) (jD.{u} P R b lcd (suc (N Nat.+ M))) (sqD.{u} P R b lcd (N Nat.+ M))
+                          (CoverSquare.muL.{u} (SerreWindows.square.{u} D'))
+        *> pmap (descL.{u} {Cv.{u} P R q N b} {Cv.{u} P R q (suc N) b} {Cv.{u} P R p' M b} {Td.{u} P R b lcd (N Nat.+ M)} {Td.{u} P R b lcd (suc (N Nat.+ M))}
+                           ((SpCover.{u} (W.{u} P R) q).deloop (pos N) b) ((Window.{u} (W.{u} P R) lcd).deloop (pos (N Nat.+ M)) b))
+                (inv (wprodL-value.{u} D' lcd hd))
+        *> inv (descL.preR.{u} {Cv.{u} P R q N b} {Cv.{u} P R q (suc N) b} {SerreWindows.Vl.{u} D} {Cv.{u} P R p' M b}
+                               {Td.{u} P R b lcd (N Nat.+ M)} {Td.{u} P R b lcd (suc (N Nat.+ M))} {Td.{u} P R b lcd (suc (suc (N Nat.+ M)))}
+                               ((SpCover.{u} (W.{u} P R) q).deloop (pos N) b) ((Window.{u} (W.{u} P R) lcd).deloop (pos (N Nat.+ M)) b)
+                               ((Window.{u} (W.{u} P R) lcd).deloop (pos (suc (N Nat.+ M))) b) (jV.{u} D) (wprodL.{u} D' lcd hd)))
+  \where {
+    \open stage-left (Cv)
+    \open wprod-left (jU, jV, value-gen, detect-gen)
+
+    \func wprodL-value.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                           (D : SerreWindows.{u} P R N M b p q p' q' c) {d : Int} (lcd : c <= d) (hd : d <= q + q')
+      : ->*.compose {Smash.{u} (Cv.{u} P R q N b) (Cv.{u} P R p' M b)} {Smash.{u} (Cv.{u} P R q N b) (SerreWindows.Vl.{u} D)} {Td.{u} P R b lcd (N Nat.+ M)}
+                    (wprodL.{u} D lcd hd)
+                    (Smash.map.{u} {Cv.{u} P R q N b} {Cv.{u} P R q N b} {Cv.{u} P R p' M b} {SerreWindows.Vl.{u} D} (->*.id {Cv.{u} P R q N b}) (jV.{u} D))
+        = ->*.compose {Smash.{u} (Cv.{u} P R q N b) (Cv.{u} P R p' M b)} {Cv.{u} P R c (N Nat.+ M) b} {Td.{u} P R b lcd (N Nat.+ M)}
+                      (jD.{u} P R b lcd (N Nat.+ M)) (CoverSquare.muL.{u} (SerreWindows.square.{u} D))
+      => value-gen.{u} {Cv.{u} P R q N b} {Cv.{u} P R p' M b} {Cv.{u} P R q N b} {SerreWindows.DV.{u} D} {Cv.{u} P R q N b} {SerreWindows.Vl.{u} D}
+                       {Td.{u} P R b lcd (N Nat.+ M)} {Cv.{u} P R c (N Nat.+ M) b}
+                       { ->*.id {Cv.{u} P R q N b}} {Cof.inc ((SpCover.trans.{u} (W.{u} P R) D.le2).map (pos M) b)}
+                       { ->*.id {Cv.{u} P R q N b}} {SerreWindows.kV.{u} D} { ->*.id {Cv.{u} P R q N b}} {jV.{u} D}
+                       {wprodL.{u} D lcd hd} {wprodL.pre.{u} D lcd hd} {CoverSquare.muL.{u} (SerreWindows.square.{u} D)} {jD.{u} P R b lcd (N Nat.+ M)}
+                       (wprodL.counit.{u} D lcd hd) (wprodL-restrict.pinc.{u} D lcd hd) (->*.compose-id (->*.id {Cv.{u} P R q N b}))
+                       (comparison.inc.{u} {B} {SpCover.{u} (W.{u} P R) q'} {SpCover.{u} (W.{u} P R) p'} (SpCover.trans.{u} (W.{u} P R) D.le2) (pos M) b)
+
+    \func wprodL-detect.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                            (D : SerreWindows.{u} P R N M b p q p' q' c) {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                            {F G : Smash.{u} (Cv.{u} P R q N b) (SerreWindows.Vl.{u} D) ->* Td.{u} P R b lcd (N Nat.+ M)}
+                            (e : ->*.compose {Smash.{u} (Cv.{u} P R q N b) (Cv.{u} P R p' M b)} {Smash.{u} (Cv.{u} P R q N b) (SerreWindows.Vl.{u} D)}
+                                             {Td.{u} P R b lcd (N Nat.+ M)} F
+                                             (Smash.map.{u} {Cv.{u} P R q N b} {Cv.{u} P R q N b} {Cv.{u} P R p' M b} {SerreWindows.Vl.{u} D} (->*.id {Cv.{u} P R q N b}) (jV.{u} D))
+                                 = ->*.compose {Smash.{u} (Cv.{u} P R q N b) (Cv.{u} P R p' M b)} {Smash.{u} (Cv.{u} P R q N b) (SerreWindows.Vl.{u} D)}
+                                               {Td.{u} P R b lcd (N Nat.+ M)} G
+                                               (Smash.map.{u} {Cv.{u} P R q N b} {Cv.{u} P R q N b} {Cv.{u} P R p' M b} {SerreWindows.Vl.{u} D} (->*.id {Cv.{u} P R q N b}) (jV.{u} D)))
+      : F = G
+      => QEquiv.isInj {IsEquiv.toQEquiv (wprodL.eqv.{u} D lcd hd)} {F} {G}
+           (detect.detectR.{u} {Cv.{u} P R q N b} {Cv.{u} P R q' M b} {Cv.{u} P R p' M b} {Td.{u} P R b lcd (N Nat.+ M)}
+                               ((SpCover.trans.{u} (W.{u} P R) D.le2).map (pos M) b) (wprodL-restrict.contr.{u} D lcd hd)
+              (detect-gen.{u} {Cv.{u} P R q N b} {Cv.{u} P R p' M b} {Cv.{u} P R q N b} {SerreWindows.DV.{u} D} {Cv.{u} P R q N b} {SerreWindows.Vl.{u} D}
+                              {Td.{u} P R b lcd (N Nat.+ M)}
+                              { ->*.id {Cv.{u} P R q N b}} {Cof.inc ((SpCover.trans.{u} (W.{u} P R) D.le2).map (pos M) b)}
+                              { ->*.id {Cv.{u} P R q N b}} {SerreWindows.kV.{u} D} { ->*.id {Cv.{u} P R q N b}} {jV.{u} D}
+                              (->*.compose-id (->*.id {Cv.{u} P R q N b}))
+                              (comparison.inc.{u} {B} {SpCover.{u} (W.{u} P R) q'} {SpCover.{u} (W.{u} P R) p'} (SpCover.trans.{u} (W.{u} P R) D.le2) (pos M) b)
+                              {F} {G} e))
+
+    -- | The target window $[c,d)$, its signed projection and the delooping square of that projection.
+    \func Td.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {c d : Int} (lcd : c <= d) (n : Nat) : Pointed.{u}
+      => (Window.{u} (W.{u} P R) lcd).level (pos n) b
+
+    \func jD.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {c d : Int} (lcd : c <= d) (n : Nat) : Cv.{u} P R c n b ->* Td.{u} P R b lcd n
+      => SpCof.projMap.{u} {B} {SpCover.{u} (W.{u} P R) d} {SpCover.{u} (W.{u} P R) c} (SpCover.trans.{u} (W.{u} P R) lcd) (pos n) b
+
+    \func sqD.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {c d : Int} (lcd : c <= d) (n : Nat)
+      : ->*.compose {Cv.{u} P R c n b} {Td.{u} P R b lcd n} {Loop (Td.{u} P R b lcd (suc n))}
+                    ((Window.{u} (W.{u} P R) lcd).deloop (pos n) b).map (jD.{u} P R b lcd n)
+        = ->*.compose {Cv.{u} P R c n b} {Loop (Cv.{u} P R c (suc n) b)} {Loop (Td.{u} P R b lcd (suc n))}
+                      (Loop-Func {Cv.{u} P R c (suc n) b} {Td.{u} P R b lcd (suc n)} (jD.{u} P R b lcd (suc n)))
+                      ((SpCover.{u} (W.{u} P R) c).deloop (pos n) b).map
+      => (SpCof.proj.{u} {B} {SpCover.{u} (W.{u} P R) d} {SpCover.{u} (W.{u} P R) c} (SpCover.trans.{u} (W.{u} P R) lcd)).square (pos n) b
+  }
+
+-- | (PR) for the product with an upper-stage left input: $\nu^N \bar\mu_L^{N,M} = R(\bar\mu_L^{N,M+1})$.
+\func wprodL-right.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                       (D : SerreWindows.{u} P R N M b p q p' q' c) (D' : SerreWindows.{u} P R N (suc M) b p q p' q' c)
+                       {d : Int} (lcd : c <= d) (hd : d <= q + q')
+  : signNeg {Smash.{u} (Cv.{u} P R q N b) (SerreWindows.Vl.{u} D)} {Td.{u} P R b lcd (N Nat.+ M)} {Td.{u} P R b lcd (suc (N Nat.+ M))}
+            ((Window.{u} (W.{u} P R) lcd).deloop (pos (N Nat.+ M)) b) (odd (pos N)) (wprodL.{u} D lcd hd)
+    = descR.{u} {Cv.{u} P R q N b} {SerreWindows.Vl.{u} D} {SerreWindows.Vl.{u} D'} {Td.{u} P R b lcd (N Nat.+ M)} {Td.{u} P R b lcd (suc (N Nat.+ M))}
+                ((SerreWindows.Vw.{u} D).deloop (pos M) b) ((Window.{u} (W.{u} P R) lcd).deloop (pos (N Nat.+ M)) b) (wprodL.{u} D' lcd hd)
+  => wprodL-left.wprodL-detect.{u} D lcd hd
+       (signNeg.pre.{u} {Cv.{u} P R q N b} {SerreWindows.Vl.{u} D} {Cv.{u} P R q N b} {Cv.{u} P R p' M b}
+                        {Td.{u} P R b lcd (N Nat.+ M)} {Td.{u} P R b lcd (suc (N Nat.+ M))}
+                        ((Window.{u} (W.{u} P R) lcd).deloop (pos (N Nat.+ M)) b) (odd (pos N)) (wprodL.{u} D lcd hd)
+                        (Smash.map.{u} {Cv.{u} P R q N b} {Cv.{u} P R q N b} {Cv.{u} P R p' M b} {SerreWindows.Vl.{u} D} (->*.id {Cv.{u} P R q N b}) (jV.{u} D))
+        *> pmap (signNeg {Smash.{u} (Cv.{u} P R q N b) (Cv.{u} P R p' M b)} {Td.{u} P R b lcd (N Nat.+ M)} {Td.{u} P R b lcd (suc (N Nat.+ M))}
+                         ((Window.{u} (W.{u} P R) lcd).deloop (pos (N Nat.+ M)) b) (odd (pos N)))
+                (wprodL-left.wprodL-value.{u} D lcd hd)
+        *> inv (signNeg.post.{u} {Cv.{u} P R q N b} {Cv.{u} P R p' M b} {Cv.{u} P R c (N Nat.+ M) b} {Cv.{u} P R c (suc (N Nat.+ M)) b}
+                                 {Td.{u} P R b lcd (N Nat.+ M)} {Td.{u} P R b lcd (suc (N Nat.+ M))}
+                                 ((SpCover.{u} (W.{u} P R) c).deloop (pos (N Nat.+ M)) b) ((Window.{u} (W.{u} P R) lcd).deloop (pos (N Nat.+ M)) b)
+                                 (jD.{u} P R b lcd (N Nat.+ M)) (jD.{u} P R b lcd (suc (N Nat.+ M))) (sqD.{u} P R b lcd (N Nat.+ M))
+                                 (odd (pos N)) (CoverSquare.muL.{u} (SerreWindows.square.{u} D)))
+        *> pmap (->*.compose {Smash.{u} (Cv.{u} P R q N b) (Cv.{u} P R p' M b)} {Cv.{u} P R c (N Nat.+ M) b} {Td.{u} P R b lcd (N Nat.+ M)}
+                             (jD.{u} P R b lcd (N Nat.+ M)))
+                (stage-right.{u} P R q p' c N M b (CoverSquare.nAY {SerreWindows.square.{u} D})
+                                 (CoverSquare.muL.proj.{u} (SerreWindows.square.{u} D)) (CoverSquare.muL.proj.{u} (SerreWindows.square.{u} D')))
+        *> descR.post.{u} {Cv.{u} P R q N b} {Cv.{u} P R p' M b} {Cv.{u} P R p' (suc M) b} {Cv.{u} P R c (N Nat.+ M) b} {Cv.{u} P R c (suc (N Nat.+ M)) b}
+                          {Td.{u} P R b lcd (N Nat.+ M)} {Td.{u} P R b lcd (suc (N Nat.+ M))} {Td.{u} P R b lcd (suc (suc (N Nat.+ M)))}
+                          ((SpCover.{u} (W.{u} P R) p').deloop (pos M) b) ((SpCover.{u} (W.{u} P R) c).deloop (pos (N Nat.+ M)) b)
+                          ((Window.{u} (W.{u} P R) lcd).deloop (pos (N Nat.+ M)) b) ((Window.{u} (W.{u} P R) lcd).deloop (pos (suc (N Nat.+ M))) b)
+                          (jD.{u} P R b lcd (N Nat.+ M)) (jD.{u} P R b lcd (suc (N Nat.+ M))) (sqD.{u} P R b lcd (N Nat.+ M))
+                          (CoverSquare.muL.{u} (SerreWindows.square.{u} D'))
+        *> pmap (descR.{u} {Cv.{u} P R q N b} {Cv.{u} P R p' M b} {Cv.{u} P R p' (suc M) b} {Td.{u} P R b lcd (N Nat.+ M)} {Td.{u} P R b lcd (suc (N Nat.+ M))}
+                           ((SpCover.{u} (W.{u} P R) p').deloop (pos M) b) ((Window.{u} (W.{u} P R) lcd).deloop (pos (N Nat.+ M)) b))
+                (inv (wprodL-left.wprodL-value.{u} D' lcd hd))
+        *> inv (descR.pre.{u} {Cv.{u} P R q N b} {Cv.{u} P R q N b} {SerreWindows.Vl.{u} D} {Cv.{u} P R p' M b} {SerreWindows.Vl.{u} D'}
+                              {Cv.{u} P R p' (suc M) b} {Td.{u} P R b lcd (N Nat.+ M)} {Td.{u} P R b lcd (suc (N Nat.+ M))}
+                              {Td.{u} P R b lcd (suc (suc (N Nat.+ M)))}
+                              ((SerreWindows.Vw.{u} D).deloop (pos M) b) ((SpCover.{u} (W.{u} P R) p').deloop (pos M) b)
+                              ((Window.{u} (W.{u} P R) lcd).deloop (pos (N Nat.+ M)) b) ((Window.{u} (W.{u} P R) lcd).deloop (pos (suc (N Nat.+ M))) b)
+                              (->*.id {Cv.{u} P R q N b}) (jV.{u} D) (jV.{u} D')
+                              ((SpCof.proj.{u} {B} {SpCover.{u} (W.{u} P R) q'} {SpCover.{u} (W.{u} P R) p'} (SpCover.trans.{u} (W.{u} P R) D.le2)).square (pos M) b)
+                              (wprodL.{u} D' lcd hd)))
+  \where {
+    \open stage-left (Cv)
+    \open wprod-left (jV)
+    \open wprodL-left (Td, jD, sqD)
+  }
+
+-- | (PL) for the product with an upper-stage right input: $\bar\mu_R^{N,M} = L(\bar\mu_R^{N+1,M})$.
+\func wprodR-left.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                      (D : SerreWindows.{u} P R N M b p q p' q' c) (D' : SerreWindows.{u} P R (suc N) M b p q p' q' c)
+                      {d : Int} (lcd : c <= d) (hd : d <= q + q')
+  : wprodR.{u} D lcd hd
+    = descL.{u} {SerreWindows.Ul.{u} D} {SerreWindows.Ul.{u} D'} {Cv.{u} P R q' M b} {Td.{u} P R b lcd (N Nat.+ M)} {Td.{u} P R b lcd (suc (N Nat.+ M))}
+                ((SerreWindows.Uw.{u} D).deloop (pos N) b) ((Window.{u} (W.{u} P R) lcd).deloop (pos (N Nat.+ M)) b) (wprodR.{u} D' lcd hd)
+  => wprodR-detect.{u} D lcd hd
+       (wprodR-value.{u} D lcd hd
+        *> pmap (->*.compose {Smash.{u} (Cv.{u} P R p N b) (Cv.{u} P R q' M b)} {Cv.{u} P R c (N Nat.+ M) b} {Td.{u} P R b lcd (N Nat.+ M)}
+                             (jD.{u} P R b lcd (N Nat.+ M)))
+                (stage-left.{u} P R p q' c N M b (CoverSquare.nXB {SerreWindows.square.{u} D})
+                                (CoverSquare.muR.proj.{u} (SerreWindows.square.{u} D)) (CoverSquare.muR.proj.{u} (SerreWindows.square.{u} D')))
+        *> descL.post.{u} {Cv.{u} P R p N b} {Cv.{u} P R p (suc N) b} {Cv.{u} P R q' M b} {Cv.{u} P R c (N Nat.+ M) b} {Cv.{u} P R c (suc (N Nat.+ M)) b}
+                          {Td.{u} P R b lcd (N Nat.+ M)} {Td.{u} P R b lcd (suc (N Nat.+ M))} {Td.{u} P R b lcd (suc (suc (N Nat.+ M)))}
+                          ((SpCover.{u} (W.{u} P R) p).deloop (pos N) b) ((SpCover.{u} (W.{u} P R) c).deloop (pos (N Nat.+ M)) b)
+                          ((Window.{u} (W.{u} P R) lcd).deloop (pos (N Nat.+ M)) b) ((Window.{u} (W.{u} P R) lcd).deloop (pos (suc (N Nat.+ M))) b)
+                          (jD.{u} P R b lcd (N Nat.+ M)) (jD.{u} P R b lcd (suc (N Nat.+ M))) (sqD.{u} P R b lcd (N Nat.+ M))
+                          (CoverSquare.muR.{u} (SerreWindows.square.{u} D'))
+        *> pmap (descL.{u} {Cv.{u} P R p N b} {Cv.{u} P R p (suc N) b} {Cv.{u} P R q' M b} {Td.{u} P R b lcd (N Nat.+ M)} {Td.{u} P R b lcd (suc (N Nat.+ M))}
+                           ((SpCover.{u} (W.{u} P R) p).deloop (pos N) b) ((Window.{u} (W.{u} P R) lcd).deloop (pos (N Nat.+ M)) b))
+                (inv (wprodR-value.{u} D' lcd hd))
+        *> inv (descL.pre.{u} {SerreWindows.Ul.{u} D} {Cv.{u} P R p N b} {SerreWindows.Ul.{u} D'} {Cv.{u} P R p (suc N) b} {Cv.{u} P R q' M b}
+                              {Cv.{u} P R q' M b} {Td.{u} P R b lcd (N Nat.+ M)} {Td.{u} P R b lcd (suc (N Nat.+ M))}
+                              {Td.{u} P R b lcd (suc (suc (N Nat.+ M)))}
+                              ((SerreWindows.Uw.{u} D).deloop (pos N) b) ((SpCover.{u} (W.{u} P R) p).deloop (pos N) b)
+                              ((Window.{u} (W.{u} P R) lcd).deloop (pos (N Nat.+ M)) b) ((Window.{u} (W.{u} P R) lcd).deloop (pos (suc (N Nat.+ M))) b)
+                              (jU.{u} D) (jU.{u} D')
+                              ((SpCof.proj.{u} {B} {SpCover.{u} (W.{u} P R) q} {SpCover.{u} (W.{u} P R) p} (SpCover.trans.{u} (W.{u} P R) D.le1)).square (pos N) b)
+                              (->*.id {Cv.{u} P R q' M b}) (wprodR.{u} D' lcd hd)))
+  \where {
+    \open stage-left (Cv)
+    \open wprod-left (jU, value-gen, detect-gen)
+    \open wprodL-left (Td, jD, sqD)
+
+    \func wprodR-value.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                           (D : SerreWindows.{u} P R N M b p q p' q' c) {d : Int} (lcd : c <= d) (hd : d <= q + q')
+      : ->*.compose {Smash.{u} (Cv.{u} P R p N b) (Cv.{u} P R q' M b)} {Smash.{u} (SerreWindows.Ul.{u} D) (Cv.{u} P R q' M b)} {Td.{u} P R b lcd (N Nat.+ M)}
+                    (wprodR.{u} D lcd hd)
+                    (Smash.map.{u} {Cv.{u} P R p N b} {SerreWindows.Ul.{u} D} {Cv.{u} P R q' M b} {Cv.{u} P R q' M b} (jU.{u} D) (->*.id {Cv.{u} P R q' M b}))
+        = ->*.compose {Smash.{u} (Cv.{u} P R p N b) (Cv.{u} P R q' M b)} {Cv.{u} P R c (N Nat.+ M) b} {Td.{u} P R b lcd (N Nat.+ M)}
+                      (jD.{u} P R b lcd (N Nat.+ M)) (CoverSquare.muR.{u} (SerreWindows.square.{u} D))
+      => value-gen.{u} {Cv.{u} P R p N b} {Cv.{u} P R q' M b} {SerreWindows.DU.{u} D} {Cv.{u} P R q' M b} {SerreWindows.Ul.{u} D} {Cv.{u} P R q' M b}
+                       {Td.{u} P R b lcd (N Nat.+ M)} {Cv.{u} P R c (N Nat.+ M) b}
+                       {Cof.inc ((SpCover.trans.{u} (W.{u} P R) D.le1).map (pos N) b)} { ->*.id {Cv.{u} P R q' M b}}
+                       {SerreWindows.kU.{u} D} { ->*.id {Cv.{u} P R q' M b}} {jU.{u} D} { ->*.id {Cv.{u} P R q' M b}}
+                       {wprodR.{u} D lcd hd} {wprodR.pre.{u} D lcd hd} {CoverSquare.muR.{u} (SerreWindows.square.{u} D)} {jD.{u} P R b lcd (N Nat.+ M)}
+                       (wprodR.counit.{u} D lcd hd) (wprodR-restrict.pinc.{u} D lcd hd)
+                       (comparison.inc.{u} {B} {SpCover.{u} (W.{u} P R) q} {SpCover.{u} (W.{u} P R) p} (SpCover.trans.{u} (W.{u} P R) D.le1) (pos N) b)
+                       (->*.compose-id (->*.id {Cv.{u} P R q' M b}))
+
+    \func wprodR-detect.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                            (D : SerreWindows.{u} P R N M b p q p' q' c) {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                            {F G : Smash.{u} (SerreWindows.Ul.{u} D) (Cv.{u} P R q' M b) ->* Td.{u} P R b lcd (N Nat.+ M)}
+                            (e : ->*.compose {Smash.{u} (Cv.{u} P R p N b) (Cv.{u} P R q' M b)} {Smash.{u} (SerreWindows.Ul.{u} D) (Cv.{u} P R q' M b)}
+                                             {Td.{u} P R b lcd (N Nat.+ M)} F
+                                             (Smash.map.{u} {Cv.{u} P R p N b} {SerreWindows.Ul.{u} D} {Cv.{u} P R q' M b} {Cv.{u} P R q' M b} (jU.{u} D) (->*.id {Cv.{u} P R q' M b}))
+                                 = ->*.compose {Smash.{u} (Cv.{u} P R p N b) (Cv.{u} P R q' M b)} {Smash.{u} (SerreWindows.Ul.{u} D) (Cv.{u} P R q' M b)}
+                                               {Td.{u} P R b lcd (N Nat.+ M)} G
+                                               (Smash.map.{u} {Cv.{u} P R p N b} {SerreWindows.Ul.{u} D} {Cv.{u} P R q' M b} {Cv.{u} P R q' M b} (jU.{u} D) (->*.id {Cv.{u} P R q' M b})))
+      : F = G
+      => QEquiv.isInj {IsEquiv.toQEquiv (wprodR.eqv.{u} D lcd hd)} {F} {G}
+           (detect.detectL.{u} {Cv.{u} P R q N b} {Cv.{u} P R p N b} {Cv.{u} P R q' M b} {Td.{u} P R b lcd (N Nat.+ M)}
+                               ((SpCover.trans.{u} (W.{u} P R) D.le1).map (pos N) b) (wprodL-restrict.contr.{u} D lcd hd)
+              (detect-gen.{u} {Cv.{u} P R p N b} {Cv.{u} P R q' M b} {SerreWindows.DU.{u} D} {Cv.{u} P R q' M b} {SerreWindows.Ul.{u} D} {Cv.{u} P R q' M b}
+                              {Td.{u} P R b lcd (N Nat.+ M)}
+                              {Cof.inc ((SpCover.trans.{u} (W.{u} P R) D.le1).map (pos N) b)} { ->*.id {Cv.{u} P R q' M b}}
+                              {SerreWindows.kU.{u} D} { ->*.id {Cv.{u} P R q' M b}} {jU.{u} D} { ->*.id {Cv.{u} P R q' M b}}
+                              (comparison.inc.{u} {B} {SpCover.{u} (W.{u} P R) q} {SpCover.{u} (W.{u} P R) p} (SpCover.trans.{u} (W.{u} P R) D.le1) (pos N) b)
+                              (->*.compose-id (->*.id {Cv.{u} P R q' M b}))
+                              {F} {G} e))
+  }
+
+-- | (PR) for the product with an upper-stage right input: $\nu^N \bar\mu_R^{N,M} = R(\bar\mu_R^{N,M+1})$.
+\func wprodR-right.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                       (D : SerreWindows.{u} P R N M b p q p' q' c) (D' : SerreWindows.{u} P R N (suc M) b p q p' q' c)
+                       {d : Int} (lcd : c <= d) (hd : d <= q + q')
+  : signNeg {Smash.{u} (SerreWindows.Ul.{u} D) (Cv.{u} P R q' M b)} {Td.{u} P R b lcd (N Nat.+ M)} {Td.{u} P R b lcd (suc (N Nat.+ M))}
+            ((Window.{u} (W.{u} P R) lcd).deloop (pos (N Nat.+ M)) b) (odd (pos N)) (wprodR.{u} D lcd hd)
+    = descR.{u} {SerreWindows.Ul.{u} D} {Cv.{u} P R q' M b} {Cv.{u} P R q' (suc M) b} {Td.{u} P R b lcd (N Nat.+ M)} {Td.{u} P R b lcd (suc (N Nat.+ M))}
+                ((SpCover.{u} (W.{u} P R) q').deloop (pos M) b) ((Window.{u} (W.{u} P R) lcd).deloop (pos (N Nat.+ M)) b) (wprodR.{u} D' lcd hd)
+  => wprodR-left.wprodR-detect.{u} D lcd hd
+       (signNeg.pre.{u} {SerreWindows.Ul.{u} D} {Cv.{u} P R q' M b} {Cv.{u} P R p N b} {Cv.{u} P R q' M b}
+                        {Td.{u} P R b lcd (N Nat.+ M)} {Td.{u} P R b lcd (suc (N Nat.+ M))}
+                        ((Window.{u} (W.{u} P R) lcd).deloop (pos (N Nat.+ M)) b) (odd (pos N)) (wprodR.{u} D lcd hd)
+                        (Smash.map.{u} {Cv.{u} P R p N b} {SerreWindows.Ul.{u} D} {Cv.{u} P R q' M b} {Cv.{u} P R q' M b} (jU.{u} D) (->*.id {Cv.{u} P R q' M b}))
+        *> pmap (signNeg {Smash.{u} (Cv.{u} P R p N b) (Cv.{u} P R q' M b)} {Td.{u} P R b lcd (N Nat.+ M)} {Td.{u} P R b lcd (suc (N Nat.+ M))}
+                         ((Window.{u} (W.{u} P R) lcd).deloop (pos (N Nat.+ M)) b) (odd (pos N)))
+                (wprodR-left.wprodR-value.{u} D lcd hd)
+        *> inv (signNeg.post.{u} {Cv.{u} P R p N b} {Cv.{u} P R q' M b} {Cv.{u} P R c (N Nat.+ M) b} {Cv.{u} P R c (suc (N Nat.+ M)) b}
+                                 {Td.{u} P R b lcd (N Nat.+ M)} {Td.{u} P R b lcd (suc (N Nat.+ M))}
+                                 ((SpCover.{u} (W.{u} P R) c).deloop (pos (N Nat.+ M)) b) ((Window.{u} (W.{u} P R) lcd).deloop (pos (N Nat.+ M)) b)
+                                 (jD.{u} P R b lcd (N Nat.+ M)) (jD.{u} P R b lcd (suc (N Nat.+ M))) (sqD.{u} P R b lcd (N Nat.+ M))
+                                 (odd (pos N)) (CoverSquare.muR.{u} (SerreWindows.square.{u} D)))
+        *> pmap (->*.compose {Smash.{u} (Cv.{u} P R p N b) (Cv.{u} P R q' M b)} {Cv.{u} P R c (N Nat.+ M) b} {Td.{u} P R b lcd (N Nat.+ M)}
+                             (jD.{u} P R b lcd (N Nat.+ M)))
+                (stage-right.{u} P R p q' c N M b (CoverSquare.nXB {SerreWindows.square.{u} D})
+                                 (CoverSquare.muR.proj.{u} (SerreWindows.square.{u} D)) (CoverSquare.muR.proj.{u} (SerreWindows.square.{u} D')))
+        *> descR.post.{u} {Cv.{u} P R p N b} {Cv.{u} P R q' M b} {Cv.{u} P R q' (suc M) b} {Cv.{u} P R c (N Nat.+ M) b} {Cv.{u} P R c (suc (N Nat.+ M)) b}
+                          {Td.{u} P R b lcd (N Nat.+ M)} {Td.{u} P R b lcd (suc (N Nat.+ M))} {Td.{u} P R b lcd (suc (suc (N Nat.+ M)))}
+                          ((SpCover.{u} (W.{u} P R) q').deloop (pos M) b) ((SpCover.{u} (W.{u} P R) c).deloop (pos (N Nat.+ M)) b)
+                          ((Window.{u} (W.{u} P R) lcd).deloop (pos (N Nat.+ M)) b) ((Window.{u} (W.{u} P R) lcd).deloop (pos (suc (N Nat.+ M))) b)
+                          (jD.{u} P R b lcd (N Nat.+ M)) (jD.{u} P R b lcd (suc (N Nat.+ M))) (sqD.{u} P R b lcd (N Nat.+ M))
+                          (CoverSquare.muR.{u} (SerreWindows.square.{u} D'))
+        *> pmap (descR.{u} {Cv.{u} P R p N b} {Cv.{u} P R q' M b} {Cv.{u} P R q' (suc M) b} {Td.{u} P R b lcd (N Nat.+ M)} {Td.{u} P R b lcd (suc (N Nat.+ M))}
+                           ((SpCover.{u} (W.{u} P R) q').deloop (pos M) b) ((Window.{u} (W.{u} P R) lcd).deloop (pos (N Nat.+ M)) b))
+                (inv (wprodR-left.wprodR-value.{u} D' lcd hd))
+        *> inv (descR.preL.{u} {SerreWindows.Ul.{u} D} {Cv.{u} P R p N b} {Cv.{u} P R q' M b} {Cv.{u} P R q' (suc M) b}
+                               {Td.{u} P R b lcd (N Nat.+ M)} {Td.{u} P R b lcd (suc (N Nat.+ M))} {Td.{u} P R b lcd (suc (suc (N Nat.+ M)))}
+                               ((SpCover.{u} (W.{u} P R) q').deloop (pos M) b) ((Window.{u} (W.{u} P R) lcd).deloop (pos (N Nat.+ M)) b)
+                               ((Window.{u} (W.{u} P R) lcd).deloop (pos (suc (N Nat.+ M))) b) (jU.{u} D) (wprodR.{u} D' lcd hd)))
+  \where {
+    \open stage-left (Cv)
+    \open wprod-left (jU)
+    \open wprodL-left (Td, jD, sqD)
+  }

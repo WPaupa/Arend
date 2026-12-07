@@ -1,0 +1,518 @@
+\import Algebra.Group
+\import Algebra.Meta
+\import Algebra.Monoid
+\import Algebra.Ordered
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Homotopy.Pointed
+\import Homotopy.Smash (Smash)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Cover
+\import Homotopy.Spectrum.Pairing
+\import Homotopy.Spectrum.SerreBoundary
+\import Homotopy.Spectrum.PairingAdditive (cohMul)
+\import Homotopy.Spectrum.PairingDescent
+\import Homotopy.Spectrum.Section (SpCoHom)
+\import Algebra.Group.FreeAbelian (ZFree)
+\import Algebra.Module.BilinearMap
+\import Homotopy.Spectrum.SerreDescent
+\import Homotopy.Spectrum.SerreProduct
+\import Homotopy.Spectrum.SerreRestrict (wprod-restrict)
+\import Homotopy.Spectrum.UpperMap (upper-map)
+\import Homotopy.Spectrum.Window
+\import Logic
+\import Order.PartialOrder
+\import Paths
+
+\open serreCup (W, L)
+\open ZFree (intModule)
+
+-- | The window products on cohomology, $H^i[p,q) \times H^j[p',q') \to H^n[p+p',c)$, closures X3.2.
+\func wmul.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {p q p' q' c : Int}
+               (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') (i j n : Int) (e : i + j = n)
+  : BilinearMap (intModule (SpCoHom.{u} (Window.{u} (W.{u} P R) (irr le1)) i)) (intModule (SpCoHom.{u} (Window.{u} (W.{u} P R) (irr le2)) j))
+                (intModule (SpCoHom.{u} (Window.{u} (W.{u} P R) (irr lc)) n))
+  => cohMul.ofHigh {B} {Window.{u} (W.{u} P R) (irr le1)} {Window.{u} (W.{u} P R) (irr le2)} {Window.{u} (W.{u} P R) (irr lc)}
+                   {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))} (\lam b => wprodHigh.{u} P R b le1 le2 lc h1 h2) i j n e
+
+-- | The restriction formula against `Window.upper`: $\rho(\bar\mu(s,t)) = \bar\mu(\rho s, \rho t)$ on classes.
+\lemma wmul-upper.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {p q1 q p' q1' q' c1 c : Int}
+                      (le1' : p <= q1) (lq : q1 <= q) (le2' : p' <= q1') (lq' : q1' <= q') (lc' : p + p' <= c1) (lcc : c1 <= c)
+                      (h1 : c <= p + q') (h2 : c <= q + p') (h1' : c1 <= p + q1') (h2' : c1 <= q1 + p') (i j n : Int) (e : i + j = n)
+                      (x : SpCoHom.{u} (Window.{u} (W.{u} P R) (<=-transitive (irr le1') lq)) i)
+                      (y : SpCoHom.{u} (Window.{u} (W.{u} P R) (<=-transitive (irr le2') lq')) j)
+  : Window.upper.{u} (W.{u} P R) (irr lc') lcc n
+      (wmul.{u} P R (<=-transitive (irr le1') lq) (<=-transitive (irr le2') lq') (<=-transitive (irr lc') lcc) h1 h2 i j n e x y)
+    = wmul.{u} P R le1' le2' lc' h1' h2' i j n e (Window.upper.{u} (W.{u} P R) (irr le1') lq i x) (Window.upper.{u} (W.{u} P R) (irr le2') lq' j y)
+  => upper-map.{u} (W.{u} P R) (irr lc') lcc n _
+     *> wmul-restrict.{u} P R (<=-transitive (irr le1') lq) (<=-transitive (irr le2') lq') (<=-transitive (irr lc') lcc) h1 h2
+                              le1' le2' lc' h1' h2' lq lq' lcc i j n e x y
+     *> inv (pmap2 (\lam a a' => wmul.{u} P R le1' le2' lc' h1' h2' i j n e a a')
+                   (upper-map.{u} (W.{u} P R) (irr le1') lq i x) (upper-map.{u} (W.{u} P R) (irr le2') lq' j y))
+
+-- | Restriction formula on classes: window maps keeping the lower endpoints commute with the window products.
+\lemma wmul-restrict.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {p q p' q' c q1 q1' c1 : Int}
+                         (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p')
+                         (le1' : p <= q1) (le2' : p' <= q1') (lc' : p + p' <= c1) (h1' : c1 <= p + q1') (h2' : c1 <= q1 + p')
+                         (lq : q1 <= q) (lq' : q1' <= q') (lcc : c1 <= c) (i j n : Int) (e : i + j = n)
+                         (x : SpCoHom.{u} (Window.{u} (W.{u} P R) (irr le1)) i) (y : SpCoHom.{u} (Window.{u} (W.{u} P R) (irr le2)) j)
+  : SpCoHom.map.{u} {B} {Window.{u} (W.{u} P R) (irr lc)} {Window.{u} (W.{u} P R) (irr lc')} (Window.map.{u} (W.{u} P R) (irr lc) (irr lc') <=-refl lcc) n
+                    (wmul.{u} P R le1 le2 lc h1 h2 i j n e x y)
+    = wmul.{u} P R le1' le2' lc' h1' h2' i j n e
+        (SpCoHom.map.{u} {B} {Window.{u} (W.{u} P R) (irr le1)} {Window.{u} (W.{u} P R) (irr le1')} (Window.map.{u} (W.{u} P R) (irr le1) (irr le1') <=-refl lq) i x)
+        (SpCoHom.map.{u} {B} {Window.{u} (W.{u} P R) (irr le2)} {Window.{u} (W.{u} P R) (irr le2')} (Window.map.{u} (W.{u} P R) (irr le2) (irr le2') <=-refl lq') j y)
+  => transport (\lam (t : SpMap.{u} (Window.{u} (W.{u} P R) (irr lc)) (Window.{u} (W.{u} P R) (irr lc'))) =>
+                  SpCoHom.map.{u} {B} {Window.{u} (W.{u} P R) (irr lc)} {Window.{u} (W.{u} P R) (irr lc')} t n (wmul.{u} P R le1 le2 lc h1 h2 i j n e x y)
+                    = wmul.{u} P R le1' le2' lc' h1' h2' i j n e
+                        (SpCoHom.map.{u} {B} {Window.{u} (W.{u} P R) (irr le1)} {Window.{u} (W.{u} P R) (irr le1')} (Window.map.{u} (W.{u} P R) (irr le1) (irr le1') <=-refl lq) i x)
+                        (SpCoHom.map.{u} {B} {Window.{u} (W.{u} P R) (irr le2)} {Window.{u} (W.{u} P R) (irr le2')} (Window.map.{u} (W.{u} P R) (irr le2) (irr le2') <=-refl lq') j y))
+               (\peval wmap.{u} (W.{u} P R) (irr lc) (irr lc') lcc)
+       (transport2 (\lam (a : SpMap.{u} (Window.{u} (W.{u} P R) (irr le1)) (Window.{u} (W.{u} P R) (irr le1')))
+                         (a' : SpMap.{u} (Window.{u} (W.{u} P R) (irr le2)) (Window.{u} (W.{u} P R) (irr le2'))) =>
+                      SpCoHom.map.{u} {B} {Window.{u} (W.{u} P R) (irr lc)} {Window.{u} (W.{u} P R) (irr lc')} (wmap.{u} (W.{u} P R) (irr lc) (irr lc') lcc) n
+                                      (wmul.{u} P R le1 le2 lc h1 h2 i j n e x y)
+                        = wmul.{u} P R le1' le2' lc' h1' h2' i j n e
+                            (SpCoHom.map.{u} {B} {Window.{u} (W.{u} P R) (irr le1)} {Window.{u} (W.{u} P R) (irr le1')} a i x)
+                            (SpCoHom.map.{u} {B} {Window.{u} (W.{u} P R) (irr le2)} {Window.{u} (W.{u} P R) (irr le2')} a' j y))
+                   (\peval wmap.{u} (W.{u} P R) (irr le1) (irr le1') lq) (\peval wmap.{u} (W.{u} P R) (irr le2) (irr le2') lq')
+          (cohMul.ofHigh-natural {B} {Window.{u} (W.{u} P R) (irr le1)} {Window.{u} (W.{u} P R) (irr le2)} {Window.{u} (W.{u} P R) (irr lc)}
+                                 {Window.{u} (W.{u} P R) (irr le1')} {Window.{u} (W.{u} P R) (irr le2')} {Window.{u} (W.{u} P R) (irr lc')}
+                                 {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))}
+                                 (\lam b => wprodHigh.{u} P R b le1 le2 lc h1 h2) (\lam b => wprodHigh.{u} P R b le1' le2' lc' h1' h2')
+                                 (wmap.{u} (W.{u} P R) (irr le1) (irr le1') lq) (wmap.{u} (W.{u} P R) (irr le2) (irr le2') lq')
+                                 (wmap.{u} (W.{u} P R) (irr lc) (irr lc') lcc)
+                                 (\lam b => high.{u} P R b le1 le2 lc h1 h2 le1' le2' lc' h1' h2' lq lq' lcc) i j n e x y))
+  \where {
+    \func at.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c q1 q1' c1 : Int}
+                 (D : SerreWindows.{u} P R N M b p q p' q' c) (D' : SerreWindows.{u} P R N M b p q1 p' q1' c1)
+                 (lq : q1 <= q) (lq' : q1' <= q') (lcc : c1 <= c)
+      : ->*.compose {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+                    ((wmap.{u} (W.{u} P R) D.lc D'.lc lcc).map (pos (N Nat.+ M)) b) (SerreWindows.wprod.{u} D)
+        = ->*.compose {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)} {Smash.{u} (SerreWindows.Ul.{u} D') (SerreWindows.Vl.{u} D')} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+                      (SerreWindows.wprod.{u} D')
+                      (Smash.map.{u} {SerreWindows.Ul.{u} D} {SerreWindows.Ul.{u} D'} {SerreWindows.Vl.{u} D} {SerreWindows.Vl.{u} D'}
+                                     ((wmap.{u} (W.{u} P R) D.le1 D'.le1 lq).map (pos N) b) ((wmap.{u} (W.{u} P R) D.le2 D'.le2 lq').map (pos M) b))
+      => transport (\lam (t : SpMap.{u} (Window.{u} (W.{u} P R) D.lc) (Window.{u} (W.{u} P R) D'.lc)) =>
+                      ->*.compose {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+                                  (t.map (pos (N Nat.+ M)) b) (SerreWindows.wprod.{u} D)
+                        = ->*.compose {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)} {Smash.{u} (SerreWindows.Ul.{u} D') (SerreWindows.Vl.{u} D')} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+                                      (SerreWindows.wprod.{u} D')
+                                      (Smash.map.{u} {SerreWindows.Ul.{u} D} {SerreWindows.Ul.{u} D'} {SerreWindows.Vl.{u} D} {SerreWindows.Vl.{u} D'}
+                                                     ((wmap.{u} (W.{u} P R) D.le1 D'.le1 lq).map (pos N) b) ((wmap.{u} (W.{u} P R) D.le2 D'.le2 lq').map (pos M) b)))
+                   (inv (\peval wmap.{u} (W.{u} P R) D.lc D'.lc lcc))
+           (transport2 (\lam (a : SpMap.{u} (Window.{u} (W.{u} P R) D.le1) (Window.{u} (W.{u} P R) D'.le1))
+                             (a' : SpMap.{u} (Window.{u} (W.{u} P R) D.le2) (Window.{u} (W.{u} P R) D'.le2)) =>
+                          ->*.compose {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+                                      ((Window.map.{u} (W.{u} P R) D.lc D'.lc <=-refl lcc).map (pos (N Nat.+ M)) b) (SerreWindows.wprod.{u} D)
+                            = ->*.compose {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)} {Smash.{u} (SerreWindows.Ul.{u} D') (SerreWindows.Vl.{u} D')} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+                                          (SerreWindows.wprod.{u} D')
+                                          (Smash.map.{u} {SerreWindows.Ul.{u} D} {SerreWindows.Ul.{u} D'} {SerreWindows.Vl.{u} D} {SerreWindows.Vl.{u} D'}
+                                                         (a.map (pos N) b) (a'.map (pos M) b)))
+                       (inv (\peval wmap.{u} (W.{u} P R) D.le1 D'.le1 lq)) (inv (\peval wmap.{u} (W.{u} P R) D.le2 D'.le2 lq'))
+              (wprod-restrict.{u} D D' lq lq' lcc))
+
+    \func high.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c q1 q1' c1 : Int}
+                   (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p')
+                   (le1' : p <= q1) (le2' : p' <= q1') (lc' : p + p' <= c1) (h1' : c1 <= p + q1') (h2' : c1 <= q1 + p')
+                   (lq : q1 <= q) (lq' : q1' <= q') (lcc : c1 <= c)
+                   (i j n : Int) (pi : pos (toNat (pos 2 - p)) <= i) (pj : pos (toNat (pos 2 - p')) <= j) (e : i + j = n)
+      : pairing-natural.Lhs {B} {Window.{u} (W.{u} P R) (irr le1)} {Window.{u} (W.{u} P R) (irr le2)} {Window.{u} (W.{u} P R) (irr lc)}
+                            {Window.{u} (W.{u} P R) (irr le1')} {Window.{u} (W.{u} P R) (irr le2')} {Window.{u} (W.{u} P R) (irr lc')} {b}
+                            {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))} (wprodHigh.{u} P R b le1 le2 lc h1 h2) (wmap.{u} (W.{u} P R) (irr le1) (irr le1') lq)
+                            (wmap.{u} (W.{u} P R) (irr le2) (irr le2') lq') (wmap.{u} (W.{u} P R) (irr lc) (irr lc') lcc) i j n
+                            (wprodHigh.hiW.{u} P R b le1 le2 lc h1 h2 i j n pi pj e)
+        = pairing-natural.Rhs {B} {Window.{u} (W.{u} P R) (irr le1)} {Window.{u} (W.{u} P R) (irr le2)} {Window.{u} (W.{u} P R) (irr lc)}
+                              {Window.{u} (W.{u} P R) (irr le1')} {Window.{u} (W.{u} P R) (irr le2')} {Window.{u} (W.{u} P R) (irr lc')} {b}
+                              {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))} (wprodHigh.{u} P R b le1' le2' lc' h1' h2') (wmap.{u} (W.{u} P R) (irr le1) (irr le1') lq)
+                              (wmap.{u} (W.{u} P R) (irr le2) (irr le2') lq') (wmap.{u} (W.{u} P R) (irr lc) (irr lc') lcc) i j n
+                              (wprodHigh.hiW.{u} P R b le1' le2' lc' h1' h2' i j n pi pj e) \elim i, j, n, e
+      | pos N, pos M, _, idp => at.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M pi pj) (serreWin.{u} P R b le1' le2' lc' h1' h2' N M pi pj) lq lq' lcc
+      | neg (suc k), _, _, _ => absurd (serreWin.no-neg pi)
+      | pos N, neg (suc k), _, _ => absurd (serreWin.no-neg pj)
+  }
+
+-- | `Window.map` keeping the lower endpoint, opaque so that comparisons look at the window proofs irrelevantly.
+\sfunc wmap.{u} {B : \Type u} (X : Spectrum.{u} B) {p q q1 : Int} (le : p <= q) (le' : p <= q1) (lq : q1 <= q)
+  : SpMap.{u} (Window.{u} X le) (Window.{u} X le')
+  => Window.map.{u} X le le' <=-refl lq
+
+-- | The products with an upper-stage left input on cohomology, $H^i(T_q) \times H^j[p',q') \to H^n[c,d)$.
+\func dwmul.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {p q p' q' c : Int}
+                (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                (i j n : Int) (e : i + j = n)
+  : BilinearMap (intModule (SpCoHom.{u} (SpCover.{u} (W.{u} P R) q) i)) (intModule (SpCoHom.{u} (Window.{u} (W.{u} P R) (irr le2)) j))
+                (intModule (SpCoHom.{u} (Window.{u} (W.{u} P R) (irr lcd)) n))
+  => cohMul.ofHigh {B} {SpCover.{u} (W.{u} P R) q} {Window.{u} (W.{u} P R) (irr le2)} {Window.{u} (W.{u} P R) (irr lcd)}
+                   {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))} (\lam b => wprodLHigh.{u} P R b le1 le2 lc h1 h2 lcd hd) i j n e
+
+-- | The products with an upper-stage right input on cohomology, $H^i[p,q) \times H^j(T_{q'}) \to H^n[c,d)$.
+\func wdmul.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {p q p' q' c : Int}
+                (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                (i j n : Int) (e : i + j = n)
+  : BilinearMap (intModule (SpCoHom.{u} (Window.{u} (W.{u} P R) (irr le1)) i)) (intModule (SpCoHom.{u} (SpCover.{u} (W.{u} P R) q') j))
+                (intModule (SpCoHom.{u} (Window.{u} (W.{u} P R) (irr lcd)) n))
+  => cohMul.ofHigh {B} {Window.{u} (W.{u} P R) (irr le1)} {SpCover.{u} (W.{u} P R) q'} {Window.{u} (W.{u} P R) (irr lcd)}
+                   {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))} (\lam b => wprodRHigh.{u} P R b le1 le2 lc h1 h2 lcd hd) i j n e
+
+-- | Restriction formula for `dwmul`: window maps keeping the lower endpoints commute with it on classes.
+\lemma dwmul-restrict.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {p q p' q' c q1' d d1 : Int}
+                          (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p')
+                          (le2' : p' <= q1') (h1' : c <= p + q1') (lq' : q1' <= q')
+                          (lcd : c <= d) (hd : d <= q + q') (lcd1 : c <= d1) (hd1 : d1 <= q + q1') (ld : d1 <= d)
+                          (i j n : Int) (e : i + j = n)
+                          (x : SpCoHom.{u} (SpCover.{u} (W.{u} P R) q) i) (y : SpCoHom.{u} (Window.{u} (W.{u} P R) (irr le2)) j)
+  : SpCoHom.map.{u} {B} {Window.{u} (W.{u} P R) (irr lcd)} {Window.{u} (W.{u} P R) (irr lcd1)} (Window.map.{u} (W.{u} P R) (irr lcd) (irr lcd1) <=-refl ld) n
+                    (dwmul.{u} P R le1 le2 lc h1 h2 lcd hd i j n e x y)
+    = dwmul.{u} P R le1 le2' lc h1' h2 lcd1 hd1 i j n e x
+        (SpCoHom.map.{u} {B} {Window.{u} (W.{u} P R) (irr le2)} {Window.{u} (W.{u} P R) (irr le2')} (Window.map.{u} (W.{u} P R) (irr le2) (irr le2') <=-refl lq') j y)
+  => transport (\lam (a : SpMap.{u} (Window.{u} (W.{u} P R) (irr le2)) (Window.{u} (W.{u} P R) (irr le2'))) =>
+                  SpCoHom.map.{u} {B} {Window.{u} (W.{u} P R) (irr lcd)} {Window.{u} (W.{u} P R) (irr lcd1)} (Window.map.{u} (W.{u} P R) (irr lcd) (irr lcd1) <=-refl ld) n
+                                  (dwmul.{u} P R le1 le2 lc h1 h2 lcd hd i j n e x y)
+                    = dwmul.{u} P R le1 le2' lc h1' h2 lcd1 hd1 i j n e x (SpCoHom.map.{u} {B} {Window.{u} (W.{u} P R) (irr le2)} {Window.{u} (W.{u} P R) (irr le2')} a j y))
+               (\peval wmap.{u} (W.{u} P R) (irr le2) (irr le2') lq')
+       (cohMul.ofHigh-natural {B} {SpCover.{u} (W.{u} P R) q} {Window.{u} (W.{u} P R) (irr le2)} {Window.{u} (W.{u} P R) (irr lcd)}
+                              {SpCover.{u} (W.{u} P R) q} {Window.{u} (W.{u} P R) (irr le2')} {Window.{u} (W.{u} P R) (irr lcd1)}
+                              {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))}
+                              (\lam b => wprodLHigh.{u} P R b le1 le2 lc h1 h2 lcd hd) (\lam b => wprodLHigh.{u} P R b le1 le2' lc h1' h2 lcd1 hd1)
+                              SpMap.id (wmap.{u} (W.{u} P R) (irr le2) (irr le2') lq') (Window.map.{u} (W.{u} P R) (irr lcd) (irr lcd1) <=-refl ld)
+                              (\lam b => high.{u} P R b le1 le2 lc h1 h2 le2' h1' lq' lcd hd lcd1 hd1 ld) i j n e x y
+        *> pmap (\lam x' => dwmul.{u} P R le1 le2' lc h1' h2 lcd1 hd1 i j n e x'
+                              (SpCoHom.map.{u} {B} {Window.{u} (W.{u} P R) (irr le2)} {Window.{u} (W.{u} P R) (irr le2')} (wmap.{u} (W.{u} P R) (irr le2) (irr le2') lq') j y))
+                (Window.map-level-id.{u} SpMap.id i (\lam _ => idp) x))
+  \where {
+    \func at.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c q1' : Int}
+                 (D : SerreWindows.{u} P R N M b p q p' q' c) (D' : SerreWindows.{u} P R N M b p q p' q1' c) (lq' : q1' <= q')
+                 {d d1 : Int} (lcd : c <= d) (hd : d <= q + q') (lcd1 : c <= d1) (hd1 : d1 <= q + q1') (ld : d1 <= d)
+      : ->*.compose {Smash.{u} ((SpCover.{u} (W.{u} P R) q).level (pos N) b) (SerreWindows.Vl.{u} D)}
+                    {(Window.{u} (W.{u} P R) lcd).level (pos (N Nat.+ M)) b} {(Window.{u} (W.{u} P R) lcd1).level (pos (N Nat.+ M)) b}
+                    ((Window.map.{u} (W.{u} P R) lcd lcd1 <=-refl ld).map (pos (N Nat.+ M)) b) (wprodL.{u} D lcd hd)
+        = ->*.compose {Smash.{u} ((SpCover.{u} (W.{u} P R) q).level (pos N) b) (SerreWindows.Vl.{u} D)}
+                      {Smash.{u} ((SpCover.{u} (W.{u} P R) q).level (pos N) b) (SerreWindows.Vl.{u} D')} {(Window.{u} (W.{u} P R) lcd1).level (pos (N Nat.+ M)) b}
+                      (wprodL.{u} D' lcd1 hd1)
+                      (Smash.map.{u} {(SpCover.{u} (W.{u} P R) q).level (pos N) b} {(SpCover.{u} (W.{u} P R) q).level (pos N) b}
+                                     {SerreWindows.Vl.{u} D} {SerreWindows.Vl.{u} D'}
+                                     (->*.id {(SpCover.{u} (W.{u} P R) q).level (pos N) b}) ((wmap.{u} (W.{u} P R) D.le2 D'.le2 lq').map (pos M) b))
+      => transport (\lam (a : SpMap.{u} (Window.{u} (W.{u} P R) D.le2) (Window.{u} (W.{u} P R) D'.le2)) =>
+                      ->*.compose {Smash.{u} ((SpCover.{u} (W.{u} P R) q).level (pos N) b) (SerreWindows.Vl.{u} D)}
+                                  {(Window.{u} (W.{u} P R) lcd).level (pos (N Nat.+ M)) b} {(Window.{u} (W.{u} P R) lcd1).level (pos (N Nat.+ M)) b}
+                                  ((Window.map.{u} (W.{u} P R) lcd lcd1 <=-refl ld).map (pos (N Nat.+ M)) b) (wprodL.{u} D lcd hd)
+                        = ->*.compose {Smash.{u} ((SpCover.{u} (W.{u} P R) q).level (pos N) b) (SerreWindows.Vl.{u} D)}
+                                      {Smash.{u} ((SpCover.{u} (W.{u} P R) q).level (pos N) b) (SerreWindows.Vl.{u} D')} {(Window.{u} (W.{u} P R) lcd1).level (pos (N Nat.+ M)) b}
+                                      (wprodL.{u} D' lcd1 hd1)
+                                      (Smash.map.{u} {(SpCover.{u} (W.{u} P R) q).level (pos N) b} {(SpCover.{u} (W.{u} P R) q).level (pos N) b}
+                                                     {SerreWindows.Vl.{u} D} {SerreWindows.Vl.{u} D'}
+                                                     (->*.id {(SpCover.{u} (W.{u} P R) q).level (pos N) b}) (a.map (pos M) b)))
+                   (inv (\peval wmap.{u} (W.{u} P R) D.le2 D'.le2 lq'))
+                   (wprodL-restrict.{u} D D' lq' lcd hd lcd1 hd1 ld)
+
+    \func high.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c q1' d d1 : Int}
+                   (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p')
+                   (le2' : p' <= q1') (h1' : c <= p + q1') (lq' : q1' <= q')
+                   (lcd : c <= d) (hd : d <= q + q') (lcd1 : c <= d1) (hd1 : d1 <= q + q1') (ld : d1 <= d)
+                   (i j n : Int) (pi : pos (toNat (pos 2 - p)) <= i) (pj : pos (toNat (pos 2 - p')) <= j) (e : i + j = n)
+      : pairing-natural.Lhs {B} {SpCover.{u} (W.{u} P R) q} {Window.{u} (W.{u} P R) (irr le2)} {Window.{u} (W.{u} P R) (irr lcd)}
+                            {SpCover.{u} (W.{u} P R) q} {Window.{u} (W.{u} P R) (irr le2')} {Window.{u} (W.{u} P R) (irr lcd1)} {b}
+                            {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))} (wprodLHigh.{u} P R b le1 le2 lc h1 h2 lcd hd) SpMap.id
+                            (wmap.{u} (W.{u} P R) (irr le2) (irr le2') lq') (Window.map.{u} (W.{u} P R) (irr lcd) (irr lcd1) <=-refl ld) i j n
+                            (wprodLHigh.hiW.{u} P R b le1 le2 lc h1 h2 lcd hd i j n pi pj e)
+        = pairing-natural.Rhs {B} {SpCover.{u} (W.{u} P R) q} {Window.{u} (W.{u} P R) (irr le2)} {Window.{u} (W.{u} P R) (irr lcd)}
+                              {SpCover.{u} (W.{u} P R) q} {Window.{u} (W.{u} P R) (irr le2')} {Window.{u} (W.{u} P R) (irr lcd1)} {b}
+                              {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))} (wprodLHigh.{u} P R b le1 le2' lc h1' h2 lcd1 hd1) SpMap.id
+                              (wmap.{u} (W.{u} P R) (irr le2) (irr le2') lq') (Window.map.{u} (W.{u} P R) (irr lcd) (irr lcd1) <=-refl ld) i j n
+                              (wprodLHigh.hiW.{u} P R b le1 le2' lc h1' h2 lcd1 hd1 i j n pi pj e) \elim i, j, n, e
+      | pos N, pos M, _, idp => at.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M pi pj) (serreWin.{u} P R b le1 le2' lc h1' h2 N M pi pj) lq'
+                                       (irr lcd) hd (irr lcd1) hd1 ld
+      | neg (suc k), _, _, _ => absurd (serreWin.no-neg pi)
+      | pos N, neg (suc k), _, _ => absurd (serreWin.no-neg pj)
+  }
+
+-- | Restriction formula for `wdmul`: window maps keeping the lower endpoints commute with it on classes.
+\lemma wdmul-restrict.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {p q p' q' c q1 d d1 : Int}
+                          (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p')
+                          (le1' : p <= q1) (h2' : c <= q1 + p') (lq : q1 <= q)
+                          (lcd : c <= d) (hd : d <= q + q') (lcd1 : c <= d1) (hd1 : d1 <= q1 + q') (ld : d1 <= d)
+                          (i j n : Int) (e : i + j = n)
+                          (x : SpCoHom.{u} (Window.{u} (W.{u} P R) (irr le1)) i) (y : SpCoHom.{u} (SpCover.{u} (W.{u} P R) q') j)
+  : SpCoHom.map.{u} {B} {Window.{u} (W.{u} P R) (irr lcd)} {Window.{u} (W.{u} P R) (irr lcd1)} (Window.map.{u} (W.{u} P R) (irr lcd) (irr lcd1) <=-refl ld) n
+                    (wdmul.{u} P R le1 le2 lc h1 h2 lcd hd i j n e x y)
+    = wdmul.{u} P R le1' le2 lc h1 h2' lcd1 hd1 i j n e
+        (SpCoHom.map.{u} {B} {Window.{u} (W.{u} P R) (irr le1)} {Window.{u} (W.{u} P R) (irr le1')} (Window.map.{u} (W.{u} P R) (irr le1) (irr le1') <=-refl lq) i x) y
+  => transport (\lam (a : SpMap.{u} (Window.{u} (W.{u} P R) (irr le1)) (Window.{u} (W.{u} P R) (irr le1'))) =>
+                  SpCoHom.map.{u} {B} {Window.{u} (W.{u} P R) (irr lcd)} {Window.{u} (W.{u} P R) (irr lcd1)} (Window.map.{u} (W.{u} P R) (irr lcd) (irr lcd1) <=-refl ld) n
+                                  (wdmul.{u} P R le1 le2 lc h1 h2 lcd hd i j n e x y)
+                    = wdmul.{u} P R le1' le2 lc h1 h2' lcd1 hd1 i j n e (SpCoHom.map.{u} {B} {Window.{u} (W.{u} P R) (irr le1)} {Window.{u} (W.{u} P R) (irr le1')} a i x) y)
+               (\peval wmap.{u} (W.{u} P R) (irr le1) (irr le1') lq)
+       (cohMul.ofHigh-natural {B} {Window.{u} (W.{u} P R) (irr le1)} {SpCover.{u} (W.{u} P R) q'} {Window.{u} (W.{u} P R) (irr lcd)}
+                              {Window.{u} (W.{u} P R) (irr le1')} {SpCover.{u} (W.{u} P R) q'} {Window.{u} (W.{u} P R) (irr lcd1)}
+                              {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))}
+                              (\lam b => wprodRHigh.{u} P R b le1 le2 lc h1 h2 lcd hd) (\lam b => wprodRHigh.{u} P R b le1' le2 lc h1 h2' lcd1 hd1)
+                              (wmap.{u} (W.{u} P R) (irr le1) (irr le1') lq) SpMap.id (Window.map.{u} (W.{u} P R) (irr lcd) (irr lcd1) <=-refl ld)
+                              (\lam b => high.{u} P R b le1 le2 lc h1 h2 le1' h2' lq lcd hd lcd1 hd1 ld) i j n e x y
+        *> pmap (\lam (y' : SpCoHom.{u} (SpCover.{u} (W.{u} P R) q') j) => wdmul.{u} P R le1' le2 lc h1 h2' lcd1 hd1 i j n e
+                              (SpCoHom.map.{u} {B} {Window.{u} (W.{u} P R) (irr le1)} {Window.{u} (W.{u} P R) (irr le1')} (wmap.{u} (W.{u} P R) (irr le1) (irr le1') lq) i x) y')
+                (Window.map-level-id.{u} {B} {SpCover.{u} (W.{u} P R) q'} SpMap.id j (\lam _ => idp) y))
+  \where {
+    \func at.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c q1 : Int}
+                 (D : SerreWindows.{u} P R N M b p q p' q' c) (D' : SerreWindows.{u} P R N M b p q1 p' q' c) (lq : q1 <= q)
+                 {d d1 : Int} (lcd : c <= d) (hd : d <= q + q') (lcd1 : c <= d1) (hd1 : d1 <= q1 + q') (ld : d1 <= d)
+      : ->*.compose {Smash.{u} (SerreWindows.Ul.{u} D) ((SpCover.{u} (W.{u} P R) q').level (pos M) b)}
+                    {(Window.{u} (W.{u} P R) lcd).level (pos (N Nat.+ M)) b} {(Window.{u} (W.{u} P R) lcd1).level (pos (N Nat.+ M)) b}
+                    ((Window.map.{u} (W.{u} P R) lcd lcd1 <=-refl ld).map (pos (N Nat.+ M)) b) (wprodR.{u} D lcd hd)
+        = ->*.compose {Smash.{u} (SerreWindows.Ul.{u} D) ((SpCover.{u} (W.{u} P R) q').level (pos M) b)}
+                      {Smash.{u} (SerreWindows.Ul.{u} D') ((SpCover.{u} (W.{u} P R) q').level (pos M) b)} {(Window.{u} (W.{u} P R) lcd1).level (pos (N Nat.+ M)) b}
+                      (wprodR.{u} D' lcd1 hd1)
+                      (Smash.map.{u} {SerreWindows.Ul.{u} D} {SerreWindows.Ul.{u} D'}
+                                     {(SpCover.{u} (W.{u} P R) q').level (pos M) b} {(SpCover.{u} (W.{u} P R) q').level (pos M) b}
+                                     ((wmap.{u} (W.{u} P R) D.le1 D'.le1 lq).map (pos N) b) (->*.id {(SpCover.{u} (W.{u} P R) q').level (pos M) b}))
+      => transport (\lam (a : SpMap.{u} (Window.{u} (W.{u} P R) D.le1) (Window.{u} (W.{u} P R) D'.le1)) =>
+                      ->*.compose {Smash.{u} (SerreWindows.Ul.{u} D) ((SpCover.{u} (W.{u} P R) q').level (pos M) b)}
+                                  {(Window.{u} (W.{u} P R) lcd).level (pos (N Nat.+ M)) b} {(Window.{u} (W.{u} P R) lcd1).level (pos (N Nat.+ M)) b}
+                                  ((Window.map.{u} (W.{u} P R) lcd lcd1 <=-refl ld).map (pos (N Nat.+ M)) b) (wprodR.{u} D lcd hd)
+                        = ->*.compose {Smash.{u} (SerreWindows.Ul.{u} D) ((SpCover.{u} (W.{u} P R) q').level (pos M) b)}
+                                      {Smash.{u} (SerreWindows.Ul.{u} D') ((SpCover.{u} (W.{u} P R) q').level (pos M) b)} {(Window.{u} (W.{u} P R) lcd1).level (pos (N Nat.+ M)) b}
+                                      (wprodR.{u} D' lcd1 hd1)
+                                      (Smash.map.{u} {SerreWindows.Ul.{u} D} {SerreWindows.Ul.{u} D'}
+                                                     {(SpCover.{u} (W.{u} P R) q').level (pos M) b} {(SpCover.{u} (W.{u} P R) q').level (pos M) b}
+                                                     (a.map (pos N) b) (->*.id {(SpCover.{u} (W.{u} P R) q').level (pos M) b})))
+                   (inv (\peval wmap.{u} (W.{u} P R) D.le1 D'.le1 lq))
+                   (wprodR-restrict.{u} D D' lq lcd hd lcd1 hd1 ld)
+
+    \func high.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c q1 d d1 : Int}
+                   (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p')
+                   (le1' : p <= q1) (h2' : c <= q1 + p') (lq : q1 <= q)
+                   (lcd : c <= d) (hd : d <= q + q') (lcd1 : c <= d1) (hd1 : d1 <= q1 + q') (ld : d1 <= d)
+                   (i j n : Int) (pi : pos (toNat (pos 2 - p)) <= i) (pj : pos (toNat (pos 2 - p')) <= j) (e : i + j = n)
+      : pairing-natural.Lhs {B} {Window.{u} (W.{u} P R) (irr le1)} {SpCover.{u} (W.{u} P R) q'} {Window.{u} (W.{u} P R) (irr lcd)}
+                            {Window.{u} (W.{u} P R) (irr le1')} {SpCover.{u} (W.{u} P R) q'} {Window.{u} (W.{u} P R) (irr lcd1)} {b}
+                            {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))} (wprodRHigh.{u} P R b le1 le2 lc h1 h2 lcd hd)
+                            (wmap.{u} (W.{u} P R) (irr le1) (irr le1') lq) SpMap.id (Window.map.{u} (W.{u} P R) (irr lcd) (irr lcd1) <=-refl ld) i j n
+                            (wprodRHigh.hiW.{u} P R b le1 le2 lc h1 h2 lcd hd i j n pi pj e)
+        = pairing-natural.Rhs {B} {Window.{u} (W.{u} P R) (irr le1)} {SpCover.{u} (W.{u} P R) q'} {Window.{u} (W.{u} P R) (irr lcd)}
+                              {Window.{u} (W.{u} P R) (irr le1')} {SpCover.{u} (W.{u} P R) q'} {Window.{u} (W.{u} P R) (irr lcd1)} {b}
+                              {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))} (wprodRHigh.{u} P R b le1' le2 lc h1 h2' lcd1 hd1)
+                              (wmap.{u} (W.{u} P R) (irr le1) (irr le1') lq) SpMap.id (Window.map.{u} (W.{u} P R) (irr lcd) (irr lcd1) <=-refl ld) i j n
+                              (wprodRHigh.hiW.{u} P R b le1' le2 lc h1 h2' lcd1 hd1 i j n pi pj e) \elim i, j, n, e
+      | pos N, pos M, _, idp => at.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M pi pj) (serreWin.{u} P R b le1' le2 lc h1 h2' N M pi pj) lq
+                                       (irr lcd) hd (irr lcd1) hd1 ld
+      | neg (suc k), _, _, _ => absurd (serreWin.no-neg pi)
+      | pos N, neg (suc k), _, _ => absurd (serreWin.no-neg pj)
+  }
+
+-- | The Serre window record at levels $N, M$ above the bounds $N + p \ge 2$, $M + p' \ge 2$.
+\func serreWin.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                   (l1 : p <= q) (l2 : p' <= q') (l3 : p + p' <= c) (k1 : c <= p + q') (k2 : c <= q + p') (N M : Nat)
+                   (hN : pos (toNat (pos 2 - p)) <= pos N) (hM : pos (toNat (pos 2 - p')) <= pos M)
+  : SerreWindows.{u} P R N M b p q p' q' c
+  => \new SerreWindows.{u} P R N M b p q p' q' c {
+    | le1 => l1
+    | le2 => l2
+    | lc => l3
+    | h1 => k1
+    | h2 => k2
+    | nU => toNat (pos N + p - 2)
+    | mU => toNat (pos N + q)
+    | nV => toNat (pos M + p' - 2)
+    | mV => toNat (pos M + q')
+    | eU => eq2 hN
+    | eUq => eq0 hN l1
+    | eV => eq2 hM
+    | eVq => eq0 hM l2
+  }
+  \where {
+    \lemma eq2 {N : Nat} {p : Int} (h : pos (toNat (pos 2 - p)) <= pos N) : pos N + p = pos (toNat (pos N + p - 2)) + 2
+      => \have | a : pos 2 - p <= pos (toNat (pos 2 - p)) => toNat.<=-pos _
+               | z : pos (toNat (pos N + p - 2)) = pos N + p - 2 => toNat.ofPos (linarith)
+         \in linarith
+
+    \lemma eq0 {N : Nat} {p q : Int} (h : pos (toNat (pos 2 - p)) <= pos N) (le : p <= q) : pos N + q = pos (toNat (pos N + q))
+      => \have | a : pos 2 - p <= pos (toNat (pos 2 - p)) => toNat.<=-pos _
+               | z : pos (toNat (pos N + q)) = pos N + q => toNat.ofPos (linarith)
+         \in inv z
+
+    \lemma no-neg {x k : Nat} (h : pos x <= neg (suc k)) : Empty
+      => linarith
+
+    \func tr-id {P : Int -> \Type} {a : Int} (e : a = a) (x : P a) : transport P e x = x
+      => pmap (\lam r => transport P r x) (prop-pi : e = idp)
+  }
+
+-- | A window inequality as a lemma, so that it is compared irrelevantly with record properties and other lemmas.
+\lemma irr {x y : Int} (l : x <= y) : x <= y => l
+
+-- | The stable window products as a high family of pairings $[p,q) \wedge [p',q') \to [p+p',c)$.
+\func wprodHigh.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                    (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p')
+  : HighPairing.{u} (Window.{u} (W.{u} P R) (irr le1)) (Window.{u} (W.{u} P R) (irr le2)) (Window.{u} (W.{u} P R) (irr lc)) b
+                    (pos (toNat (pos 2 - p))) (pos (toNat (pos 2 - p'))) \cowith
+  | hi => hiW.{u} P R b le1 le2 lc h1 h2
+  | hiL => hiW.left.{u} P R b le1 le2 lc h1 h2
+  | hiR => hiW.right.{u} P R b le1 le2 lc h1 h2
+  \where {
+    \func hiW.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                  (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p')
+                  (i j n : Int) (pi : pos (toNat (pos 2 - p)) <= i) (pj : pos (toNat (pos 2 - p')) <= j) (e : i + j = n)
+      : Pair.{u} (Window.{u} (W.{u} P R) (irr le1)) (Window.{u} (W.{u} P R) (irr le2)) (Window.{u} (W.{u} P R) (irr lc)) b i j n \elim i, j
+      | pos N, pos M => transport (\lam k => Pair.{u} (Window.{u} (W.{u} P R) (irr le1)) (Window.{u} (W.{u} P R) (irr le2)) (Window.{u} (W.{u} P R) (irr lc)) b (pos N) (pos M) k) e
+                                  (SerreWindows.wprod.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M pi pj))
+      | neg (suc k), _ => absurd (serreWin.no-neg pi)
+      | pos N, neg (suc k) => absurd (serreWin.no-neg pj)
+      \where {
+        \func left.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                       (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p')
+                       (i j n : Int) (pi : pos (toNat (pos 2 - p)) <= i) (pi' : pos (toNat (pos 2 - p)) <= isuc i)
+                       (pj : pos (toNat (pos 2 - p')) <= j) (e : i + j = n) (e' : isuc i + j = isuc n)
+          : hiW.{u} P R b le1 le2 lc h1 h2 i j n pi pj e
+            = stepL.{u} (Window.{u} (W.{u} P R) (irr le1)) (Window.{u} (W.{u} P R) (irr le2)) (Window.{u} (W.{u} P R) (irr lc)) b i j n
+                        (hiW.{u} P R b le1 le2 lc h1 h2 (isuc i) j (isuc n) pi' pj e') \elim i, j, n, e
+          | pos N, pos M, _, idp => wprod-left.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M pi pj) (serreWin.{u} P R b le1 le2 lc h1 h2 (suc N) M pi' pj)
+              *> pmap (stepL.{u} (Window.{u} (W.{u} P R) (irr le1)) (Window.{u} (W.{u} P R) (irr le2)) (Window.{u} (W.{u} P R) (irr lc)) b (pos N) (pos M) (pos (N Nat.+ M)))
+                      (inv (serreWin.tr-id {\lam k => Pair.{u} (Window.{u} (W.{u} P R) (irr le1)) (Window.{u} (W.{u} P R) (irr le2)) (Window.{u} (W.{u} P R) (irr lc)) b (pos (suc N)) (pos M) k}
+                                           e' (SerreWindows.wprod.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 (suc N) M pi' pj))))
+          | neg (suc k), _, _, _ => absurd (serreWin.no-neg pi)
+          | pos N, neg (suc k), _, _ => absurd (serreWin.no-neg pj)
+
+        \func right.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                        (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p')
+                        (i j n : Int) (pi : pos (toNat (pos 2 - p)) <= i) (pj : pos (toNat (pos 2 - p')) <= j)
+                        (pj' : pos (toNat (pos 2 - p')) <= isuc j) (e : i + j = n) (e' : i + isuc j = isuc n)
+          : hiW.{u} P R b le1 le2 lc h1 h2 i j n pi pj e
+            = stepR.{u} (Window.{u} (W.{u} P R) (irr le1)) (Window.{u} (W.{u} P R) (irr le2)) (Window.{u} (W.{u} P R) (irr lc)) b i j n
+                        (hiW.{u} P R b le1 le2 lc h1 h2 i (isuc j) (isuc n) pi pj' e') \elim i, j, n, e
+          | pos N, pos M, _, idp =>
+            inv (signNeg.twice.{u} {(Window.{u} (W.{u} P R) (irr le1)).level (pos N) b} {(Window.{u} (W.{u} P R) (irr le2)).level (pos M) b}
+                                   {(Window.{u} (W.{u} P R) (irr lc)).level (pos (N Nat.+ M)) b} {(Window.{u} (W.{u} P R) (irr lc)).level (pos (suc (N Nat.+ M))) b}
+                                   ((Window.{u} (W.{u} P R) (irr lc)).deloop (pos (N Nat.+ M)) b) (odd (pos N))
+                                   (SerreWindows.wprod.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M pi pj)))
+            *> pmap (signNeg {Smash.{u} ((Window.{u} (W.{u} P R) (irr le1)).level (pos N) b) ((Window.{u} (W.{u} P R) (irr le2)).level (pos M) b)}
+                             {(Window.{u} (W.{u} P R) (irr lc)).level (pos (N Nat.+ M)) b} {(Window.{u} (W.{u} P R) (irr lc)).level (pos (suc (N Nat.+ M))) b}
+                             ((Window.{u} (W.{u} P R) (irr lc)).deloop (pos (N Nat.+ M)) b) (odd (pos N)))
+                    (wprod-right.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M pi pj) (serreWin.{u} P R b le1 le2 lc h1 h2 N (suc M) pi pj')
+                     *> pmap (descR.{u} {(Window.{u} (W.{u} P R) (irr le1)).level (pos N) b} {(Window.{u} (W.{u} P R) (irr le2)).level (pos M) b}
+                                        {(Window.{u} (W.{u} P R) (irr le2)).level (pos (suc M)) b}
+                                        {(Window.{u} (W.{u} P R) (irr lc)).level (pos (N Nat.+ M)) b} {(Window.{u} (W.{u} P R) (irr lc)).level (pos (suc (N Nat.+ M))) b}
+                                        ((Window.{u} (W.{u} P R) (irr le2)).deloop (pos M) b) ((Window.{u} (W.{u} P R) (irr lc)).deloop (pos (N Nat.+ M)) b))
+                             (inv (serreWin.tr-id {\lam k => Pair.{u} (Window.{u} (W.{u} P R) (irr le1)) (Window.{u} (W.{u} P R) (irr le2)) (Window.{u} (W.{u} P R) (irr lc)) b (pos N) (pos (suc M)) k}
+                                                  e' (SerreWindows.wprod.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N (suc M) pi pj')))))
+          | neg (suc k), _, _, _ => absurd (serreWin.no-neg pi)
+          | pos N, neg (suc k), _, _ => absurd (serreWin.no-neg pj)
+      }
+  }
+
+-- | The products $T_q \wedge [p',q') \to [c,d)$ with an upper-stage left input as a high family.
+\func wprodLHigh.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                     (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+  : HighPairing.{u} (SpCover.{u} (W.{u} P R) q) (Window.{u} (W.{u} P R) (irr le2)) (Window.{u} (W.{u} P R) (irr lcd)) b
+                    (pos (toNat (pos 2 - p))) (pos (toNat (pos 2 - p'))) \cowith
+  | hi => hiW.{u} P R b le1 le2 lc h1 h2 lcd hd
+  | hiL => hiW.left.{u} P R b le1 le2 lc h1 h2 lcd hd
+  | hiR => hiW.right.{u} P R b le1 le2 lc h1 h2 lcd hd
+  \where {
+    \func hiW.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                  (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                  (i j n : Int) (pi : pos (toNat (pos 2 - p)) <= i) (pj : pos (toNat (pos 2 - p')) <= j) (e : i + j = n)
+      : Pair.{u} (SpCover.{u} (W.{u} P R) q) (Window.{u} (W.{u} P R) (irr le2)) (Window.{u} (W.{u} P R) (irr lcd)) b i j n \elim i, j
+      | pos N, pos M => transport (\lam k => Pair.{u} (SpCover.{u} (W.{u} P R) q) (Window.{u} (W.{u} P R) (irr le2)) (Window.{u} (W.{u} P R) (irr lcd)) b (pos N) (pos M) k) e
+                                  (wprodL.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M pi pj) (irr lcd) hd)
+      | neg (suc k), _ => absurd (serreWin.no-neg pi)
+      | pos N, neg (suc k) => absurd (serreWin.no-neg pj)
+      \where {
+        \func left.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                       (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                       (i j n : Int) (pi : pos (toNat (pos 2 - p)) <= i) (pi' : pos (toNat (pos 2 - p)) <= isuc i)
+                       (pj : pos (toNat (pos 2 - p')) <= j) (e : i + j = n) (e' : isuc i + j = isuc n)
+          : hiW.{u} P R b le1 le2 lc h1 h2 lcd hd i j n pi pj e
+            = stepL.{u} (SpCover.{u} (W.{u} P R) q) (Window.{u} (W.{u} P R) (irr le2)) (Window.{u} (W.{u} P R) (irr lcd)) b i j n
+                        (hiW.{u} P R b le1 le2 lc h1 h2 lcd hd (isuc i) j (isuc n) pi' pj e') \elim i, j, n, e
+          | pos N, pos M, _, idp => wprodL-left.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M pi pj) (serreWin.{u} P R b le1 le2 lc h1 h2 (suc N) M pi' pj) (irr lcd) hd
+              *> pmap (stepL.{u} (SpCover.{u} (W.{u} P R) q) (Window.{u} (W.{u} P R) (irr le2)) (Window.{u} (W.{u} P R) (irr lcd)) b (pos N) (pos M) (pos (N Nat.+ M)))
+                      (inv (serreWin.tr-id {\lam k => Pair.{u} (SpCover.{u} (W.{u} P R) q) (Window.{u} (W.{u} P R) (irr le2)) (Window.{u} (W.{u} P R) (irr lcd)) b (pos (suc N)) (pos M) k}
+                                           e' (wprodL.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 (suc N) M pi' pj) (irr lcd) hd)))
+          | neg (suc k), _, _, _ => absurd (serreWin.no-neg pi)
+          | pos N, neg (suc k), _, _ => absurd (serreWin.no-neg pj)
+
+        \func right.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                        (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                        (i j n : Int) (pi : pos (toNat (pos 2 - p)) <= i) (pj : pos (toNat (pos 2 - p')) <= j)
+                        (pj' : pos (toNat (pos 2 - p')) <= isuc j) (e : i + j = n) (e' : i + isuc j = isuc n)
+          : hiW.{u} P R b le1 le2 lc h1 h2 lcd hd i j n pi pj e
+            = stepR.{u} (SpCover.{u} (W.{u} P R) q) (Window.{u} (W.{u} P R) (irr le2)) (Window.{u} (W.{u} P R) (irr lcd)) b i j n
+                        (hiW.{u} P R b le1 le2 lc h1 h2 lcd hd i (isuc j) (isuc n) pi pj' e') \elim i, j, n, e
+          | pos N, pos M, _, idp =>
+            inv (signNeg.twice.{u} {(SpCover.{u} (W.{u} P R) q).level (pos N) b} {(Window.{u} (W.{u} P R) (irr le2)).level (pos M) b}
+                                   {(Window.{u} (W.{u} P R) (irr lcd)).level (pos (N Nat.+ M)) b} {(Window.{u} (W.{u} P R) (irr lcd)).level (pos (suc (N Nat.+ M))) b}
+                                   ((Window.{u} (W.{u} P R) (irr lcd)).deloop (pos (N Nat.+ M)) b) (odd (pos N))
+                                   (wprodL.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M pi pj) (irr lcd) hd))
+            *> pmap (signNeg {Smash.{u} ((SpCover.{u} (W.{u} P R) q).level (pos N) b) ((Window.{u} (W.{u} P R) (irr le2)).level (pos M) b)}
+                             {(Window.{u} (W.{u} P R) (irr lcd)).level (pos (N Nat.+ M)) b} {(Window.{u} (W.{u} P R) (irr lcd)).level (pos (suc (N Nat.+ M))) b}
+                             ((Window.{u} (W.{u} P R) (irr lcd)).deloop (pos (N Nat.+ M)) b) (odd (pos N)))
+                    (wprodL-right.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M pi pj) (serreWin.{u} P R b le1 le2 lc h1 h2 N (suc M) pi pj') (irr lcd) hd
+                     *> pmap (descR.{u} {(SpCover.{u} (W.{u} P R) q).level (pos N) b} {(Window.{u} (W.{u} P R) (irr le2)).level (pos M) b}
+                                        {(Window.{u} (W.{u} P R) (irr le2)).level (pos (suc M)) b}
+                                        {(Window.{u} (W.{u} P R) (irr lcd)).level (pos (N Nat.+ M)) b} {(Window.{u} (W.{u} P R) (irr lcd)).level (pos (suc (N Nat.+ M))) b}
+                                        ((Window.{u} (W.{u} P R) (irr le2)).deloop (pos M) b) ((Window.{u} (W.{u} P R) (irr lcd)).deloop (pos (N Nat.+ M)) b))
+                             (inv (serreWin.tr-id {\lam k => Pair.{u} (SpCover.{u} (W.{u} P R) q) (Window.{u} (W.{u} P R) (irr le2)) (Window.{u} (W.{u} P R) (irr lcd)) b (pos N) (pos (suc M)) k}
+                                                  e' (wprodL.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N (suc M) pi pj') (irr lcd) hd))))
+          | neg (suc k), _, _, _ => absurd (serreWin.no-neg pi)
+          | pos N, neg (suc k), _, _ => absurd (serreWin.no-neg pj)
+      }
+  }
+
+-- | The products $[p,q) \wedge T_{q'} \to [c,d)$ with an upper-stage right input as a high family.
+\func wprodRHigh.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                     (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+  : HighPairing.{u} (Window.{u} (W.{u} P R) (irr le1)) (SpCover.{u} (W.{u} P R) q') (Window.{u} (W.{u} P R) (irr lcd)) b
+                    (pos (toNat (pos 2 - p))) (pos (toNat (pos 2 - p'))) \cowith
+  | hi => hiW.{u} P R b le1 le2 lc h1 h2 lcd hd
+  | hiL => hiW.left.{u} P R b le1 le2 lc h1 h2 lcd hd
+  | hiR => hiW.right.{u} P R b le1 le2 lc h1 h2 lcd hd
+  \where {
+    \func hiW.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                  (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                  (i j n : Int) (pi : pos (toNat (pos 2 - p)) <= i) (pj : pos (toNat (pos 2 - p')) <= j) (e : i + j = n)
+      : Pair.{u} (Window.{u} (W.{u} P R) (irr le1)) (SpCover.{u} (W.{u} P R) q') (Window.{u} (W.{u} P R) (irr lcd)) b i j n \elim i, j
+      | pos N, pos M => transport (\lam k => Pair.{u} (Window.{u} (W.{u} P R) (irr le1)) (SpCover.{u} (W.{u} P R) q') (Window.{u} (W.{u} P R) (irr lcd)) b (pos N) (pos M) k) e
+                                  (wprodR.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M pi pj) (irr lcd) hd)
+      | neg (suc k), _ => absurd (serreWin.no-neg pi)
+      | pos N, neg (suc k) => absurd (serreWin.no-neg pj)
+      \where {
+        \func left.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                       (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                       (i j n : Int) (pi : pos (toNat (pos 2 - p)) <= i) (pi' : pos (toNat (pos 2 - p)) <= isuc i)
+                       (pj : pos (toNat (pos 2 - p')) <= j) (e : i + j = n) (e' : isuc i + j = isuc n)
+          : hiW.{u} P R b le1 le2 lc h1 h2 lcd hd i j n pi pj e
+            = stepL.{u} (Window.{u} (W.{u} P R) (irr le1)) (SpCover.{u} (W.{u} P R) q') (Window.{u} (W.{u} P R) (irr lcd)) b i j n
+                        (hiW.{u} P R b le1 le2 lc h1 h2 lcd hd (isuc i) j (isuc n) pi' pj e') \elim i, j, n, e
+          | pos N, pos M, _, idp => wprodR-left.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M pi pj) (serreWin.{u} P R b le1 le2 lc h1 h2 (suc N) M pi' pj) (irr lcd) hd
+              *> pmap (stepL.{u} (Window.{u} (W.{u} P R) (irr le1)) (SpCover.{u} (W.{u} P R) q') (Window.{u} (W.{u} P R) (irr lcd)) b (pos N) (pos M) (pos (N Nat.+ M)))
+                      (inv (serreWin.tr-id {\lam k => Pair.{u} (Window.{u} (W.{u} P R) (irr le1)) (SpCover.{u} (W.{u} P R) q') (Window.{u} (W.{u} P R) (irr lcd)) b (pos (suc N)) (pos M) k}
+                                           e' (wprodR.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 (suc N) M pi' pj) (irr lcd) hd)))
+          | neg (suc k), _, _, _ => absurd (serreWin.no-neg pi)
+          | pos N, neg (suc k), _, _ => absurd (serreWin.no-neg pj)
+
+        \func right.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                        (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                        (i j n : Int) (pi : pos (toNat (pos 2 - p)) <= i) (pj : pos (toNat (pos 2 - p')) <= j)
+                        (pj' : pos (toNat (pos 2 - p')) <= isuc j) (e : i + j = n) (e' : i + isuc j = isuc n)
+          : hiW.{u} P R b le1 le2 lc h1 h2 lcd hd i j n pi pj e
+            = stepR.{u} (Window.{u} (W.{u} P R) (irr le1)) (SpCover.{u} (W.{u} P R) q') (Window.{u} (W.{u} P R) (irr lcd)) b i j n
+                        (hiW.{u} P R b le1 le2 lc h1 h2 lcd hd i (isuc j) (isuc n) pi pj' e') \elim i, j, n, e
+          | pos N, pos M, _, idp =>
+            inv (signNeg.twice.{u} {(Window.{u} (W.{u} P R) (irr le1)).level (pos N) b} {(SpCover.{u} (W.{u} P R) q').level (pos M) b}
+                                   {(Window.{u} (W.{u} P R) (irr lcd)).level (pos (N Nat.+ M)) b} {(Window.{u} (W.{u} P R) (irr lcd)).level (pos (suc (N Nat.+ M))) b}
+                                   ((Window.{u} (W.{u} P R) (irr lcd)).deloop (pos (N Nat.+ M)) b) (odd (pos N))
+                                   (wprodR.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M pi pj) (irr lcd) hd))
+            *> pmap (signNeg {Smash.{u} ((Window.{u} (W.{u} P R) (irr le1)).level (pos N) b) ((SpCover.{u} (W.{u} P R) q').level (pos M) b)}
+                             {(Window.{u} (W.{u} P R) (irr lcd)).level (pos (N Nat.+ M)) b} {(Window.{u} (W.{u} P R) (irr lcd)).level (pos (suc (N Nat.+ M))) b}
+                             ((Window.{u} (W.{u} P R) (irr lcd)).deloop (pos (N Nat.+ M)) b) (odd (pos N)))
+                    (wprodR-right.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M pi pj) (serreWin.{u} P R b le1 le2 lc h1 h2 N (suc M) pi pj') (irr lcd) hd
+                     *> pmap (descR.{u} {(Window.{u} (W.{u} P R) (irr le1)).level (pos N) b} {(SpCover.{u} (W.{u} P R) q').level (pos M) b}
+                                        {(SpCover.{u} (W.{u} P R) q').level (pos (suc M)) b}
+                                        {(Window.{u} (W.{u} P R) (irr lcd)).level (pos (N Nat.+ M)) b} {(Window.{u} (W.{u} P R) (irr lcd)).level (pos (suc (N Nat.+ M))) b}
+                                        ((SpCover.{u} (W.{u} P R) q').deloop (pos M) b) ((Window.{u} (W.{u} P R) (irr lcd)).deloop (pos (N Nat.+ M)) b))
+                             (inv (serreWin.tr-id {\lam k => Pair.{u} (Window.{u} (W.{u} P R) (irr le1)) (SpCover.{u} (W.{u} P R) q') (Window.{u} (W.{u} P R) (irr lcd)) b (pos N) (pos (suc M)) k}
+                                                  e' (wprodR.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N (suc M) pi pj') (irr lcd) hd))))
+          | neg (suc k), _, _, _ => absurd (serreWin.no-neg pi)
+          | pos N, neg (suc k), _, _ => absurd (serreWin.no-neg pj)
+      }
+  }

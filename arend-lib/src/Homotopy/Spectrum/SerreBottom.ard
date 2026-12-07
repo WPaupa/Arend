@@ -1,0 +1,243 @@
+\import Algebra.Group
+\import Algebra.Group.Pairing
+\import Algebra.Meta
+\import Algebra.Monoid
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.ConnectedCover
+\import Homotopy.HomotopyGroup
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Cover
+\import Homotopy.Smash (Smash)
+\import Homotopy.Spectrum.EMFamily
+\import Homotopy.Spectrum.EilenbergMacLane
+\import Equiv
+\import Homotopy.Spectrum.Layer
+\import Homotopy.Spectrum.PairingDescent
+\import Homotopy.Spectrum.SerreDegree
+\import Homotopy.Spectrum.SerreE2
+\import Homotopy.Spectrum.Window
+\import Homotopy.Cohomology.Cup (cup)
+\import Order.LinearOrder
+\import Algebra.Ordered
+\import Order.PartialOrder
+\import Data.Bool
+\import Homotopy.EilenbergMacLane.Cup (K-cup)
+\import Logic.Unique (isSet, isProp)
+\import Homotopy.Spectrum.Pairing
+\import Homotopy.Spectrum.Serre
+\import Homotopy.Spectrum.SerreRecog
+\import Logic
+\import Paths
+\import Set
+
+\open serreCup (W)
+\open EMSpectrum.recognize (emCast, cast-natural)
+
+-- | Recognition of the layer at $-Q$ precomposed with the fibre coefficients $H^Q(F_b;R) \cong \pi_{-Q}$.
+\func recC.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q : Nat)
+  : SpMap.{u} (Spectrum.shift (neg Q) (EMSpectrum.{u} (\lam b => CoHom Q (P b) R))) (Layer.{u} (W.{u} P R) (neg Q))
+  => SpMap.comp.{u} {B} {Spectrum.shift (neg Q) (EMSpectrum.{u} (\lam b => CoHom Q (P b) R))} {Spectrum.shift (neg Q) (EMSpectrum.{u} (Layer.coeff.{u} (W.{u} P R) (neg Q)))}
+                    {Layer.{u} (W.{u} P R) (neg Q)}
+                    (Layer.recognize.{u} (W.{u} P R) (neg Q))
+                    (SpMap.shift {B} (neg Q) {EMSpectrum.{u} (\lam b => CoHom Q (P b) R)} {EMSpectrum.{u} (Layer.coeff.{u} (W.{u} P R) (neg Q))}
+                                 (EMSpectrum.map.{u} {B} {\lam b => CoHom Q (P b) R} {Layer.coeff.{u} (W.{u} P R) (neg Q)} (\lam b => SerreSpectrum.coeff.{u} P R Q b)))
+  \where {
+    -- | In degree zero, the class of a cocycle $f$ goes to $j$ of its stage representative.
+    \func bottom.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q : Nat) (b : B) (f : (W.{u} P R).level (pos Q) b) (e0 : pos Q + neg Q = pos 0)
+      : ((recC.{u} P R Q).map (pos Q) b).1 ((emCast (CoHom Q (P b) R) (inv e0)).1 (in0 f))
+        = (Layer.j.{u} (W.{u} P R) (neg Q) (pos Q) b).1 (cover-sec.{u} (cidx Q) ((W.{u} P R).level (pos Q) b) f).1
+      => pmap ((Layer.recognize.{u} (W.{u} P R) (neg Q)).map (pos Q) b).1
+              (->*.happly {EMLevel (CoHom Q (P b) R) (pos 0)} {EMLevel (Layer.coeff.{u} (W.{u} P R) (neg Q) b) (pos Q + neg Q)}
+                          (cast-natural (SerreSpectrum.coeff.{u} P R Q b) (inv e0)) (in0 f))
+         *> rec-bottom.{u} (W.{u} P R) Q b (SerreSpectrum.coeff.{u} P R Q b (in0 f)) (cover-sec.{u} (cidx Q) ((W.{u} P R).level (pos Q) b) f).1 e0
+              (inv (pmap in0 (Spectrum.Pi0.double-square {B} {SpCover.{u} (W.{u} P R) (neg Q)} {W.{u} P R} (SpCover.proj.{u} (W.{u} P R) (neg Q)) (pos Q) b
+                                                         (cover-sec.{u} (cidx Q) ((W.{u} P R).level (pos Q) b) f).1))
+               *> pmap (\lam z => in0 ((Spectrum.double (W.{u} P R) (pos Q) b).map.1 z)) (cover-sec.{u} (cidx Q) ((W.{u} P R).level (pos Q) b) f).2)
+
+    \lemma cidx (Q : Nat) : pos Q + ipred (neg Q) = neg 1 => equation.cRing
+  }
+
+-- | `recC` at a tower index given by a path to $-N$.
+\func recA.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (a3 : Int) (N : Nat) (ea : a3 = neg N)
+  : SpMap.{u} (Spectrum.shift a3 (EMSpectrum.{u} (\lam b => CoHom N (P b) R))) (Layer.{u} (W.{u} P R) a3) \elim a3, ea
+  | _, idp => recC.{u} P R N
+  \where {
+    \func bottom.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (a3 : Int) (N : Nat) (ea : a3 = neg N) (b : B) (f : (W.{u} P R).level (pos N) b)
+                     (e0 : pos N + a3 = pos 0)
+      : ((recA.{u} P R a3 N ea).map (pos N) b).1 ((emCast (CoHom N (P b) R) (inv e0)).1 (in0 f))
+        = (Layer.j.{u} (W.{u} P R) a3 (pos N) b).1 (cover-sec.{u} (cidx a3 N ea) ((W.{u} P R).level (pos N) b) f).1 \elim a3, ea
+      | _, idp => recC.bottom.{u} P R N b f e0
+
+    \lemma cidx (a3 : Int) (N : Nat) (ea : a3 = neg N) : pos N + ipred a3 = neg 1
+      => pmap (\lam t => pos N + ipred t) ea *> recC.cidx N
+  }
+
+\lemma recC-isEquiv.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q : Nat) (b : B) (n : Int) : IsEquiv ((recC.{u} P R Q).map n b).1
+  => IsEquiv.trans (EMSpectrum.levelMap-isEquiv (SerreSpectrum.coeff.{u} P R Q b) (SerreSpectrum.coeffE.{u} P R Q b) (n + neg Q))
+                   (Layer.isEquiv.{u} (W.{u} P R) (neg Q) n b)
+
+\lemma recA-isEquiv.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (a3 : Int) (N : Nat) (ea : a3 = neg N) (b : B) (n : Int)
+  : IsEquiv ((recA.{u} P R a3 N ea).map n b).1 \elim a3, ea
+  | _, idp => recC-isEquiv.{u} P R N b n
+
+-- | The EM pairing in degree $(0,0)$ is the coefficient pairing.
+\func ec-bottom.{u} {A B C : AbGroup.{u}} (m : Pairing A B C) {x y z : Int} (ex : x = pos 0) (ey : y = pos 0) (ez : x + y = z) (ez0 : z = pos 0) (c : A) (c' : B)
+  : (Ec m x y z ez).1 ((Smash.proj {EMLevel A x} {EMLevel B y}).1 ((emCast A (inv ex)).1 c, (emCast B (inv ey)).1 c')) = (emCast C (inv ez0)).1 (m c c')
+  \elim x, y, z, ex, ey, ez0
+  | _, _, _, idp, idp, idp => pmap (\lam r => (Ec m (pos 0) (pos 0) (pos 0) r).1 ((Smash.proj {EMLevel A (pos 0)} {EMLevel B (pos 0)}).1 (c, c'))) (prop-pi {pos 0 = pos 0} {ez} {idp})
+
+-- | The projection of a cover of index $-1$ is injective.
+\func cover-inj.{u} {c : Int} (ec : c = neg 1) (X : Pointed.{u}) {s s' : Cover c X} (h : (Cover.proj c X).1 s = (Cover.proj c X).1 s') : s = s' \elim c, ec
+  | _, idp => h
+
+\func emCast-inv.{u} (G : AbGroup.{u}) {x y : Int} (q : x = y) (t : EMLevel G y) : (emCast G q).1 ((emCast G (inv q)).1 t) = t \elim y, q
+  | _, idp => idp
+
+-- | The layer windows $[a, a+1)$ as `Window` proofs.
+\lemma lw (x : Int) : x <= isuc x => LinearOrder.<_<= id<isuc
+
+\lemma lh1 (Q Q' : Nat) : isuc (neg Q + neg Q') <= neg Q + isuc (neg Q')
+  => \have h : neg Q + neg Q' + 1 <= neg Q + (neg Q' + 1) => linarith
+     \in transport2 (\lam s t => s <= t) (inv (Window.isuc-eq (neg Q + neg Q'))) (pmap (neg Q +) (inv (Window.isuc-eq (neg Q')))) h
+
+\lemma lh2 (Q Q' : Nat) : isuc (neg Q + neg Q') <= isuc (neg Q) + neg Q'
+  => transport (\lam t => isuc (neg Q + neg Q') <= t) (isuc_+ (neg Q) (neg Q')) <=-refl
+
+\lemma la (Q Q' : Nat) : neg Q + neg Q' = neg (Q Nat.+ Q') => equation.cRing
+
+-- | The fibre cup on the coefficients $H^Q(F_b;R) \otimes H^{Q'}(F_b;R) \to H^{Q+Q'}(F_b;R)$.
+\func fcup.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) (b : B)
+  : Pairing (CoHom Q (P b) R) (CoHom Q' (P b) R) (CoHom (Q Nat.+ Q') (P b) R)
+  => cup (Pairing.mul R) Q Q' (P b)
+
+-- | The window products and the EM cup agree in degree $(0,0)$ under recognition.
+\func bottom-agree.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) (Q Q' : Nat) (n : Int) (e : pos Q + pos Q' = n)
+  : ->*.compose {Smash.{u} ((Spectrum.shift (neg Q) (EMSpectrum.{u} (\lam b => CoHom Q (P b) R))).level (pos Q) b)
+                           ((Spectrum.shift (neg Q') (EMSpectrum.{u} (\lam b => CoHom Q' (P b) R))).level (pos Q') b)}
+                {(Spectrum.shift (neg Q + neg Q') (EMSpectrum.{u} (\lam b => CoHom (Q Nat.+ Q') (P b) R))).level n b}
+                {(Window.{u} (W.{u} P R) (irr (lw (neg Q + neg Q')))).level n b}
+                ((recA.{u} P R (neg Q + neg Q') (Q Nat.+ Q') (la Q Q')).map n b)
+                (emFam.{u} (\lam b => CoHom Q (P b) R) (\lam b => CoHom Q' (P b) R) (\lam b => CoHom (Q Nat.+ Q') (P b) R) (fcup.{u} P R Q Q') (neg Q) (neg Q') b (pos Q) (pos Q') n e)
+    = ->*.compose {Smash.{u} ((Spectrum.shift (neg Q) (EMSpectrum.{u} (\lam b => CoHom Q (P b) R))).level (pos Q) b)
+                             ((Spectrum.shift (neg Q') (EMSpectrum.{u} (\lam b => CoHom Q' (P b) R))).level (pos Q') b)}
+                  {Smash.{u} ((Window.{u} (W.{u} P R) (irr (lw (neg Q)))).level (pos Q) b) ((Window.{u} (W.{u} P R) (irr (lw (neg Q')))).level (pos Q') b)}
+                  {(Window.{u} (W.{u} P R) (irr (lw (neg Q + neg Q')))).level n b}
+                  (pairing {B} {Window.{u} (W.{u} P R) (irr (lw (neg Q)))} {Window.{u} (W.{u} P R) (irr (lw (neg Q')))} {Window.{u} (W.{u} P R) (irr (lw (neg Q + neg Q')))} {b}
+                           {pos (toNat (pos 2 - neg Q))} {pos (toNat (pos 2 - neg Q'))}
+                           (wprodHigh.{u} P R b (lw (neg Q)) (lw (neg Q')) (lw (neg Q + neg Q')) (lh1 Q Q') (lh2 Q Q')) (pos Q) (pos Q') n e)
+                  (Smash.map.{u} {(Spectrum.shift (neg Q) (EMSpectrum.{u} (\lam b => CoHom Q (P b) R))).level (pos Q) b} {(Window.{u} (W.{u} P R) (irr (lw (neg Q)))).level (pos Q) b}
+                                 {(Spectrum.shift (neg Q') (EMSpectrum.{u} (\lam b => CoHom Q' (P b) R))).level (pos Q') b} {(Window.{u} (W.{u} P R) (irr (lw (neg Q')))).level (pos Q') b}
+                                 ((recC.{u} P R Q).map (pos Q) b) ((recC.{u} P R Q').map (pos Q') b))
+  \elim n, e
+  | _, idp => smashExt.{u} {(Spectrum.shift (neg Q) (EMSpectrum.{u} (\lam b => CoHom Q (P b) R))).level (pos Q) b}
+                           {(Spectrum.shift (neg Q') (EMSpectrum.{u} (\lam b => CoHom Q' (P b) R))).level (pos Q') b}
+                           {Wn.{u} P R Q Q' b} {(Window.{u} (W.{u} P R) (irr (lw (neg Q + neg Q')))).level (isuc (pos Q + pos Q')) b}
+                           ((Window.{u} (W.{u} P R) (irr (lw (neg Q + neg Q')))).deloop (pos Q + pos Q') b)
+                           (\lam x y => transport2 (\lam x' y' => goal.{u} P R b Q Q' x' y') (emCast-inv2 (CoHom Q (P b) R) (e1 Q) x) (emCast-inv2 (CoHom Q' (P b) R) (e1 Q') y)
+                                                   (cls.{u} P R b Q Q' ((emCast (CoHom Q (P b) R) (e1 Q)).1 x) ((emCast (CoHom Q' (P b) R) (e1 Q')).1 y)))
+  \where {
+    \lemma e1 (Q : Nat) : pos Q + neg Q = pos 0 => equation.cRing
+
+    \lemma e3 (Q Q' : Nat) : pos Q + pos Q' + (neg Q + neg Q') = pos 0 => equation.cRing
+
+    \func Wn.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) (b : B) : Pointed.{u}
+      => (Window.{u} (W.{u} P R) (irr (lw (neg Q + neg Q')))).level (pos Q + pos Q') b
+
+    \func PW.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) (Q Q' : Nat)
+      : Pair.{u} (Window.{u} (W.{u} P R) (irr (lw (neg Q)))) (Window.{u} (W.{u} P R) (irr (lw (neg Q')))) (Window.{u} (W.{u} P R) (irr (lw (neg Q + neg Q')))) b
+                 (pos Q) (pos Q') (pos Q + pos Q')
+      => pairing {B} {Window.{u} (W.{u} P R) (irr (lw (neg Q)))} {Window.{u} (W.{u} P R) (irr (lw (neg Q')))} {Window.{u} (W.{u} P R) (irr (lw (neg Q + neg Q')))} {b}
+                 {pos (toNat (pos 2 - neg Q))} {pos (toNat (pos 2 - neg Q'))}
+                 (wprodHigh.{u} P R b (lw (neg Q)) (lw (neg Q')) (lw (neg Q + neg Q')) (lh1 Q Q') (lh2 Q Q')) (pos Q) (pos Q') (pos Q + pos Q') idp
+
+    \func PS.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) (Q Q' : Nat)
+      : Pair.{u} (SpCover.{u} (W.{u} P R) (neg Q)) (SpCover.{u} (W.{u} P R) (neg Q')) (SpCover.{u} (W.{u} P R) (neg Q + neg Q')) b (pos Q) (pos Q') (pos Q + pos Q')
+      => pairing {B} {SpCover.{u} (W.{u} P R) (neg Q)} {SpCover.{u} (W.{u} P R) (neg Q')} {SpCover.{u} (W.{u} P R) (neg Q + neg Q')} {b}
+                 {pos (toNat (pos 2 - neg Q))} {pos (toNat (pos 2 - neg Q'))}
+                 (stageHigh.{u} P R b (lw (neg Q)) (lw (neg Q')) (lw (neg Q + neg Q')) (lh1 Q Q') (lh2 Q Q')) (pos Q) (pos Q') (pos Q + pos Q') idp
+
+    \func goal.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) (Q Q' : Nat)
+                   (x : (Spectrum.shift (neg Q) (EMSpectrum.{u} (\lam b => CoHom Q (P b) R))).level (pos Q) b)
+                   (y : (Spectrum.shift (neg Q') (EMSpectrum.{u} (\lam b => CoHom Q' (P b) R))).level (pos Q') b) : \Type u
+      => ((recA.{u} P R (neg Q + neg Q') (Q Nat.+ Q') (la Q Q')).map (pos Q + pos Q') b).1
+           ((emFam.{u} (\lam b => CoHom Q (P b) R) (\lam b => CoHom Q' (P b) R) (\lam b => CoHom (Q Nat.+ Q') (P b) R) (fcup.{u} P R Q Q') (neg Q) (neg Q') b
+                       (pos Q) (pos Q') (pos Q + pos Q') idp).1
+              ((Smash.proj {(Spectrum.shift (neg Q) (EMSpectrum.{u} (\lam b => CoHom Q (P b) R))).level (pos Q) b}
+                           {(Spectrum.shift (neg Q') (EMSpectrum.{u} (\lam b => CoHom Q' (P b) R))).level (pos Q') b}).1 (x, y)))
+         = (PW.{u} P R b Q Q').1 ((Smash.proj {(Window.{u} (W.{u} P R) (irr (lw (neg Q)))).level (pos Q) b} {(Window.{u} (W.{u} P R) (irr (lw (neg Q')))).level (pos Q') b}).1
+                                   (((recC.{u} P R Q).map (pos Q) b).1 x, ((recC.{u} P R Q').map (pos Q') b).1 y))
+
+    \lemma wn-set.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) (b : B) : isSet (Wn.{u} P R Q Q' b)
+      => \lam x x' p p' => ToProp.fromProp (SpCover.layer-level.{u} (W.{u} P R) (neg Q + neg Q') (pos Q + pos Q') 0 (e3 Q Q') b x x') p p'
+
+    \func cls.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) (Q Q' : Nat) (c : CoHom Q (P b) R) (c' : CoHom Q' (P b) R)
+      : goal.{u} P R b Q Q' ((emCast (CoHom Q (P b) R) (inv (e1 Q))).1 c) ((emCast (CoHom Q' (P b) R) (inv (e1 Q'))).1 c')
+      => Trunc0.elim {(W.{u} P R).level (pos Q) b} {\lam t => goal.{u} P R b Q Q' ((emCast (CoHom Q (P b) R) (inv (e1 Q))).1 t) ((emCast (CoHom Q' (P b) R) (inv (e1 Q'))).1 c')}
+                     (\lam t => \lam p p' => isProp.=>isSet (wn-set.{u} P R Q Q' b _ _) p p') c
+           (\lam f => Trunc0.elim {(W.{u} P R).level (pos Q') b} {\lam t' => goal.{u} P R b Q Q' ((emCast (CoHom Q (P b) R) (inv (e1 Q))).1 (in0 f)) ((emCast (CoHom Q' (P b) R) (inv (e1 Q'))).1 t')}
+                                  (\lam t' => \lam p p' => isProp.=>isSet (wn-set.{u} P R Q Q' b _ _) p p') c'
+                        (\lam g => cls0.{u} P R b Q Q' f g))
+
+    \func cls0.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) (Q Q' : Nat) (f : (W.{u} P R).level (pos Q) b) (g : (W.{u} P R).level (pos Q') b)
+      : goal.{u} P R b Q Q' ((emCast (CoHom Q (P b) R) (inv (e1 Q))).1 (in0 f)) ((emCast (CoHom Q' (P b) R) (inv (e1 Q'))).1 (in0 g))
+      => pmap (\lam s => ((recA.{u} P R (neg Q + neg Q') (Q Nat.+ Q') (la Q Q')).map (pos Q + pos Q') b).1
+                           ((signNeg ((Spectrum.shift (neg Q + neg Q') (EMSpectrum.{u} (\lam b => CoHom (Q Nat.+ Q') (P b) R))).deloop (pos Q + pos Q') b) s
+                                     (Ec (fcup.{u} P R Q Q' b) (pos Q + neg Q) (pos Q' + neg Q') (pos Q + pos Q' + (neg Q + neg Q')) (emFam.eqE (neg Q) (neg Q') idp))).1
+                              ((Smash.proj {(Spectrum.shift (neg Q) (EMSpectrum.{u} (\lam b => CoHom Q (P b) R))).level (pos Q) b}
+                                           {(Spectrum.shift (neg Q') (EMSpectrum.{u} (\lam b => CoHom Q' (P b) R))).level (pos Q') b}).1
+                                 ((emCast (CoHom Q (P b) R) (inv (e1 Q))).1 (in0 f), (emCast (CoHom Q' (P b) R) (inv (e1 Q'))).1 (in0 g)))))
+              (sgf Q Q')
+         *> pmap ((recA.{u} P R (neg Q + neg Q') (Q Nat.+ Q') (la Q Q')).map (pos Q + pos Q') b).1
+                 (ec-bottom.{u} (fcup.{u} P R Q Q' b) (e1 Q) (e1 Q') (emFam.eqE (neg Q) (neg Q') idp) (e3 Q Q') (in0 f) (in0 g))
+         *> recA.bottom.{u} P R (neg Q + neg Q') (Q Nat.+ Q') (la Q Q') b (Fc.{u} P R Q Q' b f g) (e3 Q Q')
+         *> inv (pmap2 (\lam u v => (PW.{u} P R b Q Q').1 ((Smash.proj {(Window.{u} (W.{u} P R) (irr (lw (neg Q)))).level (pos Q) b}
+                                                                       {(Window.{u} (W.{u} P R) (irr (lw (neg Q')))).level (pos Q') b}).1 (u, v)))
+                       (recC.bottom.{u} P R Q b f (e1 Q)) (recC.bottom.{u} P R Q' b g (e1 Q'))
+                 *> inv (->*.happly {Smash.{u} ((SpCover.{u} (W.{u} P R) (neg Q)).level (pos Q) b) ((SpCover.{u} (W.{u} P R) (neg Q')).level (pos Q') b)}
+                                    {(Window.{u} (W.{u} P R) (irr (lw (neg Q + neg Q')))).level (pos Q + pos Q') b}
+                                    (window-stage.{u} P R b (lw (neg Q)) (lw (neg Q')) (lw (neg Q + neg Q')) (lh1 Q Q') (lh2 Q Q') (pos Q) (pos Q') (pos Q + pos Q') idp)
+                                    ((Smash.proj {(SpCover.{u} (W.{u} P R) (neg Q)).level (pos Q) b} {(SpCover.{u} (W.{u} P R) (neg Q')).level (pos Q') b}).1
+                                       (sQ.{u} P R Q b f, sQ.{u} P R Q' b g)))
+                 *> pmap ((jS.{u} P R (irr (lw (neg Q + neg Q')))).map (pos Q + pos Q') b).1
+                         (cover-inj.{u} (recA.cidx (neg Q + neg Q') (Q Nat.+ Q') (la Q Q')) ((W.{u} P R).level (pos Q + pos Q') b)
+                                        (scup.{u} P R b Q Q' f g
+                                         *> inv (cover-sec.{u} (recA.cidx (neg Q + neg Q') (Q Nat.+ Q') (la Q Q')) ((W.{u} P R).level (pos Q + pos Q') b) (Fc.{u} P R Q Q' b f g)).2)))
+
+    \lemma sgf (Q Q' : Nat) : emFam.sg (neg Q) (neg Q') (pos Q') = false
+      => pmap (\lam t => odd (neg Q) and t) (pmap odd (e1 Q')) *> and-false (odd (neg Q))
+
+    \func sQ.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q : Nat) (b : B) (f : (W.{u} P R).level (pos Q) b) : (SpCover.{u} (W.{u} P R) (neg Q)).level (pos Q) b
+      => (cover-sec.{u} (recC.cidx Q) ((W.{u} P R).level (pos Q) b) f).1
+
+    \func Fc.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) (b : B) (f : (W.{u} P R).level (pos Q) b) (g : (W.{u} P R).level (pos Q') b)
+      : (W.{u} P R).level (pos Q + pos Q') b
+      => (serreCup.{u} P R Q Q' b).1 ((Smash.proj {(W.{u} P R).level (pos Q) b} {(W.{u} P R).level (pos Q') b}).1 (f, g))
+
+    \func scup.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) (Q Q' : Nat) (f : (W.{u} P R).level (pos Q) b) (g : (W.{u} P R).level (pos Q') b)
+      : (Cover.proj (pos Q + pos Q' + ipred (neg Q + neg Q')) ((W.{u} P R).level (pos Q + pos Q') b)).1
+          ((PS.{u} P R b Q Q').1 ((Smash.proj {(SpCover.{u} (W.{u} P R) (neg Q)).level (pos Q) b} {(SpCover.{u} (W.{u} P R) (neg Q')).level (pos Q') b}).1
+                                    (sQ.{u} P R Q b f, sQ.{u} P R Q' b g)))
+        = Fc.{u} P R Q Q' b f g
+      => ->*.happly {Smash.{u} ((SpCover.{u} (W.{u} P R) (neg Q)).level (pos Q) b) ((SpCover.{u} (W.{u} P R) (neg Q')).level (pos Q') b)}
+                    {(W.{u} P R).level (pos Q + pos Q') b}
+                    (stage-cup.{u} P R b (lw (neg Q)) (lw (neg Q')) (lw (neg Q + neg Q')) (lh1 Q Q') (lh2 Q Q') (pos Q) (pos Q') (pos Q + pos Q') idp)
+                    ((Smash.proj {(SpCover.{u} (W.{u} P R) (neg Q)).level (pos Q) b} {(SpCover.{u} (W.{u} P R) (neg Q')).level (pos Q') b}).1 (sQ.{u} P R Q b f, sQ.{u} P R Q' b g))
+         *> pmap2 (\lam u v => (serreCup.{u} P R Q Q' b).1 ((Smash.proj {(W.{u} P R).level (pos Q) b} {(W.{u} P R).level (pos Q') b}).1 (u, v)))
+                  (cover-sec.{u} (recC.cidx Q) ((W.{u} P R).level (pos Q) b) f).2 (cover-sec.{u} (recC.cidx Q') ((W.{u} P R).level (pos Q') b) g).2
+  }
+
+\func emCast-inv2.{u} (G : AbGroup.{u}) {x y : Int} (q : x = y) (t : EMLevel G x) : (emCast G (inv q)).1 ((emCast G q).1 t) = t \elim y, q
+  | _, idp => idp
+
+\lemma and-false (x : Bool) : x and false = false \elim x
+  | true => idp
+  | false => idp
+
+-- | A point of a cover of index $-1$ over a given point.
+\func cover-sec.{u} {c : Int} (ec : c = neg 1) (X : Pointed.{u}) (x : X) : \Sigma (s : Cover c X) ((Cover.proj c X).1 s = x) \elim c, ec
+  | _, idp => (x, idp)

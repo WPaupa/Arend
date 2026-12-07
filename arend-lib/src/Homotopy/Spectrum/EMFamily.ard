@@ -1,0 +1,274 @@
+\import Algebra.Group
+\import Algebra.Group.Pairing
+\import Algebra.Meta
+\import Algebra.Monoid
+\import Arith.Int
+\import Arith.Nat
+\import Data.Bool
+\import Equiv
+\import Homotopy.EilenbergMacLane.Definition (K)
+\import Homotopy.EilenbergMacLane.Loop (K-loopEquiv, K-loopUnit)
+\import Homotopy.EilenbergMacLane.Mapping (K-sign)
+\import Homotopy.EilenbergMacLane.Algebra (deloopNeg)
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Smash (Smash)
+\import Logic
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.EilenbergMacLane
+\import Homotopy.EilenbergMacLane.Pairing (K-smashEquiv)
+\import Homotopy.HLevel
+\import Homotopy.Spectrum.EMPairing (cupP, descL-inj, descR-inj)
+\import Homotopy.Spectrum.Pairing
+\import Homotopy.Spectrum.PairingDescent
+\import Paths
+\import Paths.Meta
+
+\open ->* (∘*)
+\open PointedEquiv (∘~)
+\open EMSpectrum.recognize (emCast)
+
+-- | The cup pairing on EM levels with integer degrees, zero when a degree is negative.
+\func Ec.{u} {A B C : AbGroup.{u}} (m : Pairing A B C) (x y z : Int) (ez : x + y = z) : Smash (EMLevel A x) (EMLevel B y) ->* EMLevel C z \elim x, y
+  | pos p, pos q => ->*.compose {Smash (K A p) (K B q)} {K C (p Nat.+ q)} {EMLevel C z} (emCast C ez) (cupP m p q)
+  | pos p, neg (suc q) => ->*.zero _ _
+  | neg (suc p), y => ->*.zero _ _
+  \where {
+    -- | (PL) for `Ec` against delooping equivalences moved along casts.
+    \func left.{u} {B' : \Type u} (L L' L'' : B' -> AbGroup.{u}) (m : \Pi (b : B') -> Pairing (L b) (L' b) (L'' b)) (b : B') (x y z : Int)
+                   {x' z' : Int} (cx : isuc x = x') (cz : isuc z = z') (ez : x + y = z) (ez' : x' + y = z')
+      : Ec (m b) x y z ez = descL (loopEquiv (Spectrum.cast (EMSpectrum L) cx b) ∘~ EMSpectrum.deloop (L b) x)
+                                  (loopEquiv (Spectrum.cast (EMSpectrum L'') cz b) ∘~ EMSpectrum.deloop (L'' b) z)
+                                  (Ec (m b) x' y z' ez') \elim x', z', cx, cz
+      | _, _, idp, idp => left0 (m b) x y z ez ez'
+                          *> descL-congr (\lam t => inv (->*.happly Loop-Func-id _)) (\lam t => inv (->*.happly Loop-Func-id _)) _
+
+    \func left0.{u} {A B C : AbGroup.{u}} (m : Pairing A B C) (x y z : Int) (ez : x + y = z) (ez' : isuc x + y = isuc z)
+      : Ec m x y z ez = descL (EMSpectrum.deloop A x) (EMSpectrum.deloop C z) (Ec m (isuc x) y (isuc z) ez') \elim x, y
+      | pos p, pos q => left-base m p q z ez ez'
+      | pos p, neg (suc q) => srcR-ext (EMSpectrum.deloop C z) (\lam _ => idp)
+      | neg (suc p), y => srcL-ext (EMSpectrum.deloop C z) (\lam _ => idp)
+
+    \func left-base.{u} {A B C : AbGroup.{u}} (m : Pairing A B C) (p q : Nat) (z : Int) (ez : pos (p Nat.+ q) = z) (ez' : pos (suc p Nat.+ q) = isuc z)
+      : Ec m (pos p) (pos q) z ez = descL (K-loopEquiv p) (EMSpectrum.deloop C z) (Ec m (pos (suc p)) (pos q) (isuc z) ez') \elim z, ez
+      | _, idp => cupP.left m p q
+                  *> pmap (\lam r => descL (K-loopEquiv p) (K-loopEquiv (p Nat.+ q))
+                                           (->*.compose {Smash (K A (suc p)) (K B q)} {K C (suc p Nat.+ q)} {EMLevel C (pos (suc (p Nat.+ q)))} (emCast C r) (cupP m (suc p) q)))
+                          (prop-pi {pos (suc (p Nat.+ q)) = pos (suc (p Nat.+ q))} {idp} {ez'})
+
+    -- | (PR) for `Ec`: the unsigned right descent is the sign $(-1)^x$ of the left degree.
+    \func right.{u} {B' : \Type u} (L L' L'' : B' -> AbGroup.{u}) (m : \Pi (b : B') -> Pairing (L b) (L' b) (L'' b)) (b : B') (x y z : Int)
+                    {y' z' : Int} (cy : isuc y = y') (cz : isuc z = z') (ez : x + y = z) (ez' : x + y' = z')
+      : descR (loopEquiv (Spectrum.cast (EMSpectrum L') cy b) ∘~ EMSpectrum.deloop (L' b) y)
+              (loopEquiv (Spectrum.cast (EMSpectrum L'') cz b) ∘~ EMSpectrum.deloop (L'' b) z) (Ec (m b) x y' z' ez')
+        = signNeg (loopEquiv (Spectrum.cast (EMSpectrum L'') cz b) ∘~ EMSpectrum.deloop (L'' b) z) (odd x) (Ec (m b) x y z ez) \elim y', z', cy, cz
+      | _, _, idp, idp => descR-congr {_} {_} {_} {_} {_} {_} {EMSpectrum.deloop (L' b) y} {_} {EMSpectrum.deloop (L'' b) z}
+                            (\lam t => ->*.happly (Loop-Func-id {EMLevel (L' b) (isuc y)}) ((EMSpectrum.deloop (L' b) y).map.1 t))
+                            (\lam t => ->*.happly (Loop-Func-id {EMLevel (L'' b) (isuc z)}) ((EMSpectrum.deloop (L'' b) z).map.1 t)) _
+                          *> right0 (m b) x y z ez ez'
+                          *> signNeg-congr (\lam t => inv (->*.happly (Loop-Func-id {EMLevel (L'' b) (isuc z)}) ((EMSpectrum.deloop (L'' b) z).map.1 t))) (odd x) _
+
+    \func right0.{u} {A B C : AbGroup.{u}} (m : Pairing A B C) (x y z : Int) (ez : x + y = z) (ez' : x + isuc y = isuc z)
+      : descR (EMSpectrum.deloop B y) (EMSpectrum.deloop C z) (Ec m x (isuc y) (isuc z) ez') = signNeg (EMSpectrum.deloop C z) (odd x) (Ec m x y z ez) \elim x, y
+      | pos p, pos q => right-base m p q z ez ez'
+      | pos p, neg (suc q) => srcR-ext (EMSpectrum.deloop C z) (\lam _ => idp)
+      | neg (suc p), y => srcL-ext (EMSpectrum.deloop C z) (\lam _ => idp)
+
+    \func right-base.{u} {A B C : AbGroup.{u}} (m : Pairing A B C) (p q : Nat) (z : Int) (ez : pos (p Nat.+ q) = z) (ez' : pos (p Nat.+ suc q) = isuc z)
+      : descR (K-loopEquiv q) (EMSpectrum.deloop C z) (Ec m (pos p) (pos (suc q)) (isuc z) ez')
+        = signNeg (EMSpectrum.deloop C z) (odd (pos p)) (Ec m (pos p) (pos q) z ez) \elim z, ez
+      | _, idp => pmap (\lam r => descR (K-loopEquiv q) (K-loopEquiv (p Nat.+ q))
+                                        (->*.compose {Smash (K A p) (K B (suc q))} {K C (p Nat.+ suc q)} {EMLevel C (pos (suc (p Nat.+ q)))} (emCast C r) (cupP m p (suc q))))
+                       (prop-pi {pos (suc (p Nat.+ q)) = pos (suc (p Nat.+ q))} {ez'} {idp})
+                  *> inv (cupP.right m p q) *> ksign p (p Nat.+ q) (cupP m p q)
+  }
+
+-- | $(-1)^k$ on $K(G,n)$ is the signed inversion of the delooping.
+\func ksign.{u} {G : AbGroup.{u}} {X : Pointed.{u}} (k n : Nat) (F : X ->* K G n) : K-sign k n ∘* F = signNeg (K-loopEquiv n) (odd (pos k)) F \elim k
+  | 0 => idp
+  | 1 => ->*.ext (\lam _ => idp) (idp_*> _ *> pmap (pmap (deloopNeg (K-loopEquiv {G} n)) F.2 *>) (inv (idp_*> (deloopNeg.base-path (K-loopEquiv {G} n)))))
+  | suc (suc k) => ksign k n F *> pmap (\lam s => signNeg (K-loopEquiv n) s F) (inv not-isInv)
+
+-- | Maps out of $X \wedge Y$ into a delooped type agree when $X$ is a point.
+\func srcL-ext.{u} {X Y Z Z' : Pointed.{u}} (eZ : PointedEquiv Z (Loop Z')) (c : \Pi (x : X) -> x = base) {f g : Smash X Y ->* Z} : f = g
+  => smashExt eZ \lam x y => pmap (\lam x' => f.1 (Smash.proj.1 (x', y))) (c x) *> pmap (\lam (k : Map* Y Z) => k.1 y) (Smash.adjunction f).2
+                             *> inv (pmap (\lam (k : Map* Y Z) => k.1 y) (Smash.adjunction g).2) *> inv (pmap (\lam x' => g.1 (Smash.proj.1 (x', y))) (c x))
+
+-- | Maps out of $X \wedge Y$ into a delooped type agree when $Y$ is a point.
+\func srcR-ext.{u} {X Y Z Z' : Pointed.{u}} (eZ : PointedEquiv Z (Loop Z')) (c : \Pi (y : Y) -> y = base) {f g : Smash X Y ->* Z} : f = g
+  => smashExt eZ \lam x y => pmap (\lam y' => f.1 (Smash.proj.1 (x, y'))) (c y) *> ((Smash.adjunction f).1 x).2
+                             *> inv ((Smash.adjunction g).1 x).2 *> inv (pmap (\lam y' => g.1 (Smash.proj.1 (x, y'))) (c y))
+
+\func descL-congr.{u} {X X' Y Z Z' : Pointed.{u}} {eX eX' : PointedEquiv X (Loop X')} {eZ eZ' : PointedEquiv Z (Loop Z')}
+                      (hX : \Pi (x : X) -> eX.map.1 x = eX'.map.1 x) (hZ : \Pi (z : Z) -> eZ.map.1 z = eZ'.map.1 z) (F : Smash X' Y ->* Z')
+  : descL eX eZ F = descL eX' eZ' F
+  => smashExt eZ \lam x y => IsEquiv.isInj eZ.map-isEquiv
+       (descL.pt eX eZ F x y *> pmap (loopMap (\lam u => F.1 (Smash.proj.1 (u, y))) (pmap (\lam (g : Map* Y Z') => g.1 y) (Smash.adjunction F).2)) (hX x)
+        *> inv (descL.pt eX' eZ' F x y) *> inv (hZ _))
+
+\func descR-congr.{u} {X Y Y' Z Z' : Pointed.{u}} {eY eY' : PointedEquiv Y (Loop Y')} {eZ eZ' : PointedEquiv Z (Loop Z')}
+                      (hY : \Pi (y : Y) -> eY.map.1 y = eY'.map.1 y) (hZ : \Pi (z : Z) -> eZ.map.1 z = eZ'.map.1 z) (F : Smash X Y' ->* Z')
+  : descR eY eZ F = descR eY' eZ' F
+  => smashExt eZ \lam x y => IsEquiv.isInj eZ.map-isEquiv
+       (descR.pt eY eZ F x y *> pmap (loopMap (\lam v => F.1 (Smash.proj.1 (x, v))) ((Smash.adjunction F).1 x).2) (hY y)
+        *> inv (descR.pt eY' eZ' F x y) *> inv (hZ _))
+
+\func signNeg-congr.{u} {X Y Z Z' : Pointed.{u}} {e e' : PointedEquiv Z (Loop Z')} (h : \Pi (z : Z) -> e.map.1 z = e'.map.1 z) (s : Bool) (F : Smash X Y ->* Z)
+  : signNeg e s F = signNeg e' s F
+  => smashExt e \lam x y => IsEquiv.isInj e.map-isEquiv
+       (signNeg.eval e s F (Smash.proj.1 (x, y)) *> pmap (invIf s) (h _) *> inv (signNeg.eval e' s F (Smash.proj.1 (x, y))) *> inv (h _))
+
+\func descL-signNeg.{u} {X X' Y Z Z' Z'' : Pointed.{u}} (eX : PointedEquiv X (Loop X')) (eZ : PointedEquiv Z (Loop Z')) (eZ' : PointedEquiv Z' (Loop Z''))
+                        (s : Bool) (F : Smash X' Y ->* Z')
+  : descL eX eZ (signNeg eZ' s F) = signNeg eZ s (descL eX eZ F) \elim s
+  | false => idp
+  | true => descL.neg eX eZ eZ' F
+
+\func signNeg-xor.{u} {X Y Z Z' : Pointed.{u}} (e : PointedEquiv Z (Loop Z')) (s t : Bool) (F : Smash X Y ->* Z)
+  : signNeg e s (signNeg e t F) = signNeg e (s xor t) F \elim s, t
+  | false, false => idp
+  | false, true => idp
+  | true, false => idp
+  | true, true => signNeg.twice e true F
+
+\lemma odd_+ (x y : Int) : odd (x + y) = odd x xor odd y \elim x
+  | pos n => pos-case n y
+  | neg n => neg-case n y
+  \where {
+    \lemma pos-case (n : Nat) (y : Int) : odd (pos n + y) = odd (pos n) xor odd y \elim n
+      | 0 => pmap odd zro-left *> inv (false-xor (odd y))
+      | suc n => pmap odd (inv (isuc_+ (pos n) y)) *> odd_isuc _ *> pmap not (pos-case n y) *> not-xor _ _
+
+    \lemma neg-case (n : Nat) (y : Int) : odd (neg n + y) = odd (neg n) xor odd y \elim n
+      | 0 => pos-case 0 y
+      | suc n => inv not-isInv
+                 *> pmap not (inv (odd_isuc (neg (suc n) + y)) *> pmap odd (isuc_+ (neg (suc n)) y) *> neg-case n y)
+                 *> not-xor _ _
+
+    \lemma false-xor (b : Bool) : false xor b = b \elim b
+      | false => idp
+      | true => idp
+
+    \lemma not-xor (a b : Bool) : not (a xor b) = not a xor b \elim a, b
+      | false, false => idp
+      | false, true => idp
+      | true, false => idp
+      | true, true => idp
+  }
+
+-- | The EM pairing family on the shifted EM spectra, with the sign $(-1)^{a(j+a')}$ needed for (PR).
+\func emFam.{u} {B : \Type u} (L L' L'' : B -> AbGroup.{u}) (m : \Pi (b : B) -> Pairing (L b) (L' b) (L'' b)) (a a' : Int) (b : B)
+                (i j n : Int) (e : i + j = n)
+  : Pair (Spectrum.shift a (EMSpectrum L)) (Spectrum.shift a' (EMSpectrum L')) (Spectrum.shift (a + a') (EMSpectrum L'')) b i j n
+  => signNeg ((Spectrum.shift (a + a') (EMSpectrum L'')).deloop n b) (sg a a' j) (Ec (m b) (i + a) (j + a') (n + (a + a')) (eqE a a' e))
+  \where {
+    \func sg (a a' j : Int) : Bool => odd a and odd (j + a')
+
+    \lemma eqE (a a' : Int) {i j n : Int} (e : i + j = n) : (i + a) + (j + a') = n + (a + a')
+      => equation.cRing *> pmap (\lam t => t + (a + a')) e
+
+    \func left.{u} {B : \Type u} (L L' L'' : B -> AbGroup.{u}) (m : \Pi (b : B) -> Pairing (L b) (L' b) (L'' b)) (a a' : Int) (b : B) (i j n : Int) (e : i + j = n)
+      : emFam L L' L'' m a a' b i j n e
+        = stepL (Spectrum.shift a (EMSpectrum L)) (Spectrum.shift a' (EMSpectrum L')) (Spectrum.shift (a + a') (EMSpectrum L'')) b i j n
+                (emFam L L' L'' m a a' b (isuc i) j (isuc n) (pairing.eL e))
+      => pmap (signNeg ((Spectrum.shift (a + a') (EMSpectrum L'')).deloop n b) (sg a a' j))
+              (Ec.left L L' L'' m b (i + a) (j + a') (n + (a + a')) (isuc_+ i a) (isuc_+ n (a + a')) (eqE a a' e) (eqE a a' (pairing.eL e)))
+         *> inv (descL-signNeg ((Spectrum.shift a (EMSpectrum L)).deloop i b) ((Spectrum.shift (a + a') (EMSpectrum L'')).deloop n b)
+                               ((Spectrum.shift (a + a') (EMSpectrum L'')).deloop (isuc n) b) (sg a a' j)
+                               (Ec (m b) (isuc i + a) (j + a') (isuc n + (a + a')) (eqE a a' (pairing.eL e))))
+
+    \func right.{u} {B : \Type u} (L L' L'' : B -> AbGroup.{u}) (m : \Pi (b : B) -> Pairing (L b) (L' b) (L'' b)) (a a' : Int) (b : B) (i j n : Int) (e : i + j = n)
+      : emFam L L' L'' m a a' b i j n e
+        = stepR (Spectrum.shift a (EMSpectrum L)) (Spectrum.shift a' (EMSpectrum L')) (Spectrum.shift (a + a') (EMSpectrum L'')) b i j n
+                (emFam L L' L'' m a a' b i (isuc j) (isuc n) (pairing.eR e))
+      => inv (pmap (signNeg ((Spectrum.shift (a + a') (EMSpectrum L'')).deloop n b) (odd i))
+                   (stepR-twice.neg-sign ((Spectrum.shift a' (EMSpectrum L')).deloop j b) ((Spectrum.shift (a + a') (EMSpectrum L'')).deloop n b)
+                                         ((Spectrum.shift (a + a') (EMSpectrum L'')).deloop (isuc n) b) (sg a a' (isuc j))
+                                         (Ec (m b) (i + a) (isuc j + a') (isuc n + (a + a')) (eqE a a' (pairing.eR e)))
+                    *> pmap (signNeg ((Spectrum.shift (a + a') (EMSpectrum L'')).deloop n b) (sg a a' (isuc j)))
+                            (Ec.right L L' L'' m b (i + a) (j + a') (n + (a + a')) (isuc_+ j a') (isuc_+ n (a + a')) (eqE a a' e) (eqE a a' (pairing.eR e))))
+              *> pmap (signNeg ((Spectrum.shift (a + a') (EMSpectrum L'')).deloop n b) (odd i))
+                      (signNeg-xor ((Spectrum.shift (a + a') (EMSpectrum L'')).deloop n b) (sg a a' (isuc j)) (odd (i + a)) _)
+              *> signNeg-xor ((Spectrum.shift (a + a') (EMSpectrum L'')).deloop n b) (odd i) _ _
+              *> pmap (\lam s => signNeg ((Spectrum.shift (a + a') (EMSpectrum L'')).deloop n b) s (Ec (m b) (i + a) (j + a') (n + (a + a')) (eqE a a' e)))
+                      (signs a a' i j))
+
+    \lemma signs (a a' i j : Int) : odd i xor (sg a a' (isuc j) xor odd (i + a)) = sg a a' j
+      => pmap2 (\lam u v => odd i xor ((odd a and u) xor v)) (pmap odd (inv (isuc_+ j a')) *> odd_isuc (j + a')) (odd_+ i a)
+         *> bool (odd i) (odd a) (odd (j + a'))
+
+    \lemma bool (x y z : Bool) : x xor ((y and not z) xor (x xor y)) = y and z \elim x, y, z
+      | false, false, false => idp
+      | false, false, true => idp
+      | false, true, false => idp
+      | false, true, true => idp
+      | true, false, false => idp
+      | true, false, true => idp
+      | true, true, false => idp
+      | true, true, true => idp
+  }
+
+-- | The EM pairing family as a high family, for any bounds.
+\func emHigh.{u} {B : \Type u} (L L' L'' : B -> AbGroup.{u}) (m : \Pi (b : B) -> Pairing (L b) (L' b) (L'' b)) (a a' : Int) (b : B) (I J : Int)
+  : HighPairing.{u} (Spectrum.shift a (EMSpectrum L)) (Spectrum.shift a' (EMSpectrum L')) (Spectrum.shift (a + a') (EMSpectrum L'')) b I J \cowith
+  | hi i j n _ _ e => emFam L L' L'' m a a' b i j n e
+  | hiL i j n _ _ _ e e' => emFam.left L L' L'' m a a' b i j n e
+                            *> pmap (\lam q => stepL (Spectrum.shift a (EMSpectrum L)) (Spectrum.shift a' (EMSpectrum L')) (Spectrum.shift (a + a') (EMSpectrum L'')) b i j n
+                                                     (emFam L L' L'' m a a' b (isuc i) j (isuc n) q)) prop-pi
+  | hiR i j n _ _ _ e e' => emFam.right L L' L'' m a a' b i j n e
+                            *> pmap (\lam q => stepR (Spectrum.shift a (EMSpectrum L)) (Spectrum.shift a' (EMSpectrum L')) (Spectrum.shift (a + a') (EMSpectrum L'')) b i j n
+                                                     (emFam L L' L'' m a a' b i (isuc j) (isuc n) q)) prop-pi
+
+-- | Left steps between shifted EM spectra are injective in non-negative degrees.
+\func emStepL-inj.{u} {B : \Type u} (L L' L'' : B -> AbGroup.{u}) (a a' : Int) (b : B) (i j n : Int) (p q : Nat)
+                      (ep : i + a = pos p) (eq : j + a' = pos q) (e : i + j = n)
+                      {G G' : Pair (Spectrum.shift a (EMSpectrum L)) (Spectrum.shift a' (EMSpectrum L')) (Spectrum.shift (a + a') (EMSpectrum L'')) b (isuc i) j (isuc n)}
+                      (s : stepL (Spectrum.shift a (EMSpectrum L)) (Spectrum.shift a' (EMSpectrum L')) (Spectrum.shift (a + a') (EMSpectrum L'')) b i j n G
+                           = stepL (Spectrum.shift a (EMSpectrum L)) (Spectrum.shift a' (EMSpectrum L')) (Spectrum.shift (a + a') (EMSpectrum L'')) b i j n G')
+  : G = G'
+  => cast-injL L b ((Spectrum.shift (a + a') (EMSpectrum L'')).deloop n b) p (i + a) ep (isuc_+ i a)
+               (em-level p q (suc p Nat.+ q) (j + a') (isuc n + (a + a')) eq (lev a a' e ep eq) idp) s
+  \where {
+    \lemma lev (a a' : Int) {i j n : Int} (e : i + j = n) {p q : Nat} (ep : i + a = pos p) (eq : j + a' = pos q) : isuc n + (a + a') = pos (suc p Nat.+ q)
+      => inv (isuc_+ n (a + a')) *> pmap isuc (inv (emFam.eqE a a' e) *> pmap2 (+) ep eq)
+  }
+
+-- | Right steps between shifted EM spectra are injective in non-negative degrees.
+\func emStepR-inj.{u} {B : \Type u} (L L' L'' : B -> AbGroup.{u}) (a a' : Int) (b : B) (i j n : Int) (p q : Nat)
+                      (ep : i + a = pos p) (eq : j + a' = pos q) (e : i + j = n)
+                      {G G' : Pair (Spectrum.shift a (EMSpectrum L)) (Spectrum.shift a' (EMSpectrum L')) (Spectrum.shift (a + a') (EMSpectrum L'')) b i (isuc j) (isuc n)}
+                      (s : stepR (Spectrum.shift a (EMSpectrum L)) (Spectrum.shift a' (EMSpectrum L')) (Spectrum.shift (a + a') (EMSpectrum L'')) b i j n G
+                           = stepR (Spectrum.shift a (EMSpectrum L)) (Spectrum.shift a' (EMSpectrum L')) (Spectrum.shift (a + a') (EMSpectrum L'')) b i j n G')
+  : G = G'
+  => cast-injR L' b ((Spectrum.shift (a + a') (EMSpectrum L'')).deloop n b) q (j + a') eq (isuc_+ j a')
+               (em-level q p (suc p Nat.+ q) (i + a) (isuc n + (a + a')) ep (emStepL-inj.lev a a' e ep eq) (NatSemiring.+-comm {suc q} {p}))
+               (inv (signNeg.twice ((Spectrum.shift (a + a') (EMSpectrum L'')).deloop n b) (odd i) _)
+                *> pmap (signNeg ((Spectrum.shift (a + a') (EMSpectrum L'')).deloop n b) (odd i)) s
+                *> signNeg.twice ((Spectrum.shift (a + a') (EMSpectrum L'')).deloop n b) (odd i) _)
+
+\func cast-injL.{u} {B : \Type u} (L : B -> AbGroup.{u}) (b : B) {Y Z Z' : Pointed.{u}} (eZ : PointedEquiv Z (Loop Z')) (p : Nat) (x : Int) (ex : x = pos p)
+                    {x' : Int} (cx : isuc x = x') (h : Map* Y Z' ofHLevel_-1+ suc (suc p)) {G G' : Smash (EMLevel (L b) x') Y ->* Z'}
+                    (s : descL (loopEquiv (Spectrum.cast (EMSpectrum L) cx b) ∘~ EMSpectrum.deloop (L b) x) eZ G
+                         = descL (loopEquiv (Spectrum.cast (EMSpectrum L) cx b) ∘~ EMSpectrum.deloop (L b) x) eZ G') : G = G' \elim x, ex, x', cx
+  | _, idp, _, idp => descL-inj p eZ h
+      (descL-congr {_} {_} {_} {_} {_} {K-loopEquiv p} {loopEquiv (Spectrum.cast (EMSpectrum L) {pos (suc p)} idp b) ∘~ EMSpectrum.deloop (L b) (pos p)} {eZ} {eZ}
+                   (\lam t => inv (->*.happly (Loop-Func-id {EMLevel (L b) (pos (suc p))}) ((K-loopUnit p).1 t))) (\lam _ => idp) G
+       *> s
+       *> descL-congr {_} {_} {_} {_} {_} {loopEquiv (Spectrum.cast (EMSpectrum L) {pos (suc p)} idp b) ∘~ EMSpectrum.deloop (L b) (pos p)} {K-loopEquiv p} {eZ} {eZ}
+                      (\lam t => ->*.happly (Loop-Func-id {EMLevel (L b) (pos (suc p))}) ((K-loopUnit p).1 t)) (\lam _ => idp) G')
+
+\func cast-injR.{u} {B : \Type u} (L : B -> AbGroup.{u}) (b : B) {X Z Z' : Pointed.{u}} (eZ : PointedEquiv Z (Loop Z')) (q : Nat) (y : Int) (ey : y = pos q)
+                    {y' : Int} (cy : isuc y = y') (h : Map* X Z' ofHLevel_-1+ suc (suc q)) {G G' : Smash X (EMLevel (L b) y') ->* Z'}
+                    (s : descR (loopEquiv (Spectrum.cast (EMSpectrum L) cy b) ∘~ EMSpectrum.deloop (L b) y) eZ G
+                         = descR (loopEquiv (Spectrum.cast (EMSpectrum L) cy b) ∘~ EMSpectrum.deloop (L b) y) eZ G') : G = G' \elim y, ey, y', cy
+  | _, idp, _, idp => descR-inj q eZ h
+      (descR-congr {_} {_} {_} {_} {_} {K-loopEquiv q} {loopEquiv (Spectrum.cast (EMSpectrum L) {pos (suc q)} idp b) ∘~ EMSpectrum.deloop (L b) (pos q)} {eZ} {eZ}
+                   (\lam t => inv (->*.happly (Loop-Func-id {EMLevel (L b) (pos (suc q))}) ((K-loopUnit q).1 t))) (\lam _ => idp) G
+       *> s
+       *> descR-congr {_} {_} {_} {_} {_} {loopEquiv (Spectrum.cast (EMSpectrum L) {pos (suc q)} idp b) ∘~ EMSpectrum.deloop (L b) (pos q)} {K-loopEquiv q} {eZ} {eZ}
+                      (\lam t => ->*.happly (Loop-Func-id {EMLevel (L b) (pos (suc q))}) ((K-loopUnit q).1 t)) (\lam _ => idp) G')
+
+\lemma em-level.{u} {A C : AbGroup.{u}} (p q m : Nat) (y z : Int) (ey : y = pos q) (ez : z = pos m) (em : suc p Nat.+ q = m)
+  : Map* (EMLevel A y) (EMLevel C z) ofHLevel_-1+ suc (suc p) \elim y, z, ey, ez
+  | _, _, idp, idp => K-smashEquiv.mapLevel {A} {C} (suc p) q em

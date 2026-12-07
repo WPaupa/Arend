@@ -1,0 +1,220 @@
+\import Algebra.Group
+\import Algebra.Monoid
+\import Algebra.Ordered
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Homotopy.ConnectedCover
+\import Homotopy.Pointed
+\import Homotopy.Smash (Smash)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Cover
+\import Homotopy.Spectrum.EMFamily (srcL-ext, srcR-ext)
+\import Homotopy.Spectrum.Pairing
+\import Homotopy.Spectrum.PairingDescent
+\import Homotopy.Spectrum.SerreDegree
+\import Homotopy.Spectrum.SerreDescent
+\import Homotopy.Spectrum.SerreProduct
+\import Homotopy.Spectrum.TowerPairing
+\import Homotopy.Spectrum.Triangle (SpCof)
+\import Homotopy.Spectrum.Window
+\import Logic
+\import Order.PartialOrder
+\import Paths
+
+\open serreCup (W, L)
+\open stage-left (Cv)
+
+-- | The stage products $T_p \wedge T_{p'} \to T_{p+p'}$ of the Serre windows as a high family.
+\func stageHigh.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                    (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p')
+  : HighPairing.{u} (SpCover.{u} (W.{u} P R) p) (SpCover.{u} (W.{u} P R) p') (SpCover.{u} (W.{u} P R) (p + p')) b
+                    (pos (toNat (pos 2 - p))) (pos (toNat (pos 2 - p'))) \cowith
+  | hi => hiS.{u} P R b le1 le2 lc h1 h2
+  | hiL => hiS.left.{u} P R b le1 le2 lc h1 h2
+  | hiR => hiS.right.{u} P R b le1 le2 lc h1 h2
+  \where {
+    \func hiS.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                  (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p')
+                  (i j n : Int) (pi : pos (toNat (pos 2 - p)) <= i) (pj : pos (toNat (pos 2 - p')) <= j) (e : i + j = n)
+      : Pair.{u} (SpCover.{u} (W.{u} P R) p) (SpCover.{u} (W.{u} P R) p') (SpCover.{u} (W.{u} P R) (p + p')) b i j n \elim i, j
+      | pos N, pos M => transport (\lam k => Pair.{u} (SpCover.{u} (W.{u} P R) p) (SpCover.{u} (W.{u} P R) p') (SpCover.{u} (W.{u} P R) (p + p')) b (pos N) (pos M) k) e
+                                  (CoverSquare.mu.{u} (SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M pi pj)))
+      | neg (suc k), _ => absurd (serreWin.no-neg pi)
+      | pos N, neg (suc k) => absurd (serreWin.no-neg pj)
+      \where {
+        \func left.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                       (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p')
+                       (i j n : Int) (pi : pos (toNat (pos 2 - p)) <= i) (pi' : pos (toNat (pos 2 - p)) <= isuc i)
+                       (pj : pos (toNat (pos 2 - p')) <= j) (e : i + j = n) (e' : isuc i + j = isuc n)
+          : hiS.{u} P R b le1 le2 lc h1 h2 i j n pi pj e
+            = stepL.{u} (SpCover.{u} (W.{u} P R) p) (SpCover.{u} (W.{u} P R) p') (SpCover.{u} (W.{u} P R) (p + p')) b i j n
+                        (hiS.{u} P R b le1 le2 lc h1 h2 (isuc i) j (isuc n) pi' pj e') \elim i, j, n, e
+          | pos N, pos M, _, idp => stage-left.{u} P R p p' (p + p') N M b (CoverSquare.nXY {SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M pi pj)})
+                                      (CoverSquare.mu.proj.{u} (SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M pi pj)))
+                                      (CoverSquare.mu.proj.{u} (SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 (suc N) M pi' pj)))
+              *> pmap (stepL.{u} (SpCover.{u} (W.{u} P R) p) (SpCover.{u} (W.{u} P R) p') (SpCover.{u} (W.{u} P R) (p + p')) b (pos N) (pos M) (pos (N Nat.+ M)))
+                      (inv (serreWin.tr-id {\lam k => Pair.{u} (SpCover.{u} (W.{u} P R) p) (SpCover.{u} (W.{u} P R) p') (SpCover.{u} (W.{u} P R) (p + p')) b (pos (suc N)) (pos M) k}
+                                           e' (CoverSquare.mu.{u} (SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 (suc N) M pi' pj)))))
+          | neg (suc k), _, _, _ => absurd (serreWin.no-neg pi)
+          | pos N, neg (suc k), _, _ => absurd (serreWin.no-neg pj)
+
+        \func right.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                        (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p')
+                        (i j n : Int) (pi : pos (toNat (pos 2 - p)) <= i) (pj : pos (toNat (pos 2 - p')) <= j)
+                        (pj' : pos (toNat (pos 2 - p')) <= isuc j) (e : i + j = n) (e' : i + isuc j = isuc n)
+          : hiS.{u} P R b le1 le2 lc h1 h2 i j n pi pj e
+            = stepR.{u} (SpCover.{u} (W.{u} P R) p) (SpCover.{u} (W.{u} P R) p') (SpCover.{u} (W.{u} P R) (p + p')) b i j n
+                        (hiS.{u} P R b le1 le2 lc h1 h2 i (isuc j) (isuc n) pi pj' e') \elim i, j, n, e
+          | pos N, pos M, _, idp =>
+            inv (signNeg.twice.{u} {Cv.{u} P R p N b} {Cv.{u} P R p' M b} {Cv.{u} P R (p + p') (N Nat.+ M) b} {Cv.{u} P R (p + p') (suc (N Nat.+ M)) b}
+                                   ((SpCover.{u} (W.{u} P R) (p + p')).deloop (pos (N Nat.+ M)) b) (odd (pos N))
+                                   (CoverSquare.mu.{u} (SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M pi pj))))
+            *> pmap (signNeg {Smash.{u} (Cv.{u} P R p N b) (Cv.{u} P R p' M b)} {Cv.{u} P R (p + p') (N Nat.+ M) b} {Cv.{u} P R (p + p') (suc (N Nat.+ M)) b}
+                             ((SpCover.{u} (W.{u} P R) (p + p')).deloop (pos (N Nat.+ M)) b) (odd (pos N)))
+                    (stage-right.{u} P R p p' (p + p') N M b (CoverSquare.nXY {SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M pi pj)})
+                                     (CoverSquare.mu.proj.{u} (SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M pi pj)))
+                                     (CoverSquare.mu.proj.{u} (SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N (suc M) pi pj')))
+                     *> pmap (descR.{u} {Cv.{u} P R p N b} {Cv.{u} P R p' M b} {Cv.{u} P R p' (suc M) b} {Cv.{u} P R (p + p') (N Nat.+ M) b} {Cv.{u} P R (p + p') (suc (N Nat.+ M)) b}
+                                        ((SpCover.{u} (W.{u} P R) p').deloop (pos M) b) ((SpCover.{u} (W.{u} P R) (p + p')).deloop (pos (N Nat.+ M)) b))
+                             (inv (serreWin.tr-id {\lam k => Pair.{u} (SpCover.{u} (W.{u} P R) p) (SpCover.{u} (W.{u} P R) p') (SpCover.{u} (W.{u} P R) (p + p')) b (pos N) (pos (suc M)) k}
+                                                  e' (CoverSquare.mu.{u} (SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N (suc M) pi pj'))))))
+          | neg (suc k), _, _, _ => absurd (serreWin.no-neg pi)
+          | pos N, neg (suc k), _, _ => absurd (serreWin.no-neg pj)
+      }
+  }
+
+-- | The window products at every level are the stage products followed by the signed projection $j$.
+\func window-stage.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                       (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') (i j n : Int) (e : i + j = n)
+  : pairing-natural.Lhs {B} {SpCover.{u} (W.{u} P R) p} {SpCover.{u} (W.{u} P R) p'} {SpCover.{u} (W.{u} P R) (p + p')}
+                        {Window.{u} (W.{u} P R) (irr le1)} {Window.{u} (W.{u} P R) (irr le2)} {Window.{u} (W.{u} P R) (irr lc)} {b}
+                        {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))} (stageHigh.{u} P R b le1 le2 lc h1 h2)
+                        (jS.{u} P R (irr le1)) (jS.{u} P R (irr le2)) (jS.{u} P R (irr lc)) i j n
+                        (pairing {B} {SpCover.{u} (W.{u} P R) p} {SpCover.{u} (W.{u} P R) p'} {SpCover.{u} (W.{u} P R) (p + p')} {b}
+                                 {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))} (stageHigh.{u} P R b le1 le2 lc h1 h2) i j n e)
+    = pairing-natural.Rhs {B} {SpCover.{u} (W.{u} P R) p} {SpCover.{u} (W.{u} P R) p'} {SpCover.{u} (W.{u} P R) (p + p')}
+                          {Window.{u} (W.{u} P R) (irr le1)} {Window.{u} (W.{u} P R) (irr le2)} {Window.{u} (W.{u} P R) (irr lc)} {b}
+                          {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))} (wprodHigh.{u} P R b le1 le2 lc h1 h2)
+                          (jS.{u} P R (irr le1)) (jS.{u} P R (irr le2)) (jS.{u} P R (irr lc)) i j n
+                          (pairing {B} {Window.{u} (W.{u} P R) (irr le1)} {Window.{u} (W.{u} P R) (irr le2)} {Window.{u} (W.{u} P R) (irr lc)} {b}
+                                   {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))} (wprodHigh.{u} P R b le1 le2 lc h1 h2) i j n e)
+  => pairing-natural {B} {SpCover.{u} (W.{u} P R) p} {SpCover.{u} (W.{u} P R) p'} {SpCover.{u} (W.{u} P R) (p + p')}
+                     {Window.{u} (W.{u} P R) (irr le1)} {Window.{u} (W.{u} P R) (irr le2)} {Window.{u} (W.{u} P R) (irr lc)} {b}
+                     {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))} (stageHigh.{u} P R b le1 le2 lc h1 h2) (wprodHigh.{u} P R b le1 le2 lc h1 h2) (jS.{u} P R (irr le1)) (jS.{u} P R (irr le2)) (jS.{u} P R (irr lc))
+       (\lam i j n pi pj e => high.{u} P R b le1 le2 lc h1 h2 i j n pi pj e) i j n e
+  \where {
+    \func high.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                   (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p')
+                   (i j n : Int) (pi : pos (toNat (pos 2 - p)) <= i) (pj : pos (toNat (pos 2 - p')) <= j) (e : i + j = n)
+      : pairing-natural.Lhs {B} {SpCover.{u} (W.{u} P R) p} {SpCover.{u} (W.{u} P R) p'} {SpCover.{u} (W.{u} P R) (p + p')}
+                            {Window.{u} (W.{u} P R) (irr le1)} {Window.{u} (W.{u} P R) (irr le2)} {Window.{u} (W.{u} P R) (irr lc)} {b}
+                            {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))} (stageHigh.{u} P R b le1 le2 lc h1 h2)
+                            (jS.{u} P R (irr le1)) (jS.{u} P R (irr le2)) (jS.{u} P R (irr lc)) i j n (stageHigh.hiS.{u} P R b le1 le2 lc h1 h2 i j n pi pj e)
+        = pairing-natural.Rhs {B} {SpCover.{u} (W.{u} P R) p} {SpCover.{u} (W.{u} P R) p'} {SpCover.{u} (W.{u} P R) (p + p')}
+                              {Window.{u} (W.{u} P R) (irr le1)} {Window.{u} (W.{u} P R) (irr le2)} {Window.{u} (W.{u} P R) (irr lc)} {b}
+                              {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))} (wprodHigh.{u} P R b le1 le2 lc h1 h2)
+                              (jS.{u} P R (irr le1)) (jS.{u} P R (irr le2)) (jS.{u} P R (irr lc)) i j n (wprodHigh.hiW.{u} P R b le1 le2 lc h1 h2 i j n pi pj e) \elim i, j, n, e
+      | pos N, pos M, _, idp => inv (wprod-left.wprod-value.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M pi pj))
+      | neg (suc k), _, _, _ => absurd (serreWin.no-neg pi)
+      | pos N, neg (suc k), _, _ => absurd (serreWin.no-neg pj)
+  }
+
+-- | The Serre pairing at every level: `serreCup` in non-negative degrees, zero otherwise.
+\func cupAll.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) (i j n : Int) (e : i + j = n) : Pair.{u} (W.{u} P R) (W.{u} P R) (W.{u} P R) b i j n \elim i, j
+  | pos N, pos M => transport (\lam k => Pair.{u} (W.{u} P R) (W.{u} P R) (W.{u} P R) b (pos N) (pos M) k) e (serreCup.{u} P R N M b)
+  | pos N, neg (suc M) => ->*.zero (Smash.{u} (wl P R b (pos N)) (wl P R b (neg (suc M)))) (wl P R b n)
+  | neg (suc N), j => ->*.zero (Smash.{u} (wl P R b (neg (suc N))) (wl P R b j)) (wl P R b n)
+  \where {
+    \func wl.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) (k : Int) : Pointed.{u} => (W.{u} P R).level k b
+
+    \func extR.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) (N M : Nat) (n : Int)
+                   {f g : Smash.{u} (wl P R b (pos N)) (wl P R b (neg (suc M))) ->* wl P R b n} : f = g
+      => srcR-ext {wl P R b (pos N)} {wl P R b (neg (suc M))} {wl P R b n} {wl P R b (isuc n)} ((W.{u} P R).deloop n b) (\lam _ => idp)
+
+    \func extL.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) (N : Nat) (j n : Int)
+                   {f g : Smash.{u} (wl P R b (neg (suc N))) (wl P R b j) ->* wl P R b n} : f = g
+      => srcL-ext {wl P R b (neg (suc N))} {wl P R b j} {wl P R b n} {wl P R b (isuc n)} ((W.{u} P R).deloop n b) (\lam _ => idp)
+
+    \func left.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) (i j n : Int) (e : i + j = n)
+      : cupAll.{u} P R b i j n e = stepL.{u} (W.{u} P R) (W.{u} P R) (W.{u} P R) b i j n (cupAll.{u} P R b (isuc i) j (isuc n) (pairing.eL e)) \elim i, j, n, e
+      | pos N, pos M, _, idp => serreCup.left.{u} P R N M b
+          *> pmap (stepL.{u} (W.{u} P R) (W.{u} P R) (W.{u} P R) b (pos N) (pos M) (pos (N Nat.+ M)))
+                  (inv (serreWin.tr-id {\lam k => Pair.{u} (W.{u} P R) (W.{u} P R) (W.{u} P R) b (pos (suc N)) (pos M) k} (pairing.eL idp) (serreCup.{u} P R (suc N) M b)))
+      | pos N, neg (suc M), n, e => extR P R b N M n
+      | neg (suc N), j, n, e => extL P R b N j n
+
+    \func right.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) (i j n : Int) (e : i + j = n)
+      : cupAll.{u} P R b i j n e = stepR.{u} (W.{u} P R) (W.{u} P R) (W.{u} P R) b i j n (cupAll.{u} P R b i (isuc j) (isuc n) (pairing.eR e)) \elim i, j, n, e
+      | pos N, pos M, _, idp =>
+        inv (signNeg.twice.{u} {L.{u} P R N b} {L.{u} P R M b} {L.{u} P R (N Nat.+ M) b} {L.{u} P R (suc (N Nat.+ M)) b}
+                               ((W.{u} P R).deloop (pos (N Nat.+ M)) b) (odd (pos N)) (serreCup.{u} P R N M b))
+        *> pmap (signNeg {Smash.{u} (L.{u} P R N b) (L.{u} P R M b)} {L.{u} P R (N Nat.+ M) b} {L.{u} P R (suc (N Nat.+ M)) b}
+                         ((W.{u} P R).deloop (pos (N Nat.+ M)) b) (odd (pos N)))
+                (inv (stage-right.sign-bridge.{u} P R N (N Nat.+ M) b {L.{u} P R N b} {L.{u} P R M b} (serreCup.{u} P R N M b))
+                 *> serreCup.right.{u} P R N M b
+                 *> pmap (descR.{u} {L.{u} P R N b} {L.{u} P R M b} {L.{u} P R (suc M) b} {L.{u} P R (N Nat.+ M) b} {L.{u} P R (suc (N Nat.+ M)) b}
+                                    ((W.{u} P R).deloop (pos M) b) ((W.{u} P R).deloop (pos (N Nat.+ M)) b))
+                         (inv (serreWin.tr-id {\lam k => Pair.{u} (W.{u} P R) (W.{u} P R) (W.{u} P R) b (pos N) (pos (suc M)) k} (pairing.eR idp) (serreCup.{u} P R N (suc M) b))))
+      | pos N, neg (suc M), n, e => extR P R b N M n
+      | neg (suc N), j, n, e => extL P R b N j n
+  }
+
+-- | The Serre pairing as a high family, for any bounds.
+\func cupHigh.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) (I J : Int) : HighPairing.{u} (W.{u} P R) (W.{u} P R) (W.{u} P R) b I J \cowith
+  | hi i j n _ _ e => cupAll.{u} P R b i j n e
+  | hiL i j n _ _ _ e e' => cupAll.left.{u} P R b i j n e
+      *> pmap (\lam q => stepL.{u} (W.{u} P R) (W.{u} P R) (W.{u} P R) b i j n (cupAll.{u} P R b (isuc i) j (isuc n) q)) prop-pi
+  | hiR i j n _ _ _ e e' => cupAll.right.{u} P R b i j n e
+      *> pmap (\lam q => stepR.{u} (W.{u} P R) (W.{u} P R) (W.{u} P R) b i j n (cupAll.{u} P R b i (isuc j) (isuc n) q)) prop-pi
+
+-- | The stage products at every level cover the Serre pairing.
+\func stage-cup.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                    (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') (i j n : Int) (e : i + j = n)
+  : pairing-natural.Lhs {B} {SpCover.{u} (W.{u} P R) p} {SpCover.{u} (W.{u} P R) p'} {SpCover.{u} (W.{u} P R) (p + p')}
+                        {W.{u} P R} {W.{u} P R} {W.{u} P R} {b}
+                        {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))} (stageHigh.{u} P R b le1 le2 lc h1 h2)
+                        (SpCover.proj.{u} (W.{u} P R) p) (SpCover.proj.{u} (W.{u} P R) p') (SpCover.proj.{u} (W.{u} P R) (p + p')) i j n
+                        (pairing {B} {SpCover.{u} (W.{u} P R) p} {SpCover.{u} (W.{u} P R) p'} {SpCover.{u} (W.{u} P R) (p + p')} {b}
+                                 {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))} (stageHigh.{u} P R b le1 le2 lc h1 h2) i j n e)
+    = pairing-natural.Rhs {B} {SpCover.{u} (W.{u} P R) p} {SpCover.{u} (W.{u} P R) p'} {SpCover.{u} (W.{u} P R) (p + p')}
+                          {W.{u} P R} {W.{u} P R} {W.{u} P R} {b}
+                          {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))} (cupHigh.{u} P R b (pos (toNat (pos 2 - p))) (pos (toNat (pos 2 - p'))))
+                          (SpCover.proj.{u} (W.{u} P R) p) (SpCover.proj.{u} (W.{u} P R) p') (SpCover.proj.{u} (W.{u} P R) (p + p')) i j n
+                          (cupAll.{u} P R b i j n e)
+  => pairing-natural {B} {SpCover.{u} (W.{u} P R) p} {SpCover.{u} (W.{u} P R) p'} {SpCover.{u} (W.{u} P R) (p + p')}
+                     {W.{u} P R} {W.{u} P R} {W.{u} P R} {b}
+                     {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))} (stageHigh.{u} P R b le1 le2 lc h1 h2)
+                     (cupHigh.{u} P R b (pos (toNat (pos 2 - p))) (pos (toNat (pos 2 - p'))))
+                     (SpCover.proj.{u} (W.{u} P R) p) (SpCover.proj.{u} (W.{u} P R) p') (SpCover.proj.{u} (W.{u} P R) (p + p'))
+                     (\lam i j n pi pj e => high.{u} P R b le1 le2 lc h1 h2 i j n pi pj e) i j n e
+     *> pmap (pairing-natural.Rhs {B} {SpCover.{u} (W.{u} P R) p} {SpCover.{u} (W.{u} P R) p'} {SpCover.{u} (W.{u} P R) (p + p')}
+                                  {W.{u} P R} {W.{u} P R} {W.{u} P R} {b}
+                                  {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))} (cupHigh.{u} P R b (pos (toNat (pos 2 - p))) (pos (toNat (pos 2 - p'))))
+                                  (SpCover.proj.{u} (W.{u} P R) p) (SpCover.proj.{u} (W.{u} P R) p') (SpCover.proj.{u} (W.{u} P R) (p + p')) i j n)
+             (inv (pairing.unique {B} {W.{u} P R} {W.{u} P R} {W.{u} P R} {b} {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))}
+                                  (cupHigh.{u} P R b (pos (toNat (pos 2 - p))) (pos (toNat (pos 2 - p'))))
+                                  (cupAll.{u} P R b) (cupAll.left.{u} P R b) (cupAll.right.{u} P R b) (\lam i j n _ _ e => idp) i j n e))
+  \where {
+    \func high.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                   (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p')
+                   (i j n : Int) (pi : pos (toNat (pos 2 - p)) <= i) (pj : pos (toNat (pos 2 - p')) <= j) (e : i + j = n)
+      : pairing-natural.Lhs {B} {SpCover.{u} (W.{u} P R) p} {SpCover.{u} (W.{u} P R) p'} {SpCover.{u} (W.{u} P R) (p + p')}
+                            {W.{u} P R} {W.{u} P R} {W.{u} P R} {b}
+                            {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))} (stageHigh.{u} P R b le1 le2 lc h1 h2)
+                            (SpCover.proj.{u} (W.{u} P R) p) (SpCover.proj.{u} (W.{u} P R) p') (SpCover.proj.{u} (W.{u} P R) (p + p')) i j n
+                            (stageHigh.hiS.{u} P R b le1 le2 lc h1 h2 i j n pi pj e)
+        = pairing-natural.Rhs {B} {SpCover.{u} (W.{u} P R) p} {SpCover.{u} (W.{u} P R) p'} {SpCover.{u} (W.{u} P R) (p + p')}
+                              {W.{u} P R} {W.{u} P R} {W.{u} P R} {b}
+                              {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))} (cupHigh.{u} P R b (pos (toNat (pos 2 - p))) (pos (toNat (pos 2 - p'))))
+                              (SpCover.proj.{u} (W.{u} P R) p) (SpCover.proj.{u} (W.{u} P R) p') (SpCover.proj.{u} (W.{u} P R) (p + p')) i j n
+                              (cupAll.{u} P R b i j n e) \elim i, j, n, e
+      | pos N, pos M, _, idp => CoverSquare.mu.proj.{u} (SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M pi pj))
+      | neg (suc k), _, _, _ => absurd (serreWin.no-neg pi)
+      | pos N, neg (suc k), _, _ => absurd (serreWin.no-neg pj)
+  }
+
+-- | The signed stage projection into a window.
+\func jS.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {p q : Int} (le : p <= q)
+  : SpMap.{u} (SpCover.{u} (W.{u} P R) p) (Window.{u} (W.{u} P R) le)
+  => SpCof.proj.{u} {B} {SpCover.{u} (W.{u} P R) q} {SpCover.{u} (W.{u} P R) p} (SpCover.trans.{u} (W.{u} P R) le)

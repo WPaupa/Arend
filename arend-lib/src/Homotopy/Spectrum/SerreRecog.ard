@@ -1,0 +1,152 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat
+\import Algebra.Group.GroupHom
+\import Algebra.Monoid
+\import Arith.Int
+\import Arith.Nat
+\import Category (Iso)
+\import Equiv
+\import Homotopy.EilenbergMacLane.Definition (K)
+\import Homotopy.EilenbergMacLane.HomotopyGroups (PiGroup_K)
+\import Homotopy.EilenbergMacLane.Loop (K-loopEquiv, K-loopUnit)
+\import Homotopy.EilenbergMacLane.Representability (K-classifier)
+\import Homotopy.HLevel
+\import Homotopy.HomotopyGroup
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Cover
+\import Homotopy.Spectrum.EilenbergMacLane
+\import Homotopy.Spectrum.Layer
+\import Homotopy.Spectrum.Triangle (SpCof)
+\import Logic
+\import Logic.Unique (isSet)
+\import Paths
+\import Set
+
+\open PointedEquiv (∘~)
+\open EMSpectrum.recognize (emCast)
+
+-- | Recognition in degree zero, closures §4.2: the coefficient with stage representative $s$ goes to $j(s)$.
+\lemma rec-bottom.{u} {B : \Type u} (X : Spectrum.{u} B) (Q : Nat) (b : B) (g : Layer.coeff.{u} X (neg Q) b)
+                     (s : (SpCover.{u} X (neg Q)).level (pos Q) b) (e0 : pos Q + neg Q = pos 0)
+                     (hs : piGroupMap 1 ((SpCover.proj.{u} X (neg Q)).map (pos (suc (suc Q))) b) (in0 ((Spectrum.double (SpCover.{u} X (neg Q)) (pos Q) b).map.1 s)) = g)
+  : ((Layer.recognize.{u} X (neg Q)).map (pos Q) b).1 ((emCast (Layer.coeff.{u} X (neg Q) b) (inv e0)).1 g) = (Layer.j.{u} X (neg Q) (pos Q) b).1 s
+  => TruncP.remove (\lam p p' => layer-set.{u} X Q b e0 _ _ p p')
+       (transport (\lam T => T) (Trunc0.equality _ _)
+         (Spectrum.Pi0.equiv-inj (Layer.{u} X (neg Q)) (pos Q) b
+           (s1.{u} X Q b g e0 *> s2.{u} X Q b g e0 *> s3.{u} X Q b g e0 *> s4.{u} X Q b g e0 *> s5.{u} X Q b g *> s6.{u} X Q b g s hs *> s7.{u} X Q b s)))
+  \where {
+    \func EU.{u} {B : \Type u} (X : Spectrum.{u} B) (Q : Nat) (b : B) : Pointed.{u}
+      => (Spectrum.shift (neg Q) (EMSpectrum.{u} (Layer.coeff.{u} X (neg Q)))).level (pos (suc (suc Q))) b
+
+    \func LN.{u} {B : \Type u} (X : Spectrum.{u} B) (Q : Nat) (b : B) : Pointed.{u} => (Layer.{u} X (neg Q)).level (pos (suc (suc Q))) b
+
+    \func K2.{u} {B : \Type u} (X : Spectrum.{u} B) (Q : Nat) (b : B) : Pointed.{u} => K (AbGroup.toCGroup (Layer.coeff.{u} X (neg Q) b)) 2
+
+    \func lq0 (Q : Nat) : Spectrum.lowest (neg Q) + neg Q = pos 2 => EMSpectrum.recognize.lq (neg Q) (Spectrum.lowest (neg Q)) (Layer.base-deg (neg Q)) 0
+
+    \func dU.{u} {B : \Type u} (X : Spectrum.{u} B) (Q : Nat) (b : B) (e0 : pos Q + neg Q = pos 0) (g : Layer.coeff.{u} X (neg Q) b)
+      : pi 2 (EU.{u} X Q b)
+      => in0 ((Spectrum.double (Spectrum.shift (neg Q) (EMSpectrum.{u} (Layer.coeff.{u} X (neg Q)))) (pos Q) b).map.1 ((emCast (Layer.coeff.{u} X (neg Q) b) (inv e0)).1 g))
+
+    \func s1.{u} {B : \Type u} (X : Spectrum.{u} B) (Q : Nat) (b : B) (g : Layer.coeff.{u} X (neg Q) b) (e0 : pos Q + neg Q = pos 0)
+      : in0 ((Spectrum.double (Layer.{u} X (neg Q)) (pos Q) b).map.1 (((Layer.recognize.{u} X (neg Q)).map (pos Q) b).1 ((emCast (Layer.coeff.{u} X (neg Q) b) (inv e0)).1 g)))
+        = piMap 2 {EU.{u} X Q b} {LN.{u} X Q b} ((Layer.recognize.{u} X (neg Q)).map (pos (suc (suc Q))) b) (dU.{u} X Q b e0 g)
+      => pmap in0 (s1a.{u} X Q b g e0) *> s1b.{u} X Q b g e0
+
+    \func s1a.{u} {B : \Type u} (X : Spectrum.{u} B) (Q : Nat) (b : B) (g : Layer.coeff.{u} X (neg Q) b) (e0 : pos Q + neg Q = pos 0)
+      : (Spectrum.double (Layer.{u} X (neg Q)) (pos Q) b).map.1 (((Layer.recognize.{u} X (neg Q)).map (pos Q) b).1 ((emCast (Layer.coeff.{u} X (neg Q) b) (inv e0)).1 g))
+        = (Loop-Func {Loop ((Spectrum.shift (neg Q) (EMSpectrum.{u} (Layer.coeff.{u} X (neg Q)))).level (isuc (isuc (pos Q))) b)} {Loop ((Layer.{u} X (neg Q)).level (isuc (isuc (pos Q))) b)}
+             (Loop-Func {(Spectrum.shift (neg Q) (EMSpectrum.{u} (Layer.coeff.{u} X (neg Q)))).level (isuc (isuc (pos Q))) b} {(Layer.{u} X (neg Q)).level (isuc (isuc (pos Q))) b}
+                        ((Layer.recognize.{u} X (neg Q)).map (isuc (isuc (pos Q))) b))).1
+            ((Spectrum.double (Spectrum.shift (neg Q) (EMSpectrum.{u} (Layer.coeff.{u} X (neg Q)))) (pos Q) b).map.1 ((emCast (Layer.coeff.{u} X (neg Q) b) (inv e0)).1 g))
+      => Spectrum.Pi0.double-square {B} {Spectrum.shift (neg Q) (EMSpectrum.{u} (Layer.coeff.{u} X (neg Q)))} {Layer.{u} X (neg Q)}
+                                    (Layer.recognize.{u} X (neg Q)) (pos Q) b ((emCast (Layer.coeff.{u} X (neg Q) b) (inv e0)).1 g)
+
+    \func s1b.{u} {B : \Type u} (X : Spectrum.{u} B) (Q : Nat) (b : B) (g : Layer.coeff.{u} X (neg Q) b) (e0 : pos Q + neg Q = pos 0)
+      : in0 ((Loop-Func {Loop ((Spectrum.shift (neg Q) (EMSpectrum.{u} (Layer.coeff.{u} X (neg Q)))).level (isuc (isuc (pos Q))) b)} {Loop ((Layer.{u} X (neg Q)).level (isuc (isuc (pos Q))) b)}
+               (Loop-Func {(Spectrum.shift (neg Q) (EMSpectrum.{u} (Layer.coeff.{u} X (neg Q)))).level (isuc (isuc (pos Q))) b} {(Layer.{u} X (neg Q)).level (isuc (isuc (pos Q))) b}
+                          ((Layer.recognize.{u} X (neg Q)).map (isuc (isuc (pos Q))) b))).1
+              ((Spectrum.double (Spectrum.shift (neg Q) (EMSpectrum.{u} (Layer.coeff.{u} X (neg Q)))) (pos Q) b).map.1 ((emCast (Layer.coeff.{u} X (neg Q) b) (inv e0)).1 g)))
+        = piMap 2 {EU.{u} X Q b} {LN.{u} X Q b} ((Layer.recognize.{u} X (neg Q)).map (pos (suc (suc Q))) b) (dU.{u} X Q b e0 g)
+      => idp
+
+    \func s2.{u} {B : \Type u} (X : Spectrum.{u} B) (Q : Nat) (b : B) (g : Layer.coeff.{u} X (neg Q) b) (e0 : pos Q + neg Q = pos 0)
+      : piMap 2 {EU.{u} X Q b} {LN.{u} X Q b} ((Layer.recognize.{u} X (neg Q)).map (pos (suc (suc Q))) b) (dU.{u} X Q b e0 g)
+        = piMap 2 {EU.{u} X Q b} {LN.{u} X Q b} (EMSpectrum.recognize.hiR (Layer.{u} X (neg Q)) (Layer.coeff.{u} X (neg Q)) (neg Q) (Spectrum.lowest (neg Q)) (Layer.base-deg (neg Q))
+                                                                  (Layer.trunc.{u} X (neg Q)) (Layer.phi.{u} X (neg Q)) 0 b) (dU.{u} X Q b e0 g)
+      => pmap (\lam (h : EU.{u} X Q b ->* LN.{u} X Q b) => piMap 2 {EU.{u} X Q b} {LN.{u} X Q b} h (dU.{u} X Q b e0 g))
+              (SpMap.fromAboveNat.high-eq {B} {Spectrum.shift (neg Q) (EMSpectrum.{u} (Layer.coeff.{u} X (neg Q)))} {Layer.{u} X (neg Q)} (Spectrum.lowest (neg Q))
+                                          (EMSpectrum.recognize.hiR (Layer.{u} X (neg Q)) (Layer.coeff.{u} X (neg Q)) (neg Q) (Spectrum.lowest (neg Q)) (Layer.base-deg (neg Q))
+                                                                    (Layer.trunc.{u} X (neg Q)) (Layer.phi.{u} X (neg Q)))
+                                          (EMSpectrum.recognize.sqK (Layer.{u} X (neg Q)) (Layer.coeff.{u} X (neg Q)) (neg Q) (Spectrum.lowest (neg Q)) (Layer.base-deg (neg Q))
+                                                                    (Layer.trunc.{u} X (neg Q)) (Layer.phi.{u} X (neg Q)) (Layer.compat.{u} X (neg Q))) 0 b)
+
+    \func s3.{u} {B : \Type u} (X : Spectrum.{u} B) (Q : Nat) (b : B) (g : Layer.coeff.{u} X (neg Q) b) (e0 : pos Q + neg Q = pos 0)
+      : piMap 2 {EU.{u} X Q b} {LN.{u} X Q b} (EMSpectrum.recognize.hiR (Layer.{u} X (neg Q)) (Layer.coeff.{u} X (neg Q)) (neg Q) (Spectrum.lowest (neg Q)) (Layer.base-deg (neg Q))
+                                                                (Layer.trunc.{u} X (neg Q)) (Layer.phi.{u} X (neg Q)) 0 b) (dU.{u} X Q b e0 g)
+        = piMap 2 {K2.{u} X Q b} {LN.{u} X Q b} (EMSpectrum.recognize.hiR.KR (Layer.{u} X (neg Q)) (Layer.coeff.{u} X (neg Q)) (neg Q) (Spectrum.lowest (neg Q)) (Layer.base-deg (neg Q))
+                                                                   (Layer.trunc.{u} X (neg Q)) (Layer.phi.{u} X (neg Q)) 0 b)
+                  (piMap 2 {EU.{u} X Q b} {K2.{u} X Q b} (emCast (Layer.coeff.{u} X (neg Q) b) (lq0 Q)) (dU.{u} X Q b e0 g))
+      => piMap-comp 2 {EU.{u} X Q b} {K2.{u} X Q b} {LN.{u} X Q b}
+           (EMSpectrum.recognize.hiR.KR (Layer.{u} X (neg Q)) (Layer.coeff.{u} X (neg Q)) (neg Q) (Spectrum.lowest (neg Q)) (Layer.base-deg (neg Q))
+                                        (Layer.trunc.{u} X (neg Q)) (Layer.phi.{u} X (neg Q)) 0 b)
+           (emCast (Layer.coeff.{u} X (neg Q) b) (lq0 Q)) (dU.{u} X Q b e0 g)
+
+    \func s4.{u} {B : \Type u} (X : Spectrum.{u} B) (Q : Nat) (b : B) (g : Layer.coeff.{u} X (neg Q) b) (e0 : pos Q + neg Q = pos 0)
+      : piMap 2 {K2.{u} X Q b} {LN.{u} X Q b} (EMSpectrum.recognize.hiR.KR (Layer.{u} X (neg Q)) (Layer.coeff.{u} X (neg Q)) (neg Q) (Spectrum.lowest (neg Q)) (Layer.base-deg (neg Q))
+                                                                 (Layer.trunc.{u} X (neg Q)) (Layer.phi.{u} X (neg Q)) 0 b)
+                (piMap 2 {EU.{u} X Q b} {K2.{u} X Q b} (emCast (Layer.coeff.{u} X (neg Q) b) (lq0 Q)) (dU.{u} X Q b e0 g))
+        = piMap 2 {K2.{u} X Q b} {LN.{u} X Q b} (EMSpectrum.recognize.hiR.KR (Layer.{u} X (neg Q)) (Layer.coeff.{u} X (neg Q)) (neg Q) (Spectrum.lowest (neg Q)) (Layer.base-deg (neg Q))
+                                                                   (Layer.trunc.{u} X (neg Q)) (Layer.phi.{u} X (neg Q)) 0 b)
+                  (PiGroup_K.hom {AbGroup.toCGroup (Layer.coeff.{u} X (neg Q) b)} 1 g)
+      => pmap (piMap 2 {K2.{u} X Q b} {LN.{u} X Q b} (EMSpectrum.recognize.hiR.KR (Layer.{u} X (neg Q)) (Layer.coeff.{u} X (neg Q)) (neg Q) (Spectrum.lowest (neg Q)) (Layer.base-deg (neg Q))
+                                                                         (Layer.trunc.{u} X (neg Q)) (Layer.phi.{u} X (neg Q)) 0 b))
+              (gen.{u} (Layer.coeff.{u} X (neg Q)) b e0 (isuc_+ (pos Q) (neg Q)) (isuc_+ (pos (suc Q)) (neg Q)) (lq0 Q) g)
+
+    \func s5.{u} {B : \Type u} (X : Spectrum.{u} B) (Q : Nat) (b : B) (g : Layer.coeff.{u} X (neg Q) b)
+      : piMap 2 {K2.{u} X Q b} {LN.{u} X Q b} (EMSpectrum.recognize.hiR.KR (Layer.{u} X (neg Q)) (Layer.coeff.{u} X (neg Q)) (neg Q) (Spectrum.lowest (neg Q)) (Layer.base-deg (neg Q))
+                                                                 (Layer.trunc.{u} X (neg Q)) (Layer.phi.{u} X (neg Q)) 0 b)
+                (PiGroup_K.hom {AbGroup.toCGroup (Layer.coeff.{u} X (neg Q) b)} 1 g)
+        = Iso.f {Layer.phi.{u} X (neg Q) 0 b} g
+      => pmap (\lam (c : GroupHom (AbGroup.toCGroup (Layer.coeff.{u} X (neg Q) b)) (PiGroup 1 (LN.{u} X Q b))) => c g)
+              (EMSpectrum.recognize.hiR.KR-class (Layer.{u} X (neg Q)) (Layer.coeff.{u} X (neg Q)) (neg Q) (Spectrum.lowest (neg Q)) (Layer.base-deg (neg Q))
+                                                 (Layer.trunc.{u} X (neg Q)) (Layer.phi.{u} X (neg Q)) 0 b)
+
+    \func s6.{u} {B : \Type u} (X : Spectrum.{u} B) (Q : Nat) (b : B) (g : Layer.coeff.{u} X (neg Q) b) (s : (SpCover.{u} X (neg Q)).level (pos Q) b)
+                 (hs : piGroupMap 1 ((SpCover.proj.{u} X (neg Q)).map (pos (suc (suc Q))) b) (in0 ((Spectrum.double (SpCover.{u} X (neg Q)) (pos Q) b).map.1 s)) = g)
+      : Iso.f {Layer.phi.{u} X (neg Q) 0 b} g = Layer.jPi.{u} X (neg Q) 0 b (in0 ((Spectrum.double (SpCover.{u} X (neg Q)) (pos Q) b).map.1 s))
+      => pmap (Layer.jPi.{u} X (neg Q) 0 b) (inv (pmap (Iso.hinv {Layer.projIso.{u} X (neg Q) 0 b}) hs)
+                                               *> QEquiv.ret_f {GroupCat.equivOfIso (Layer.projIso.{u} X (neg Q) 0 b)} (in0 ((Spectrum.double (SpCover.{u} X (neg Q)) (pos Q) b).map.1 s)))
+
+    \func s7.{u} {B : \Type u} (X : Spectrum.{u} B) (Q : Nat) (b : B) (s : (SpCover.{u} X (neg Q)).level (pos Q) b)
+      : Layer.jPi.{u} X (neg Q) 0 b (in0 ((Spectrum.double (SpCover.{u} X (neg Q)) (pos Q) b).map.1 s))
+        = in0 ((Spectrum.double (Layer.{u} X (neg Q)) (pos Q) b).map.1 ((Layer.j.{u} X (neg Q) (pos Q) b).1 s))
+      => inv (pmap in0 (Spectrum.Pi0.double-square {B} {SpCover.{u} X (neg Q)} {Layer.{u} X (neg Q)}
+                                                   (SpCof.proj.{u} {B} {SpCover.{u} X (isuc (neg Q))} {SpCover.{u} X (neg Q)} (SpCover.step.{u} X (neg Q))) (pos Q) b s))
+
+    \lemma layer-set.{u} {B : \Type u} (X : Spectrum.{u} B) (Q : Nat) (b : B) (e0 : pos Q + neg Q = pos 0) : isSet ((Layer.{u} X (neg Q)).level (pos Q) b)
+      => \lam x x' p p' => ToProp.fromProp (SpCover.layer-level.{u} X (neg Q) (pos Q) 0 e0 b x x') p p'
+
+    -- | The double delooping of a degree-zero EM point represents the generator class.
+    \lemma gen.{u} {B : \Type u} (L : B -> AbGroup.{u}) (b : B) {x x1 x2 : Int} (ex : x = pos 0) (c1 : isuc x = x1) (c2 : isuc x1 = x2) (q : x2 = pos 2) (g : L b)
+      : piMap 2 {EMLevel (L b) x2} {K (AbGroup.toCGroup (L b)) 2} (emCast (L b) q)
+              (in0 ((loopEquiv (loopEquiv (Spectrum.cast (EMSpectrum L) c2 b) ∘~ EMSpectrum.deloop (L b) x1) ∘~ (loopEquiv (Spectrum.cast (EMSpectrum L) c1 b) ∘~ EMSpectrum.deloop (L b) x)).map.1
+                      ((emCast (L b) (inv ex)).1 g)))
+        = PiGroup_K.hom {AbGroup.toCGroup (L b)} 1 g \elim x, x1, x2, ex, c1, c2
+      | _, _, _, idp, idp, idp => pmap (\lam r => piMap 2 {K (AbGroup.toCGroup (L b)) 2} {K (AbGroup.toCGroup (L b)) 2} (emCast (L b) r)
+                                                 (in0 ((loopEquiv (loopEquiv (PointedEquiv.id {K (AbGroup.toCGroup (L b)) 2}) ∘~ K-loopEquiv {AbGroup.toCGroup (L b)} 1)
+                                                         ∘~ (loopEquiv (PointedEquiv.id {K (AbGroup.toCGroup (L b)) 1}) ∘~ K-loopEquiv {AbGroup.toCGroup (L b)} 0)).map.1 g)))
+                                       (prop-pi {pos 2 = pos 2} {q} {idp})
+          *> gen0.{u} {K (AbGroup.toCGroup (L b)) 0} {K (AbGroup.toCGroup (L b)) 1} {K (AbGroup.toCGroup (L b)) 2}
+                  (K-loopEquiv {AbGroup.toCGroup (L b)} 0) (K-loopEquiv {AbGroup.toCGroup (L b)} 1) g
+
+    \lemma gen0.{u} {Y0 Y1 Y2 : Pointed.{u}} (e0 : PointedEquiv Y0 (Loop Y1)) (e1 : PointedEquiv Y1 (Loop Y2)) (y : Y0)
+      : piMap 2 (->*.id {Y2}) (in0 ((loopEquiv (loopEquiv (PointedEquiv.id {Y2}) ∘~ e1) ∘~ (loopEquiv (PointedEquiv.id {Y1}) ∘~ e0)).map.1 y))
+        = in0 ((omegaShift 1 Y2).1 ((Loop-Func e1.map).1 (e0.map.1 y)))
+      => piMap-id 2 {Y2} _
+         *> pmap in0 (pmap (Loop-Func {Y1} {Loop Y2} (Loop-Func (->*.id {Y2}) ->*.∘* e1.map)).1 (->*.happly (Loop-Func-id {Y1}) (e0.map.1 y))
+                      *> ->*.happly (pmap (Loop-Func {Y1} {Loop Y2}) (pmap (->*.∘* e1.map) (Loop-Func-id {Y2}))) (e0.map.1 y)
+                      *> inv (->*.happly (Loop-Func-id {Loop Y2}) ((Loop-Func e1.map).1 (e0.map.1 y))))
+  }

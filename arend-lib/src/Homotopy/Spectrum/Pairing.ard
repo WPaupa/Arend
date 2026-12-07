@@ -1,15 +1,16 @@
 \import Algebra.Group.Pairing
 \import Algebra.Ring
 \import Arith.Int
+\import Data.Bool
 \import Equiv
 \import Homotopy.Cohomology.Smash (smashCup)
 \import Homotopy.EckmannHilton
+\import Homotopy.EilenbergMacLane.Algebra (deloopNeg, deloopNeg*)
 \import Homotopy.EilenbergMacLane.Cup (K-cup)
 \import Homotopy.EilenbergMacLane.Definition (K)
 \import Homotopy.EilenbergMacLane.Loop (K-loopEquiv, K-loopUnit)
 \import Homotopy.EilenbergMacLane.GradedComm (K-cup-loop-right)
 \import Homotopy.EilenbergMacLane.Mapping (K-homogenExt, K-mapLoop, K-sign)
-\import Homotopy.FiberSequence (loopInv)
 \import Homotopy.Loop
 \import Homotopy.Pointed
 \import Homotopy.Pointed.Mapping
@@ -18,6 +19,7 @@
 \import Homotopy.Spectrum.EilenbergMacLane
 \import Homotopy.Spectrum.Section
 \import Paths
+\import Paths.Meta
 \import Paths.Square (interchange \as square-interchange)
 
 \open ->* (∘*)
@@ -71,7 +73,7 @@
 -- | The left descent $F(\Phi)(x,y) = e_Z^{-1}(s \mapsto \Phi(e_X(x)(s), y))$, closures X2.2.
 \sfunc descL.{u} {X X' Y Z Z' : Pointed.{u}} (eX : PointedEquiv X (Loop X')) (eZ : PointedEquiv Z (Loop Z')) (F : Smash X' Y ->* Z') : Smash X Y ->* Z
   => QEquiv.ret {Smash.adjunction} (loopAdj eX eZ (Smash.adjunction F))
-  \where
+  \where {
     \func pt.{u} {X X' Y Z Z' : Pointed.{u}} (eX : PointedEquiv X (Loop X')) (eZ : PointedEquiv Z (Loop Z')) (F : Smash X' Y ->* Z') (x : X) (y : Y)
       : eZ.map.1 ((descL eX eZ F).1 (Smash.proj.1 (x, y)))
         = loopMap (\lam u => F.1 (Smash.proj.1 (u, y))) (pmap (\lam (g : Map* Y Z') => g.1 y) (Smash.adjunction F).2) (eX.map.1 x)
@@ -79,16 +81,150 @@
          *> pmap (\lam (G : X ->* Map* Y Z) => eZ.map.1 ((G.1 x).1 y)) (QEquiv.f_sec {Smash.adjunction {X} {Y} {Z}} (loopAdj eX eZ (Smash.adjunction F)))
          *> loopAdj.pt eX eZ (Smash.adjunction F) x y
 
+    -- | Postcomposition with a map $c$ with delooping square $e_{Z_1} c = \Omega c' \, e_Z$.
+    \func post.{u} {X X' Y Z Z' Z1 Z1' Z1'' : Pointed.{u}} (eX : PointedEquiv X (Loop X')) (eZ : PointedEquiv Z (Loop Z'))
+                   (eZ1 : PointedEquiv Z1 (Loop Z1')) (eZ1' : PointedEquiv Z1' (Loop Z1'')) (c : Z ->* Z1) (c' : Z' ->* Z1')
+                   (sq : eZ1.map ∘* c = Loop-Func c' ∘* eZ.map) (F : Smash X' Y ->* Z')
+      : c ∘* descL eX eZ F = descL eX eZ1 (c' ∘* F)
+      => smashExt eZ1 \lam x y => IsEquiv.isInj eZ1.map-isEquiv
+           (->*.happly sq ((descL eX eZ F).1 (Smash.proj.1 (x, y)))
+            *> pmap (loopMap c'.1 c'.2) (pt eX eZ F x y)
+            *> inv (loopMap.comp (\lam u => F.1 (Smash.proj.1 (u, y))) (pmap (\lam (g : Map* Y Z') => g.1 y) (Smash.adjunction F).2) c'.1 c'.2 (eX.map.1 x))
+            *> loopMap-deloop eZ1' {\lam u => c'.1 (F.1 (Smash.proj.1 (u, y)))} _ _ (eX.map.1 x)
+            *> inv (pt eX eZ1 (c' ∘* F) x y))
+
+    -- | Precomposition with $a \wedge b$, where $a$ has delooping square $e_X a = \Omega a' \, e_{X_1}$.
+    \func pre.{u} {X X1 X' X1' Y Y1 Z Z' Z'' : Pointed.{u}} (eX : PointedEquiv X (Loop X')) (eX1 : PointedEquiv X1 (Loop X1'))
+                  (eZ : PointedEquiv Z (Loop Z')) (eZ' : PointedEquiv Z' (Loop Z'')) (a : X1 ->* X) (a' : X1' ->* X')
+                  (sq : eX.map ∘* a = Loop-Func a' ∘* eX1.map) (b : Y1 ->* Y) (F : Smash X' Y ->* Z')
+      : descL eX eZ F ∘* Smash.map a b = descL eX1 eZ (F ∘* Smash.map a' b)
+      => smashExt eZ \lam x y => IsEquiv.isInj eZ.map-isEquiv
+           (pt eX eZ F (a.1 x) (b.1 y)
+            *> pmap (loopMap (\lam u => F.1 (Smash.proj.1 (u, b.1 y))) (pmap (\lam (g : Map* Y Z') => g.1 (b.1 y)) (Smash.adjunction F).2)) (->*.happly sq x)
+            *> inv (loopMap.comp a'.1 a'.2 (\lam u => F.1 (Smash.proj.1 (u, b.1 y))) (pmap (\lam (g : Map* Y Z') => g.1 (b.1 y)) (Smash.adjunction F).2) (eX1.map.1 x))
+            *> loopMap-deloop eZ' {\lam u => F.1 (Smash.proj.1 (a'.1 u, b.1 y))} _ _ (eX1.map.1 x)
+            *> inv (pt eX1 eZ (F ∘* Smash.map a' b) x y))
+
+    -- | Precomposition with $1 \wedge b$.
+    \func preR.{u} {X X' Y Y1 Z Z' Z'' : Pointed.{u}} (eX : PointedEquiv X (Loop X')) (eZ : PointedEquiv Z (Loop Z')) (eZ' : PointedEquiv Z' (Loop Z''))
+                   (b : Y1 ->* Y) (F : Smash X' Y ->* Z')
+      : descL eX eZ F ∘* Smash.map (->*.id {X}) b = descL eX eZ (F ∘* Smash.map (->*.id {X'}) b)
+      => smashExt eZ \lam x y => IsEquiv.isInj eZ.map-isEquiv
+           (pt eX eZ F x (b.1 y)
+            *> loopMap-deloop eZ' {\lam u => F.1 (Smash.proj.1 (u, b.1 y))} _ _ (eX.map.1 x)
+            *> inv (pt eX eZ (F ∘* Smash.map (->*.id {X'}) b) x y))
+
+    -- | $L(\nu F) = \nu L(F)$.
+    \func neg.{u} {X X' Y Z Z' Z'' : Pointed.{u}} (eX : PointedEquiv X (Loop X')) (eZ : PointedEquiv Z (Loop Z')) (eZ' : PointedEquiv Z' (Loop Z''))
+                  (F : Smash X' Y ->* Z')
+      : descL eX eZ (deloopNeg* eZ' F) = deloopNeg* eZ (descL eX eZ F)
+      => smashExt eZ \lam x y => IsEquiv.isInj eZ.map-isEquiv
+           (pt eX eZ (deloopNeg* eZ' F) x y
+            *> loopMap-deloop eZ' {\lam u => deloopNeg eZ' (F.1 (Smash.proj.1 (u, y)))} _ (pmap (deloopNeg eZ') (pmap (\lam (g : Map* Y Z') => g.1 y) (Smash.adjunction F).2) *> (deloopNeg* eZ' ->*.id).2) (eX.map.1 x)
+            *> loopMap.comp (\lam u => F.1 (Smash.proj.1 (u, y))) (pmap (\lam (g : Map* Y Z') => g.1 y) (Smash.adjunction F).2)
+                            (deloopNeg* eZ' ->*.id).1 (deloopNeg* eZ' ->*.id).2 (eX.map.1 x)
+            *> deloopNeg.loop eZ' _
+            *> pmap inv (inv (pt eX eZ F x y))
+            *> inv (deloopNeg.map eZ ((descL eX eZ F).1 (Smash.proj.1 (x, y)))))
+  }
+
 -- | The right descent $G(\Psi)(x,y) = e_Z^{-1}(t \mapsto \Psi(x, e_Y(y)(t)))$ (unsigned), closures X2.2.
 \sfunc descR.{u} {X Y Y' Z Z' : Pointed.{u}} (eY : PointedEquiv Y (Loop Y')) (eZ : PointedEquiv Z (Loop Z')) (F : Smash X Y' ->* Z') : Smash X Y ->* Z
   => adjR.ret (loopAdj eY eZ (adjR F))
-  \where
+  \where {
     \func pt.{u} {X Y Y' Z Z' : Pointed.{u}} (eY : PointedEquiv Y (Loop Y')) (eZ : PointedEquiv Z (Loop Z')) (F : Smash X Y' ->* Z') (x : X) (y : Y)
       : eZ.map.1 ((descR eY eZ F).1 (Smash.proj.1 (x, y)))
         = loopMap (\lam v => F.1 (Smash.proj.1 (x, v))) ((Smash.adjunction F).1 x).2 (eY.map.1 y)
       => pmap (\lam (h : Smash X Y ->* Z) => eZ.map.1 (h.1 (Smash.proj.1 (x, y)))) (\peval descR eY eZ F)
          *> pmap (\lam (G : Y ->* Map* X Z) => eZ.map.1 ((G.1 y).1 x)) (adjR.sec (loopAdj eY eZ (adjR F)))
          *> loopAdj.pt eY eZ (adjR F) y x
+
+    \func post.{u} {X Y Y' Z Z' Z1 Z1' Z1'' : Pointed.{u}} (eY : PointedEquiv Y (Loop Y')) (eZ : PointedEquiv Z (Loop Z'))
+                   (eZ1 : PointedEquiv Z1 (Loop Z1')) (eZ1' : PointedEquiv Z1' (Loop Z1'')) (c : Z ->* Z1) (c' : Z' ->* Z1')
+                   (sq : eZ1.map ∘* c = Loop-Func c' ∘* eZ.map) (F : Smash X Y' ->* Z')
+      : c ∘* descR eY eZ F = descR eY eZ1 (c' ∘* F)
+      => smashExt eZ1 \lam x y => IsEquiv.isInj eZ1.map-isEquiv
+           (->*.happly sq ((descR eY eZ F).1 (Smash.proj.1 (x, y)))
+            *> pmap (loopMap c'.1 c'.2) (pt eY eZ F x y)
+            *> inv (loopMap.comp (\lam v => F.1 (Smash.proj.1 (x, v))) ((Smash.adjunction F).1 x).2 c'.1 c'.2 (eY.map.1 y))
+            *> loopMap-deloop eZ1' {\lam v => c'.1 (F.1 (Smash.proj.1 (x, v)))} _ _ (eY.map.1 y)
+            *> inv (pt eY eZ1 (c' ∘* F) x y))
+
+    -- | Precomposition with $a \wedge b$, where $b$ has delooping square $e_Y b = \Omega b' \, e_{Y_1}$.
+    \func pre.{u} {X X1 Y Y1 Y' Y1' Z Z' Z'' : Pointed.{u}} (eY : PointedEquiv Y (Loop Y')) (eY1 : PointedEquiv Y1 (Loop Y1'))
+                  (eZ : PointedEquiv Z (Loop Z')) (eZ' : PointedEquiv Z' (Loop Z'')) (a : X1 ->* X) (b : Y1 ->* Y) (b' : Y1' ->* Y')
+                  (sq : eY.map ∘* b = Loop-Func b' ∘* eY1.map) (F : Smash X Y' ->* Z')
+      : descR eY eZ F ∘* Smash.map a b = descR eY1 eZ (F ∘* Smash.map a b')
+      => smashExt eZ \lam x y => IsEquiv.isInj eZ.map-isEquiv
+           (pt eY eZ F (a.1 x) (b.1 y)
+            *> pmap (loopMap (\lam v => F.1 (Smash.proj.1 (a.1 x, v))) ((Smash.adjunction F).1 (a.1 x)).2) (->*.happly sq y)
+            *> inv (loopMap.comp b'.1 b'.2 (\lam v => F.1 (Smash.proj.1 (a.1 x, v))) ((Smash.adjunction F).1 (a.1 x)).2 (eY1.map.1 y))
+            *> loopMap-deloop eZ' {\lam v => F.1 (Smash.proj.1 (a.1 x, b'.1 v))} _ _ (eY1.map.1 y)
+            *> inv (pt eY1 eZ (F ∘* Smash.map a b') x y))
+
+    -- | Precomposition with $a \wedge 1$.
+    \func preL.{u} {X X1 Y Y' Z Z' Z'' : Pointed.{u}} (eY : PointedEquiv Y (Loop Y')) (eZ : PointedEquiv Z (Loop Z')) (eZ' : PointedEquiv Z' (Loop Z''))
+                   (a : X1 ->* X) (F : Smash X Y' ->* Z')
+      : descR eY eZ F ∘* Smash.map a (->*.id {Y}) = descR eY eZ (F ∘* Smash.map a (->*.id {Y'}))
+      => smashExt eZ \lam x y => IsEquiv.isInj eZ.map-isEquiv
+           (pt eY eZ F (a.1 x) y
+            *> loopMap-deloop eZ' {\lam v => F.1 (Smash.proj.1 (a.1 x, v))} _ _ (eY.map.1 y)
+            *> inv (pt eY eZ (F ∘* Smash.map a (->*.id {Y'})) x y))
+
+    \func neg.{u} {X Y Y' Z Z' Z'' : Pointed.{u}} (eY : PointedEquiv Y (Loop Y')) (eZ : PointedEquiv Z (Loop Z')) (eZ' : PointedEquiv Z' (Loop Z''))
+                  (F : Smash X Y' ->* Z')
+      : descR eY eZ (deloopNeg* eZ' F) = deloopNeg* eZ (descR eY eZ F)
+      => smashExt eZ \lam x y => IsEquiv.isInj eZ.map-isEquiv
+           (pt eY eZ (deloopNeg* eZ' F) x y
+            *> loopMap-deloop eZ' {\lam v => deloopNeg eZ' (F.1 (Smash.proj.1 (x, v)))} _ (pmap (deloopNeg eZ') ((Smash.adjunction F).1 x).2 *> (deloopNeg* eZ' ->*.id).2) (eY.map.1 y)
+            *> loopMap.comp (\lam v => F.1 (Smash.proj.1 (x, v))) ((Smash.adjunction F).1 x).2
+                            (deloopNeg* eZ' ->*.id).1 (deloopNeg* eZ' ->*.id).2 (eY.map.1 y)
+            *> deloopNeg.loop eZ' _
+            *> pmap inv (inv (pt eY eZ F x y))
+            *> inv (deloopNeg.map eZ ((descR eY eZ F).1 (Smash.proj.1 (x, y)))))
+  }
+
+-- | $\nu^{s}$ applied to a map into a delooped type, $\nu = e^{-1} \circ \mathrm{inv} \circ e$.
+\func signNeg {X Z W : Pointed} (e : PointedEquiv Z (Loop W)) (s : Bool) (f : X ->* Z) : X ->* Z \elim s
+  | false => f
+  | true => deloopNeg* e f
+  \where {
+    \func eval {X Z W : Pointed} (e : PointedEquiv Z (Loop W)) (s : Bool) (f : X ->* Z) (x : X)
+      : e.map.1 ((signNeg e s f).1 x) = invIf s (e.map.1 (f.1 x)) \elim s
+      | false => idp
+      | true => deloopNeg.map e (f.1 x)
+
+    \func post.{u} {X Y Z Z' Z1 Z1' : Pointed.{u}} (eZ : PointedEquiv Z (Loop Z')) (eZ1 : PointedEquiv Z1 (Loop Z1')) (c : Z ->* Z1) (c' : Z' ->* Z1')
+                   (sq : eZ1.map ∘* c = Loop-Func c' ∘* eZ.map) (s : Bool) (F : Smash X Y ->* Z)
+      : c ∘* signNeg eZ s F = signNeg eZ1 s (c ∘* F)
+      => smashExt eZ1 \lam x y => IsEquiv.isInj eZ1.map-isEquiv
+           (->*.happly sq ((signNeg eZ s F).1 (Smash.proj.1 (x, y)))
+            *> pmap (Loop-Func c').1 (eval eZ s F (Smash.proj.1 (x, y)))
+            *> invIf.func c' s (eZ.map.1 (F.1 (Smash.proj.1 (x, y))))
+            *> pmap (invIf s) (inv (->*.happly sq (F.1 (Smash.proj.1 (x, y)))))
+            *> inv (eval eZ1 s (c ∘* F) (Smash.proj.1 (x, y))))
+
+    \func twice.{u} {X Y Z Z' : Pointed.{u}} (eZ : PointedEquiv Z (Loop Z')) (s : Bool) (F : Smash X Y ->* Z) : signNeg eZ s (signNeg eZ s F) = F \elim s
+      | false => idp
+      | true => neg-twice eZ F
+
+    \func pre.{u} {X Y X1 Y1 Z Z' : Pointed.{u}} (eZ : PointedEquiv Z (Loop Z')) (s : Bool) (F : Smash X Y ->* Z) (g : Smash X1 Y1 ->* Smash X Y)
+      : signNeg eZ s F ∘* g = signNeg eZ s (F ∘* g) \elim s
+      | false => idp
+      | true => smashExt eZ \lam x y => idp
+  }
+
+-- | $l^{-1}$ if $s$ holds, $l$ otherwise.
+\func invIf {A : \Type} {a : A} (s : Bool) (l : a = a) : a = a \elim s
+  | false => l
+  | true => inv l
+  \where
+    \func func {X Y : Pointed} (f : X ->* Y) (s : Bool) (l : Loop X) : (Loop-Func f).1 (invIf s l) = invIf s ((Loop-Func f).1 l) \elim s
+      | false => idp
+      | true => Loop-Func_inv f l
+
+\func neg-twice.{u} {X Y Z W : Pointed.{u}} (e : PointedEquiv Z (Loop W)) (f : Smash X Y ->* Z) : deloopNeg* e (deloopNeg* e f) = f
+  => smashExt e \lam x y => deloopNeg.twice e (f.1 (Smash.proj.1 (x, y)))
 
 -- | Currying in the second variable.
 \func adjR.{u} {X Y Z : Pointed.{u}} (F : Smash X Y ->* Z) : Y ->* Map* X Z
@@ -106,10 +242,22 @@
 -- | Closures X2.2(3): the two descents commute up to the inversion of $Z$.
 \func interchange.{u} {X X' Y Y' Z Z' Z'' : Pointed.{u}} (eX : PointedEquiv X (Loop X')) (eY : PointedEquiv Y (Loop Y'))
                       (eZ : PointedEquiv Z (Loop Z')) (eZ' : PointedEquiv Z' (Loop Z'')) (F : Smash X' Y' ->* Z'')
-  : descL eX eZ (descR eY eZ' F) = ((PointedEquiv.inverse eZ).map ∘* (loopInv Z' ∘* eZ.map)) ∘* descR eY eZ (descL eX eZ' F)
+  : descL eX eZ (descR eY eZ' F) = deloopNeg* eZ (descR eY eZ (descL eX eZ' F))
   => smashExt eZ \lam x y => IsEquiv.isInj eZ.map-isEquiv
-       (core eX eY eZ eZ' F x y *> inv (->*.happly (PointedEquiv.inverse-sec eZ) (inv (eZ.map.1 ((descR eY eZ (descL eX eZ' F)).1 (Smash.proj.1 (x, y)))))))
+       (core eX eY eZ eZ' F x y *> inv (deloopNeg.map eZ ((descR eY eZ (descL eX eZ' F)).1 (Smash.proj.1 (x, y)))))
   \where {
+    -- | The signed square $L(R_{i+1}H) = R_i(L H)$ for $R_i = \nu^{\,i \bmod 2} \circ \mathrm{descR}$.
+    \func signed.{u} {X X' Y Y' Z Z' Z'' : Pointed.{u}} (eX : PointedEquiv X (Loop X')) (eY : PointedEquiv Y (Loop Y'))
+                     (eZ : PointedEquiv Z (Loop Z')) (eZ' : PointedEquiv Z' (Loop Z'')) (i : Int) (F : Smash X' Y' ->* Z'')
+      : descL eX eZ (signNeg eZ' (odd (isuc i)) (descR eY eZ' F)) = signNeg eZ (odd i) (descR eY eZ (descL eX eZ' F))
+      => rewrite (odd_isuc i) (signed-bool eX eY eZ eZ' (odd i) F)
+
+    \func signed-bool.{u} {X X' Y Y' Z Z' Z'' : Pointed.{u}} (eX : PointedEquiv X (Loop X')) (eY : PointedEquiv Y (Loop Y'))
+                          (eZ : PointedEquiv Z (Loop Z')) (eZ' : PointedEquiv Z' (Loop Z'')) (s : Bool) (F : Smash X' Y' ->* Z'')
+      : descL eX eZ (signNeg eZ' (not s) (descR eY eZ' F)) = signNeg eZ s (descR eY eZ (descL eX eZ' F)) \elim s
+      | false => descL.neg eX eZ eZ' (descR eY eZ' F) *> pmap (deloopNeg* eZ) (interchange eX eY eZ eZ' F) *> neg-twice eZ _
+      | true => interchange eX eY eZ eZ' F
+
     \func core.{u} {X X' Y Y' Z Z' Z'' : Pointed.{u}} (eX : PointedEquiv X (Loop X')) (eY : PointedEquiv Y (Loop Y'))
                    (eZ : PointedEquiv Z (Loop Z')) (eZ' : PointedEquiv Z' (Loop Z'')) (F : Smash X' Y' ->* Z'') (x : X) (y : Y)
       : eZ.map.1 ((descL eX eZ (descR eY eZ' F)).1 (Smash.proj.1 (x, y))) = inv (eZ.map.1 ((descR eY eZ (descL eX eZ' F)).1 (Smash.proj.1 (x, y))))

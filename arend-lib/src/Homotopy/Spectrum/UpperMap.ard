@@ -1,0 +1,147 @@
+\import Algebra.Group
+\import Algebra.Group.GroupHom
+\import Algebra.Meta
+\import Algebra.Monoid
+\import Algebra.Ordered
+\import Arith.Int
+\import Arith.Nat
+\import Equiv
+\import Function.Iterate
+\import Homotopy.Connectivity
+\import Homotopy.Connectivity.Map (precomp-isEquiv)
+\import Homotopy.FiberSequence
+\import Homotopy.Fibration
+\import Homotopy.Truncation (Trunc_-1+)
+\import Homotopy.Pointed
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Composite
+\import Homotopy.Spectrum.Cover
+\import Homotopy.Spectrum.Section (SpCoHom)
+\import Homotopy.Spectrum.SerreProduct (SerreWindows)
+\import Homotopy.Spectrum.SerreRestrict (win-proj)
+\import Homotopy.Spectrum.Triangle (SpCof, SpFib)
+\import Homotopy.Spectrum.Window
+\import Logic
+\import Logic.Unique (Contr)
+\import Order.Biordered
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Paths
+\import Paths.Meta
+
+\open ->* (∘*)
+
+-- | The window map $[a,d) \to [a,c)$ changing the upper endpoint is induced by the interval map, on each class.
+\lemma upper-map.{u} {B : \Type u} (X : Spectrum.{u} B) {a c d : Int} (le1 : a <= c) (le2 : c <= d) (n : Int)
+                     (x : SpCoHom.{u} (Window.{u} X (<=-transitive le1 le2)) n)
+  : Window.upper.{u} X le1 le2 n x
+    = SpCoHom.map.{u} {B} {Window.{u} X (<=-transitive le1 le2)} {Window.{u} X le1} (Window.map.{u} X (<=-transitive le1 le2) le1 <=-refl le2) n x
+  => upperG-eq.{u} {B} {SpCover.{u} X d} {SpCover.{u} X c} {SpCover.{u} X a} (SpCover.trans.{u} X le2) (SpCover.trans.{u} X le1)
+                   {SpCover.trans.{u} X (<=-transitive le1 le2)} (SpCover.trans.comp.{u} X le1 le2) n x
+     *> map-ext.{u} {B} {Window.{u} X (<=-transitive le1 le2)} {Window.{u} X le1} (uP-of.{u} X le1 le2)
+                    (Window.map.{u} X (<=-transitive le1 le2) le1 <=-refl le2) n
+                    (\lam b => agree-down.{u} {B} {Window.{u} X (<=-transitive le1 le2)} {Window.{u} X le1} (uP-of.{u} X le1 le2)
+                                              (Window.map.{u} X (<=-transitive le1 le2) le1 <=-refl le2) (pos (toNat (pos 1 - a)))
+                                              (\lam m hm b' => high.{u} X le1 le2 m hm b')
+                                              (SpMap.fromAbove.fuel (pos (toNat (pos 1 - a))) n) n (SpMap.fromAbove.fuel-le (pos (toNat (pos 1 - a))) n) b)
+                    x
+  \where {
+    -- | The spectrum map underlying `upperG`: the suspended `SpFib-congr` along $P^{-1}$, then the suspended `SpFib-pre`.
+    \func uP.{u} {B : \Type u} {A Y Z : Spectrum.{u} B} (f : SpMap.{u} A Y) (g : SpMap.{u} Y Z) {k : SpMap.{u} A Z}
+                 (P : SpMap.comp.{u} {B} {A} {Y} {Z} g f = k) : SpMap.{u} (SpCof.{u} k) (SpCof.{u} g)
+      => SpMap.comp.{u} {B} {SpCof.{u} k} {SpCof.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)} {SpCof.{u} g}
+                        (SpMap.suspend {B} {SpFib.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)} {SpFib.{u} g} (SpFib-pre.{u} {B} {A} {Y} {Z} f g))
+                        (SpMap.suspend {B} {SpFib.{u} k} {SpFib.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)}
+                                       (SpFib-congr.{u} {B} {A} {Z} {k} {SpMap.comp.{u} {B} {A} {Y} {Z} g f} (inv P)))
+
+    \func uP-of.{u} {B : \Type u} (X : Spectrum.{u} B) {a c d : Int} (le1 : a <= c) (le2 : c <= d)
+      : SpMap.{u} (Window.{u} X (<=-transitive le1 le2)) (Window.{u} X le1)
+      => uP.{u} {B} {SpCover.{u} X d} {SpCover.{u} X c} {SpCover.{u} X a} (SpCover.trans.{u} X le2) (SpCover.trans.{u} X le1)
+                {SpCover.trans.{u} X (<=-transitive le1 le2)} (SpCover.trans.comp.{u} X le1 le2)
+
+    \lemma upperG-eq.{u} {B : \Type u} {A Y Z : Spectrum.{u} B} (f : SpMap.{u} A Y) (g : SpMap.{u} Y Z) {k : SpMap.{u} A Z}
+                         (P : SpMap.comp.{u} {B} {A} {Y} {Z} g f = k) (n : Int) (x : SpCoHom.{u} (SpCof.{u} k) n)
+      : Window.upperG.{u} f g P n x = SpCoHom.map.{u} {B} {SpCof.{u} k} {SpCof.{u} g} (uP.{u} {B} {A} {Y} {Z} f g {k} P) n x
+      => inv (pmap (\lam (h : AddGroupHom (SpCoHom.{u} (SpCof.{u} k) n) (SpCoHom.{u} (SpCof.{u} g) n)) => h x)
+                   (SpCoHom.map-comp.{u} {B} {SpCof.{u} k} {SpCof.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)} {SpCof.{u} g}
+                                         (SpMap.suspend {B} {SpFib.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)} {SpFib.{u} g} (SpFib-pre.{u} {B} {A} {Y} {Z} f g))
+                                         (SpMap.suspend {B} {SpFib.{u} k} {SpFib.{u} (SpMap.comp.{u} {B} {A} {Y} {Z} g f)}
+                                                        (SpFib-congr.{u} {B} {A} {Z} {k} {SpMap.comp.{u} {B} {A} {Y} {Z} g f} (inv P))) n))
+
+    -- | $u_P \circ j_k = j_g$ on the signed projections.
+    \func uP-proj.{u} {B : \Type u} {A Y Z : Spectrum.{u} B} (f : SpMap.{u} A Y) (g : SpMap.{u} Y Z) {k : SpMap.{u} A Z}
+                      (P : SpMap.comp.{u} {B} {A} {Y} {Z} g f = k) (n : Int) (b : B)
+      : ->*.compose {Z.level n b} {(SpCof.{u} k).level n b} {(SpCof.{u} g).level n b} (SpMap.map {uP.{u} {B} {A} {Y} {Z} f g {k} P} n b)
+                    (SpCof.projMap.{u} {B} {A} {Z} k n b)
+        = SpCof.projMap.{u} {B} {Y} {Z} g n b \elim k, P
+      | _, idp => Spectrum.levelExt (SpCof.{u} g) n b {Z.level n b} (\lam z => Window.pre-boundary (f.map (isuc n) b) (g.map (isuc n) b) _)
+
+    -- | A pointed map into a connected type whose fibre over the base point is $m$-connected is $m$-connected.
+    \lemma base-fib.{u} {m : Nat} {S T : Pointed.{u}} (h : S ->* T) (cT : isNConnectedType 1 T) (cF : isNConnectedType m (PointedFib h))
+      : isNConnectedMap m h.1
+      => propExt.conv (nconnected-map-fibers m h.1)
+           (\lam t => \case nconnected1-path cT base t \with {
+             | inP p => transport (\lam t' => Contr (Trunc_-1+ m (Fib h.1 t'))) p (propExt.dir (nconnected-iff-trunc-contr m (PointedFib h)) cF)
+           })
+
+    -- | Precomposition with the signed projection $j_{a,d}$ is injective on maps into $[a,c)$ at levels $n \ge 1 - a$.
+    \func cancel.{u} {B : \Type u} (X : Spectrum.{u} B) {a c d : Int} (le1 : a <= c) (le2 : c <= d) (n : Int) (hn : pos (toNat (pos 1 - a)) <= n) (b : B)
+                     {F G : (Window.{u} X (<=-transitive le1 le2)).level n b ->* (Window.{u} X le1).level n b}
+                     (e : ->*.compose {(SpCover.{u} X a).level n b} {(Window.{u} X (<=-transitive le1 le2)).level n b} {(Window.{u} X le1).level n b} F
+                                      (SpCof.projMap.{u} {B} {SpCover.{u} X d} {SpCover.{u} X a} (SpCover.trans.{u} X (<=-transitive le1 le2)) n b)
+                          = ->*.compose {(SpCover.{u} X a).level n b} {(Window.{u} X (<=-transitive le1 le2)).level n b} {(Window.{u} X le1).level n b} G
+                                        (SpCof.projMap.{u} {B} {SpCover.{u} X d} {SpCover.{u} X a} (SpCover.trans.{u} X (<=-transitive le1 le2)) n b))
+      : F = G
+      => IsEquiv.isInj (precomp-isEquiv {toNat (n + d)} {(SpCover.{u} X a).level n b} {(Window.{u} X (<=-transitive le1 le2)).level n b}
+                                        {(Window.{u} X le1).level n b} (SpCof.projMap.{u} {B} {SpCover.{u} X d} {SpCover.{u} X a} (SpCover.trans.{u} X (<=-transitive le1 le2)) n b)
+                                        (base-fib (SpCof.projMap.{u} {B} {SpCover.{u} X d} {SpCover.{u} X a} (SpCover.trans.{u} X (<=-transitive le1 le2)) n b)
+                                                  (nconnected-mono (one<= hn) (Window.level-connected.{u} X (<=-transitive le1 le2) n (toNat (n + a)) (e1 hn) b))
+                                                  (nconnected-equiv (toNat (n + d)) (symQEquiv (PointedEquiv.toHAEquiv (SpCof.fibProjEquiv.{u} {B} {SpCover.{u} X d} {SpCover.{u} X a} (SpCover.trans.{u} X (<=-transitive le1 le2)) n b)))
+                                                                    (SpCover.connected.{u} X d n (toNat (n + d)) (e0 hn le1 le2) b)))
+                                        (SerreWindows.win-trunc.{u} X le1 n (e2 hn le1 le2) b))
+                       e
+      \where {
+        \lemma e1 {a n : Int} (hn : pos (toNat (pos 1 - a)) <= n) : isuc n + a = pos (suc (toNat (n + a)))
+          => \have | t : pos 1 - a <= pos (toNat (pos 1 - a)) => toNat.<=-pos _
+                   | z : pos (toNat (n + a)) = n + a => toNat.ofPos (linarith)
+             \in inv (isuc_+ n a) *> pmap isuc (inv z)
+
+        \lemma one<= {a n : Int} (hn : pos (toNat (pos 1 - a)) <= n) : 1 <= toNat (n + a)
+          => \have | t : pos 1 - a <= pos (toNat (pos 1 - a)) => toNat.<=-pos _
+                   | z : pos (toNat (n + a)) = n + a => toNat.ofPos (linarith)
+             \in pos<=pos.conv (transportInv (pos 1 <=) z linarith)
+
+        \lemma e0 {a c d n : Int} (hn : pos (toNat (pos 1 - a)) <= n) (le1 : a <= c) (le2 : c <= d) : n + d = pos (toNat (n + d))
+          => \have t : pos 1 - a <= pos (toNat (pos 1 - a)) => toNat.<=-pos _
+             \in inv (toNat.ofPos linarith)
+
+        \lemma e2 {a c d n : Int} (hn : pos (toNat (pos 1 - a)) <= n) (le1 : a <= c) (le2 : c <= d) : n + c <= pos (toNat (n + d))
+          => \have | t : pos 1 - a <= pos (toNat (pos 1 - a)) => toNat.<=-pos _
+                   | z : pos (toNat (n + d)) = n + d => toNat.ofPos (linarith)
+             \in rewrite z linarith
+      }
+
+    -- | At high levels, $u_P$ and the interval map agree.
+    \func high.{u} {B : \Type u} (X : Spectrum.{u} B) {a c d : Int} (le1 : a <= c) (le2 : c <= d) (n : Int) (hn : pos (toNat (pos 1 - a)) <= n) (b : B)
+      : SpMap.map {uP-of.{u} X le1 le2} n b = SpMap.map {Window.map.{u} X (<=-transitive le1 le2) le1 <=-refl le2} n b
+      => cancel.{u} X le1 le2 n hn b
+           (uP-proj.{u} {B} {SpCover.{u} X d} {SpCover.{u} X c} {SpCover.{u} X a} (SpCover.trans.{u} X le2) (SpCover.trans.{u} X le1)
+                        {SpCover.trans.{u} X (<=-transitive le1 le2)} (SpCover.trans.comp.{u} X le1 le2) n b
+            *> inv (win-proj.{u} X (<=-transitive le1 le2) le1 le2 n b))
+
+    -- | Spectrum maps agreeing above a level agree at every level.
+    \func agree-down.{u} {B : \Type u} {S T : Spectrum.{u} B} (F G : SpMap.{u} S T) (N : Int) (h : \Pi (n : Int) -> N <= n -> \Pi (b : B) -> F.map n b = G.map n b)
+                         (k : Nat) (n : Int) (p : N <= iterl isuc k n) (b : B) : F.map n b = G.map n b \elim k
+      | 0 => h n p b
+      | suc k => SpMap.fromAbove.desc-of {B} {S} {T} n b (F.map (isuc n) b) (F.square n b)
+                 *> pmap (SpMap.fromAbove.desc {B} {S} {T} n b) (agree-down F G N h k (isuc n) p b)
+                 *> inv (SpMap.fromAbove.desc-of {B} {S} {T} n b (G.map (isuc n) b) (G.square n b))
+
+    -- | Spectrum maps with equal level maps induce equal maps on cohomology.
+    \lemma map-ext.{u} {B : \Type u} {S T : Spectrum.{u} B} (F G : SpMap.{u} S T) (n : Int) (h : \Pi (b : B) -> F.map n b = G.map n b) (x : SpCoHom.{u} S n)
+      : SpCoHom.map.{u} F n x = SpCoHom.map.{u} G n x
+      => pmap (SpCoHom.map.{u} F n) (inv (pmap (\lam (r : AddGroupHom (SpCoHom.{u} S n) (SpCoHom.{u} S n)) => r x) (SpCoHom.map-id.{u} {B} {S} n)))
+         *> pmap (\lam (r : AddGroupHom (SpCoHom.{u} S n) (SpCoHom.{u} T n)) => r x)
+                 (SpCoHom.map-square.{u} {B} {S} {S} {S} {T} (SpMap.id {B} {S}) F (SpMap.id {B} {S}) G n (\lam b t => ->*.happly (h b) t))
+         *> pmap (SpCoHom.map.{u} G n) (pmap (\lam (r : AddGroupHom (SpCoHom.{u} S n) (SpCoHom.{u} S n)) => r x) (SpCoHom.map-id.{u} {B} {S} n))
+  }

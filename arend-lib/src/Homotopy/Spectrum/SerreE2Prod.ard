@@ -1,0 +1,157 @@
+\import Algebra.Group
+\import Algebra.Group.FreeAbelian (ZFree)
+\import Algebra.Group.Pairing
+\import Algebra.Meta
+\import Algebra.Module.BilinearMap
+\import Algebra.Monoid
+\import Algebra.Ordered
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Equiv
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Pointed
+\import Homotopy.Smash (Smash)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.EMFamily
+\import Homotopy.Spectrum.EilenbergMacLane
+\import Homotopy.Spectrum.Layer
+\import Homotopy.Spectrum.Pairing
+\import Homotopy.Spectrum.PairingAdditive (cohMul)
+\import Homotopy.Spectrum.PairingCompare
+\import Homotopy.Spectrum.PairingDescent
+\import Homotopy.Spectrum.Section (SpCoHom)
+\import Homotopy.Spectrum.SerreBottom
+\import Homotopy.Spectrum.SerreDegree
+\import Homotopy.Spectrum.Window
+\import Logic
+\import Order.PartialOrder
+\import Paths
+\import Set (in0)
+
+\open serreCup (W)
+\open ZFree (intModule)
+\open pairing-natural (Lhs, Rhs, postL, postR, preL, preR)
+
+-- | The single-layer product under recognition, closures X3.3: on $E_1$ classes the window product of the layers
+-- $-Q$, $-Q'$ is the EM cup of the fibre cup $H^Q(F_b) \otimes H^{Q'}(F_b) \to H^{Q+Q'}(F_b)$.
+\lemma e1-mul.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) (i j n : Int) (e : i + j = n)
+                  (x : SpCoHom.{u} (Us.{u} P R Q) i) (y : SpCoHom.{u} (Us.{u} P R Q') j)
+  : SpCoHom.map.{u} {B} {Ts.{u} P R Q Q'} {WT.{u} P R Q Q'} (rT.{u} P R Q Q') n (emMul.{u} P R Q Q' i j n e x y)
+    = wmul.{u} P R (lw (neg Q)) (lw (neg Q')) (lw (neg Q + neg Q')) (lh1 Q Q') (lh2 Q Q') i j n e
+        (SpCoHom.map.{u} {B} {Us.{u} P R Q} {Wq.{u} P R Q} (rC.{u} P R Q) i x) (SpCoHom.map.{u} {B} {Us.{u} P R Q'} {Wq.{u} P R Q'} (rC.{u} P R Q') j y)
+  => cohMul.ofHigh-natural {B} {Us.{u} P R Q} {Us.{u} P R Q'} {Ts.{u} P R Q Q'} {Wq.{u} P R Q} {Wq.{u} P R Q'} {WT.{u} P R Q Q'} {I0 Q} {I0 Q'}
+       (\lam b => emH.{u} P R b Q Q') (\lam b => wH.{u} P R b Q Q') (rC.{u} P R Q) (rC.{u} P R Q') (rT.{u} P R Q Q')
+       (\lam b i j n pi pj e => high.{u} P R b Q Q' i j n pi pj e) i j n e x y
+  \where {
+    \func high.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) (Q Q' : Nat) (i j n : Int) (pi : I0 Q <= i) (pj : I0 Q' <= j) (e : i + j = n)
+      : Lhs {B} {Us.{u} P R Q} {Us.{u} P R Q'} {Ts.{u} P R Q Q'} {Wq.{u} P R Q} {Wq.{u} P R Q'} {WT.{u} P R Q Q'} {b} {I0 Q} {I0 Q'}
+            (emH.{u} P R b Q Q') (rC.{u} P R Q) (rC.{u} P R Q') (rT.{u} P R Q Q') i j n (HighPairing.hi {emH.{u} P R b Q Q'} i j n pi pj e)
+        = Rhs {B} {Us.{u} P R Q} {Us.{u} P R Q'} {Ts.{u} P R Q Q'} {Wq.{u} P R Q} {Wq.{u} P R Q'} {WT.{u} P R Q Q'} {b} {I0 Q} {I0 Q'}
+              (wH.{u} P R b Q Q') (rC.{u} P R Q) (rC.{u} P R Q') (rT.{u} P R Q Q') i j n (HighPairing.hi {wH.{u} P R b Q Q'} i j n pi pj e)
+      => agree.{u} P R b Q Q' i j n (low Q pi) (low Q' pj) e
+         *> pmap (Rhs {B} {Us.{u} P R Q} {Us.{u} P R Q'} {Ts.{u} P R Q Q'} {Wq.{u} P R Q} {Wq.{u} P R Q'} {WT.{u} P R Q Q'} {b} {I0 Q} {I0 Q'}
+                      (wH.{u} P R b Q Q') (rC.{u} P R Q) (rC.{u} P R Q') (rT.{u} P R Q Q') i j n)
+                 (pairing.high {B} {Wq.{u} P R Q} {Wq.{u} P R Q'} {WT.{u} P R Q Q'} {b} {I0 Q} {I0 Q'} (wH.{u} P R b Q Q') i j n pi pj e)
+
+    \lemma low (Q : Nat) {i : Int} (pi : I0 Q <= i) : pos Q <= i
+      => \have a : pos 2 - neg Q <= pos (toNat (pos 2 - neg Q)) => toNat.<=-pos _
+         \in linarith
+  }
+
+-- | The two families compared by `agree-up`: recognition after the EM cup, and the window products after recognition.
+\func FL.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) (Q Q' : Nat) (i j n : Int) (e : i + j = n)
+  : Pair.{u} (Us.{u} P R Q) (Us.{u} P R Q') (WT.{u} P R Q Q') b i j n
+  => Lhs {B} {Us.{u} P R Q} {Us.{u} P R Q'} {Ts.{u} P R Q Q'} {Wq.{u} P R Q} {Wq.{u} P R Q'} {WT.{u} P R Q Q'} {b} {I0 Q} {I0 Q'}
+         (emH.{u} P R b Q Q') (rC.{u} P R Q) (rC.{u} P R Q') (rT.{u} P R Q Q') i j n (emF.{u} P R b Q Q' i j n e)
+
+\func FR.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) (Q Q' : Nat) (i j n : Int) (e : i + j = n)
+  : Pair.{u} (Us.{u} P R Q) (Us.{u} P R Q') (WT.{u} P R Q Q') b i j n
+  => Rhs {B} {Us.{u} P R Q} {Us.{u} P R Q'} {Ts.{u} P R Q Q'} {Wq.{u} P R Q} {Wq.{u} P R Q'} {WT.{u} P R Q Q'} {b} {I0 Q} {I0 Q'}
+         (wH.{u} P R b Q Q') (rC.{u} P R Q) (rC.{u} P R Q') (rT.{u} P R Q Q') i j n
+         (pairing {B} {Wq.{u} P R Q} {Wq.{u} P R Q'} {WT.{u} P R Q Q'} {b} {I0 Q} {I0 Q'} (wH.{u} P R b Q Q') i j n e)
+
+-- | Agreement of the two families above the degree $(0,0)$ corner.
+\func agree.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) (Q Q' : Nat) (i j n : Int) (pi : pos Q <= i) (pj : pos Q' <= j) (e : i + j = n)
+  : FL.{u} P R b Q Q' i j n e = FR.{u} P R b Q Q' i j n e
+  => agree-up {B} {Us.{u} P R Q} {Us.{u} P R Q'} {WT.{u} P R Q Q'} {b} (pos Q) (pos Q') (FL.{u} P R b Q Q') (FR.{u} P R b Q Q')
+       (\lam i j n e => pmap (Lhs {B} {Us.{u} P R Q} {Us.{u} P R Q'} {Ts.{u} P R Q Q'} {Wq.{u} P R Q} {Wq.{u} P R Q'} {WT.{u} P R Q Q'} {b} {I0 Q} {I0 Q'}
+                                  (emH.{u} P R b Q Q') (rC.{u} P R Q) (rC.{u} P R Q') (rT.{u} P R Q Q') i j n)
+                             (emFam.left.{u} (L1.{u} P R Q) (L1.{u} P R Q') (L1.{u} P R (Q Nat.+ Q')) (fcup.{u} P R Q Q') (neg Q) (neg Q') b i j n e)
+                        *> postL {B} {Us.{u} P R Q} {Us.{u} P R Q'} {Ts.{u} P R Q Q'} {Wq.{u} P R Q} {Wq.{u} P R Q'} {WT.{u} P R Q Q'} {b}
+                                 (rC.{u} P R Q) (rC.{u} P R Q') (rT.{u} P R Q Q') i j n (emF.{u} P R b Q Q' (isuc i) j (isuc n) (pairing.eL e)))
+       (\lam i j n e => pmap (Lhs {B} {Us.{u} P R Q} {Us.{u} P R Q'} {Ts.{u} P R Q Q'} {Wq.{u} P R Q} {Wq.{u} P R Q'} {WT.{u} P R Q Q'} {b} {I0 Q} {I0 Q'}
+                                  (emH.{u} P R b Q Q') (rC.{u} P R Q) (rC.{u} P R Q') (rT.{u} P R Q Q') i j n)
+                             (emFam.right.{u} (L1.{u} P R Q) (L1.{u} P R Q') (L1.{u} P R (Q Nat.+ Q')) (fcup.{u} P R Q Q') (neg Q) (neg Q') b i j n e)
+                        *> postR {B} {Us.{u} P R Q} {Us.{u} P R Q'} {Ts.{u} P R Q Q'} {Wq.{u} P R Q} {Wq.{u} P R Q'} {WT.{u} P R Q Q'} {b}
+                                 (rC.{u} P R Q) (rC.{u} P R Q') (rT.{u} P R Q Q') i j n (emF.{u} P R b Q Q' i (isuc j) (isuc n) (pairing.eR e)))
+       (\lam i j n e => pmap (Rhs {B} {Us.{u} P R Q} {Us.{u} P R Q'} {Ts.{u} P R Q Q'} {Wq.{u} P R Q} {Wq.{u} P R Q'} {WT.{u} P R Q Q'} {b} {I0 Q} {I0 Q'}
+                                  (wH.{u} P R b Q Q') (rC.{u} P R Q) (rC.{u} P R Q') (rT.{u} P R Q Q') i j n)
+                             (pairing.left {B} {Wq.{u} P R Q} {Wq.{u} P R Q'} {WT.{u} P R Q Q'} {b} {I0 Q} {I0 Q'} (wH.{u} P R b Q Q') i j n e)
+                        *> preL {B} {Us.{u} P R Q} {Us.{u} P R Q'} {Ts.{u} P R Q Q'} {Wq.{u} P R Q} {Wq.{u} P R Q'} {WT.{u} P R Q Q'} {b}
+                                (rC.{u} P R Q) (rC.{u} P R Q') (rT.{u} P R Q Q') i j n
+                                (pairing {B} {Wq.{u} P R Q} {Wq.{u} P R Q'} {WT.{u} P R Q Q'} {b} {I0 Q} {I0 Q'} (wH.{u} P R b Q Q') (isuc i) j (isuc n) (pairing.eL e)))
+       (\lam i j n e => pmap (Rhs {B} {Us.{u} P R Q} {Us.{u} P R Q'} {Ts.{u} P R Q Q'} {Wq.{u} P R Q} {Wq.{u} P R Q'} {WT.{u} P R Q Q'} {b} {I0 Q} {I0 Q'}
+                                  (wH.{u} P R b Q Q') (rC.{u} P R Q) (rC.{u} P R Q') (rT.{u} P R Q Q') i j n)
+                             (pairing.right {B} {Wq.{u} P R Q} {Wq.{u} P R Q'} {WT.{u} P R Q Q'} {b} {I0 Q} {I0 Q'} (wH.{u} P R b Q Q') i j n e)
+                        *> preR {B} {Us.{u} P R Q} {Us.{u} P R Q'} {Ts.{u} P R Q Q'} {Wq.{u} P R Q} {Wq.{u} P R Q'} {WT.{u} P R Q Q'} {b}
+                                (rC.{u} P R Q) (rC.{u} P R Q') (rT.{u} P R Q Q') i j n
+                                (pairing {B} {Wq.{u} P R Q} {Wq.{u} P R Q'} {WT.{u} P R Q Q'} {b} {I0 Q} {I0 Q'} (wH.{u} P R b Q Q') i (isuc j) (isuc n) (pairing.eR e)))
+       (\lam i j n pi pj e {G} {G'} s =>
+          stepL-post-inj {B} {Us.{u} P R Q} {Us.{u} P R Q'} {Ts.{u} P R Q Q'} {WT.{u} P R Q Q'} {b} (rT.{u} P R Q Q')
+                         (\lam k => recA-isEquiv.{u} P R (neg Q + neg Q') (Q Nat.+ Q') (la Q Q') b k) i j n
+                         (\lam {H} {H'} s' => emStepL-inj.{u} (L1.{u} P R Q) (L1.{u} P R Q') (L1.{u} P R (Q Nat.+ Q')) (neg Q) (neg Q') b i j n
+                                                             (toNat (i + neg Q)) (toNat (j + neg Q')) (np Q pi) (np Q' pj) e s') s)
+       (\lam i j n pi pj e {G} {G'} s =>
+          stepR-post-inj {B} {Us.{u} P R Q} {Us.{u} P R Q'} {Ts.{u} P R Q Q'} {WT.{u} P R Q Q'} {b} (rT.{u} P R Q Q')
+                         (\lam k => recA-isEquiv.{u} P R (neg Q + neg Q') (Q Nat.+ Q') (la Q Q') b k) i j n
+                         (\lam {H} {H'} s' => emStepR-inj.{u} (L1.{u} P R Q) (L1.{u} P R Q') (L1.{u} P R (Q Nat.+ Q')) (neg Q) (neg Q') b i j n
+                                                             (toNat (i + neg Q)) (toNat (j + neg Q')) (np Q pi) (np Q' pj) e s') s)
+       (\lam n e => bottom-agree.{u} P R b Q Q' n e) i j n pi pj e
+  \where
+    \lemma np (Q : Nat) {i : Int} (pi : pos Q <= i) : i + neg Q = pos (toNat (i + neg Q))
+      => inv (toNat.ofPos linarith)
+
+-- | The EM cup products on the shifted EM spectra of the fibre cohomology.
+\func emMul.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) (i j n : Int) (e : i + j = n)
+  : BilinearMap (intModule (SpCoHom.{u} (Us.{u} P R Q) i)) (intModule (SpCoHom.{u} (Us.{u} P R Q') j)) (intModule (SpCoHom.{u} (Ts.{u} P R Q Q') n))
+  => cohMul.ofHigh {B} {Us.{u} P R Q} {Us.{u} P R Q'} {Ts.{u} P R Q Q'} {I0 Q} {I0 Q'} (\lam b => emH.{u} P R b Q Q') i j n e
+
+-- | The EM cup on representatives: $[s]\cdot[t] = [b \mapsto \mathrm{emFam}_b(s(b) \wedge t(b))]$, the pointwise signed cup of `cupP`.
+\func emMul-eval.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) (i j n : Int) (e : i + j = n)
+                      (s : \Pi (b : B) -> (Us.{u} P R Q).level i b) (t : \Pi (b : B) -> (Us.{u} P R Q').level j b)
+  : emMul.{u} P R Q Q' i j n e (in0 s) (in0 t)
+    = in0 (\lam b => (emF.{u} P R b Q Q' i j n e).1 ((Smash.proj {(Us.{u} P R Q).level i b} {(Us.{u} P R Q').level j b}).1 (s b, t b)))
+  => pmap in0 (path (\lam k b => (inv (pairing.unique {B} {Us.{u} P R Q} {Us.{u} P R Q'} {Ts.{u} P R Q Q'} {b} {I0 Q} {I0 Q'} (emH.{u} P R b Q Q')
+                                                 (emF.{u} P R b Q Q')
+                                                 (emFam.left.{u} (L1.{u} P R Q) (L1.{u} P R Q') (L1.{u} P R (Q Nat.+ Q')) (fcup.{u} P R Q Q') (neg Q) (neg Q') b)
+                                                 (emFam.right.{u} (L1.{u} P R Q) (L1.{u} P R Q') (L1.{u} P R (Q Nat.+ Q')) (fcup.{u} P R Q Q') (neg Q) (neg Q') b)
+                                                 (\lam i j n _ _ e => idp) i j n e) @ k).1
+                                   ((Smash.proj {(Us.{u} P R Q).level i b} {(Us.{u} P R Q').level j b}).1 (s b, t b))))
+
+\func L1.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q : Nat) (b : B) : AbGroup.{u} => CoHom Q (P b) R
+
+\func Us.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q : Nat) : Spectrum.{u} B => Spectrum.shift (neg Q) (EMSpectrum.{u} (L1.{u} P R Q))
+
+\func Ts.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) : Spectrum.{u} B => Spectrum.shift (neg Q + neg Q') (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q')))
+
+\func Wq.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q : Nat) : Spectrum.{u} B => Window.{u} (W.{u} P R) (irr (lw (neg Q)))
+
+\func WT.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) : Spectrum.{u} B => Window.{u} (W.{u} P R) (irr (lw (neg Q + neg Q')))
+
+\func I0 (Q : Nat) : Int => pos (toNat (pos 2 - neg Q))
+
+\func rC.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q : Nat) : SpMap.{u} (Us.{u} P R Q) (Wq.{u} P R Q) => recC.{u} P R Q
+
+\func rT.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) : SpMap.{u} (Ts.{u} P R Q Q') (WT.{u} P R Q Q')
+  => recA.{u} P R (neg Q + neg Q') (Q Nat.+ Q') (la Q Q')
+
+\func emF.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) (Q Q' : Nat) (i j n : Int) (e : i + j = n)
+  : Pair.{u} (Us.{u} P R Q) (Us.{u} P R Q') (Ts.{u} P R Q Q') b i j n
+  => emFam.{u} (L1.{u} P R Q) (L1.{u} P R Q') (L1.{u} P R (Q Nat.+ Q')) (fcup.{u} P R Q Q') (neg Q) (neg Q') b i j n e
+
+\func emH.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) (Q Q' : Nat) : HighPairing.{u} (Us.{u} P R Q) (Us.{u} P R Q') (Ts.{u} P R Q Q') b (I0 Q) (I0 Q')
+  => emHigh.{u} (L1.{u} P R Q) (L1.{u} P R Q') (L1.{u} P R (Q Nat.+ Q')) (fcup.{u} P R Q Q') (neg Q) (neg Q') b (I0 Q) (I0 Q')
+
+\func wH.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) (Q Q' : Nat) : HighPairing.{u} (Wq.{u} P R Q) (Wq.{u} P R Q') (WT.{u} P R Q Q') b (I0 Q) (I0 Q')
+  => wprodHigh.{u} P R b (lw (neg Q)) (lw (neg Q')) (lw (neg Q + neg Q')) (lh1 Q Q') (lh2 Q Q')

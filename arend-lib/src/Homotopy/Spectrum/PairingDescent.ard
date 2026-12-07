@@ -1,0 +1,266 @@
+\import Algebra.Group
+\import Algebra.Monoid
+\import Algebra.Ordered
+\import Arith.Int
+\import Data.Bool
+\import Function.Iterate
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Smash (Smash)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Pairing
+\import Logic
+\import Order.Biordered
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Paths
+
+\open ->* (∘*)
+\open SpMap.fromAbove (fuel, fuel-le)
+
+-- | Pointed maps $U_i \wedge V_j \to T_n$ at a point $b$.
+\func Pair.{u} {B : \Type u} (U V T : Spectrum.{u} B) (b : B) (i j n : Int) => Smash.{u} (U.level i b) (V.level j b) ->* T.level n b
+
+-- | Lowering the left level: $L$.
+\func stepL.{u} {B : \Type u} (U V T : Spectrum.{u} B) (b : B) (i j n : Int) (F : Pair U V T b (isuc i) j (isuc n)) : Pair U V T b i j n
+  => descL.{u} {U.level i b} {U.level (isuc i) b} {V.level j b} {T.level n b} {T.level (isuc n) b} (U.deloop i b) (T.deloop n b) F
+
+-- | Lowering the right level with the sign of the left level: $R_i = \nu^{\,i \bmod 2} \circ \mathrm{descR}$.
+\func stepR.{u} {B : \Type u} (U V T : Spectrum.{u} B) (b : B) (i j n : Int) (F : Pair U V T b i (isuc j) (isuc n)) : Pair U V T b i j n
+  => signNeg {Smash.{u} (U.level i b) (V.level j b)} {T.level n b} {T.level (isuc n) b} (T.deloop n b) (odd i)
+             (descR.{u} {U.level i b} {V.level j b} {V.level (isuc j) b} {T.level n b} {T.level (isuc n) b} (V.deloop j b) (T.deloop n b) F)
+
+-- | Two right steps at the same left level are two unsigned right descents.
+\func stepR-twice.{u} {B : \Type u} (U V T : Spectrum.{u} B) (b : B) (i j n : Int) (F : Pair U V T b i (isuc (isuc j)) (isuc (isuc n)))
+  : stepR U V T b i j n (stepR U V T b i (isuc j) (isuc n) F)
+    = descR.{u} {U.level i b} {V.level j b} {V.level (isuc j) b} {T.level n b} {T.level (isuc n) b} (V.deloop j b) (T.deloop n b)
+                (descR.{u} {U.level i b} {V.level (isuc j) b} {V.level (isuc (isuc j)) b} {T.level (isuc n) b} {T.level (isuc (isuc n)) b}
+                           (V.deloop (isuc j) b) (T.deloop (isuc n) b) F)
+  => pmap (signNeg {Smash.{u} (U.level i b) (V.level j b)} {T.level n b} {T.level (isuc n) b} (T.deloop n b) (odd i))
+          (neg-sign (V.deloop j b) (T.deloop n b) (T.deloop (isuc n) b) (odd i)
+                    (descR.{u} {U.level i b} {V.level (isuc j) b} {V.level (isuc (isuc j)) b} {T.level (isuc n) b} {T.level (isuc (isuc n)) b}
+                               (V.deloop (isuc j) b) (T.deloop (isuc n) b) F))
+     *> signNeg.twice (T.deloop n b) (odd i) _
+  \where
+    \func neg-sign.{u} {X Y Y' Z Z' Z'' : Pointed.{u}} (eY : PointedEquiv Y (Loop Y')) (eZ : PointedEquiv Z (Loop Z')) (eZ' : PointedEquiv Z' (Loop Z''))
+                       (s : Bool) (F : Smash X Y' ->* Z')
+      : descR eY eZ (signNeg eZ' s F) = signNeg eZ s (descR eY eZ F) \elim s
+      | false => idp
+      | true => descR.neg eY eZ eZ' F
+
+-- | A family of pairings at levels $i \ge I$, $j \ge J$ satisfying (PL) and (PR), closures X2.2(5).
+\record HighPairing.{u} {B : \Type u} (U V T : Spectrum.{u} B) (b : B) (I J : Int)
+  | hi (i j n : Int) : I <= i -> J <= j -> i + j = n -> Pair U V T b i j n
+  | hiL (i j n : Int) (pi : I <= i) (pi' : I <= isuc i) (pj : J <= j) (e : i + j = n) (e' : isuc i + j = isuc n)
+    : hi i j n pi pj e = stepL U V T b i j n (hi (isuc i) j (isuc n) pi' pj e')
+  | hiR (i j n : Int) (pi : I <= i) (pj : J <= j) (pj' : J <= isuc j) (e : i + j = n) (e' : i + isuc j = isuc n)
+    : hi i j n pi pj e = stepR U V T b i j n (hi i (isuc j) (isuc n) pi pj' e')
+
+-- | Maps of spectra commuting with two high families commute with their extensions at every level.
+\func pairing-natural.{u} {B : \Type u} {U V T U' V' T' : Spectrum.{u} B} {b : B} {I J : Int}
+                          (H : HighPairing.{u} U V T b I J) (H' : HighPairing.{u} U' V' T' b I J)
+                          (a : SpMap.{u} U U') (c : SpMap.{u} V V') (t : SpMap.{u} T T')
+                          (h : \Pi (i j n : Int) (pi : I <= i) (pj : J <= j) (e : i + j = n) -> Lhs H a c t i j n (H.hi i j n pi pj e) = Rhs H' a c t i j n (H'.hi i j n pi pj e))
+                          (i j n : Int) (e : i + j = n)
+  : Lhs H a c t i j n (pairing H i j n e) = Rhs H' a c t i j n (pairing H' i j n e)
+  => pairing-unique2 I J (\lam i j n e => Lhs H a c t i j n (pairing H i j n e)) (\lam i j n e => Rhs H' a c t i j n (pairing H' i j n e))
+       (\lam i j n e => pmap (Lhs H a c t i j n) (pairing.left H i j n e) *> postL a c t i j n (pairing H (isuc i) j (isuc n) (pairing.eL e)))
+       (\lam i j n e => pmap (Lhs H a c t i j n) (pairing.right H i j n e) *> postR a c t i j n (pairing H i (isuc j) (isuc n) (pairing.eR e)))
+       (\lam i j n e => pmap (Rhs H' a c t i j n) (pairing.left H' i j n e) *> preL a c t i j n (pairing H' (isuc i) j (isuc n) (pairing.eL e)))
+       (\lam i j n e => pmap (Rhs H' a c t i j n) (pairing.right H' i j n e) *> preR a c t i j n (pairing H' i (isuc j) (isuc n) (pairing.eR e)))
+       (\lam i j n pi pj e => pmap (Lhs H a c t i j n) (pairing.high H i j n pi pj e) *> h i j n pi pj e
+                              *> inv (pmap (Rhs H' a c t i j n) (pairing.high H' i j n pi pj e)))
+       i j n e
+  \where {
+    \func Lhs.{u} {B : \Type u} {U V T U' V' T' : Spectrum.{u} B} {b : B} {I J : Int} (H : HighPairing.{u} U V T b I J)
+              (a : SpMap.{u} U U') (c : SpMap.{u} V V') (t : SpMap.{u} T T') (i j n : Int) (F : Pair U V T b i j n) : Pair U V T' b i j n
+      => ->*.compose {Smash.{u} (U.level i b) (V.level j b)} {T.level n b} {T'.level n b} (t.map n b) F
+
+    \func Rhs.{u} {B : \Type u} {U V T U' V' T' : Spectrum.{u} B} {b : B} {I J : Int} (H' : HighPairing.{u} U' V' T' b I J)
+              (a : SpMap.{u} U U') (c : SpMap.{u} V V') (t : SpMap.{u} T T') (i j n : Int) (F : Pair U' V' T' b i j n) : Pair U V T' b i j n
+      => ->*.compose {Smash.{u} (U.level i b) (V.level j b)} {Smash.{u} (U'.level i b) (V'.level j b)} {T'.level n b} F
+                     (Smash.map.{u} {U.level i b} {U'.level i b} {V.level j b} {V'.level j b} (a.map i b) (c.map j b))
+
+    \func postL.{u} {B : \Type u} {U V T U' V' T' : Spectrum.{u} B} {b : B} (a : SpMap.{u} U U') (c : SpMap.{u} V V') (t : SpMap.{u} T T')
+                    (i j n : Int) (F : Pair U V T b (isuc i) j (isuc n))
+      : ->*.compose {Smash.{u} (U.level i b) (V.level j b)} {T.level n b} {T'.level n b} (t.map n b) (stepL U V T b i j n F)
+        = stepL U V T' b i j n (->*.compose {Smash.{u} (U.level (isuc i) b) (V.level j b)} {T.level (isuc n) b} {T'.level (isuc n) b} (t.map (isuc n) b) F)
+      => descL.post.{u} {U.level i b} {U.level (isuc i) b} {V.level j b} {T.level n b} {T.level (isuc n) b} {T'.level n b} {T'.level (isuc n) b} {T'.level (isuc (isuc n)) b}
+                        (U.deloop i b) (T.deloop n b) (T'.deloop n b) (T'.deloop (isuc n) b) (t.map n b) (t.map (isuc n) b) (t.square n b) F
+
+    \func postR.{u} {B : \Type u} {U V T U' V' T' : Spectrum.{u} B} {b : B} (a : SpMap.{u} U U') (c : SpMap.{u} V V') (t : SpMap.{u} T T')
+                    (i j n : Int) (F : Pair U V T b i (isuc j) (isuc n))
+      : ->*.compose {Smash.{u} (U.level i b) (V.level j b)} {T.level n b} {T'.level n b} (t.map n b) (stepR U V T b i j n F)
+        = stepR U V T' b i j n (->*.compose {Smash.{u} (U.level i b) (V.level (isuc j) b)} {T.level (isuc n) b} {T'.level (isuc n) b} (t.map (isuc n) b) F)
+      => signNeg.post.{u} {U.level i b} {V.level j b} {T.level n b} {T.level (isuc n) b} {T'.level n b} {T'.level (isuc n) b}
+                          (T.deloop n b) (T'.deloop n b) (t.map n b) (t.map (isuc n) b) (t.square n b) (odd i)
+                          (descR.{u} {U.level i b} {V.level j b} {V.level (isuc j) b} {T.level n b} {T.level (isuc n) b} (V.deloop j b) (T.deloop n b) F)
+         *> pmap (signNeg {Smash.{u} (U.level i b) (V.level j b)} {T'.level n b} {T'.level (isuc n) b} (T'.deloop n b) (odd i))
+                 (descR.post.{u} {U.level i b} {V.level j b} {V.level (isuc j) b} {T.level n b} {T.level (isuc n) b} {T'.level n b} {T'.level (isuc n) b} {T'.level (isuc (isuc n)) b}
+                                 (V.deloop j b) (T.deloop n b) (T'.deloop n b) (T'.deloop (isuc n) b) (t.map n b) (t.map (isuc n) b) (t.square n b) F)
+
+    \func preL.{u} {B : \Type u} {U V T U' V' T' : Spectrum.{u} B} {b : B} (a : SpMap.{u} U U') (c : SpMap.{u} V V') (t : SpMap.{u} T T')
+                   (i j n : Int) (F : Pair U' V' T' b (isuc i) j (isuc n))
+      : ->*.compose {Smash.{u} (U.level i b) (V.level j b)} {Smash.{u} (U'.level i b) (V'.level j b)} {T'.level n b} (stepL U' V' T' b i j n F)
+                    (Smash.map.{u} {U.level i b} {U'.level i b} {V.level j b} {V'.level j b} (a.map i b) (c.map j b))
+        = stepL U V T' b i j n (->*.compose {Smash.{u} (U.level (isuc i) b) (V.level j b)} {Smash.{u} (U'.level (isuc i) b) (V'.level j b)} {T'.level (isuc n) b} F
+                                            (Smash.map.{u} {U.level (isuc i) b} {U'.level (isuc i) b} {V.level j b} {V'.level j b} (a.map (isuc i) b) (c.map j b)))
+      => descL.pre.{u} {U'.level i b} {U.level i b} {U'.level (isuc i) b} {U.level (isuc i) b} {V'.level j b} {V.level j b} {T'.level n b} {T'.level (isuc n) b} {T'.level (isuc (isuc n)) b}
+                       (U'.deloop i b) (U.deloop i b) (T'.deloop n b) (T'.deloop (isuc n) b) (a.map i b) (a.map (isuc i) b) (a.square i b) (c.map j b) F
+
+    \func preR.{u} {B : \Type u} {U V T U' V' T' : Spectrum.{u} B} {b : B} (a : SpMap.{u} U U') (c : SpMap.{u} V V') (t : SpMap.{u} T T')
+                   (i j n : Int) (F : Pair U' V' T' b i (isuc j) (isuc n))
+      : ->*.compose {Smash.{u} (U.level i b) (V.level j b)} {Smash.{u} (U'.level i b) (V'.level j b)} {T'.level n b} (stepR U' V' T' b i j n F)
+                    (Smash.map.{u} {U.level i b} {U'.level i b} {V.level j b} {V'.level j b} (a.map i b) (c.map j b))
+        = stepR U V T' b i j n (->*.compose {Smash.{u} (U.level i b) (V.level (isuc j) b)} {Smash.{u} (U'.level i b) (V'.level (isuc j) b)} {T'.level (isuc n) b} F
+                                            (Smash.map.{u} {U.level i b} {U'.level i b} {V.level (isuc j) b} {V'.level (isuc j) b} (a.map i b) (c.map (isuc j) b)))
+      => signNeg.pre.{u} {U'.level i b} {V'.level j b} {U.level i b} {V.level j b} {T'.level n b} {T'.level (isuc n) b} (T'.deloop n b) (odd i)
+                         (descR.{u} {U'.level i b} {V'.level j b} {V'.level (isuc j) b} {T'.level n b} {T'.level (isuc n) b} (V'.deloop j b) (T'.deloop n b) F)
+                         (Smash.map.{u} {U.level i b} {U'.level i b} {V.level j b} {V'.level j b} (a.map i b) (c.map j b))
+         *> pmap (signNeg {Smash.{u} (U.level i b) (V.level j b)} {T'.level n b} {T'.level (isuc n) b} (T'.deloop n b) (odd i))
+                 (descR.pre.{u} {U'.level i b} {U.level i b} {V'.level j b} {V.level j b} {V'.level (isuc j) b} {V.level (isuc j) b} {T'.level n b} {T'.level (isuc n) b} {T'.level (isuc (isuc n)) b}
+                                (V'.deloop j b) (V.deloop j b) (T'.deloop n b) (T'.deloop (isuc n) b) (a.map i b) (c.map j b) (c.map (isuc j) b) (c.square j b) F)
+  }
+
+-- | Two families with (PL) and (PR) at every level agreeing above $(I, J)$ agree everywhere.
+\func pairing-unique2.{u} {B : \Type u} {U V T : Spectrum.{u} B} {b : B} (I J : Int)
+                          (F F' : \Pi (i j n : Int) -> i + j = n -> Pair U V T b i j n)
+                          (Fl : \Pi (i j n : Int) (e : i + j = n) -> F i j n e = stepL U V T b i j n (F (isuc i) j (isuc n) (pairing.eL e)))
+                          (Fr : \Pi (i j n : Int) (e : i + j = n) -> F i j n e = stepR U V T b i j n (F i (isuc j) (isuc n) (pairing.eR e)))
+                          (Fl' : \Pi (i j n : Int) (e : i + j = n) -> F' i j n e = stepL U V T b i j n (F' (isuc i) j (isuc n) (pairing.eL e)))
+                          (Fr' : \Pi (i j n : Int) (e : i + j = n) -> F' i j n e = stepR U V T b i j n (F' i (isuc j) (isuc n) (pairing.eR e)))
+                          (h : \Pi (i j n : Int) (pi : I <= i) (pj : J <= j) (e : i + j = n) -> F i j n e = F' i j n e)
+                          (i j n : Int) (e : i + j = n)
+  : F i j n e = F' i j n e
+  => pairing.unique (H {B} {U} {V} {T} {b} {I} {J} F Fl Fr) F Fl Fr (\lam i j n _ _ e => idp) i j n e
+     *> inv (pairing.unique (H {B} {U} {V} {T} {b} {I} {J} F Fl Fr) F' Fl' Fr' (\lam i j n pi pj e => inv (h i j n pi pj e)) i j n e)
+  \where
+    \func H.{u} {B : \Type u} {U V T : Spectrum.{u} B} {b : B} {I J : Int} (F : \Pi (i j n : Int) -> i + j = n -> Pair U V T b i j n)
+               (Fl : \Pi (i j n : Int) (e : i + j = n) -> F i j n e = stepL U V T b i j n (F (isuc i) j (isuc n) (pairing.eL e)))
+               (Fr : \Pi (i j n : Int) (e : i + j = n) -> F i j n e = stepR U V T b i j n (F i (isuc j) (isuc n) (pairing.eR e)))
+      : HighPairing.{u} U V T b I J \cowith
+      | hi i j n _ _ e => F i j n e
+      | hiL i j n _ _ _ e e' => Fl i j n e *> pmap (\lam r => stepL U V T b i j n (F (isuc i) j (isuc n) r)) prop-pi
+      | hiR i j n _ _ _ e e' => Fr i j n e *> pmap (\lam r => stepR U V T b i j n (F i (isuc j) (isuc n) r)) prop-pi
+
+-- | The extension of a high family to all levels: lower the right level first, then the left one.
+\func pairing.{u} {B : \Type u} {U V T : Spectrum.{u} B} {b : B} {I J : Int} (H : HighPairing.{u} U V T b I J) (i j n : Int) (e : i + j = n)
+  : Pair U V T b i j n
+  => glue H (fuel I i) (fuel J j) i j n (fuel-le I i) (fuel-le J j) e
+  \where {
+    \lemma eL {i j n : Int} (e : i + j = n) : isuc i + j = isuc n
+      => inv (isuc_+ i j) *> pmap isuc e
+
+    \lemma eR {i j n : Int} (e : i + j = n) : i + isuc j = isuc n
+      => +-comm *> inv (isuc_+ j i) *> pmap isuc (+-comm *> e)
+
+    \lemma up {I x : Int} (p : I <= x) : I <= isuc x
+      => p <=∘ <=-less id<isuc
+
+    \func glueR.{u} {B : \Type u} {U V T : Spectrum.{u} B} {b : B} {I J : Int} (H : HighPairing.{u} U V T b I J)
+                    (k : Nat) (i j n : Int) (pi : I <= i) (pj : J <= iterl isuc k j) (e : i + j = n) : Pair U V T b i j n \elim k
+      | 0 => H.hi i j n pi pj e
+      | suc k => stepR U V T b i j n (glueR H k i (isuc j) (isuc n) pi pj (eR e))
+
+    \func glue.{u} {B : \Type u} {U V T : Spectrum.{u} B} {b : B} {I J : Int} (H : HighPairing.{u} U V T b I J)
+                   (l k : Nat) (i j n : Int) (pi : I <= iterl isuc l i) (pj : J <= iterl isuc k j) (e : i + j = n) : Pair U V T b i j n \elim l
+      | 0 => glueR H k i j n pi pj e
+      | suc l => stepL U V T b i j n (glue H l k (isuc i) j (isuc n) pi pj (eL e))
+
+    \func glueR-any.{u} {B : \Type u} {U V T : Spectrum.{u} B} {b : B} {I J : Int} (H : HighPairing.{u} U V T b I J)
+                        (k k' : Nat) (i j n : Int) (pi : I <= i) (pj : J <= iterl isuc k j) (pj' : J <= iterl isuc k' j) (e : i + j = n)
+      : glueR H k i j n pi pj e = glueR H k' i j n pi pj' e \elim k, k'
+      | 0, 0 => pmap (\lam q => H.hi i j n pi q e) prop-pi
+      | suc k, suc k' => pmap (stepR U V T b i j n) (glueR-any H k k' i (isuc j) (isuc n) pi pj pj' (eR e))
+      | suc k, 0 => pmap (stepR U V T b i j n) (glueR-any H k 0 i (isuc j) (isuc n) pi pj (up pj') (eR e)) *> inv (H.hiR i j n pi pj' (up pj') e (eR e))
+      | 0, suc k' => H.hiR i j n pi pj (up pj) e (eR e) *> pmap (stepR U V T b i j n) (glueR-any H 0 k' i (isuc j) (isuc n) pi (up pj) pj' (eR e))
+
+    -- | One left step slides through the right-hand descent, by the signed square of `interchange`.
+    \func slide.{u} {B : \Type u} {U V T : Spectrum.{u} B} {b : B} {I J : Int} (H : HighPairing.{u} U V T b I J)
+                    (k : Nat) (i j n : Int) (pi : I <= i) (pi' : I <= isuc i) (pj : J <= iterl isuc k j) (e : i + j = n)
+      : glueR H k i j n pi pj e = stepL U V T b i j n (glueR H k (isuc i) j (isuc n) pi' pj (eL e)) \elim k
+      | 0 => H.hiL i j n pi pi' pj e (eL e)
+      | suc k => pmap (stepR U V T b i j n) (slide H k i (isuc j) (isuc n) pi pi' pj (eR e))
+                 *> inv (square U V T b i j n (glueR H k (isuc i) (isuc j) (isuc (isuc n)) pi' pj (eL (eR e))))
+
+    \func glue-anyL.{u} {B : \Type u} {U V T : Spectrum.{u} B} {b : B} {I J : Int} (H : HighPairing.{u} U V T b I J)
+                        (l l' k : Nat) (i j n : Int) (pi : I <= iterl isuc l i) (pi' : I <= iterl isuc l' i) (pj : J <= iterl isuc k j) (e : i + j = n)
+      : glue H l k i j n pi pj e = glue H l' k i j n pi' pj e \elim l, l'
+      | 0, 0 => pmap (\lam q => glueR H k i j n q pj e) prop-pi
+      | suc l, suc l' => pmap (stepL U V T b i j n) (glue-anyL H l l' k (isuc i) j (isuc n) pi pi' pj (eL e))
+      | suc l, 0 => pmap (stepL U V T b i j n) (glue-anyL H l 0 k (isuc i) j (isuc n) pi (up pi') pj (eL e)) *> inv (slide H k i j n pi' (up pi') pj e)
+      | 0, suc l' => slide H k i j n pi (up pi) pj e *> pmap (stepL U V T b i j n) (glue-anyL H 0 l' k (isuc i) j (isuc n) (up pi) pi' pj (eL e))
+
+    \func glue-anyR.{u} {B : \Type u} {U V T : Spectrum.{u} B} {b : B} {I J : Int} (H : HighPairing.{u} U V T b I J)
+                        (l k k' : Nat) (i j n : Int) (pi : I <= iterl isuc l i) (pj : J <= iterl isuc k j) (pj' : J <= iterl isuc k' j) (e : i + j = n)
+      : glue H l k i j n pi pj e = glue H l k' i j n pi pj' e \elim l
+      | 0 => glueR-any H k k' i j n pi pj pj' e
+      | suc l => pmap (stepL U V T b i j n) (glue-anyR H l k k' (isuc i) j (isuc n) pi pj pj' (eL e))
+
+    \func glue-any.{u} {B : \Type u} {U V T : Spectrum.{u} B} {b : B} {I J : Int} (H : HighPairing.{u} U V T b I J)
+                       (l l' k k' : Nat) (i j n : Int) (pi : I <= iterl isuc l i) (pi' : I <= iterl isuc l' i)
+                       (pj : J <= iterl isuc k j) (pj' : J <= iterl isuc k' j) (e : i + j = n)
+      : glue H l k i j n pi pj e = glue H l' k' i j n pi' pj' e
+      => glue-anyL H l l' k i j n pi pi' pj e *> glue-anyR H l' k k' i j n pi' pj pj' e
+
+    -- | A right step at the bottom of the left descent.
+    \func glue-R.{u} {B : \Type u} {U V T : Spectrum.{u} B} {b : B} {I J : Int} (H : HighPairing.{u} U V T b I J)
+                     (l k : Nat) (i j n : Int) (pi : I <= iterl isuc l i) (pj : J <= iterl isuc k (isuc j)) (e : i + j = n)
+      : glue H l (suc k) i j n pi pj e = stepR U V T b i j n (glue H l k i (isuc j) (isuc n) pi pj (eR e)) \elim l
+      | 0 => idp
+      | suc l => pmap (stepL U V T b i j n) (glue-R H l k (isuc i) j (isuc n) pi pj (eL e))
+                 *> square U V T b i j n (glue H l k (isuc i) (isuc j) (isuc (isuc n)) pi pj (eR (eL e)))
+
+    -- | $L(R_{i+1} F) = R_i(L F)$.
+    \func square.{u} {B : \Type u} (U V T : Spectrum.{u} B) (b : B) (i j n : Int) (F : Pair U V T b (isuc i) (isuc j) (isuc (isuc n)))
+      : stepL U V T b i j n (stepR U V T b (isuc i) j (isuc n) F) = stepR U V T b i j n (stepL U V T b i (isuc j) (isuc n) F)
+      => interchange.signed.{u} {U.level i b} {U.level (isuc i) b} {V.level j b} {V.level (isuc j) b} {T.level n b} {T.level (isuc n) b} {T.level (isuc (isuc n)) b}
+           (U.deloop i b) (V.deloop j b) (T.deloop n b) (T.deloop (isuc n) b) i F
+
+    -- | (PL) at every level.
+    \func left.{u} {B : \Type u} {U V T : Spectrum.{u} B} {b : B} {I J : Int} (H : HighPairing.{u} U V T b I J) (i j n : Int) (e : i + j = n)
+      : pairing H i j n e = stepL U V T b i j n (pairing H (isuc i) j (isuc n) (eL e))
+      => glue-any H (fuel I i) (suc (fuel I (isuc i))) (fuel J j) (fuel J j) i j n (fuel-le I i) (fuel-le I (isuc i)) (fuel-le J j) (fuel-le J j) e
+
+    -- | (PR) at every level.
+    \func right.{u} {B : \Type u} {U V T : Spectrum.{u} B} {b : B} {I J : Int} (H : HighPairing.{u} U V T b I J) (i j n : Int) (e : i + j = n)
+      : pairing H i j n e = stepR U V T b i j n (pairing H i (isuc j) (isuc n) (eR e))
+      => glue-any H (fuel I i) (fuel I i) (fuel J j) (suc (fuel J (isuc j))) i j n (fuel-le I i) (fuel-le I i) (fuel-le J j) (fuel-le J (isuc j)) e
+         *> glue-R H (fuel I i) (fuel J (isuc j)) i j n (fuel-le I i) (fuel-le J (isuc j)) e
+
+    -- | Any family with (PL), (PR) agreeing with the high family on its domain is the extension.
+    \func unique.{u} {B : \Type u} {U V T : Spectrum.{u} B} {b : B} {I J : Int} (H : HighPairing.{u} U V T b I J)
+                     (F : \Pi (i j n : Int) -> i + j = n -> Pair U V T b i j n)
+                     (Fl : \Pi (i j n : Int) (e : i + j = n) -> F i j n e = stepL U V T b i j n (F (isuc i) j (isuc n) (eL e)))
+                     (Fr : \Pi (i j n : Int) (e : i + j = n) -> F i j n e = stepR U V T b i j n (F i (isuc j) (isuc n) (eR e)))
+                     (Fh : \Pi (i j n : Int) (pi : I <= i) (pj : J <= j) (e : i + j = n) -> F i j n e = H.hi i j n pi pj e)
+                     (i j n : Int) (e : i + j = n)
+      : F i j n e = pairing H i j n e
+      => glueF H F Fl Fr Fh (fuel I i) (fuel J j) i j n (fuel-le I i) (fuel-le J j) e
+      \where {
+        \func glueF.{u} {B : \Type u} {U V T : Spectrum.{u} B} {b : B} {I J : Int} (H : HighPairing.{u} U V T b I J)
+                        (F : \Pi (i j n : Int) -> i + j = n -> Pair U V T b i j n)
+                        (Fl : \Pi (i j n : Int) (e : i + j = n) -> F i j n e = stepL U V T b i j n (F (isuc i) j (isuc n) (eL e)))
+                        (Fr : \Pi (i j n : Int) (e : i + j = n) -> F i j n e = stepR U V T b i j n (F i (isuc j) (isuc n) (eR e)))
+                        (Fh : \Pi (i j n : Int) (pi : I <= i) (pj : J <= j) (e : i + j = n) -> F i j n e = H.hi i j n pi pj e)
+                        (l k : Nat) (i j n : Int) (pi : I <= iterl isuc l i) (pj : J <= iterl isuc k j) (e : i + j = n)
+          : F i j n e = glue H l k i j n pi pj e \elim l
+          | 0 => glueRF H F Fr Fh k i j n pi pj e
+          | suc l => Fl i j n e *> pmap (stepL U V T b i j n) (glueF H F Fl Fr Fh l k (isuc i) j (isuc n) pi pj (eL e))
+
+        \func glueRF.{u} {B : \Type u} {U V T : Spectrum.{u} B} {b : B} {I J : Int} (H : HighPairing.{u} U V T b I J)
+                         (F : \Pi (i j n : Int) -> i + j = n -> Pair U V T b i j n)
+                         (Fr : \Pi (i j n : Int) (e : i + j = n) -> F i j n e = stepR U V T b i j n (F i (isuc j) (isuc n) (eR e)))
+                         (Fh : \Pi (i j n : Int) (pi : I <= i) (pj : J <= j) (e : i + j = n) -> F i j n e = H.hi i j n pi pj e)
+                         (k : Nat) (i j n : Int) (pi : I <= i) (pj : J <= iterl isuc k j) (e : i + j = n)
+          : F i j n e = glueR H k i j n pi pj e \elim k
+          | 0 => Fh i j n pi pj e
+          | suc k => Fr i j n e *> pmap (stepR U V T b i j n) (glueRF H F Fr Fh k i (isuc j) (isuc n) pi pj (eR e))
+      }
+
+    -- | Agreement with the high family on its domain.
+    \func high.{u} {B : \Type u} {U V T : Spectrum.{u} B} {b : B} {I J : Int} (H : HighPairing.{u} U V T b I J) (i j n : Int)
+                   (pi : I <= i) (pj : J <= j) (e : i + j = n)
+      : pairing H i j n e = H.hi i j n pi pj e
+      => glue-any H (fuel I i) 0 (fuel J j) 0 i j n (fuel-le I i) pi (fuel-le J j) pj e
+  }

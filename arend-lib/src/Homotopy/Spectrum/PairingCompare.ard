@@ -1,0 +1,92 @@
+\import Algebra.Group
+\import Algebra.Monoid
+\import Algebra.Ordered
+\import Arith.Int
+\import Equiv
+\import Function.Iterate
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Smash (Smash)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.PairingDescent
+\import Order.Biordered
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Paths
+
+\open SpMap.fromAboveNat (kOf, kOf-eq)
+\open pairing-natural (postL, postR)
+
+-- | Two families with (PL), (PR) whose one-step descents are injective above $(i_0, j_0)$ and which agree at $(i_0, j_0)$
+-- agree on the whole quadrant above it.
+\func agree-up.{u} {B : \Type u} {U V T : Spectrum.{u} B} {b : B} (i0 j0 : Int)
+                   (F F' : \Pi (i j n : Int) -> i + j = n -> Pair U V T b i j n)
+                   (Fl : \Pi (i j n : Int) (e : i + j = n) -> F i j n e = stepL U V T b i j n (F (isuc i) j (isuc n) (pairing.eL e)))
+                   (Fr : \Pi (i j n : Int) (e : i + j = n) -> F i j n e = stepR U V T b i j n (F i (isuc j) (isuc n) (pairing.eR e)))
+                   (Fl' : \Pi (i j n : Int) (e : i + j = n) -> F' i j n e = stepL U V T b i j n (F' (isuc i) j (isuc n) (pairing.eL e)))
+                   (Fr' : \Pi (i j n : Int) (e : i + j = n) -> F' i j n e = stepR U V T b i j n (F' i (isuc j) (isuc n) (pairing.eR e)))
+                   (injL : \Pi (i j n : Int) -> i0 <= i -> j0 <= j -> i + j = n -> \Pi {G G' : Pair U V T b (isuc i) j (isuc n)}
+                             -> stepL U V T b i j n G = stepL U V T b i j n G' -> G = G')
+                   (injR : \Pi (i j n : Int) -> i0 <= i -> j0 <= j -> i + j = n -> \Pi {G G' : Pair U V T b i (isuc j) (isuc n)}
+                             -> stepR U V T b i j n G = stepR U V T b i j n G' -> G = G')
+                   (h0 : \Pi (n : Int) (e : i0 + j0 = n) -> F i0 j0 n e = F' i0 j0 n e)
+                   (i j n : Int) (pi : i0 <= i) (pj : j0 <= j) (e : i + j = n)
+  : F i j n e = F' i j n e
+  => transport2 (\lam i' j' => \Pi (n' : Int) (e' : i' + j' = n') -> F i' j' n' e' = F' i' j' n' e') (kOf-eq i0 i pi) (kOf-eq j0 j pj)
+                (nat (kOf i0 i) (kOf j0 j)) n e
+  \where {
+    \func nat (k l : Nat) (n : Int) (e : iterr isuc k i0 + iterr isuc l j0 = n)
+      : F (iterr isuc k i0) (iterr isuc l j0) n e = F' (iterr isuc k i0) (iterr isuc l j0) n e \elim k, l
+      | 0, 0 => h0 n e
+      | suc k, l => retarget F F' (pairing.eL idp) e
+          (injL (iterr isuc k i0) (iterr isuc l j0) _ (le k i0) (le l j0) idp
+                (inv (Fl _ _ _ idp) *> nat k l _ idp *> Fl' _ _ _ idp))
+      | 0, suc l => retarget F F' (pairing.eR idp) e
+          (injR i0 (iterr isuc l j0) _ <=-refl (le l j0) idp
+                (inv (Fr _ _ _ idp) *> nat 0 l _ idp *> Fr' _ _ _ idp))
+
+    \lemma le (k : Nat) (x : Int) : x <= iterr isuc k x \elim k
+      | 0 => <=-refl
+      | suc k => le k x <=∘ <=-less id<isuc
+  }
+
+-- | Injectivity of a left step transfers along a levelwise equivalence of targets.
+\func stepL-post-inj.{u} {B : \Type u} {U V T T' : Spectrum.{u} B} {b : B} (t : SpMap.{u} T T') (te : \Pi (k : Int) -> IsEquiv (t.map k b).1) (i j n : Int)
+                         (inj : \Pi {G G' : Pair U V T b (isuc i) j (isuc n)} -> stepL U V T b i j n G = stepL U V T b i j n G' -> G = G')
+                         {G G' : Pair U V T' b (isuc i) j (isuc n)} (p : stepL U V T' b i j n G = stepL U V T' b i j n G') : G = G'
+  => inv (back-sec (tE t te (isuc n)) G)
+     *> pmap (->*.compose (t.map (isuc n) b))
+             (inj (IsEquiv.isInj (Map*.postEquiv (Smash (U.level i b) (V.level j b)) (tE t te n)).map-isEquiv
+                    (postL {B} {U} {V} {T} {U} {V} {T'} {b} SpMap.id SpMap.id t i j n (back (tE t te (isuc n)) G)
+                     *> pmap (stepL U V T' b i j n) (back-sec (tE t te (isuc n)) G) *> p
+                     *> inv (pmap (stepL U V T' b i j n) (back-sec (tE t te (isuc n)) G'))
+                     *> inv (postL {B} {U} {V} {T} {U} {V} {T'} {b} SpMap.id SpMap.id t i j n (back (tE t te (isuc n)) G')))))
+     *> back-sec (tE t te (isuc n)) G'
+  \where {
+    \func tE.{u} {B : \Type u} {T T' : Spectrum.{u} B} {b : B} (t : SpMap.{u} T T') (te : \Pi (k : Int) -> IsEquiv (t.map k b).1) (k : Int)
+      : PointedEquiv (T.level k b) (T'.level k b) \cowith
+      | map => t.map k b
+      | map-isEquiv => te k
+
+    \func back {X Y Z : Pointed} (e : PointedEquiv Y Z) (G : X ->* Z) : X ->* Y => (PointedEquiv.inverse e).map ->*.∘* G
+
+    \func back-sec {X Y Z : Pointed} (e : PointedEquiv Y Z) (G : X ->* Z) : e.map ->*.∘* back e G = G
+      => ->*.compose-assoc e.map (PointedEquiv.inverse e).map G *> pmap (->*.∘* G) (PointedEquiv.inverse-sec e)
+  }
+
+-- | Injectivity of a right step transfers along a levelwise equivalence of targets.
+\func stepR-post-inj.{u} {B : \Type u} {U V T T' : Spectrum.{u} B} {b : B} (t : SpMap.{u} T T') (te : \Pi (k : Int) -> IsEquiv (t.map k b).1) (i j n : Int)
+                         (inj : \Pi {G G' : Pair U V T b i (isuc j) (isuc n)} -> stepR U V T b i j n G = stepR U V T b i j n G' -> G = G')
+                         {G G' : Pair U V T' b i (isuc j) (isuc n)} (p : stepR U V T' b i j n G = stepR U V T' b i j n G') : G = G'
+  => inv (stepL-post-inj.back-sec (stepL-post-inj.tE t te (isuc n)) G)
+     *> pmap (->*.compose (t.map (isuc n) b))
+             (inj (IsEquiv.isInj (Map*.postEquiv (Smash (U.level i b) (V.level j b)) (stepL-post-inj.tE t te n)).map-isEquiv
+                    (postR {B} {U} {V} {T} {U} {V} {T'} {b} SpMap.id SpMap.id t i j n (stepL-post-inj.back (stepL-post-inj.tE t te (isuc n)) G)
+                     *> pmap (stepR U V T' b i j n) (stepL-post-inj.back-sec (stepL-post-inj.tE t te (isuc n)) G) *> p
+                     *> inv (pmap (stepR U V T' b i j n) (stepL-post-inj.back-sec (stepL-post-inj.tE t te (isuc n)) G'))
+                     *> inv (postR {B} {U} {V} {T} {U} {V} {T'} {b} SpMap.id SpMap.id t i j n (stepL-post-inj.back (stepL-post-inj.tE t te (isuc n)) G')))))
+     *> stepL-post-inj.back-sec (stepL-post-inj.tE t te (isuc n)) G'
+
+\func retarget.{u} {B : \Type u} {U V T : Spectrum.{u} B} {b : B} (F F' : \Pi (i j n : Int) -> i + j = n -> Pair U V T b i j n)
+                   {i j n n' : Int} (e : i + j = n) (e' : i + j = n') (h : F i j n e = F' i j n e) : F i j n' e' = F' i j n' e' \elim n, n', e, e'
+  | _, _, idp, idp => h
