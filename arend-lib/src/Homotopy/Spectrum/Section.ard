@@ -12,6 +12,7 @@
 \import Homotopy.Loop
 \import Homotopy.Pointed
 \import Homotopy.Pointed.Mapping (loopExt)
+\import Homotopy.Smash (Smash)
 \import Homotopy.Spectrum
 \import Logic
 \import Logic.Unique (Contr)
@@ -42,6 +43,12 @@
 
     \func pre.{u} {B' B : \Type u} (s : B' -> B) (Z : B -> Pointed.{u}) : Sec Z ->* Sec (\lam b' => Z (s b'))
       => (\lam t b' => t (s b'), idp)
+
+    \func smash.{u} {B : \Type u} (X Y : B -> Pointed.{u}) : Smash (Sec X) (Sec Y) ->* Sec (\lam b => Smash (X b) (Y b))
+      => Smash.extend {Sec X} {Sec Y} {Sec (\lam b => Smash (X b) (Y b))} (\lam t b => (Smash.proj.{u} {X b} {Y b}).1 (t.1 b, t.2 b))
+                      (\lam s => ext (\lam b => (Smash.restrict {X b} {Y b} ->*.id).2 (s b)))
+                      (\lam t => ext (\lam b => (Smash.restrict {X b} {Y b} ->*.id).3 (t b)))
+                      (path (\lam j => ext (\lam b => (Smash.restrict {X b} {Y b} ->*.id).4 @ j)))
 
     \func loop.{u} {B : \Type u} (Z : B -> Pointed.{u}) : PointedEquiv (Sec (\lam b => Loop (Z b))) (Loop (Sec Z)) \cowith
       | map => (ext, idp)

@@ -72,6 +72,26 @@
 \lemma page-zero.{u} (C : ExactCouple.{u}) (n : Nat) {y : C.G} (h : \Pi (x : C.E y) -> x = 0) (e : Couple.E {cumulative C n} y) : e = 0 \elim e
   | in~ x => (AbQuotient.proj-zero {_} {cumulative.B C n y}).2 (PageClosure.B-zero (h x.1))
 
+-- | Every differential $d_n$ with $n < N$ has a vanishing source or target on $E_1$.
+\func Lacunary.{u} (C : ExactCouple.{u}) (N : Nat) : \Prop
+  => \Pi {y z : C.G} (n : Nat) -> n < N -> y + (C.dk + jdeg C.di C.dj n) = z
+    -> (\Pi (x : C.E y) -> x = 0) || (\Pi (x : C.E z) -> x = 0)
+  \where {
+    \lemma d-zero.{u} {C : ExactCouple.{u}} {N : Nat} (L : Lacunary C N) {y z : C.G} (n : Nat) (n<N : n < N) (p : y + (C.dk + jdeg C.di C.dj n) = z)
+                      (e : Couple.E {cumulative C n} y) : DiffModule.d {nextPage.Xc C n (cumulative-exact C n)} p e = 0
+      => \case L n n<N p \with {
+        | byLeft hy => pmap (DiffModule.d {nextPage.Xc C n (cumulative-exact C n)} p) (page-zero C n hy e)
+                       *> (DiffModule.d {nextPage.Xc C n (cumulative-exact C n)} p).func-zro
+        | byRight hz => page-zero C n hz _
+      }
+
+    \lemma cycles.{u} {C : ExactCouple.{u}} {N : Nat} (L : Lacunary C N) {y : C.G} (x : C.E y) : cumulative.Z C N y x
+      => cycles-full C N (\lam n n<N => d-zero L n n<N idp) x
+
+    \lemma boundaries.{u} {C : ExactCouple.{u}} {N : Nat} (L : Lacunary C N) {y : C.G} {x : IModule (cumulative.Z C N y)} (b : cumulative.B C N y x) : x.1 = 0
+      => boundaries-vanish C N (\lam n n<N => d-zero L n n<N (pre y (C.dk + jdeg C.di C.dj n))) b
+  }
+
 \lemma stable-zero.{u} (C : ExactCouple.{u}) (x0 : C.G) (k : Nat) (h : \Pi (t : C.D x0) -> t = 0)
                        (e : Einf C (idp {C.G} {x0 - k *n C.di + C.dj})) : e = 0
   => \case convergence.surj {C} {x0} {k} e \with {

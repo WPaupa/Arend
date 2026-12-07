@@ -1,0 +1,213 @@
+\import Algebra.Group
+\import Algebra.Meta
+\import Algebra.Monoid
+\import Algebra.Ordered
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Equiv
+\import Function.Iterate
+\import Homotopy.Cofiber
+\import Homotopy.Connectivity
+\import Homotopy.ConnectedCover
+\import Homotopy.HLevel
+\import Homotopy.Smash.PushoutProduct (relPairing)
+\import Homotopy.Spectrum.Comparison
+\import Homotopy.Spectrum.Transfer
+\import Homotopy.Spectrum.Window
+\import Logic
+\import Logic.Unique
+\import Homotopy.Pointed
+\import Homotopy.Smash (Smash)
+\import Homotopy.Smash.Cofiber (cofSmashEquiv, cofSmashEquivRight)
+\import Homotopy.Smash.Connectivity (smash-connected)
+\import Homotopy.Spectrum.Composite (SpFib-map)
+\import Homotopy.Spectrum.Triangle (SpCof)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Cover
+\import Homotopy.Spectrum.Pairing
+\import Homotopy.Spectrum.TowerPairing
+\import Order.PartialOrder
+\import Paths
+
+\open ->* (∘*)
+\open serreCup (W, L)
+
+-- | Two windows $[p,q)$, $[p',q')$ of the Serre tower, a target $[p+p',c)$ and levels $N, M$ with $N+p, M+p' \ge 2$.
+\record SerreWindows.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (N M : Nat) (b : B) (p q p' q' c : Int)
+  | le1 : p <= q
+  | le2 : p' <= q'
+  | lc : p + p' <= c
+  | h1 : c <= p + q'
+  | h2 : c <= q + p'
+  | nU : Nat
+  | mU : Nat
+  | nV : Nat
+  | mV : Nat
+  | eU : pos N + p = pos nU + 2
+  | eUq : pos N + q = pos mU
+  | eV : pos M + p' = pos nV + 2
+  | eVq : pos M + q' = pos mV
+  \where {
+    \func Uw.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                 (D : SerreWindows.{u} P R N M b p q p' q' c) : Spectrum.{u} B => Window (W P R) D.le1
+
+    \func Vw.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                 (D : SerreWindows.{u} P R N M b p q p' q' c) : Spectrum.{u} B => Window (W P R) D.le2
+
+    \func Tw.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                 (D : SerreWindows.{u} P R N M b p q p' q' c) : Spectrum.{u} B => Window (W P R) D.lc
+
+    \func square.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                     (D : SerreWindows.{u} P R N M b p q p' q' c)
+      => serreSquare P R N M b D.le1 D.le2 D.lc D.h1 D.h2
+
+    \func kU.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                 (D : SerreWindows.{u} P R N M b p q p' q' c)
+      : Cof.pointed ((SpCover.trans (W P R) D.le1).map (pos N) b) ->* (Uw D).level (pos N) b
+      => comparison {B} {SpCover (W P R) q} {SpCover (W P R) p} (SpCover.trans (W P R) D.le1) (pos N) b
+
+    \func kV.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                 (D : SerreWindows.{u} P R N M b p q p' q' c)
+      : Cof.pointed ((SpCover.trans (W P R) D.le2).map (pos M) b) ->* (Vw D).level (pos M) b
+      => comparison {B} {SpCover (W P R) q'} {SpCover (W P R) p'} (SpCover.trans (W P R) D.le2) (pos M) b
+
+    \func kT.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                 (D : SerreWindows.{u} P R N M b p q p' q' c)
+      : Cof.pointed ((SpCover.trans (W P R) D.lc).map (pos (N Nat.+ M)) b) ->* (Tw D).level (pos (N Nat.+ M)) b
+      => comparison {B} {SpCover (W P R) c} {SpCover (W P R) (p + p')} (SpCover.trans (W P R) D.lc) (pos (N Nat.+ M)) b
+
+    -- | The pushout-product pairing followed by the target comparison: $\kappa'_T \circ \mu_{\rm push}$.
+    \sfunc push.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                    (D : SerreWindows.{u} P R N M b p q p' q' c)
+      : Smash (Cof.pointed ((SpCover.trans (W P R) D.le1).map (pos N) b)) (Cof.pointed ((SpCover.trans (W P R) D.le2).map (pos M) b))
+        ->* (Tw D).level (pos (N Nat.+ M)) b
+      => ->*.compose {_} {Cof.pointed ((SpCover.trans (W P R) D.lc).map (pos (N Nat.+ M)) b)} {(Tw D).level (pos (N Nat.+ M)) b}
+                     (kT D) (CoverSquare.pair (square D))
+
+    \lemma iq (k a : Int) : isuc k + ipred a = k + a
+      => pmap2 (+) (Window.isuc-eq k) (Window.ipred-eq a) *> equation.cRing
+
+    \lemma win-conn.{u} {B : \Type u} (X : Spectrum.{u} B) {p q : Int} (le : p <= q) (N n : Nat) (e : pos N + p = pos n + 2) (b : B)
+      : isNConnectedType (suc (suc n)) ((Window X le).level (pos N) b)
+      => Window.level-connected X le (pos N) (suc (suc n)) (linarith : pos N + 1 + p = pos n + 3) b
+
+    \lemma win-trunc.{u} {B : \Type u} (X : Spectrum.{u} B) {p q : Int} (le : p <= q) (k : Int) {m : Nat} (e : k + q <= pos m) (b : B)
+      : (Window X le).level k b ofHLevel_-1+ m
+      => HLevel_-1_<= _ _ (transport (\lam z => toNat z <= m) (inv (iq k q)) (toNat.monotone e)) (Window.level-trunc X le k b)
+
+    \lemma cof-conn.{u} {n : Nat} {A X : Pointed.{u}} (f : A ->* X) (cA : isNConnectedType n A) (cX : isNConnectedType n X)
+      : isNConnectedType n (Cof.pointed f)
+      => propExt.conv (nconnected-iff-trunc-contr n (Cof.pointed f))
+           (Contr.Contr_QEquiv (IsEquiv.toQEquiv (nconnected-map=>trunc-equiv (Cof.inc f).1 (inc-connected f cA)))
+                               (propExt.dir (nconnected-iff-trunc-contr n X) cX))
+
+    -- | $\kappa'_U$ is $(2N+p+q)$-connected, closures X3.1(5).
+    \lemma kU-conn.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                       (D : SerreWindows.{u} P R N M b p q p' q' c)
+      : isNConnectedMap (suc (suc (D.mU Nat.+ D.nU))) (kU D).1
+      => comparison-connected {B} {SpCover (W P R) q} {SpCover (W P R) p} (SpCover.trans (W P R) D.le1) (pos N) b {D.mU} {D.nU}
+           (SpCover.connected (W P R) q (pos N) D.mU D.eUq b) (win-conn (W P R) D.le1 N D.nU D.eU b)
+           (nconnected-pointed-contr {D.mU} {(SpCover (W P R) q).level (pos N) b} {Ul D} (SpCover.connected (W P R) q (pos N) D.mU D.eUq b) (win-trunc (W P R) D.le1 (pos N) (=_<= D.eUq) b))
+
+    \lemma kV-conn.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                       (D : SerreWindows.{u} P R N M b p q p' q' c)
+      : isNConnectedMap (suc (suc (D.mV Nat.+ D.nV))) (kV D).1
+      => comparison-connected {B} {SpCover (W P R) q'} {SpCover (W P R) p'} (SpCover.trans (W P R) D.le2) (pos M) b {D.mV} {D.nV}
+           (SpCover.connected (W P R) q' (pos M) D.mV D.eVq b) (win-conn (W P R) D.le2 M D.nV D.eV b)
+           (nconnected-pointed-contr {D.mV} {(SpCover (W P R) q').level (pos M) b} {Vl D} (SpCover.connected (W P R) q' (pos M) D.mV D.eVq b) (win-trunc (W P R) D.le2 (pos M) (=_<= D.eVq) b))
+
+    \lemma bound-L {N M : Nat} {p q p' c : Int} {nU mU nV : Nat} (eU : pos N + p = pos nU + 2) (eUq : pos N + q = pos mU)
+                   (eV : pos M + p' = pos nV + 2) (h2 : c <= q + p') (z : pos 0 <= pos nU)
+      : pos N + pos M - (pos mU + pos nU + 2) + c <= pos nV + 2
+      => linarith
+
+    \lemma bound-R {N M : Nat} {p p' q' c : Int} {nU nV mV : Nat} (eU : pos N + p = pos nU + 2) (eV : pos M + p' = pos nV + 2)
+                   (eVq : pos M + q' = pos mV) (h1 : c <= p + q') (z : pos 0 <= pos nV)
+      : pos N + pos M - (pos mV + pos nV + 2) + c <= pos nU + 2
+      => linarith
+
+    \lemma low-le {N : Nat} {p q : Int} {n m : Nat} (eU : pos N + p = pos n + 2) (eUq : pos N + q = pos m) (le : p <= q) : pos n + 2 <= pos m
+      => linarith
+
+    \lemma shift-eq (K : Int) (d : Nat) : iterr isuc d (K - pos d) = K
+      => SpMap.fromAboveNat.iterr-isuc d (K - pos d) *> +-assoc *> pmap (K +) (negative-left {IntRing} {pos d}) *> zro-right
+
+    \lemma eL.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                  (D : SerreWindows.{u} P R N M b p q p' q' c) {c' : Int} (lc' : p + p' <= c') (h2' : c' <= q + p')
+      : IsEquiv (\lam (F : Smash (Ul D) (Vl D) ->* (Window (W P R) lc').level (pos (N Nat.+ M)) b)
+                   => ->*.compose {Smash (DU D) (Vl D)} {Smash (Ul D) (Vl D)} {(Window (W P R) lc').level (pos (N Nat.+ M)) b} F
+                                  (Smash.map {DU D} {Ul D} {Vl D} {Vl D} (kU D) (->*.id {Vl D})))
+      => transport (\lam k => IsEquiv (\lam (F : Smash (Ul D) (Vl D) ->* (Window (W P R) lc').level k b)
+                                         => ->*.compose {Smash (DU D) (Vl D)} {Smash (Ul D) (Vl D)} {(Window (W P R) lc').level k b} F
+                                                        (Smash.map {DU D} {Ul D} {Vl D} {Vl D} (kU D) (->*.id {Vl D}))))
+                   (shift-eq (pos (N Nat.+ M)) (suc (suc (D.mU Nat.+ D.nU))))
+                   (precomp-left {DU D} {Ul D} {Vl D} (kU D) {suc (suc (D.mU Nat.+ D.nU))} (kU-conn D) {B} (Window (W P R) lc') b {suc (suc D.nV)}
+                                 (win-conn (W P R) D.le2 M D.nV D.eV b)
+                                 (pos (N Nat.+ M) - pos (suc (suc (D.mU Nat.+ D.nU))))
+                                 (win-trunc (W P R) lc' _ (bound-L D.eU D.eUq D.eV h2' (pos<=pos zero<=_)) b))
+
+    \lemma eR.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                  (D : SerreWindows.{u} P R N M b p q p' q' c) {c' : Int} (lc' : p + p' <= c') (h1' : c' <= p + q')
+      : IsEquiv (\lam (F : Smash (DU D) (Vl D) ->* (Window (W P R) lc').level (pos (N Nat.+ M)) b)
+                   => ->*.compose {Smash (DU D) (DV D)} {Smash (DU D) (Vl D)} {(Window (W P R) lc').level (pos (N Nat.+ M)) b} F
+                                  (Smash.map {DU D} {DU D} {DV D} {Vl D} (->*.id {DU D}) (kV D)))
+      => transport (\lam k => IsEquiv (\lam (F : Smash (DU D) (Vl D) ->* (Window (W P R) lc').level k b)
+                                         => ->*.compose {Smash (DU D) (DV D)} {Smash (DU D) (Vl D)} {(Window (W P R) lc').level k b} F
+                                                        (Smash.map {DU D} {DU D} {DV D} {Vl D} (->*.id {DU D}) (kV D))))
+                   (shift-eq (pos (N Nat.+ M)) (suc (suc (D.mV Nat.+ D.nV))))
+                   (precomp-right {DU D} {DV D} {Vl D} (kV D) {suc (suc (D.mV Nat.+ D.nV))} (kV-conn D) {B} (Window (W P R) lc') b {suc (suc D.nU)}
+                                  (cof-conn {suc (suc D.nU)} ((SpCover.trans (W P R) D.le1).map (pos N) b)
+                                            (nconnected-mono (pos<=pos.conv (low-le D.eU D.eUq D.le1))
+                                                             (SpCover.connected (W P R) q (pos N) D.mU D.eUq b))
+                                            (SpCover.connected (W P R) p (pos N) (suc (suc D.nU)) D.eU b))
+                                  (pos (N Nat.+ M) - pos (suc (suc (D.mV Nat.+ D.nV))))
+                                  (win-trunc (W P R) lc' _ (bound-R D.eU D.eV D.eVq h1' (pos<=pos zero<=_)) b))
+
+    -- | The stable window product, closures X3.2: $\bar\mu \circ (\kappa'_U \wedge \kappa'_V) = \kappa'_T \circ \mu_{\rm push}$.
+    \func wprod.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                    (D : SerreWindows.{u} P R N M b p q p' q' c)
+      : Smash (Ul D) (Vl D) ->* Tl D (pos (N Nat.+ M))
+      => transfer {DU D} {Ul D} {DV D} {Vl D} {Tl D (pos (N Nat.+ M))} (kU D) (kV D) (eL D D.lc D.h2) (eR D D.lc D.h1) (push D)
+
+    \func DU.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                 (D : SerreWindows.{u} P R N M b p q p' q' c) : Pointed.{u} => Cof.pointed ((SpCover.trans (W P R) D.le1).map (pos N) b)
+
+    \func DV.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                 (D : SerreWindows.{u} P R N M b p q p' q' c) : Pointed.{u} => Cof.pointed ((SpCover.trans (W P R) D.le2).map (pos M) b)
+
+    \func Ul.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                 (D : SerreWindows.{u} P R N M b p q p' q' c) : Pointed.{u} => (Uw D).level (pos N) b
+
+    \func Vl.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                 (D : SerreWindows.{u} P R N M b p q p' q' c) : Pointed.{u} => (Vw D).level (pos M) b
+
+    \func Tl.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                 (D : SerreWindows.{u} P R N M b p q p' q' c) (k : Int) : Pointed.{u} => (Tw D).level k b
+  }
+
+-- | The tower pairings of the Serre pairing on the stages of the windows $[p,q)$, $[p',q')$ with target $[p+p', c)$.
+\func serreSquare.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (N M : Nat) (b : B) {p q p' q' c : Int}
+                      (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p')
+  : CoverSquare (L P R N b) (L P R M b) (L P R (N Nat.+ M) b) (serreCup P R N M b)
+                (pos N + ipred q) (pos N + ipred p) (pos M + ipred q') (pos M + ipred p') (pos (N Nat.+ M) + ipred c) (pos (N Nat.+ M) + ipred (p + p')) \cowith
+  | f => (SpCover.trans (W P R) le1).map (pos N) b
+  | fp => pmap (\lam (F : SpMap (SpCover (W P R) q) (W P R)) => F.map (pos N) b) (SpCover.trans.proj (W P R) le1)
+  | g => (SpCover.trans (W P R) le2).map (pos M) b
+  | gp => pmap (\lam (F : SpMap (SpCover (W P R) q') (W P R)) => F.map (pos M) b) (SpCover.trans.proj (W P R) le2)
+  | h => (SpCover.trans (W P R) lc).map (pos (N Nat.+ M)) b
+  | hp => pmap (\lam (F : SpMap (SpCover (W P R) c) (W P R)) => F.map (pos (N Nat.+ M)) b) (SpCover.trans.proj (W P R) lc)
+  | le => transport2 (\lam x y => toNat x <= toNat y) (inv (SpCover.idx (pos (N Nat.+ M)) (p + p'))) (inv (SpCover.idx (pos (N Nat.+ M)) c))
+                     (toNat.monotone (linarith : pos (N Nat.+ M) + (p + p') <= pos (N Nat.+ M) + c))
+  | nXY => conn {L P R N b} {L P R M b} N M <=-refl
+  | nXB => conn {L P R N b} {L P R M b} N M h1
+  | nAY => conn {L P R N b} {L P R M b} N M h2
+  | nAB => conn {L P R N b} {L P R M b} N M (linarith : c <= q + q')
+  \where
+    \lemma conn.{u} {S T : Pointed.{u}} (N M : Nat) {s t v : Int} (h : v <= s + t)
+      : isNConnectedType (toNat (isuc (pos (N Nat.+ M) + ipred v))) (Smash (Cover (pos N + ipred s) S) (Cover (pos M + ipred t) T))
+      => transport (\lam k => isNConnectedType (toNat k) (Smash (Cover (pos N + ipred s) S) (Cover (pos M + ipred t) T))) (inv (SpCover.idx (pos (N Nat.+ M)) v))
+           (nconnected-mono (<=-transitive (toNat.monotone (linarith : pos (N Nat.+ M) + v <= (pos N + s) + (pos M + t))) (toNat.subadditive _ _))
+             (transport2 (\lam x y => isNConnectedType (toNat x Nat.+ toNat y) (Smash (Cover (pos N + ipred s) S) (Cover (pos M + ipred t) T)))
+                         (SpCover.idx (pos N) s) (SpCover.idx (pos M) t)
+                         (smash-connected (Cover.connected (pos N + ipred s) S) (Cover.connected (pos M + ipred t) T))))

@@ -1,0 +1,116 @@
+\import Arith.Int
+\import Homotopy.Cofiber
+\import Homotopy.Connectivity
+\import Homotopy.ConnectedCover
+\import Homotopy.Pointed
+\import Homotopy.Smash (Smash)
+\import Homotopy.Smash.Cofiber (cofSmashEquiv, cofSmashEquivRight, smashCorner)
+\import Homotopy.Smash.PushoutProduct (relPairing)
+\import Homotopy.Spectrum.TowerPairing
+\import Homotopy.Wedge
+\import Paths
+
+\open ->* (∘*)
+
+-- | A fourth stage $C'$ of the target below the corner $A \wedge B$ of a cover square, with its transition $j : C' \to C$.
+\record CoverCorner.{u} (Q : CoverSquare.{u}) (cD : Int)
+  | j : Cover cD Q.Z0 ->* Cover Q.cC Q.Z0
+  | jp : Cover.proj Q.cC Q.Z0 ∘* j = Cover.proj cD Q.Z0
+  | nD : isNConnectedType (toNat (isuc cD)) (Smash.{u} (Cover Q.cA Q.X0) (Cover Q.cB Q.Y0))
+  \where {
+    \sfunc mu0.{u} {Q : CoverSquare.{u}} {cD : Int} (E : CoverCorner.{u} Q cD) : Smash.{u} (Cover Q.cA Q.X0) (Cover Q.cB Q.Y0) ->* Cover cD Q.Z0
+      => Cover.lift E.nD (Q.Phi ∘* Smash.map.{u} (Cover.proj Q.cA Q.X0) (Cover.proj Q.cB Q.Y0))
+      \where
+        \func proj.{u} {Q : CoverSquare.{u}} {cD : Int} (E : CoverCorner.{u} Q cD)
+          : Cover.proj cD Q.Z0 ∘* mu0.{u} E = Q.Phi ∘* Smash.map.{u} (Cover.proj Q.cA Q.X0) (Cover.proj Q.cB Q.Y0)
+          => pmap (Cover.proj cD Q.Z0 ∘*) (\peval mu0.{u} E) *> Cover.lift.proj E.nD _
+
+    -- | The face $\mu_R \circ (f \wedge 1) = j \circ \mu_0$ on $A \wedge B$.
+    \sfunc face.{u} {Q : CoverSquare.{u}} {cD : Int} (E : CoverCorner.{u} Q cD)
+      : CoverSquare.muR.{u} Q ∘* Smash.map.{u} Q.f (->*.id {Cover Q.cB Q.Y0}) = E.j ∘* mu0.{u} E
+      => (Cover.lift.pathEquiv Q.nAB {CoverSquare.muR.{u} Q ∘* Smash.map.{u} Q.f (->*.id {Cover Q.cB Q.Y0})} {E.j ∘* mu0.{u} E}).ret
+           (->*.compose-assoc (Cover.proj Q.cC Q.Z0) (CoverSquare.muR.{u} Q) (Smash.map.{u} Q.f ->*.id)
+            *> pmap (`∘* Smash.map.{u} Q.f ->*.id) (CoverSquare.muR.proj.{u} Q)
+            *> inv (->*.compose-assoc Q.Phi (Smash.map.{u} (Cover.proj Q.cX Q.X0) (Cover.proj Q.cB Q.Y0)) (Smash.map.{u} Q.f ->*.id))
+            *> pmap (Q.Phi ∘*) (inv (Smash.map.comp.{u} Q.f (Cover.proj Q.cX Q.X0) ->*.id (Cover.proj Q.cB Q.Y0))
+                                *> pmap2 Smash.map.{u} Q.fp (->*.compose-id (Cover.proj Q.cB Q.Y0)))
+            *> inv (->*.compose-assoc (Cover.proj Q.cC Q.Z0) E.j (mu0.{u} E) *> pmap (`∘* mu0.{u} E) E.jp *> mu0.proj.{u} E))
+
+    \func right.{u} {Q : CoverSquare.{u}} {cD : Int} (E : CoverCorner.{u} Q cD)
+      : Cof.pointed (Smash.map.{u} Q.f (->*.id {Cover Q.cB Q.Y0})) ->* Cof.pointed E.j
+      => relPairing.descent.right.{u} (CoverSquare.data.{u} Q) (mu0.{u} E) (->*.happly (face.{u} E))
+
+    \func left.{u} {Q : CoverSquare.{u}} {cD : Int} (E : CoverCorner.{u} Q cD)
+      : Cof.pointed (Smash.map.{u} (->*.id {Cover Q.cA Q.X0}) Q.g) ->* Cof.pointed E.j
+      => relPairing.descent.left.{u} (CoverSquare.data.{u} Q) (mu0.{u} E) (->*.happly (face.{u} E))
+
+    -- | The product $X/A \wedge B \to C/C'$ with one upper-stage input.
+    \func stageR.{u} {Q : CoverSquare.{u}} {cD : Int} (E : CoverCorner.{u} Q cD)
+      : Smash.{u} (Cof.pointed Q.f) (Cover Q.cB Q.Y0) ->* Cof.pointed E.j
+      => right.{u} E ∘* (PointedEquiv.inverse (cofSmashEquiv.{u} Q.f (Cover Q.cB Q.Y0))).map
+
+    -- | The product $A \wedge Y/B \to C/C'$ with one upper-stage input.
+    \func stageL.{u} {Q : CoverSquare.{u}} {cD : Int} (E : CoverCorner.{u} Q cD)
+      : Smash.{u} (Cover Q.cA Q.X0) (Cof.pointed Q.g) ->* Cof.pointed E.j
+      => left.{u} E ∘* invL.{u} {Cover Q.cA Q.X0} Q.g
+
+    -- | The intersection factorization: the descended map out of the corner cofibre is the copairing of the two products
+    --   (with the components in the spelling of `relPairing.descent.smash`).
+    \func corner.{u} {Q : CoverSquare.{u}} {cD : Int} (E : CoverCorner.{u} Q cD)
+      => relPairing.descent.smash.{u} (CoverSquare.data.{u} Q) (mu0.{u} E) (->*.happly (face.{u} E)) (inv (->*.happly-base (CoverSquare.corner.{u} Q).1))
+
+    \func stageR-inc.{u} {Q : CoverSquare.{u}} {cD : Int} (E : CoverCorner.{u} Q cD)
+      : stageR.{u} E ∘* Smash.map.{u} (Cof.inc Q.f) (->*.id {Cover Q.cB Q.Y0}) = Cof.inc E.j ∘* CoverSquare.muR.{u} Q
+      => pmap (stageR.{u} E ∘*) (inv (cofSmashEquiv.inc.{u} Q.f (Cover Q.cB Q.Y0)))
+         *> cancel.{u} (cofSmashEquiv.{u} Q.f (Cover Q.cB Q.Y0)) (right.{u} E) (Cof.inc (Smash.map.{u} Q.f (->*.id {Cover Q.cB Q.Y0})))
+         *> Cof.map*.inc-natural {_} {_} {_} {_} {Smash.map.{u} Q.f (->*.id {Cover Q.cB Q.Y0})} {E.j} (mu0.{u} E) (CoverSquare.muR.{u} Q) (->*.happly (face.{u} E))
+
+    \func stageL-inc.{u} {Q : CoverSquare.{u}} {cD : Int} (E : CoverCorner.{u} Q cD)
+      : stageL.{u} E ∘* Smash.map.{u} (->*.id {Cover Q.cA Q.X0}) (Cof.inc Q.g) = Cof.inc E.j ∘* CoverSquare.muL.{u} Q
+      => sL1.{u} E *> sL2.{u} E *> sL3.{u} E
+
+    \func sL1.{u} {Q : CoverSquare.{u}} {cD : Int} (E : CoverCorner.{u} Q cD)
+      : stageL.{u} E ∘* Smash.map.{u} (->*.id {Cover Q.cA Q.X0}) (Cof.inc Q.g)
+        = stageL.{u} E ∘* ((cofSmashEquivRight.{u} (Cover Q.cA Q.X0) Q.g).map ∘* Cof.inc (Smash.map.{u} (->*.id {Cover Q.cA Q.X0}) Q.g))
+      => pmap (stageL.{u} E ∘*) (inv (cofSmashEquivRight.inc.{u} (Cover Q.cA Q.X0) Q.g))
+
+    \func sL2.{u} {Q : CoverSquare.{u}} {cD : Int} (E : CoverCorner.{u} Q cD)
+      : stageL.{u} E ∘* ((cofSmashEquivRight.{u} (Cover Q.cA Q.X0) Q.g).map ∘* Cof.inc (Smash.map.{u} (->*.id {Cover Q.cA Q.X0}) Q.g))
+        = left.{u} E ∘* Cof.inc (Smash.map.{u} (->*.id {Cover Q.cA Q.X0}) Q.g)
+      => pmap (\lam (F : Smash.{u} (Cover Q.cA Q.X0) (Cof.pointed Q.g) ->* Cof.pointed E.j)
+                  => F ∘* ((cofSmashEquivRight.{u} (Cover Q.cA Q.X0) Q.g).map ∘* Cof.inc (Smash.map.{u} (->*.id {Cover Q.cA Q.X0}) Q.g)))
+              (sL0.{u} E)
+         *> invL.cancel.{u} {Cover Q.cA Q.X0} Q.g (left.{u} E)
+
+    \func sL0.{u} {Q : CoverSquare.{u}} {cD : Int} (E : CoverCorner.{u} Q cD)
+      : stageL.{u} E = {Smash.{u} (Cover.{u} Q.cA Q.X0) (Cof.pointed Q.g) ->* Cof.pointed E.j} left.{u} E ∘* invL.{u} {Cover.{u} Q.cA Q.X0} Q.g
+      => idp
+
+    \func sL3.{u} {Q : CoverSquare.{u}} {cD : Int} (E : CoverCorner.{u} Q cD)
+      : left.{u} E ∘* Cof.inc (Smash.map.{u} (->*.id {Cover Q.cA Q.X0}) Q.g) = Cof.inc E.j ∘* CoverSquare.muL.{u} Q
+      => Cof.map*.inc-natural {_} {_} {_} {_} {Smash.map.{u} (->*.id {Cover Q.cA Q.X0}) Q.g} {E.j} (mu0.{u} E) (CoverSquare.muL.{u} Q)
+           (\lam t => inv ((CoverSquare.data.{u} Q).3 t) *> ->*.happly (face.{u} E) t)
+
+    \sfunc invL.{u} {K X Y : Pointed.{u}} (g : X ->* Y) : Smash.{u} K (Cof.pointed g) ->* Cof.pointed (Smash.map.{u} (->*.id {K}) g)
+      => (PointedEquiv.inverse (cofSmashEquivRight.{u} K g)).map
+      \where {
+        \func ret.{u} {K X Y : Pointed.{u}} (g : X ->* Y)
+          : invL.{u} {K} g ∘* (cofSmashEquivRight.{u} K g).map = ->*.id {Cof.pointed (Smash.map.{u} (->*.id {K}) g)}
+          => pmap (`∘* (cofSmashEquivRight.{u} K g).map) (\peval invL.{u} {K} g) *> PointedEquiv.inverse-ret (cofSmashEquivRight.{u} K g)
+
+        \func cancel.{u} {K X Y T : Pointed.{u}} (g : X ->* Y) (r : Cof.pointed (Smash.map.{u} (->*.id {K}) g) ->* T)
+          : (r ∘* invL.{u} {K} g) ∘* ((cofSmashEquivRight.{u} K g).map ∘* Cof.inc (Smash.map.{u} (->*.id {K}) g))
+            = r ∘* Cof.inc (Smash.map.{u} (->*.id {K}) g)
+          => cancel-ret.{u} (cofSmashEquivRight.{u} K g).map (invL.{u} {K} g) (ret.{u} {K} g) r (Cof.inc (Smash.map.{u} (->*.id {K}) g))
+      }
+
+    \func cancel-ret.{u} {V W S T : Pointed.{u}} (m : V ->* W) (n : W ->* V) (ret : n ∘* m = ->*.id {V}) (r : V ->* T) (i : S ->* V)
+      : (r ∘* n) ∘* (m ∘* i) = r ∘* i
+      => ->*.compose-assoc (r ∘* n) m i
+         *> pmap (`∘* i) (inv (->*.compose-assoc r n m) *> pmap (r ∘*) ret *> ->*.compose-id r)
+
+    \func cancel.{u} {V W S T : Pointed.{u}} (e : PointedEquiv V W) (r : V ->* T) (i : S ->* V)
+      : (r ∘* (PointedEquiv.inverse e).map) ∘* (e.map ∘* i) = r ∘* i
+      => ->*.compose-assoc (r ∘* (PointedEquiv.inverse e).map) e.map i
+         *> pmap (`∘* i) (inv (->*.compose-assoc r (PointedEquiv.inverse e).map e.map) *> pmap (r ∘*) (PointedEquiv.inverse-ret e) *> ->*.compose-id r)
+  }

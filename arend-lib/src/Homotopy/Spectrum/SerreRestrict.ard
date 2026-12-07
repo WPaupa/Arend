@@ -1,0 +1,316 @@
+\import Algebra.Group
+\import Algebra.Meta
+\import Algebra.Monoid
+\import Algebra.Ordered
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Equiv
+\import Homotopy.Cofiber
+\import Homotopy.Connectivity
+\import Homotopy.ConnectedCover
+\import Homotopy.Pointed
+\import Homotopy.Smash (Smash)
+\import Homotopy.Smash.Cofiber (cofSmashEquiv, cofSmashEquivRight)
+\import Homotopy.Smash.Connectivity (smash-connected)
+\import Homotopy.Smash.PushoutProduct (relPairing)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Comparison
+\import Homotopy.Spectrum.Composite (SpFib-map)
+\import Homotopy.Spectrum.Cover
+\import Homotopy.Spectrum.Pairing
+\import Homotopy.Spectrum.SerreProduct
+\import Homotopy.Spectrum.TowerPairing
+\import Homotopy.Spectrum.Transfer
+\import Homotopy.Spectrum.Triangle (SpCof)
+\import Homotopy.Spectrum.Window
+\import Logic
+\import Logic.Unique
+\import Order.PartialOrder
+\import Paths
+
+\open ->* (∘*)
+\open serreCup (W, L)
+
+-- | A window map that keeps the lower endpoint commutes with the signed projections.
+\func win-proj.{u} {B : \Type u} (X : Spectrum.{u} B) {p q q1 : Int} (le : p <= q) (le1 : p <= q1) (lq : q1 <= q) (n : Int) (b : B)
+  : ->*.compose {(SpCover X p).level n b} {(Window X le).level n b} {(Window X le1).level n b}
+                ((Window.map X le le1 <=-refl lq).map n b) (SpCof.projMap {B} {SpCover X q} {SpCover X p} (SpCover.trans X le) n b)
+    = SpCof.projMap {B} {SpCover X q1} {SpCover X p} (SpCover.trans X le1) n b
+  => SpFib-map.proj {B} {SpCover X q} {SpCover X p} {SpCover X q1} {SpCover X p}
+       (SpCover.trans X le) (SpCover.trans X le1) (SpCover.trans X lq) (SpCover.trans X <=-refl) (Window.square X le le1 <=-refl lq) n b
+     *> pmap (->*.compose {(SpCover X p).level n b} {(SpCover X p).level n b} {(Window X le1).level n b}
+                          (SpCof.projMap {B} {SpCover X q1} {SpCover X p} (SpCover.trans X le1) n b)) (SpCover.trans.refl-level X <=-refl n b)
+     *> ->*.compose-id (SpCof.projMap {B} {SpCover X q1} {SpCover X p} (SpCover.trans X le1) n b)
+
+-- | The inclusion formula $\kappa'_T \circ \mu_{\rm push} \circ (\iota \wedge \iota) = \mathrm{pr}_T \circ \mu$.
+\func push-inc.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                   (D : SerreWindows.{u} P R N M b p q p' q' c)
+  : ->*.compose {Smash.{u} ((SpCover.{u} (W.{u} P R) p).level (pos N) b) ((SpCover.{u} (W.{u} P R) p').level (pos M) b)} {Smash.{u} (SerreWindows.DU.{u} D) (SerreWindows.DV.{u} D)} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))}
+                (SerreWindows.push.{u} D)
+                (Smash.map.{u} {(SpCover.{u} (W.{u} P R) p).level (pos N) b} {SerreWindows.DU.{u} D} {(SpCover.{u} (W.{u} P R) p').level (pos M) b} {SerreWindows.DV.{u} D}
+                           (Cof.inc ((SpCover.trans.{u} (W.{u} P R) D.le1).map (pos N) b)) (Cof.inc ((SpCover.trans.{u} (W.{u} P R) D.le2).map (pos M) b)))
+    = ->*.compose {Smash.{u} ((SpCover.{u} (W.{u} P R) p).level (pos N) b) ((SpCover.{u} (W.{u} P R) p').level (pos M) b)} {(SpCover.{u} (W.{u} P R) (p + p')).level (pos (N Nat.+ M)) b} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))}
+                  (SpCof.projMap.{u} {B} {SpCover.{u} (W.{u} P R) c} {SpCover.{u} (W.{u} P R) (p + p')} (SpCover.trans.{u} (W.{u} P R) D.lc) (pos (N Nat.+ M)) b)
+                  (CoverSquare.mu.{u} (SerreWindows.square.{u} D))
+  => pmap (\lam (F : Smash.{u} (SerreWindows.DU.{u} D) (SerreWindows.DV.{u} D) ->* SerreWindows.Tl.{u} D (pos (N Nat.+ M)))
+             => ->*.compose {Smash.{u} ((SpCover.{u} (W.{u} P R) p).level (pos N) b) ((SpCover.{u} (W.{u} P R) p').level (pos M) b)} {Smash.{u} (SerreWindows.DU.{u} D) (SerreWindows.DV.{u} D)} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))} F
+                  (Smash.map.{u} {(SpCover.{u} (W.{u} P R) p).level (pos N) b} {SerreWindows.DU.{u} D} {(SpCover.{u} (W.{u} P R) p').level (pos M) b} {SerreWindows.DV.{u} D}
+                             (Cof.inc ((SpCover.trans.{u} (W.{u} P R) D.le1).map (pos N) b)) (Cof.inc ((SpCover.trans.{u} (W.{u} P R) D.le2).map (pos M) b))))
+          (\peval SerreWindows.push.{u} D)
+     *> core.{u} D
+  \where {
+    \func post.{u} (Q : CoverSquare.{u}) {T : Pointed.{u}} (k : Cof.pointed Q.h ->* T) {pr : Cover Q.cZ Q.Z0 ->* T} (ki : k ∘* Cof.inc Q.h = pr)
+      : (k ∘* CoverSquare.pair.{u} Q) ∘* Smash.map.{u} (Cof.inc Q.f) (Cof.inc Q.g) = pr ∘* CoverSquare.mu.{u} Q
+      => CoverSquare.pair-inc-post.{u} {Cover Q.cA Q.X0} {Cover Q.cX Q.X0} {Cover Q.cB Q.Y0} {Cover Q.cY Q.Y0} {Cover Q.cC Q.Z0} {Cover Q.cZ Q.Z0} {T}
+           {Q.f} {Q.g} {Q.h} {CoverSquare.mu.{u} Q} (CoverSquare.pair.{u} Q) (relPairing.inc.{u} (CoverSquare.data.{u} Q)) k {pr} ki
+
+    \func proj.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                   (D : SerreWindows.{u} P R N M b p q p' q' c)
+      : ->*.compose {Cover (SerreWindows.square D).cZ (SerreWindows.square D).Z0} {Cof.pointed (SerreWindows.square D).h} {SerreWindows.Tl D (pos (N Nat.+ M))}
+                    (SerreWindows.kT D) (Cof.inc (SerreWindows.square D).h)
+        = SpCof.projMap {B} {SpCover (W P R) c} {SpCover (W P R) (p + p')} (SpCover.trans (W P R) D.lc) (pos (N Nat.+ M)) b
+      => comparison.inc {B} {SpCover (W P R) c} {SpCover (W P R) (p + p')} (SpCover.trans (W P R) D.lc) (pos (N Nat.+ M)) b
+
+    \func core.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                   (D : SerreWindows.{u} P R N M b p q p' q' c)
+      : ->*.compose {Smash.{u} ((SpCover.{u} (W.{u} P R) p).level (pos N) b) ((SpCover.{u} (W.{u} P R) p').level (pos M) b)} {Smash.{u} (SerreWindows.DU.{u} D) (SerreWindows.DV.{u} D)} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))}
+                    (->*.compose {Smash.{u} (SerreWindows.DU.{u} D) (SerreWindows.DV.{u} D)} {Cof.pointed ((SpCover.trans.{u} (W.{u} P R) D.lc).map (pos (N Nat.+ M)) b)} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))}
+                                 (SerreWindows.kT.{u} D) (CoverSquare.pair.{u} (SerreWindows.square.{u} D)))
+                    (Smash.map.{u} {(SpCover.{u} (W.{u} P R) p).level (pos N) b} {SerreWindows.DU.{u} D} {(SpCover.{u} (W.{u} P R) p').level (pos M) b} {SerreWindows.DV.{u} D}
+                                   (Cof.inc ((SpCover.trans.{u} (W.{u} P R) D.le1).map (pos N) b)) (Cof.inc ((SpCover.trans.{u} (W.{u} P R) D.le2).map (pos M) b)))
+        = ->*.compose {Smash.{u} ((SpCover.{u} (W.{u} P R) p).level (pos N) b) ((SpCover.{u} (W.{u} P R) p').level (pos M) b)} {(SpCover.{u} (W.{u} P R) (p + p')).level (pos (N Nat.+ M)) b} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))}
+                      (SpCof.projMap.{u} {B} {SpCover.{u} (W.{u} P R) c} {SpCover.{u} (W.{u} P R) (p + p')} (SpCover.trans.{u} (W.{u} P R) D.lc) (pos (N Nat.+ M)) b)
+                      (CoverSquare.mu.{u} (SerreWindows.square.{u} D))
+      => post.{u} (SerreWindows.square.{u} D) {SerreWindows.Tl.{u} D (pos (N Nat.+ M))} (SerreWindows.kT.{u} D)
+           {SpCof.projMap.{u} {B} {SpCover.{u} (W.{u} P R) c} {SpCover.{u} (W.{u} P R) (p + p')} (SpCover.trans.{u} (W.{u} P R) D.lc) (pos (N Nat.+ M)) b}
+           (proj.{u} D)
+  }
+
+-- | The stage product does not depend on the upper endpoints of the windows.
+\func mu-eq.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c q1 q1' c1 : Int}
+                (D : SerreWindows.{u} P R N M b p q p' q' c) (D' : SerreWindows.{u} P R N M b p q1 p' q1' c1)
+  : CoverSquare.mu.{u} (SerreWindows.square.{u} D) = CoverSquare.mu.{u} (SerreWindows.square.{u} D')
+  => (\peval CoverSquare.mu.{u} (SerreWindows.square.{u} D)) *> inv (\peval CoverSquare.mu.{u} (SerreWindows.square.{u} D'))
+
+-- | Maps out of $X/A \wedge Y/B$ are determined on $X \wedge Y$ when $A \wedge Y$ and $X/A \wedge B$ map contractibly.
+\func detect.{u} {A X B Y T : Pointed.{u}} (f : A ->* X) (g : B ->* Y) (C1 : Contr (Smash.{u} A Y ->* T)) (C2 : Contr (Smash.{u} (Cof.pointed f) B ->* T))
+                 {F G : Smash.{u} (Cof.pointed f) (Cof.pointed g) ->* T}
+                 (e : F ∘* Smash.map.{u} (Cof.inc f) (Cof.inc g) = G ∘* Smash.map.{u} (Cof.inc f) (Cof.inc g)) : F = G
+  => detectR g C2 (detectL f C1
+       (inv (->*.compose-assoc F (Smash.map ->*.id (Cof.inc g)) (Smash.map (Cof.inc f) ->*.id)) *> pmap (F ∘*) (inv split) *> e
+        *> pmap (G ∘*) split *> ->*.compose-assoc G (Smash.map ->*.id (Cof.inc g)) (Smash.map (Cof.inc f) ->*.id)))
+  \where {
+    \func split : Smash.map (Cof.inc f) (Cof.inc g) = Smash.map (->*.id {Cof.pointed f}) (Cof.inc g) ∘* Smash.map (Cof.inc f) (->*.id {Y})
+      => pmap (Smash.map (Cof.inc f)) (inv (->*.compose-id (Cof.inc g))) *> Smash.map.comp (Cof.inc f) ->*.id ->*.id (Cof.inc g)
+
+    \func detectL.{u} {A X K T : Pointed.{u}} (f : A ->* X) (C : Contr (Smash.{u} A K ->* T)) {H H' : Smash.{u} (Cof.pointed f) K ->* T}
+                      (e : H ∘* Smash.map.{u} (Cof.inc f) (->*.id {K}) = H' ∘* Smash.map.{u} (Cof.inc f) (->*.id {K})) : H = H'
+      => cancel (cofSmashEquiv f K)
+           (cofUnique {_} {_} {_} {Smash.map f (->*.id {K})} C
+              (inv (->*.compose-assoc H (cofSmashEquiv f K).map (Cof.inc (Smash.map f (->*.id {K})))) *> pmap (H ∘*) (cofSmashEquiv.inc f K) *> e
+               *> inv (pmap (H' ∘*) (cofSmashEquiv.inc f K)) *> ->*.compose-assoc H' (cofSmashEquiv f K).map (Cof.inc (Smash.map f (->*.id {K})))))
+
+    \func detectR.{u} {K A Y T : Pointed.{u}} (g : A ->* Y) (C : Contr (Smash.{u} K A ->* T)) {H H' : Smash.{u} K (Cof.pointed g) ->* T}
+                      (e : H ∘* Smash.map.{u} (->*.id {K}) (Cof.inc g) = H' ∘* Smash.map.{u} (->*.id {K}) (Cof.inc g)) : H = H'
+      => cancel (cofSmashEquivRight K g)
+           (cofUnique {_} {_} {_} {Smash.map (->*.id {K}) g} C
+              (inv (->*.compose-assoc H (cofSmashEquivRight K g).map (Cof.inc (Smash.map (->*.id {K}) g))) *> pmap (H ∘*) (cofSmashEquivRight.inc K g) *> e
+               *> inv (pmap (H' ∘*) (cofSmashEquivRight.inc K g)) *> ->*.compose-assoc H' (cofSmashEquivRight K g).map (Cof.inc (Smash.map (->*.id {K}) g))))
+
+    \func cancel {V W T : Pointed} (e : PointedEquiv V W) {H H' : W ->* T} (p : H ∘* e.map = H' ∘* e.map) : H = H'
+      => inv (->*.compose-id H) *> pmap (H ∘*) (inv (PointedEquiv.inverse-sec e)) *> ->*.compose-assoc H e.map (PointedEquiv.inverse e).map
+         *> pmap (`∘* (PointedEquiv.inverse e).map) p *> inv (->*.compose-assoc H' e.map (PointedEquiv.inverse e).map)
+         *> pmap (H' ∘*) (PointedEquiv.inverse-sec e) *> ->*.compose-id H'
+  }
+
+-- | The path algebra of the restriction formula.
+\func restrict-core.{u} {X Y DU DV DU' DV' U V U' V' Z T T' : Pointed.{u}}
+                    {iU : X ->* DU} {iV : Y ->* DV} {iU' : X ->* DU'} {iV' : Y ->* DV'}
+                    {kU : DU ->* U} {kV : DV ->* V} {kU' : DU' ->* U'} {kV' : DV' ->* V'}
+                    {prU : X ->* U} {prV : Y ->* V} {prU' : X ->* U'} {prV' : Y ->* V'}
+                    {rhoU : U ->* U'} {rhoV : V ->* V'} {rhoT : T ->* T'}
+                    {w : Smash.{u} U V ->* T} {w' : Smash.{u} U' V' ->* T'} {pT : Smash.{u} DU DV ->* T} {pT' : Smash.{u} DU' DV' ->* T'}
+                    {m : Smash.{u} X Y ->* Z} {prT : Z ->* T} {prT' : Z ->* T'}
+                    (cnt : w ∘* Smash.map.{u} kU kV = pT) (cnt' : w' ∘* Smash.map.{u} kU' kV' = pT')
+                    (pinc : pT ∘* Smash.map.{u} iU iV = prT ∘* m) (pinc' : pT' ∘* Smash.map.{u} iU' iV' = prT' ∘* m)
+                    (kUi : kU ∘* iU = prU) (kVi : kV ∘* iV = prV) (kUi' : kU' ∘* iU' = prU') (kVi' : kV' ∘* iV' = prV')
+                    (jU : rhoU ∘* prU = prU') (jV : rhoV ∘* prV = prV') (jT : rhoT ∘* prT = prT')
+  : ((rhoT ∘* w) ∘* Smash.map.{u} kU kV) ∘* Smash.map.{u} iU iV = ((w' ∘* Smash.map.{u} rhoU rhoV) ∘* Smash.map.{u} kU kV) ∘* Smash.map.{u} iU iV
+  => inv (->*.compose-assoc (rhoT ∘* w) (Smash.map kU kV) (Smash.map iU iV)) *> inv (->*.compose-assoc rhoT w (Smash.map kU kV ∘* Smash.map iU iV))
+     *> pmap (rhoT ∘*) (->*.compose-assoc w (Smash.map kU kV) (Smash.map iU iV) *> pmap (`∘* Smash.map iU iV) cnt *> pinc)
+     *> ->*.compose-assoc rhoT prT m *> pmap (`∘* m) jT
+     *> inv (inv (->*.compose-assoc (w' ∘* Smash.map rhoU rhoV) (Smash.map kU kV) (Smash.map iU iV))
+             *> inv (->*.compose-assoc w' (Smash.map rhoU rhoV) (Smash.map kU kV ∘* Smash.map iU iV))
+             *> pmap (w' ∘*) (pmap (Smash.map rhoU rhoV ∘*) (inv (Smash.map.comp iU kU iV kV)) *> inv (Smash.map.comp (kU ∘* iU) rhoU (kV ∘* iV) rhoV)
+                              *> pmap2 Smash.map (pmap (rhoU ∘*) kUi *> jU *> inv kUi') (pmap (rhoV ∘*) kVi *> jV *> inv kVi')
+                              *> Smash.map.comp iU' kU' iV' kV')
+             *> ->*.compose-assoc w' (Smash.map kU' kV') (Smash.map iU' iV') *> pmap (`∘* Smash.map iU' iV') cnt' *> pinc')
+
+-- | Restriction formula: window maps keeping the lower endpoints commute with the stable window products.
+\func wprod-restrict.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c q1 q1' c1 : Int}
+                         (D : SerreWindows.{u} P R N M b p q p' q' c) (D' : SerreWindows.{u} P R N M b p q1 p' q1' c1)
+                         (lq : q1 <= q) (lq' : q1' <= q') (lcc : c1 <= c)
+  : ->*.compose {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+                ((Window.map.{u} (W.{u} P R) D.lc D'.lc <=-refl lcc).map (pos (N Nat.+ M)) b) (SerreWindows.wprod.{u} D)
+    = ->*.compose {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)} {Smash.{u} (SerreWindows.Ul.{u} D') (SerreWindows.Vl.{u} D')} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+                  (SerreWindows.wprod.{u} D')
+                  (Smash.map.{u} {SerreWindows.Ul.{u} D} {SerreWindows.Ul.{u} D'} {SerreWindows.Vl.{u} D} {SerreWindows.Vl.{u} D'}
+                                 ((Window.map.{u} (W.{u} P R) D.le1 D'.le1 <=-refl lq).map (pos N) b) ((Window.map.{u} (W.{u} P R) D.le2 D'.le2 <=-refl lq').map (pos M) b))
+  => transfer.unique.{u} {SerreWindows.DU.{u} D} {SerreWindows.Ul.{u} D} {SerreWindows.DV.{u} D} {SerreWindows.Vl.{u} D} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+       (SerreWindows.kU.{u} D) (SerreWindows.kV.{u} D) (SerreWindows.eL.{u} D D'.lc (r2.{u} D D' lq)) (SerreWindows.eR.{u} D D'.lc (r1.{u} D D' lq'))
+       { ->*.compose {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+          ((Window.map.{u} (W.{u} P R) D.lc D'.lc <=-refl lcc).map (pos (N Nat.+ M)) b) (SerreWindows.wprod.{u} D)}
+       { ->*.compose {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)} {Smash.{u} (SerreWindows.Ul.{u} D') (SerreWindows.Vl.{u} D')} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+          (SerreWindows.wprod.{u} D')
+          (Smash.map.{u} {SerreWindows.Ul.{u} D} {SerreWindows.Ul.{u} D'} {SerreWindows.Vl.{u} D} {SerreWindows.Vl.{u} D'}
+                         ((Window.map.{u} (W.{u} P R) D.le1 D'.le1 <=-refl lq).map (pos N) b) ((Window.map.{u} (W.{u} P R) D.le2 D'.le2 <=-refl lq').map (pos M) b))}
+       (det.{u} D D' lq lq' lcc)
+  \where {
+    \func cnt.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                  (D : SerreWindows.{u} P R N M b p q p' q' c)
+      : ->*.compose {Smash.{u} (SerreWindows.DU.{u} D) (SerreWindows.DV.{u} D)} {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))}
+                    (SerreWindows.wprod.{u} D) (Smash.map.{u} {SerreWindows.DU.{u} D} {SerreWindows.Ul.{u} D} {SerreWindows.DV.{u} D} {SerreWindows.Vl.{u} D} (SerreWindows.kU.{u} D) (SerreWindows.kV.{u} D))
+        = SerreWindows.push.{u} D
+      => transfer.counit.{u} {SerreWindows.DU.{u} D} {SerreWindows.Ul.{u} D} {SerreWindows.DV.{u} D} {SerreWindows.Vl.{u} D} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))}
+           (SerreWindows.kU.{u} D) (SerreWindows.kV.{u} D) (SerreWindows.eL.{u} D D.lc D.h2) (SerreWindows.eR.{u} D D.lc D.h1) (SerreWindows.push.{u} D)
+
+    \func pinc2.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c q1 q1' c1 : Int}
+                    (D : SerreWindows.{u} P R N M b p q p' q' c) (D' : SerreWindows.{u} P R N M b p q1 p' q1' c1)
+      : ->*.compose {Smash.{u} ((SpCover.{u} (W.{u} P R) p).level (pos N) b) ((SpCover.{u} (W.{u} P R) p').level (pos M) b)} {Smash.{u} (SerreWindows.DU.{u} D') (SerreWindows.DV.{u} D')} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+                    (SerreWindows.push.{u} D')
+                    (Smash.map.{u} {(SpCover.{u} (W.{u} P R) p).level (pos N) b} {SerreWindows.DU.{u} D'} {(SpCover.{u} (W.{u} P R) p').level (pos M) b} {SerreWindows.DV.{u} D'}
+                                   (Cof.inc ((SpCover.trans.{u} (W.{u} P R) D'.le1).map (pos N) b)) (Cof.inc ((SpCover.trans.{u} (W.{u} P R) D'.le2).map (pos M) b)))
+        = ->*.compose {Smash.{u} ((SpCover.{u} (W.{u} P R) p).level (pos N) b) ((SpCover.{u} (W.{u} P R) p').level (pos M) b)} {(SpCover.{u} (W.{u} P R) (p + p')).level (pos (N Nat.+ M)) b} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+                      (SpCof.projMap.{u} {B} {SpCover.{u} (W.{u} P R) c1} {SpCover.{u} (W.{u} P R) (p + p')} (SpCover.trans.{u} (W.{u} P R) D'.lc) (pos (N Nat.+ M)) b)
+                      (CoverSquare.mu.{u} (SerreWindows.square.{u} D))
+      => push-inc.{u} D'
+         *> pmap (\lam (m : Smash.{u} ((SpCover.{u} (W.{u} P R) p).level (pos N) b) ((SpCover.{u} (W.{u} P R) p').level (pos M) b) ->* (SpCover.{u} (W.{u} P R) (p + p')).level (pos (N Nat.+ M)) b)
+                   => ->*.compose {Smash.{u} ((SpCover.{u} (W.{u} P R) p).level (pos N) b) ((SpCover.{u} (W.{u} P R) p').level (pos M) b)} {(SpCover.{u} (W.{u} P R) (p + p')).level (pos (N Nat.+ M)) b} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+                                  (SpCof.projMap.{u} {B} {SpCover.{u} (W.{u} P R) c1} {SpCover.{u} (W.{u} P R) (p + p')} (SpCover.trans.{u} (W.{u} P R) D'.lc) (pos (N Nat.+ M)) b) m)
+                 (mu-eq.{u} D' D)
+
+    \func det.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c q1 q1' c1 : Int}
+                  (D : SerreWindows.{u} P R N M b p q p' q' c) (D' : SerreWindows.{u} P R N M b p q1 p' q1' c1)
+                  (lq : q1 <= q) (lq' : q1' <= q') (lcc : c1 <= c)
+      : ->*.compose {Smash.{u} (SerreWindows.DU.{u} D) (SerreWindows.DV.{u} D)} {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+          (->*.compose {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+             ((Window.map.{u} (W.{u} P R) D.lc D'.lc <=-refl lcc).map (pos (N Nat.+ M)) b) (SerreWindows.wprod.{u} D))
+          (Smash.map.{u} {SerreWindows.DU.{u} D} {SerreWindows.Ul.{u} D} {SerreWindows.DV.{u} D} {SerreWindows.Vl.{u} D} (SerreWindows.kU.{u} D) (SerreWindows.kV.{u} D))
+        = ->*.compose {Smash.{u} (SerreWindows.DU.{u} D) (SerreWindows.DV.{u} D)} {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+            (->*.compose {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)} {Smash.{u} (SerreWindows.Ul.{u} D') (SerreWindows.Vl.{u} D')} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+               (SerreWindows.wprod.{u} D')
+               (Smash.map.{u} {SerreWindows.Ul.{u} D} {SerreWindows.Ul.{u} D'} {SerreWindows.Vl.{u} D} {SerreWindows.Vl.{u} D'}
+                              ((Window.map.{u} (W.{u} P R) D.le1 D'.le1 <=-refl lq).map (pos N) b) ((Window.map.{u} (W.{u} P R) D.le2 D'.le2 <=-refl lq').map (pos M) b)))
+            (Smash.map.{u} {SerreWindows.DU.{u} D} {SerreWindows.Ul.{u} D} {SerreWindows.DV.{u} D} {SerreWindows.Vl.{u} D} (SerreWindows.kU.{u} D) (SerreWindows.kV.{u} D))
+      => detG.{u} D {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))} (contr1.{u} D D'.lc (r2.{u} D D' lq)) (contr2.{u} D D'.lc (r1.{u} D D' lq'))
+           { ->*.compose {Smash.{u} (SerreWindows.DU.{u} D) (SerreWindows.DV.{u} D)} {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+              (->*.compose {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+                 ((Window.map.{u} (W.{u} P R) D.lc D'.lc <=-refl lcc).map (pos (N Nat.+ M)) b) (SerreWindows.wprod.{u} D))
+              (Smash.map.{u} {SerreWindows.DU.{u} D} {SerreWindows.Ul.{u} D} {SerreWindows.DV.{u} D} {SerreWindows.Vl.{u} D} (SerreWindows.kU.{u} D) (SerreWindows.kV.{u} D))}
+           { ->*.compose {Smash.{u} (SerreWindows.DU.{u} D) (SerreWindows.DV.{u} D)} {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+              (->*.compose {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)} {Smash.{u} (SerreWindows.Ul.{u} D') (SerreWindows.Vl.{u} D')} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+                 (SerreWindows.wprod.{u} D')
+                 (Smash.map.{u} {SerreWindows.Ul.{u} D} {SerreWindows.Ul.{u} D'} {SerreWindows.Vl.{u} D} {SerreWindows.Vl.{u} D'}
+                                ((Window.map.{u} (W.{u} P R) D.le1 D'.le1 <=-refl lq).map (pos N) b) ((Window.map.{u} (W.{u} P R) D.le2 D'.le2 <=-refl lq').map (pos M) b)))
+              (Smash.map.{u} {SerreWindows.DU.{u} D} {SerreWindows.Ul.{u} D} {SerreWindows.DV.{u} D} {SerreWindows.Vl.{u} D} (SerreWindows.kU.{u} D) (SerreWindows.kV.{u} D))}
+           (core.{u} D D' lq lq' lcc)
+
+    \func detG.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                   (D : SerreWindows.{u} P R N M b p q p' q' c) {T : Pointed.{u}}
+                   (C1 : Contr (Smash.{u} ((SpCover.{u} (W.{u} P R) q).level (pos N) b) ((SpCover.{u} (W.{u} P R) p').level (pos M) b) ->* T))
+                   (C2 : Contr (Smash.{u} (SerreWindows.DU.{u} D) ((SpCover.{u} (W.{u} P R) q').level (pos M) b) ->* T))
+                   {F G : Smash.{u} (SerreWindows.DU.{u} D) (SerreWindows.DV.{u} D) ->* T}
+                   (e : ->*.compose {Smash.{u} ((SpCover.{u} (W.{u} P R) p).level (pos N) b) ((SpCover.{u} (W.{u} P R) p').level (pos M) b)} {Smash.{u} (SerreWindows.DU.{u} D) (SerreWindows.DV.{u} D)} {T} F
+                          (Smash.map.{u} {(SpCover.{u} (W.{u} P R) p).level (pos N) b} {SerreWindows.DU.{u} D} {(SpCover.{u} (W.{u} P R) p').level (pos M) b} {SerreWindows.DV.{u} D}
+                                         (Cof.inc ((SpCover.trans.{u} (W.{u} P R) D.le1).map (pos N) b)) (Cof.inc ((SpCover.trans.{u} (W.{u} P R) D.le2).map (pos M) b)))
+                        = ->*.compose {Smash.{u} ((SpCover.{u} (W.{u} P R) p).level (pos N) b) ((SpCover.{u} (W.{u} P R) p').level (pos M) b)} {Smash.{u} (SerreWindows.DU.{u} D) (SerreWindows.DV.{u} D)} {T} G
+                          (Smash.map.{u} {(SpCover.{u} (W.{u} P R) p).level (pos N) b} {SerreWindows.DU.{u} D} {(SpCover.{u} (W.{u} P R) p').level (pos M) b} {SerreWindows.DV.{u} D}
+                                         (Cof.inc ((SpCover.trans.{u} (W.{u} P R) D.le1).map (pos N) b)) (Cof.inc ((SpCover.trans.{u} (W.{u} P R) D.le2).map (pos M) b))))
+      : F = G
+      => detect.{u} {(SpCover.{u} (W.{u} P R) q).level (pos N) b} {(SpCover.{u} (W.{u} P R) p).level (pos N) b}
+                    {(SpCover.{u} (W.{u} P R) q').level (pos M) b} {(SpCover.{u} (W.{u} P R) p').level (pos M) b} {T}
+                    ((SpCover.trans.{u} (W.{u} P R) D.le1).map (pos N) b) ((SpCover.trans.{u} (W.{u} P R) D.le2).map (pos M) b) C1 C2 e
+
+    \func core.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c q1 q1' c1 : Int}
+                   (D : SerreWindows.{u} P R N M b p q p' q' c) (D' : SerreWindows.{u} P R N M b p q1 p' q1' c1)
+                   (lq : q1 <= q) (lq' : q1' <= q') (lcc : c1 <= c)
+      : ->*.compose {Smash.{u} ((SpCover.{u} (W.{u} P R) p).level (pos N) b) ((SpCover.{u} (W.{u} P R) p').level (pos M) b)} {Smash.{u} (SerreWindows.DU.{u} D) (SerreWindows.DV.{u} D)} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+          (->*.compose {Smash.{u} (SerreWindows.DU.{u} D) (SerreWindows.DV.{u} D)} {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+             (->*.compose {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+                ((Window.map.{u} (W.{u} P R) D.lc D'.lc <=-refl lcc).map (pos (N Nat.+ M)) b) (SerreWindows.wprod.{u} D))
+             (Smash.map.{u} {SerreWindows.DU.{u} D} {SerreWindows.Ul.{u} D} {SerreWindows.DV.{u} D} {SerreWindows.Vl.{u} D} (SerreWindows.kU.{u} D) (SerreWindows.kV.{u} D)))
+          (Smash.map.{u} {(SpCover.{u} (W.{u} P R) p).level (pos N) b} {SerreWindows.DU.{u} D} {(SpCover.{u} (W.{u} P R) p').level (pos M) b} {SerreWindows.DV.{u} D}
+                         (Cof.inc ((SpCover.trans.{u} (W.{u} P R) D.le1).map (pos N) b)) (Cof.inc ((SpCover.trans.{u} (W.{u} P R) D.le2).map (pos M) b)))
+        = ->*.compose {Smash.{u} ((SpCover.{u} (W.{u} P R) p).level (pos N) b) ((SpCover.{u} (W.{u} P R) p').level (pos M) b)} {Smash.{u} (SerreWindows.DU.{u} D) (SerreWindows.DV.{u} D)} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+            (->*.compose {Smash.{u} (SerreWindows.DU.{u} D) (SerreWindows.DV.{u} D)} {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+               (->*.compose {Smash.{u} (SerreWindows.Ul.{u} D) (SerreWindows.Vl.{u} D)} {Smash.{u} (SerreWindows.Ul.{u} D') (SerreWindows.Vl.{u} D')} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+                  (SerreWindows.wprod.{u} D')
+                  (Smash.map.{u} {SerreWindows.Ul.{u} D} {SerreWindows.Ul.{u} D'} {SerreWindows.Vl.{u} D} {SerreWindows.Vl.{u} D'}
+                                 ((Window.map.{u} (W.{u} P R) D.le1 D'.le1 <=-refl lq).map (pos N) b) ((Window.map.{u} (W.{u} P R) D.le2 D'.le2 <=-refl lq').map (pos M) b)))
+               (Smash.map.{u} {SerreWindows.DU.{u} D} {SerreWindows.Ul.{u} D} {SerreWindows.DV.{u} D} {SerreWindows.Vl.{u} D} (SerreWindows.kU.{u} D) (SerreWindows.kV.{u} D)))
+            (Smash.map.{u} {(SpCover.{u} (W.{u} P R) p).level (pos N) b} {SerreWindows.DU.{u} D} {(SpCover.{u} (W.{u} P R) p').level (pos M) b} {SerreWindows.DV.{u} D}
+                           (Cof.inc ((SpCover.trans.{u} (W.{u} P R) D.le1).map (pos N) b)) (Cof.inc ((SpCover.trans.{u} (W.{u} P R) D.le2).map (pos M) b)))
+      => restrict-core.{u} {(SpCover.{u} (W.{u} P R) p).level (pos N) b} {(SpCover.{u} (W.{u} P R) p').level (pos M) b}
+           {SerreWindows.DU.{u} D} {SerreWindows.DV.{u} D} {SerreWindows.DU.{u} D'} {SerreWindows.DV.{u} D'}
+           {SerreWindows.Ul.{u} D} {SerreWindows.Vl.{u} D} {SerreWindows.Ul.{u} D'} {SerreWindows.Vl.{u} D'}
+           {(SpCover.{u} (W.{u} P R) (p + p')).level (pos (N Nat.+ M)) b} {SerreWindows.Tl.{u} D (pos (N Nat.+ M))} {SerreWindows.Tl.{u} D' (pos (N Nat.+ M))}
+           {Cof.inc ((SpCover.trans.{u} (W.{u} P R) D.le1).map (pos N) b)} {Cof.inc ((SpCover.trans.{u} (W.{u} P R) D.le2).map (pos M) b)}
+           {Cof.inc ((SpCover.trans.{u} (W.{u} P R) D'.le1).map (pos N) b)} {Cof.inc ((SpCover.trans.{u} (W.{u} P R) D'.le2).map (pos M) b)}
+           {SerreWindows.kU.{u} D} {SerreWindows.kV.{u} D} {SerreWindows.kU.{u} D'} {SerreWindows.kV.{u} D'}
+           {SpCof.projMap.{u} {B} {SpCover.{u} (W.{u} P R) q} {SpCover.{u} (W.{u} P R) p} (SpCover.trans.{u} (W.{u} P R) D.le1) (pos N) b}
+           {SpCof.projMap.{u} {B} {SpCover.{u} (W.{u} P R) q'} {SpCover.{u} (W.{u} P R) p'} (SpCover.trans.{u} (W.{u} P R) D.le2) (pos M) b}
+           {SpCof.projMap.{u} {B} {SpCover.{u} (W.{u} P R) q1} {SpCover.{u} (W.{u} P R) p} (SpCover.trans.{u} (W.{u} P R) D'.le1) (pos N) b}
+           {SpCof.projMap.{u} {B} {SpCover.{u} (W.{u} P R) q1'} {SpCover.{u} (W.{u} P R) p'} (SpCover.trans.{u} (W.{u} P R) D'.le2) (pos M) b}
+           {(Window.map.{u} (W.{u} P R) D.le1 D'.le1 <=-refl lq).map (pos N) b} {(Window.map.{u} (W.{u} P R) D.le2 D'.le2 <=-refl lq').map (pos M) b}
+           {(Window.map.{u} (W.{u} P R) D.lc D'.lc <=-refl lcc).map (pos (N Nat.+ M)) b}
+           {SerreWindows.wprod.{u} D} {SerreWindows.wprod.{u} D'} {SerreWindows.push.{u} D} {SerreWindows.push.{u} D'}
+           {CoverSquare.mu.{u} (SerreWindows.square.{u} D)}
+           {SpCof.projMap.{u} {B} {SpCover.{u} (W.{u} P R) c} {SpCover.{u} (W.{u} P R) (p + p')} (SpCover.trans.{u} (W.{u} P R) D.lc) (pos (N Nat.+ M)) b}
+           {SpCof.projMap.{u} {B} {SpCover.{u} (W.{u} P R) c1} {SpCover.{u} (W.{u} P R) (p + p')} (SpCover.trans.{u} (W.{u} P R) D'.lc) (pos (N Nat.+ M)) b}
+           (cnt.{u} D) (cnt.{u} D') (push-inc.{u} D) (pinc2.{u} D D')
+           (comparison.inc.{u} {B} {SpCover.{u} (W.{u} P R) q} {SpCover.{u} (W.{u} P R) p} (SpCover.trans.{u} (W.{u} P R) D.le1) (pos N) b)
+           (comparison.inc.{u} {B} {SpCover.{u} (W.{u} P R) q'} {SpCover.{u} (W.{u} P R) p'} (SpCover.trans.{u} (W.{u} P R) D.le2) (pos M) b)
+           (comparison.inc.{u} {B} {SpCover.{u} (W.{u} P R) q1} {SpCover.{u} (W.{u} P R) p} (SpCover.trans.{u} (W.{u} P R) D'.le1) (pos N) b)
+           (comparison.inc.{u} {B} {SpCover.{u} (W.{u} P R) q1'} {SpCover.{u} (W.{u} P R) p'} (SpCover.trans.{u} (W.{u} P R) D'.le2) (pos M) b)
+           (win-proj.{u} (W.{u} P R) D.le1 D'.le1 lq (pos N) b) (win-proj.{u} (W.{u} P R) D.le2 D'.le2 lq' (pos M) b)
+           (win-proj.{u} (W.{u} P R) D.lc D'.lc lcc (pos (N Nat.+ M)) b)
+
+    \lemma r2.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c q1 q1' c1 : Int}
+              (D : SerreWindows.{u} P R N M b p q p' q' c) (D' : SerreWindows.{u} P R N M b p q1 p' q1' c1) (lq : q1 <= q) : c1 <= q + p'
+      => <=-transitive D'.h2 (linarith : q1 + p' <= q + p')
+
+    \lemma r1.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c q1 q1' c1 : Int}
+              (D : SerreWindows.{u} P R N M b p q p' q' c) (D' : SerreWindows.{u} P R N M b p q1 p' q1' c1) (lq' : q1' <= q') : c1 <= p + q'
+      => <=-transitive D'.h1 (linarith : p + q1' <= p + q')
+
+    \lemma bound1 {N M : Nat} {q p' c' : Int} {mU nV : Nat} (eUq : pos N + q = pos mU) (eV : pos M + p' = pos nV + 2) (h : c' <= q + p')
+      : pos (N Nat.+ M) + c' <= pos (mU Nat.+ suc (suc nV))
+      => linarith
+
+    \lemma bound2 {N M : Nat} {p q' c' : Int} {nU mV : Nat} (eU : pos N + p = pos nU + 2) (eVq : pos M + q' = pos mV) (h : c' <= p + q')
+      : pos (N Nat.+ M) + c' <= pos (suc (suc nU) Nat.+ mV)
+      => linarith
+
+    \lemma contr1.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                      (D : SerreWindows.{u} P R N M b p q p' q' c) {c' : Int} (lc' : p + p' <= c') (h : c' <= q + p')
+      : Contr (Smash.{u} ((SpCover.{u} (W.{u} P R) q).level (pos N) b) ((SpCover.{u} (W.{u} P R) p').level (pos M) b) ->* (Window.{u} (W.{u} P R) lc').level (pos (N Nat.+ M)) b)
+      => nconnected-pointed-contr.{u} {D.mU Nat.+ suc (suc D.nV)}
+           {Smash.{u} ((SpCover.{u} (W.{u} P R) q).level (pos N) b) ((SpCover.{u} (W.{u} P R) p').level (pos M) b)} {(Window.{u} (W.{u} P R) lc').level (pos (N Nat.+ M)) b}
+           (smash-connected.{u} {D.mU} {suc (suc D.nV)} {(SpCover.{u} (W.{u} P R) q).level (pos N) b} {(SpCover.{u} (W.{u} P R) p').level (pos M) b}
+              (SpCover.connected.{u} (W.{u} P R) q (pos N) D.mU D.eUq b) (SpCover.connected.{u} (W.{u} P R) p' (pos M) (suc (suc D.nV)) D.eV b))
+           (SerreWindows.win-trunc.{u} (W.{u} P R) lc' (pos (N Nat.+ M)) (bound1 D.eUq D.eV h) b)
+
+    \lemma contr2.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {N M : Nat} {b : B} {p q p' q' c : Int}
+                      (D : SerreWindows.{u} P R N M b p q p' q' c) {c' : Int} (lc' : p + p' <= c') (h : c' <= p + q')
+      : Contr (Smash.{u} (SerreWindows.DU.{u} D) ((SpCover.{u} (W.{u} P R) q').level (pos M) b) ->* (Window.{u} (W.{u} P R) lc').level (pos (N Nat.+ M)) b)
+      => nconnected-pointed-contr.{u} {suc (suc D.nU) Nat.+ D.mV}
+           {Smash.{u} (SerreWindows.DU.{u} D) ((SpCover.{u} (W.{u} P R) q').level (pos M) b)} {(Window.{u} (W.{u} P R) lc').level (pos (N Nat.+ M)) b}
+           (smash-connected.{u} {suc (suc D.nU)} {D.mV} {SerreWindows.DU.{u} D} {(SpCover.{u} (W.{u} P R) q').level (pos M) b}
+              (SerreWindows.cof-conn.{u} {suc (suc D.nU)} ((SpCover.trans.{u} (W.{u} P R) D.le1).map (pos N) b)
+                 (nconnected-mono (pos<=pos.conv (SerreWindows.low-le D.eU D.eUq D.le1))
+                                  (SpCover.connected.{u} (W.{u} P R) q (pos N) D.mU D.eUq b))
+                 (SpCover.connected.{u} (W.{u} P R) p (pos N) (suc (suc D.nU)) D.eU b))
+              (SpCover.connected.{u} (W.{u} P R) q' (pos M) D.mV D.eVq b))
+           (SerreWindows.win-trunc.{u} (W.{u} P R) lc' (pos (N Nat.+ M)) (bound2 D.eU D.eVq h) b)
+  }

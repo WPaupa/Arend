@@ -1,0 +1,83 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Collapse (Lacunary)
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Monoid
+\import Algebra.Pointed
+\import Arith.Int
+\import Arith.Nat
+\import Category (Iso)
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.EilenbergMacLane.HomotopyGroups (K-contr)
+\import Homotopy.HLevel
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.EilenbergMacLane
+\import Homotopy.Spectrum.Section
+\import Homotopy.Spectrum.Serre
+\import Homotopy.Spectrum.Window
+\import Logic
+\import Logic.Unique
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Order.StrictOrder
+\import Paths
+
+\open ExactCouple (jdeg)
+
+-- | Fibre cohomology in rows spaced more than $N$ apart gives $Z_{N+2} = E_2$ and $B_{N+2} = 0$ in Serre indexing.
+\lemma serre-lacunary.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (N : Nat)
+                          (rows : \Pi (Q n : Nat) -> n < N -> Vanish P G Q || Vanish P G (Q Nat.+ suc n))
+  : Lacunary (SerreSpectrum.couple P G) N
+  => \lam {y} {z} n n<N p => step P G n (first n p) y.2 z.2 (rows __ n n<N)
+  \where {
+    \func Vanish.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (Q : Nat) : \Prop
+      => \Pi (b : B) (x : CoHom Q (P b) G) -> x = AddPointed.zro {CoHom Q (P b) G}
+
+    \func VanE.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (y : Bi IntRing) : \Prop
+      => \Pi (x : Couple.E {SerreSpectrum.couple P G} y) -> x = AddPointed.zro {Couple.E {SerreSpectrum.couple P G} y}
+
+    \lemma step.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) {a a' : Int} (e : a + pos (suc n) = a') (m m' : Int)
+                    (hr : \Pi (Q : Nat) -> Vanish P G Q || Vanish P G (Q Nat.+ suc n))
+      : VanE P G (a, m) || VanE P G (a', m') \elim a'
+      | pos (suc k) => byRight (high P G m' (pos<=pos {1} {suc k} (suc<=suc zero<=_)))
+      | pos 0 => row P G n e m m' hr
+      | neg (suc k) => row P G n e m m' hr
+
+    \lemma row.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) {a : Int} {Q : Nat} (e : a + pos (suc n) = neg Q) (m m' : Int)
+                   (hr : \Pi (Q : Nat) -> Vanish P G Q || Vanish P G (Q Nat.+ suc n))
+      : VanE P G (a, m) || VanE P G (neg Q, m')
+      => \case hr Q \with {
+        | byLeft v => byRight (low P G Q m' v)
+        | byRight v => byLeft (transportInv (\lam a => VanE P G (a, m)) (neg-eq e) (low P G (Q Nat.+ suc n) m v))
+      }
+
+    \lemma neg-eq {a : Int} {Q k : Nat} (e : a + pos k = neg Q) : a = neg (Q Nat.+ k)
+      => inv zro-right *> pmap (a +) (inv (negative-right {IntRing} {pos k})) *> inv +-assoc *> pmap (`+ neg k) e
+
+    \lemma first (n : Nat) {y z : Bi IntRing} (p : (+) {Bi IntRing} y ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) n)) = z) : y.1 + pos (suc n) = z.1
+      => pmap (\lam t => y.1 + (1 + t)) (inv (jdeg1 n)) *> pmap __.1 p
+
+    \lemma jdeg1 (n : Nat) : (jdeg {Bi IntRing} (neg 1, 0) (0, 0) n).1 = pos n \elim n
+      | 0 => idp
+      | suc n => pmap (\lam t => t - neg 1) (jdeg1 n)
+
+    \lemma high.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) {a : Int} (m : Int) (h : pos 1 <= a) : VanE P G (a, m)
+      => Window.zero-high.{u} (SerreSpectrum.{u} P G) (towerCouple.le1 a) m (\lam b => level-high P G b (isuc m) h)
+
+    \lemma level-high.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (b : B) (k : Int) {a : Int} (h : pos 1 <= a)
+      : (SerreSpectrum.{u} P G).level k b ofHLevel_-1+ toNat (k + a) \elim k
+      | pos n => HLevel_-1_<= _ _ (SerreSpectrum.high-bound n h) (EMSpectrum.serre-level.{u} P G n b)
+      | neg (suc j) => HLevel_-1_<= 0 _ zero<=_ (toProp (\lam (s t : P b -> \Sigma) => idp))
+
+    \lemma low.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (Q : Nat) (m : Int) (v : Vanish P G Q) : VanE P G (neg Q, m)
+      => iso-zero (SerreSpectrum.E1.{u} P G Q m) (SpCoHom.level-zero.{u} {B} {EMSpectrum.{u} {B} (\lam b => CoHom Q (P b) G)} (m + neg Q) (\lam b => level-contr (v b) (m + neg Q)))
+
+    \lemma level-contr.{u} {A : AbGroup.{u}} (h : \Pi (g : A) -> g = 0) (k : Int) : Contr (EMLevel A k) \elim k
+      | pos n => K-contr {AbGroup.toCGroup A} h n
+      | neg (suc _) => Contr.make () (\lam _ => idp)
+
+    \lemma iso-zero.{u} {A C : AbGroup.{u}} (e : Iso {AbGroupCat.{u}} {A} {C}) (h : \Pi (c : C) -> c = 0) (x : A) : x = 0
+      => inv (pmap (\lam (k : AddGroupHom A A) => k x) (Iso.hinv_f {e})) *> pmap (Iso.hinv {e}) (h _) *> AddGroupHom.func-zro {Iso.hinv {e}}
+  }

@@ -1,0 +1,152 @@
+\import Arith.Int
+\import Arith.Nat
+\import Equiv
+\import Equiv.Path (pmapIsEquiv)
+\import Homotopy.Cofiber
+\import Homotopy.Connectivity
+\import Homotopy.ConnectedCover
+\import Homotopy.Pointed
+\import Homotopy.Smash (Smash)
+\import Homotopy.Smash.Cofiber (cofSmashEquiv)
+\import Homotopy.Smash.PushoutProduct (relPairing)
+\import Logic
+\import Order.PartialOrder
+\import Paths
+
+\open ->* (∘*)
+
+-- | A pairing $\Phi : X_0 \wedge Y_0 \to Z_0$ with two covers of each space and transitions between them.
+\record CoverSquare.{u} (X0 Y0 Z0 : Pointed.{u}) (Phi : Smash X0 Y0 ->* Z0) (cA cX cB cY cC cZ : Int)
+  | f : Cover cA X0 ->* Cover cX X0
+  | fp : Cover.proj cX X0 ∘* f = Cover.proj cA X0
+  | g : Cover cB Y0 ->* Cover cY Y0
+  | gp : Cover.proj cY Y0 ∘* g = Cover.proj cB Y0
+  | h : Cover cC Z0 ->* Cover cZ Z0
+  | hp : Cover.proj cZ Z0 ∘* h = Cover.proj cC Z0
+  | le : toNat (isuc cZ) <= toNat (isuc cC)
+  | nXY : isNConnectedType (toNat (isuc cZ)) (Smash (Cover cX X0) (Cover cY Y0))
+  | nXB : isNConnectedType (toNat (isuc cC)) (Smash (Cover cX X0) (Cover cB Y0))
+  | nAY : isNConnectedType (toNat (isuc cC)) (Smash (Cover cA X0) (Cover cY Y0))
+  | nAB : isNConnectedType (toNat (isuc cC)) (Smash (Cover cA X0) (Cover cB Y0))
+  \where {
+    \sfunc mu.{u} (Q : CoverSquare.{u}) : Smash (Cover Q.cX Q.X0) (Cover Q.cY Q.Y0) ->* Cover Q.cZ Q.Z0
+      => Cover.lift Q.nXY (Q.Phi ∘* Smash.map (Cover.proj Q.cX Q.X0) (Cover.proj Q.cY Q.Y0))
+      \where
+        \func proj.{u} (Q : CoverSquare.{u}) : Cover.proj Q.cZ Q.Z0 ∘* mu Q = Q.Phi ∘* Smash.map (Cover.proj Q.cX Q.X0) (Cover.proj Q.cY Q.Y0)
+          => pmap (Cover.proj Q.cZ Q.Z0 ∘*) (\peval mu Q) *> Cover.lift.proj Q.nXY _
+
+    \sfunc muR.{u} (Q : CoverSquare.{u}) : Smash (Cover Q.cX Q.X0) (Cover Q.cB Q.Y0) ->* Cover Q.cC Q.Z0
+      => Cover.lift Q.nXB (Q.Phi ∘* Smash.map (Cover.proj Q.cX Q.X0) (Cover.proj Q.cB Q.Y0))
+      \where
+        \func proj.{u} (Q : CoverSquare.{u}) : Cover.proj Q.cC Q.Z0 ∘* muR Q = Q.Phi ∘* Smash.map (Cover.proj Q.cX Q.X0) (Cover.proj Q.cB Q.Y0)
+          => pmap (Cover.proj Q.cC Q.Z0 ∘*) (\peval muR Q) *> Cover.lift.proj Q.nXB _
+
+    \sfunc muL.{u} (Q : CoverSquare.{u}) : Smash (Cover Q.cA Q.X0) (Cover Q.cY Q.Y0) ->* Cover Q.cC Q.Z0
+      => Cover.lift Q.nAY (Q.Phi ∘* Smash.map (Cover.proj Q.cA Q.X0) (Cover.proj Q.cY Q.Y0))
+      \where
+        \func proj.{u} (Q : CoverSquare.{u}) : Cover.proj Q.cC Q.Z0 ∘* muL Q = Q.Phi ∘* Smash.map (Cover.proj Q.cA Q.X0) (Cover.proj Q.cY Q.Y0)
+          => pmap (Cover.proj Q.cC Q.Z0 ∘*) (\peval muL Q) *> Cover.lift.proj Q.nAY _
+
+    \lemma low.{u} (Q : CoverSquare.{u}) {S : Pointed.{u}} (c : isNConnectedType (toNat (isuc Q.cC)) S) : isNConnectedType (toNat (isuc Q.cZ)) S
+      => nconnected-mono Q.le c
+
+    \sfunc rightP.{u} (Q : CoverSquare.{u}) : mu Q ∘* Smash.map (->*.id {Cover Q.cX Q.X0}) Q.g = Q.h ∘* muR Q
+      => (Cover.lift.pathEquiv (low Q Q.nXB) {mu Q ∘* Smash.map (->*.id {Cover Q.cX Q.X0}) Q.g} {Q.h ∘* muR Q}).ret
+           (->*.compose-assoc (Cover.proj Q.cZ Q.Z0) (mu Q) (Smash.map ->*.id Q.g)
+            *> pmap (`∘* Smash.map ->*.id Q.g) (mu.proj Q)
+            *> inv (->*.compose-assoc Q.Phi (Smash.map (Cover.proj Q.cX Q.X0) (Cover.proj Q.cY Q.Y0)) (Smash.map ->*.id Q.g))
+            *> pmap (Q.Phi ∘*) (inv (Smash.map.comp ->*.id (Cover.proj Q.cX Q.X0) Q.g (Cover.proj Q.cY Q.Y0))
+                                *> pmap2 Smash.map (->*.compose-id (Cover.proj Q.cX Q.X0)) Q.gp)
+            *> inv (->*.compose-assoc (Cover.proj Q.cZ Q.Z0) Q.h (muR Q) *> pmap (`∘* muR Q) Q.hp *> muR.proj Q))
+
+    \sfunc leftP.{u} (Q : CoverSquare.{u}) : mu Q ∘* Smash.map Q.f (->*.id {Cover Q.cY Q.Y0}) = Q.h ∘* muL Q
+      => (Cover.lift.pathEquiv (low Q Q.nAY) {mu Q ∘* Smash.map Q.f (->*.id {Cover Q.cY Q.Y0})} {Q.h ∘* muL Q}).ret
+           (->*.compose-assoc (Cover.proj Q.cZ Q.Z0) (mu Q) (Smash.map Q.f ->*.id)
+            *> pmap (`∘* Smash.map Q.f ->*.id) (mu.proj Q)
+            *> inv (->*.compose-assoc Q.Phi (Smash.map (Cover.proj Q.cX Q.X0) (Cover.proj Q.cY Q.Y0)) (Smash.map Q.f ->*.id))
+            *> pmap (Q.Phi ∘*) (inv (Smash.map.comp Q.f (Cover.proj Q.cX Q.X0) ->*.id (Cover.proj Q.cY Q.Y0))
+                                *> pmap2 Smash.map Q.fp (->*.compose-id (Cover.proj Q.cY Q.Y0)))
+            *> inv (->*.compose-assoc (Cover.proj Q.cZ Q.Z0) Q.h (muL Q) *> pmap (`∘* muL Q) Q.hp *> muL.proj Q))
+
+    -- | Postcomposition with $h$ is an equivalence on maps out of $A \wedge B$.
+    \lemma post-isEquiv.{u} (Q : CoverSquare.{u})
+      : IsEquiv (\lam (F : Smash (Cover Q.cA Q.X0) (Cover Q.cB Q.Y0) ->* Cover Q.cC Q.Z0) => Q.h ∘* F)
+      => IsEquiv.leftFactor (inP (Cover.postEquiv {Q.cZ} {_} {Q.Z0} (low Q Q.nAB)))
+           (transport IsEquiv (path (\lam i F => inv (->*.compose-assoc (Cover.proj Q.cZ Q.Z0) Q.h F *> pmap (`∘* F) Q.hp) @ i))
+                      (inP (Cover.postEquiv {Q.cC} {_} {Q.Z0} Q.nAB)))
+
+    \sfunc gamma.{u} (Q : CoverSquare.{u})
+      : Q.h ∘* (muR Q ∘* Smash.map Q.f (->*.id {Cover Q.cB Q.Y0})) = Q.h ∘* (muL Q ∘* Smash.map (->*.id {Cover Q.cA Q.X0}) Q.g)
+      => ->*.compose-assoc Q.h (muR Q) (Smash.map Q.f ->*.id)
+         *> pmap (`∘* Smash.map Q.f ->*.id) (inv (rightP Q))
+         *> inv (->*.compose-assoc (mu Q) (Smash.map ->*.id Q.g) (Smash.map Q.f ->*.id))
+         *> pmap (mu Q ∘*) (cofSmashEquiv.naturalK.squareK Q.f Q.g)
+         *> ->*.compose-assoc (mu Q) (Smash.map Q.f ->*.id) (Smash.map ->*.id Q.g)
+         *> pmap (`∘* Smash.map ->*.id Q.g) (leftP Q)
+         *> inv (->*.compose-assoc Q.h (muL Q) (Smash.map ->*.id Q.g))
+
+    \sfunc corner.{u} (Q : CoverSquare.{u})
+      : \Sigma (c : muR Q ∘* Smash.map Q.f (->*.id {Cover Q.cB Q.Y0}) = muL Q ∘* Smash.map (->*.id {Cover Q.cA Q.X0}) Q.g)
+               (pmap (\lam (F : Smash (Cover Q.cA Q.X0) (Cover Q.cB Q.Y0) ->* Cover Q.cC Q.Z0) => Q.h ∘* F) c = gamma Q)
+      => preimage.pair {_} {_} {\lam (F : Smash (Cover Q.cA Q.X0) (Cover Q.cB Q.Y0) ->* Cover Q.cC Q.Z0) => Q.h ∘* F} (post-isEquiv Q)
+                       {muR Q ∘* Smash.map Q.f (->*.id {Cover Q.cB Q.Y0})} {muL Q ∘* Smash.map (->*.id {Cover Q.cA Q.X0}) Q.g} (gamma Q)
+
+    -- | The relative pairing on pointed cofibres.
+    \func pair.{u} (Q : CoverSquare.{u}) : Smash.{u} (Cof.pointed Q.f) (Cof.pointed Q.g) ->* Cof.pointed Q.h
+      => relPairing.{u} {Cover Q.cA Q.X0} {Cover Q.cX Q.X0} {Cover Q.cB Q.Y0} {Cover Q.cY Q.Y0} {Cover Q.cC Q.Z0} {Cover Q.cZ Q.Z0}
+                        {Q.f} {Q.g} {mu.{u} Q} {Q.h} (data.{u} Q)
+
+    \func pair-inc.{u} (Q : CoverSquare.{u})
+      : pair.{u} Q ∘* Smash.map.{u} (Cof.inc Q.f) (Cof.inc Q.g) = Cof.inc Q.h ∘* mu.{u} Q
+      => relPairing.inc.{u} {Cover Q.cA Q.X0} {Cover Q.cX Q.X0} {Cover Q.cB Q.Y0} {Cover Q.cY Q.Y0} {Cover Q.cC Q.Z0} {Cover Q.cZ Q.Z0}
+                            {Q.f} {Q.g} {mu.{u} Q} {Q.h} (data.{u} Q)
+
+    -- | The inclusion formula after a further map out of the target cofibre.
+    \func pair-inc-post.{u} {A X B Y C Z T : Pointed.{u}} {f : A ->* X} {g : B ->* Y} {h : C ->* Z} {mu : Smash.{u} X Y ->* Z}
+                            (P : Smash.{u} (Cof.pointed f) (Cof.pointed g) ->* Cof.pointed h) (pi : P ∘* Smash.map.{u} (Cof.inc f) (Cof.inc g) = Cof.inc h ∘* mu)
+                            (k : Cof.pointed h ->* T) {pr : Z ->* T} (ki : k ∘* Cof.inc h = pr)
+      : (k ∘* P) ∘* Smash.map.{u} (Cof.inc f) (Cof.inc g) = pr ∘* mu
+      => inv (->*.compose-assoc k P (Smash.map.{u} (Cof.inc f) (Cof.inc g))) *> pmap (k ∘*) pi
+         *> ->*.compose-assoc k (Cof.inc h) mu *> pmap (`∘* mu) ki
+
+    \func data.{u} (Q : CoverSquare.{u}) : relPairing.Data.{u} Q.f Q.g (mu.{u} Q) Q.h
+      => (muR.{u} Q, muL.{u} Q, ->*.happly (corner.{u} Q).1, ->*.happly (rightP.{u} Q), ->*.happly (leftP.{u} Q), coh.{u} Q)
+
+    \func coh.{u} (Q : CoverSquare.{u}) (t : Smash.{u} (Cover Q.cA Q.X0) (Cover Q.cB Q.Y0))
+      : ->*.happly (rightP.{u} Q) ((Smash.map.{u} Q.f (->*.id {Cover Q.cB Q.Y0})).1 t) *> pmap Q.h.1 (->*.happly (corner.{u} Q).1 t)
+        = pmap (mu.{u} Q).1 (->*.happly (cofSmashEquiv.naturalK.squareK.{u} Q.f Q.g) t)
+          *> ->*.happly (leftP.{u} Q) ((Smash.map.{u} (->*.id {Cover Q.cA Q.X0}) Q.g).1 t)
+      => fin (->*.happly (rightP.{u} Q) ((Smash.map.{u} Q.f ->*.id).1 t))
+             (pmap_inv-comm (\lam (F : Smash.{u} (Cover Q.cX Q.X0) (Cover Q.cB Q.Y0) ->* Cover Q.cZ Q.Z0) => F.1 ((Smash.map.{u} Q.f ->*.id).1 t)) (rightP.{u} Q))
+             (pmap (mu.{u} Q).1 (->*.happly (cofSmashEquiv.naturalK.squareK.{u} Q.f Q.g) t)) (->*.happly (leftP.{u} Q) ((Smash.map.{u} ->*.id Q.g).1 t))
+             (pmap_inv-comm (\lam (F : Smash.{u} (Cover Q.cA Q.X0) (Cover Q.cB Q.Y0) ->* Cover Q.cZ Q.Z0) => F.1 t)
+                            (->*.compose-assoc (mu.{u} Q) (Smash.map.{u} ->*.id Q.g) (Smash.map.{u} Q.f ->*.id)))
+             (pmap_inv-comm (\lam (F : Smash.{u} (Cover Q.cA Q.X0) (Cover Q.cB Q.Y0) ->* Cover Q.cZ Q.Z0) => F.1 t)
+                            (->*.compose-assoc Q.h (muL.{u} Q) (Smash.map.{u} ->*.id Q.g)))
+             (pmap (pmap (\lam (F : Smash.{u} (Cover Q.cA Q.X0) (Cover Q.cB Q.Y0) ->* Cover Q.cZ Q.Z0) => F.1 t)) ((corner.{u} Q).2 *> \peval gamma.{u} Q)
+              *> happly-chain (->*.compose-assoc Q.h (muR.{u} Q) (Smash.map.{u} Q.f ->*.id))
+                              (pmap (`∘* Smash.map.{u} Q.f ->*.id) (inv (rightP.{u} Q)))
+                              (inv (->*.compose-assoc (mu.{u} Q) (Smash.map.{u} ->*.id Q.g) (Smash.map.{u} Q.f ->*.id)))
+                              (pmap (mu.{u} Q ∘*) (cofSmashEquiv.naturalK.squareK.{u} Q.f Q.g))
+                              (->*.compose-assoc (mu.{u} Q) (Smash.map.{u} Q.f ->*.id) (Smash.map.{u} ->*.id Q.g))
+                              (pmap (`∘* Smash.map.{u} ->*.id Q.g) (leftP.{u} Q))
+                              (inv (->*.compose-assoc Q.h (muL.{u} Q) (Smash.map.{u} ->*.id Q.g))) t)
+  }
+
+\func happly-chain {S Z : Pointed} {F0 F1 F2 F3 F4 F5 F6 F7 : S ->* Z} (a1 : F0 = F1) (b : F1 = F2) (a2 : F2 = F3) (c : F3 = F4)
+                   (a3 : F4 = F5) (d : F5 = F6) (a4 : F6 = F7) (t : S)
+  : ->*.happly (a1 *> b *> a2 *> c *> a3 *> d *> a4) t
+    = ->*.happly a1 t *> ->*.happly b t *> ->*.happly a2 t *> ->*.happly c t *> ->*.happly a3 t *> ->*.happly d t *> ->*.happly a4 t
+  \elim F1, F2, F3, F4, F5, F6, F7, a1, b, a2, c, a3, d, a4
+  | _, _, _, _, _, _, _, idp, idp, idp, idp, idp, idp, idp => idp
+
+\func fin {T : \Type} {x y z w : T} (R : x = y) {B : y = x} (jB : B = inv R) (M : x = z) (L : z = w) {e1 : x = x} (i1 : e1 = idp)
+          {e2 : w = w} (i2 : e2 = idp) {P : y = w} (h : P = idp *> (B *> (e1 *> (M *> (idp *> (L *> e2)))))) : R *> P = M *> L
+  \elim y, R, B, jB, e1, i1, e2, i2
+  | _, idp, _, idp, _, idp, _, idp => idp_*> P *> h *> idp_*> _ *> idp_*> _ *> idp_*> _ *> pmap (M *>) (idp_*> L)
+
+\func preimage {A B : \Type} {f : A -> B} (e : IsEquiv f) {a a' : A} (p : f a = f a') : a = a'
+  => (IsEquiv.toQEquiv (pmapIsEquiv e {a} {a'})).ret p
+  \where
+    \func pair {A B : \Type} {f : A -> B} (e : IsEquiv f) {a a' : A} (p : f a = f a') : \Sigma (q : a = a') (pmap f q = p)
+      => (preimage e p, (IsEquiv.toQEquiv (pmapIsEquiv e {a} {a'})).f_ret p)

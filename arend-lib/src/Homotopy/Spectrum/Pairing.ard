@@ -1,0 +1,243 @@
+\import Algebra.Group.Pairing
+\import Algebra.Ring
+\import Arith.Int
+\import Equiv
+\import Homotopy.Cohomology.Smash (smashCup)
+\import Homotopy.EckmannHilton
+\import Homotopy.EilenbergMacLane.Cup (K-cup)
+\import Homotopy.EilenbergMacLane.Definition (K)
+\import Homotopy.EilenbergMacLane.Loop (K-loopEquiv, K-loopUnit)
+\import Homotopy.EilenbergMacLane.GradedComm (K-cup-loop-right)
+\import Homotopy.EilenbergMacLane.Mapping (K-homogenExt, K-mapLoop, K-sign)
+\import Homotopy.FiberSequence (loopInv)
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Smash (Smash, SmashCocone)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.EilenbergMacLane
+\import Homotopy.Spectrum.Section
+\import Paths
+\import Paths.Square (interchange \as square-interchange)
+
+\open ->* (∘*)
+\open PointedEquiv (∘~)
+
+-- | The pointed cup product $K(R,N) \wedge K(R,M) \to K(R,N+M)$.
+\func cupK.{u} (R : CRing.{u}) (N M : Nat) : Smash (K R N) (K R M) ->* K R (N Nat.+ M)
+  => smashCup.raw (Pairing.mul R) N M ->*.id ->*.id
+  \where {
+    \func adj.{u} (R : CRing.{u}) (N M : Nat) : Smash.adjunction (cupK R N M) = K-cup (Pairing.mul R) N M
+      => K-homogenExt.map (N Nat.+ M) (\lam x => K-homogenExt (N Nat.+ M) (\lam y => idp))
+
+    -- | Closures X2.4: $\smile^{N,M} = F(\smile^{N+1,M})$.
+    \func left.{u} (R : CRing.{u}) (N M : Nat) : cupK R N M = descL (K-loopEquiv N) (K-loopEquiv (N Nat.+ M)) (cupK R (suc N) M)
+      => inv (QEquiv.ret_f {Smash.adjunction} (cupK R N M)) *> pmap (QEquiv.ret {Smash.adjunction}) (left-adj R N M)
+         *> inv (\peval descL (K-loopEquiv N) (K-loopEquiv (N Nat.+ M)) (cupK R (suc N) M))
+
+    \func left-adj.{u} (R : CRing.{u}) (N M : Nat)
+      : Smash.adjunction (cupK R N M) = loopAdj (K-loopEquiv N) (K-loopEquiv (N Nat.+ M)) (Smash.adjunction (cupK R (suc N) M))
+      => K-homogenExt.map (N Nat.+ M) \lam x =>
+           K-homogenExt (N Nat.+ M) (\lam y => idp)
+           *> inv (->*.happly (PointedEquiv.inverse-ret (K-mapLoop (N Nat.+ M) (K R M) R)) ((K-cup (Pairing.mul R) N M).1 x))
+           *> pmap (PointedEquiv.inverse (K-mapLoop (N Nat.+ M) (K R M) R)).map.1
+                   (inv (K-cup.loop (Pairing.mul R) N M x)
+                    *> pmap (\lam (g : K R (suc N) ->* Map* (K R M) (K R (suc N Nat.+ M))) => (Loop-Func g).1 ((K-loopUnit N).1 x)) (inv (adj R (suc N) M)))
+
+    -- | Closures X2.4: $(-1)^N \smile^{N,M} = G(\smile^{N,M+1})$.
+    \func right.{u} (R : CRing.{u}) (N M : Nat)
+      : K-sign N (N Nat.+ M) ∘* cupK R N M = descR (K-loopEquiv M) (K-loopEquiv (N Nat.+ M)) (cupK R N (suc M))
+      => QEquiv.isInj {Smash.adjunction} (K-homogenExt.map (N Nat.+ M) \lam x => K-homogenExt (N Nat.+ M) \lam y => right-pt R N M x y)
+
+    \func right-pt.{u} (R : CRing.{u}) (N M : Nat) (x : K R N) (y : K R M)
+      : (K-sign N (N Nat.+ M)).1 (((K-cup (Pairing.mul R) N M).1 x).1 y)
+        = (descR (K-loopEquiv M) (K-loopEquiv (N Nat.+ M)) (cupK R N (suc M))).1 (Smash.proj.1 (x, y))
+      => IsEquiv.isInj (K-loopEquiv {R} (N Nat.+ M)).map-isEquiv
+           (inv (K-cup-loop-right (Pairing.mul R) N M x y)
+            *> pmap (\lam (g : K R (suc M) ->* K R (suc (N Nat.+ M))) => (Loop-Func g).1 ((K-loopUnit M).1 y))
+                    (K-homogenExt {_} {_} (suc (N Nat.+ M)) {(K-cup (Pairing.mul R) N (suc M)).1 x} {(Smash.adjunction (cupK R N (suc M))).1 x} (\lam _ => idp))
+            *> inv (descR.pt (K-loopEquiv M) (K-loopEquiv (N Nat.+ M)) (cupK R N (suc M)) x y))
+  }
+
+-- | $H \mapsto e_Z^{-1} \circ \Omega H \circ e_X$ on curried maps, the common part of both descents.
+\func loopAdj.{u} {X X' Y Z Z' : Pointed.{u}} (eX : PointedEquiv X (Loop X')) (eZ : PointedEquiv Z (Loop Z')) (H : X' ->* Map* Y Z') : X ->* Map* Y Z
+  => (PointedEquiv.inverse (mapLoop* Y Z' ∘~ Map*.postEquiv Y eZ)).map ∘* (Loop-Func H ∘* eX.map)
+  \where
+    \func pt.{u} {X X' Y Z Z' : Pointed.{u}} (eX : PointedEquiv X (Loop X')) (eZ : PointedEquiv Z (Loop Z')) (H : X' ->* Map* Y Z') (x : X) (y : Y)
+      : eZ.map.1 (((loopAdj eX eZ H).1 x).1 y) = loopMap (\lam u => (H.1 u).1 y) (pmap (\lam (g : Map* Y Z') => g.1 y) H.2) (eX.map.1 x)
+      => pmap (pmap (\lam (g : Map* Y Z') => g.1 y)) (->*.happly (PointedEquiv.inverse-sec (mapLoop* Y Z' ∘~ Map*.postEquiv Y eZ)) ((Loop-Func H).1 (eX.map.1 x)))
+         *> eval-loop {_} {_} {_} {H.1} (\lam (g : Map* Y Z') => g.1 y) H.2 (eX.map.1 x)
+
+-- | The left descent $F(\Phi)(x,y) = e_Z^{-1}(s \mapsto \Phi(e_X(x)(s), y))$, closures X2.2.
+\sfunc descL.{u} {X X' Y Z Z' : Pointed.{u}} (eX : PointedEquiv X (Loop X')) (eZ : PointedEquiv Z (Loop Z')) (F : Smash X' Y ->* Z') : Smash X Y ->* Z
+  => QEquiv.ret {Smash.adjunction} (loopAdj eX eZ (Smash.adjunction F))
+  \where
+    \func pt.{u} {X X' Y Z Z' : Pointed.{u}} (eX : PointedEquiv X (Loop X')) (eZ : PointedEquiv Z (Loop Z')) (F : Smash X' Y ->* Z') (x : X) (y : Y)
+      : eZ.map.1 ((descL eX eZ F).1 (Smash.proj.1 (x, y)))
+        = loopMap (\lam u => F.1 (Smash.proj.1 (u, y))) (pmap (\lam (g : Map* Y Z') => g.1 y) (Smash.adjunction F).2) (eX.map.1 x)
+      => pmap (\lam (h : Smash X Y ->* Z) => eZ.map.1 (h.1 (Smash.proj.1 (x, y)))) (\peval descL eX eZ F)
+         *> pmap (\lam (G : X ->* Map* Y Z) => eZ.map.1 ((G.1 x).1 y)) (QEquiv.f_sec {Smash.adjunction {X} {Y} {Z}} (loopAdj eX eZ (Smash.adjunction F)))
+         *> loopAdj.pt eX eZ (Smash.adjunction F) x y
+
+-- | The right descent $G(\Psi)(x,y) = e_Z^{-1}(t \mapsto \Psi(x, e_Y(y)(t)))$ (unsigned), closures X2.2.
+\sfunc descR.{u} {X Y Y' Z Z' : Pointed.{u}} (eY : PointedEquiv Y (Loop Y')) (eZ : PointedEquiv Z (Loop Z')) (F : Smash X Y' ->* Z') : Smash X Y ->* Z
+  => adjR.ret (loopAdj eY eZ (adjR F))
+  \where
+    \func pt.{u} {X Y Y' Z Z' : Pointed.{u}} (eY : PointedEquiv Y (Loop Y')) (eZ : PointedEquiv Z (Loop Z')) (F : Smash X Y' ->* Z') (x : X) (y : Y)
+      : eZ.map.1 ((descR eY eZ F).1 (Smash.proj.1 (x, y)))
+        = loopMap (\lam v => F.1 (Smash.proj.1 (x, v))) ((Smash.adjunction F).1 x).2 (eY.map.1 y)
+      => pmap (\lam (h : Smash X Y ->* Z) => eZ.map.1 (h.1 (Smash.proj.1 (x, y)))) (\peval descR eY eZ F)
+         *> pmap (\lam (G : Y ->* Map* X Z) => eZ.map.1 ((G.1 y).1 x)) (adjR.sec (loopAdj eY eZ (adjR F)))
+         *> loopAdj.pt eY eZ (adjR F) y x
+
+-- | Currying in the second variable.
+\func adjR.{u} {X Y Z : Pointed.{u}} (F : Smash X Y ->* Z) : Y ->* Map* X Z
+  => SmashCocone.curry (SmashCocone.flip (Smash.restrict F))
+  \where {
+    \func ret.{u} {X Y Z : Pointed.{u}} (D : Y ->* Map* X Z) : Smash X Y ->* Z
+      => QEquiv.ret {Smash.mapsOut} (SmashCocone.flip (SmashCocone.uncurry D))
+
+    \func sec.{u} {X Y Z : Pointed.{u}} (D : Y ->* Map* X Z) : adjR (ret D) = D
+      => pmap (\lam d => SmashCocone.curry (SmashCocone.flip d)) (QEquiv.f_sec {Smash.mapsOut} (SmashCocone.flip (SmashCocone.uncurry D)))
+         *> pmap SmashCocone.curry (SmashCocone.flip.flip (SmashCocone.uncurry D))
+         *> QEquiv.f_sec {SmashCocone.curryEquiv} D
+  }
+
+-- | Closures X2.2(3): the two descents commute up to the inversion of $Z$.
+\func interchange.{u} {X X' Y Y' Z Z' Z'' : Pointed.{u}} (eX : PointedEquiv X (Loop X')) (eY : PointedEquiv Y (Loop Y'))
+                      (eZ : PointedEquiv Z (Loop Z')) (eZ' : PointedEquiv Z' (Loop Z'')) (F : Smash X' Y' ->* Z'')
+  : descL eX eZ (descR eY eZ' F) = ((PointedEquiv.inverse eZ).map ∘* (loopInv Z' ∘* eZ.map)) ∘* descR eY eZ (descL eX eZ' F)
+  => smashExt eZ \lam x y => IsEquiv.isInj eZ.map-isEquiv
+       (core eX eY eZ eZ' F x y *> inv (->*.happly (PointedEquiv.inverse-sec eZ) (inv (eZ.map.1 ((descR eY eZ (descL eX eZ' F)).1 (Smash.proj.1 (x, y)))))))
+  \where {
+    \func core.{u} {X X' Y Y' Z Z' Z'' : Pointed.{u}} (eX : PointedEquiv X (Loop X')) (eY : PointedEquiv Y (Loop Y'))
+                   (eZ : PointedEquiv Z (Loop Z')) (eZ' : PointedEquiv Z' (Loop Z'')) (F : Smash X' Y' ->* Z'') (x : X) (y : Y)
+      : eZ.map.1 ((descL eX eZ (descR eY eZ' F)).1 (Smash.proj.1 (x, y))) = inv (eZ.map.1 ((descR eY eZ (descL eX eZ' F)).1 (Smash.proj.1 (x, y))))
+      => IsEquiv.isInj (Loop-Func.isEquiv eZ'.map eZ'.map-isEquiv)
+           (rowA eX eY eZ eZ' F x y
+            *> loop-interchange (pmap (Smash.adjunction F).1 (eX.map.1 x)) (Smash.adjunction F).2 (eY.map.1 y)
+            *> pmap inv (inv (rowB eX eY eZ eZ' F x y))
+            *> inv (Loop-Func_inv eZ'.map _))
+
+    \func rowA.{u} {X X' Y Y' Z Z' Z'' : Pointed.{u}} (eX : PointedEquiv X (Loop X')) (eY : PointedEquiv Y (Loop Y'))
+                   (eZ : PointedEquiv Z (Loop Z')) (eZ' : PointedEquiv Z' (Loop Z'')) (F : Smash X' Y' ->* Z'') (x : X) (y : Y)
+      : (Loop-Func eZ'.map).1 (eZ.map.1 ((descL eX eZ (descR eY eZ' F)).1 (Smash.proj.1 (x, y))))
+        = loopMap (\lam (f : Map* Y' Z'') => (Loop-Func f).1 (eY.map.1 y)) (pmap (\lam (f : Map* Y' Z'') => (Loop-Func f).1 (eY.map.1 y)) (Smash.adjunction F).2)
+                  (pmap (Smash.adjunction F).1 (eX.map.1 x))
+      => pmap (Loop-Func eZ'.map).1 (descL.pt eX eZ (descR eY eZ' F) x y)
+         *> inv (loopMap.comp (\lam u => (descR eY eZ' F).1 (Smash.proj.1 (u, y))) (pmap (\lam (g : Map* Y Z') => g.1 y) (Smash.adjunction (descR eY eZ' F)).2)
+                              eZ'.map.1 eZ'.map.2 (eX.map.1 x))
+         *> loopMap-htpy (\lam u => descR.pt eY eZ' F u y) _ (eX.map.1 x)
+         *> loopMap-base {_} {Z''} {\lam (f : Map* Y' Z'') => (Loop-Func f).1 (eY.map.1 y)} _ _ (pmap (Smash.adjunction F).1 (eX.map.1 x))
+
+    \func rowB.{u} {X X' Y Y' Z Z' Z'' : Pointed.{u}} (eX : PointedEquiv X (Loop X')) (eY : PointedEquiv Y (Loop Y'))
+                   (eZ : PointedEquiv Z (Loop Z')) (eZ' : PointedEquiv Z' (Loop Z'')) (F : Smash X' Y' ->* Z'') (x : X) (y : Y)
+      : (Loop-Func eZ'.map).1 (eZ.map.1 ((descR eY eZ (descL eX eZ' F)).1 (Smash.proj.1 (x, y))))
+        = (Loop-Func (mapLoop*.toHom (loopMap (\lam f => f) (Smash.adjunction F).2 (pmap (Smash.adjunction F).1 (eX.map.1 x))))).1 (eY.map.1 y)
+      => pmap (Loop-Func eZ'.map).1 (descR.pt eY eZ (descL eX eZ' F) x y)
+         *> inv (loopMap.comp (\lam v => (descL eX eZ' F).1 (Smash.proj.1 (x, v))) ((Smash.adjunction (descL eX eZ' F)).1 x).2 eZ'.map.1 eZ'.map.2 (eY.map.1 y))
+         *> loopMap-htpy (\lam v => descL.pt eX eZ' F x v *> inv (eval-loop {_} {_} {_} {(Smash.adjunction F).1} (\lam (g : Map* Y' Z'') => g.1 v) (Smash.adjunction F).2 (eX.map.1 x)))
+                         _ (eY.map.1 y)
+         *> loopMap-base {_} {Z''} {(mapLoop*.toHom (loopMap (\lam f => f) (Smash.adjunction F).2 (pmap (Smash.adjunction F).1 (eX.map.1 x)))).1} _ _ (eY.map.1 y)
+  }
+
+-- | Reading a loop of pointed maps against a loop of the source in the other order inverts the double loop.
+\func loop-interchange {B W : Pointed} {f0 : Map* B W} (l : f0 = f0) (q : f0 = base {Map* B W}) (b : Loop B)
+  : loopMap (\lam (f : Map* B W) => (Loop-Func f).1 b) (pmap (\lam (f : Map* B W) => (Loop-Func f).1 b) q) l
+    = inv ((Loop-Func (mapLoop*.toHom (loopMap (\lam f => f) q l))).1 b) \elim f0, q
+  | _, idp => idp_*> (pmap (\lam (f : Map* B W) => (Loop-Func f).1 b) l)
+              *> square-interchange (pmap (mapLoop*.toHom l).1 b) (mapLoop*.toHom l).2
+              *> pmap (\lam (l' : Loop (Map* B W)) => inv ((Loop-Func (mapLoop*.toHom l')).1 b)) (inv (idp_*> l))
+
+\func eval-loop {T V : \Type} {U : \Type} {f : T -> U} (k : U -> V) {a : T} {u : U} (q : f a = u) (l : a = a)
+  : pmap k (loopMap f q l) = loopMap (\lam t => k (f t)) (pmap k q) l \elim u, q
+  | _, idp => pmap (pmap k) (idp_*> (pmap f l)) *> inv (idp_*> (pmap (\lam t => k (f t)) l))
+
+\func loopMap-htpy {A B : \Type} {f g : A -> B} (H : \Pi (t : A) -> f t = g t) {a : A} {b : B} (q : f a = b) (l : a = a)
+  : loopMap f q l = loopMap g (inv (H a) *> q) l
+  => gen (path (\lam i t => H t @ i)) q l
+  \where
+    \func gen {A B : \Type} {f g : A -> B} (P : f = g) {a : A} {b : B} (q : f a = b) (l : a = a)
+      : loopMap f q l = loopMap g (inv (pmap (\lam h => h a) P) *> q) l \elim g, P
+      | _, idp => pmap (\lam q' => loopMap f q' l) (inv (idp_*> q))
+
+-- | Into a double loop space, $\mathrm{loopMap}$ does not depend on the chosen null path.
+\func loopMap-base {A : \Type} {W : Pointed} {f : A -> base {W} = base} {a : A} (q q' : f a = idp) (l : a = a)
+  : loopMap f q l = loopMap f q' l
+  => inv (conj q q' l *> trivial (loopMap f q l) (inv q *> q'))
+  \where {
+    \func conj {A T : \Type} {f : A -> T} {a : A} {e : T} (q q' : f a = e) (l : a = a)
+      : loopMap f q' l = inv (inv q *> q') *> (loopMap f q l *> (inv q *> q')) \elim e, q
+      | _, idp => pmap2 (\lam u v => inv u *> (v *> u)) (inv (idp_*> q')) (inv (idp_*> (pmap f l)))
+
+    \func trivial {W : Pointed} (t w : Loop (Loop W)) : inv w *> (t *> w) = t
+      => pmap (inv w *>) (Omega^2-Commutative.Commutative {\new Omega^2-Commutative W} t w) *> inv (*>-assoc _ _ _)
+         *> pmap (`*> t) (inv_*> w) *> idp_*> t
+  }
+
+\func loopMap-deloop {A : \Type} {Z Z' : Pointed} (eZ : PointedEquiv Z (Loop Z')) {f : A -> Z} {a : A} (q q' : f a = base) (l : a = a)
+  : loopMap f q l = loopMap f q' l
+  => IsEquiv.isInj (Loop-Func.isEquiv eZ.map eZ.map-isEquiv)
+       (inv (loopMap.comp f q eZ.map.1 eZ.map.2 l) *> loopMap-base {_} {Z'} {\lam t => eZ.map.1 (f t)} _ _ l *> loopMap.comp f q' eZ.map.1 eZ.map.2 l)
+
+-- | Pointed maps from a smash product into a delooped type are determined by their values on pairs.
+\sfunc smashExt.{u} {X Y Z Z' : Pointed.{u}} (eZ : PointedEquiv Z (Loop Z')) {f g : Smash X Y ->* Z}
+                    (h : \Pi (x : X) (y : Y) -> f.1 (Smash.proj.1 (x, y)) = g.1 (Smash.proj.1 (x, y))) : f = g
+  => QEquiv.isInj {Smash.adjunction {X} {Y} {Z}}
+       (IsEquiv.isInj (Map*.postEquiv X (mapLoop* Y Z' ∘~ Map*.postEquiv Y eZ)).map-isEquiv {Smash.adjunction f} {Smash.adjunction g}
+         (loopExt \lam x => pmap (mapLoop* Y Z' ∘~ Map*.postEquiv Y eZ).map.1
+           (IsEquiv.isInj (Map*.postEquiv Y eZ).map-isEquiv {(Smash.adjunction f).1 x} {(Smash.adjunction g).1 x}
+                          (loopExt \lam y => pmap eZ.map.1 (h x y)))))
+
+-- | The Serre pairing $\mu^{N,M}(s,t)(x) = s(x) \smile t(x)$ on levels of $b \mapsto (P(b) \to K(R,-))$.
+\func serreCup.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (N M : Nat) (b : B)
+  : Smash ((FibSpectrum P (EMSpectrum {B} (\lam _ => R))).level (pos N) b) ((FibSpectrum P (EMSpectrum {B} (\lam _ => R))).level (pos M) b)
+    ->* (FibSpectrum P (EMSpectrum {B} (\lam _ => R))).level (pos (N Nat.+ M)) b
+  => Sec.post {P b} {\lam _ => Smash (K R N) (K R M)} {\lam _ => K R (N Nat.+ M)} (\lam _ => cupK R N M) ∘* Sec.smash {P b} (\lam _ => K R N) (\lam _ => K R M)
+  \where {
+    \func W.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) : Spectrum.{u} B => FibSpectrum P (EMSpectrum {B} (\lam _ => R))
+
+    \func L.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n : Nat) (b : B) : Pointed.{u} => (W P R).level (pos n) b
+
+    -- | Closures X2.5: (PL) for the Serre pairing.
+    \func left.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (N M : Nat) (b : B)
+      : serreCup P R N M b = descL {L P R N b} {L P R (suc N) b} {L P R M b} {L P R (N Nat.+ M) b} {L P R (suc (N Nat.+ M)) b} ((W P R).deloop (pos N) b) ((W P R).deloop (pos (N Nat.+ M)) b) (serreCup P R (suc N) M b)
+      => smashExt {L P R N b} {L P R M b} {L P R (N Nat.+ M) b} {L P R (suc (N Nat.+ M)) b} ((W P R).deloop (pos (N Nat.+ M)) b)
+           \lam s t => IsEquiv.isInj ((W P R).deloop (pos (N Nat.+ M)) b).map-isEquiv
+             (path (\lam j => Sec.ext (\lam p => left-pt P R N M b s t p @ j))
+              *> inv (descL.pt {L P R N b} {L P R (suc N) b} {L P R M b} {L P R (N Nat.+ M) b} {L P R (suc (N Nat.+ M)) b} ((W P R).deloop (pos N) b) ((W P R).deloop (pos (N Nat.+ M)) b) (serreCup P R (suc N) M b) s t))
+
+    \func left-pt.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (N M : Nat) (b : B) (s : L P R N b) (t : L P R M b) (p : P b)
+      : (K-loopUnit (N Nat.+ M)).1 ((cupK R N M).1 ((Smash.proj {K R N} {K R M}).1 (s p, t p)))
+        = pmap (\lam (g : L P R (suc (N Nat.+ M)) b) => g p)
+               (loopMap (\lam u => (serreCup P R (suc N) M b).1 ((Smash.proj {L P R (suc N) b} {L P R M b}).1 (u, t)))
+                        (pmap (\lam (g : Map* (L P R M b) (L P R (suc (N Nat.+ M)) b)) => g.1 t)
+                              (Smash.adjunction {L P R (suc N) b} {L P R M b} {L P R (suc (N Nat.+ M)) b} (serreCup P R (suc N) M b)).2)
+                        (((W P R).deloop (pos N) b).map.1 s))
+      => pmap (\lam (h : Smash (K R N) (K R M) ->* K R (N Nat.+ M)) => (K-loopUnit (N Nat.+ M)).1 (h.1 ((Smash.proj {K R N} {K R M}).1 (s p, t p)))) (cupK.left R N M)
+         *> descL.pt (K-loopEquiv N) (K-loopEquiv (N Nat.+ M)) (cupK R (suc N) M) (s p) (t p)
+         *> loopMap-deloop {_} {K R (suc (N Nat.+ M))} {K R (suc (suc (N Nat.+ M)))} (K-loopEquiv {R} (suc (N Nat.+ M))) {\lam v => (cupK R (suc N) M).1 ((Smash.proj {K R (suc N)} {K R M}).1 (v, t p))} _ _ ((K-loopUnit N).1 (s p))
+         *> inv (eval-loop {_} {_} {_} {\lam u => (serreCup P R (suc N) M b).1 ((Smash.proj {L P R (suc N) b} {L P R M b}).1 (u, t))}
+                           (\lam (g : L P R (suc (N Nat.+ M)) b) => g p) _ (((W P R).deloop (pos N) b).map.1 s))
+
+    -- | Closures X2.5: (PR) for the Serre pairing, with sign $(-1)^N$.
+    \func right.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (N M : Nat) (b : B)
+      : Sec.post {P b} {\lam _ => K R (N Nat.+ M)} {\lam _ => K R (N Nat.+ M)} (\lam _ => K-sign N (N Nat.+ M)) ∘* serreCup P R N M b
+        = descR {L P R N b} {L P R M b} {L P R (suc M) b} {L P R (N Nat.+ M) b} {L P R (suc (N Nat.+ M)) b} ((W P R).deloop (pos M) b) ((W P R).deloop (pos (N Nat.+ M)) b) (serreCup P R N (suc M) b)
+      => smashExt {L P R N b} {L P R M b} {L P R (N Nat.+ M) b} {L P R (suc (N Nat.+ M)) b} ((W P R).deloop (pos (N Nat.+ M)) b)
+           \lam s t => IsEquiv.isInj ((W P R).deloop (pos (N Nat.+ M)) b).map-isEquiv
+             (path (\lam j => Sec.ext (\lam p => right-pt P R N M b s t p @ j))
+              *> inv (descR.pt {L P R N b} {L P R M b} {L P R (suc M) b} {L P R (N Nat.+ M) b} {L P R (suc (N Nat.+ M)) b} ((W P R).deloop (pos M) b) ((W P R).deloop (pos (N Nat.+ M)) b) (serreCup P R N (suc M) b) s t))
+
+    \func right-pt.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (N M : Nat) (b : B) (s : L P R N b) (t : L P R M b) (p : P b)
+      : (K-loopUnit (N Nat.+ M)).1 ((K-sign N (N Nat.+ M)).1 ((cupK R N M).1 ((Smash.proj {K R N} {K R M}).1 (s p, t p))))
+        = pmap (\lam (g : L P R (suc (N Nat.+ M)) b) => g p)
+               (loopMap (\lam v => (serreCup P R N (suc M) b).1 ((Smash.proj {L P R N b} {L P R (suc M) b}).1 (s, v)))
+                        ((Smash.adjunction {L P R N b} {L P R (suc M) b} {L P R (suc (N Nat.+ M)) b} (serreCup P R N (suc M) b)).1 s).2
+                        (((W P R).deloop (pos M) b).map.1 t))
+      => pmap (\lam (h : Smash (K R N) (K R M) ->* K R (N Nat.+ M)) => (K-loopUnit (N Nat.+ M)).1 (h.1 ((Smash.proj {K R N} {K R M}).1 (s p, t p)))) (cupK.right R N M)
+         *> descR.pt (K-loopEquiv M) (K-loopEquiv (N Nat.+ M)) (cupK R N (suc M)) (s p) (t p)
+         *> loopMap-deloop {_} {K R (suc (N Nat.+ M))} {K R (suc (suc (N Nat.+ M)))} (K-loopEquiv {R} (suc (N Nat.+ M))) {\lam v => (cupK R N (suc M)).1 ((Smash.proj {K R N} {K R (suc M)}).1 (s p, v))} _ _ ((K-loopUnit M).1 (t p))
+         *> inv (eval-loop {_} {_} {_} {\lam v => (serreCup P R N (suc M) b).1 ((Smash.proj {L P R N b} {L P R (suc M) b}).1 (s, v))}
+                           (\lam (g : L P R (suc (N Nat.+ M)) b) => g p) _ (((W P R).deloop (pos M) b).map.1 t))
+  }

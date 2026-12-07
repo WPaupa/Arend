@@ -3,9 +3,11 @@
 \import Algebra.Group
 \import Algebra.Group.GroupCat
 \import Algebra.Group.GroupHom
+\import Algebra.Pointed (ide)
 \import Arith.Nat
 \import Category
 \import Equiv
+\import Homotopy.Connectivity
 \import Homotopy.EilenbergMacLane.Definition
 \import Homotopy.EilenbergMacLane.Functor
 \import Homotopy.EilenbergMacLane.Loop
@@ -29,6 +31,21 @@
 
 \lemma K-pi-above.{u} {G : CGroup.{u}} {n k : Nat} (p : n NatOrder.< k) : Contr (pi k (K G n))
   => pi-vanishes-above (K-level n) (<_suc_<= (suc<suc p))
+
+\lemma K-contr.{u} {G : CGroup.{u}} (h : \Pi (g : G) -> g = ide) (n : Nat) : Contr (K G n) \elim n
+  | 0 => Contr.make ide (\lam g => inv (h g))
+  | suc n => connected (nconnected-mono (suc<=suc zero<=_) (K-connected n))
+                       (Contr.Contr_QEquiv (PointedEquiv.toHAEquiv (K-loopEquiv n)) (K-contr h n))
+  \where {
+    \lemma connected.{u} {X : Pointed.{u}} (c : isNConnectedType 1 X) (l : Contr (base {X} = base)) : Contr X
+      => Contr.make base \lam x => Contr.center {paths c l x}
+
+    \lemma paths.{u} {X : Pointed.{u}} (c : isNConnectedType 1 X) (l : Contr (base {X} = base)) (x : X) : Contr (base {X} = x)
+      => \case nconnected1-path c base x \with { | inP p => move p l }
+
+    \lemma move {X : \Type} {a x : X} (p : a = x) (l : Contr (a = a)) : Contr (a = x) \elim p
+      | idp => l
+  }
 
 \func pi0_K.{u} (G : CGroup.{u}) : QEquiv {pi 0 (K G 0)} {G}
   => Trunc0.setEquiv
