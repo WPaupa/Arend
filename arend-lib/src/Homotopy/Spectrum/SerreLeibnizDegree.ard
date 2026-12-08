@@ -1,0 +1,444 @@
+\import Algebra.Group
+\import Algebra.Meta
+\import Algebra.Monoid
+\import Algebra.Ordered
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Data.Bool
+\import Equiv
+\import Homotopy.Cofiber
+\import Homotopy.ConnectedCover
+\import Homotopy.EilenbergMacLane.Algebra (deloopAdd*)
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Smash (Smash)
+\import Homotopy.Smash.PushoutLeft (pushoutLeft)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Cover
+\import Homotopy.Spectrum.EMFamily (descL-signNeg, signNeg-xor)
+\import Homotopy.Spectrum.Pairing
+\import Homotopy.Spectrum.PairingDescent
+\import Homotopy.Spectrum.PairingSum
+\import Homotopy.Spectrum.SerreBoundary
+\import Homotopy.Spectrum.SerreDegree
+\import Homotopy.Spectrum.SerreDescent (stage-left, wprodL-left)
+\import Homotopy.Spectrum.SerreLeibniz
+\import Homotopy.Spectrum.SerreProduct
+\import Homotopy.Spectrum.TowerPairing
+\import Homotopy.Spectrum.Triangle (SpCof)
+\import Homotopy.Spectrum.Window
+\import Logic
+\import Order.PartialOrder
+\import Paths
+
+\open ->* (∘*)
+\open serreCup (W, L)
+
+-- | The Leibniz identity for the fibre inclusion in all degrees, closures X3.3:
+--   $\Phi_0^{i,j} = (-1)^j \Phi_L^{i,j} + \Phi_R^{i,j}$ as maps $U_i \wedge V_j \to T_{n+1}$.
+\func degree-leibniz.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                         (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                         (i j n : Int) (e : i + j = n)
+  : F0.{u} P R b le1 le2 lc h1 h2 lcd i j n e = Fs.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e
+  => pairing-unique2.{u} {B} {Uw.{u} P R le1} {Uw.{u} P R le2} {sT.{u} P R lcd} {b} (I'.{u} P R le1 le2) (J'.{u} P R le1 le2)
+       (F0.{u} P R b le1 le2 lc h1 h2 lcd) (Fs.{u} P R b le1 le2 lc h1 h2 lcd hd)
+       (F0l.{u} P R b le1 le2 lc h1 h2 lcd) (F0r.{u} P R b le1 le2 lc h1 h2 lcd)
+       (Fsl.{u} P R b le1 le2 lc h1 h2 lcd hd) (Fsr.{u} P R b le1 le2 lc h1 h2 lcd hd)
+       (hc.{u} P R b le1 le2 lc h1 h2 lcd hd) i j n e
+  \where {
+    \func Uw.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {p q : Int} (le : p <= q) : Spectrum.{u} B
+      => Window.{u} (W.{u} P R) (irr le)
+
+    \func Sq.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (a : Int) : Spectrum.{u} B
+      => SpCover.{u} (W.{u} P R) a
+
+    \func sT.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {c d : Int} (lcd : c <= d) : Spectrum.{u} B
+      => Spectrum.suspend.{u} (Uw.{u} P R lcd)
+
+    -- | The boundary of the target window followed by the projection to $[c,d)$: $J_T I_K$.
+    \func tKT.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {a c d : Int} (lc : a <= c) (lcd : c <= d)
+      : SpMap.{u} (Uw.{u} P R lc) (sT.{u} P R lcd)
+      => SpMap.comp.{u} {B} {Uw.{u} P R lc} {Spectrum.suspend.{u} (Sq.{u} P R c)} {sT.{u} P R lcd}
+           (SpMap.suspend.{u} {B} {Sq.{u} P R c} {Uw.{u} P R lcd} (SpCof.proj.{u} {B} {Sq.{u} P R d} {Sq.{u} P R c} (SpCover.trans.{u} (W.{u} P R) (irr lcd))))
+           (SpCof.incl.{u} {B} {Sq.{u} P R c} {Sq.{u} P R a} (SpCover.trans.{u} (W.{u} P R) (irr lc)))
+
+    -- | The fibre inclusion $I_U$ of a window into the suspended upper stage.
+    \func aW.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {p q : Int} (le : p <= q)
+      : SpMap.{u} (Uw.{u} P R le) (Spectrum.suspend.{u} (Sq.{u} P R q))
+      => SpCof.incl.{u} {B} {Sq.{u} P R q} {Sq.{u} P R p} (SpCover.trans.{u} (W.{u} P R) (irr le))
+
+    \func F0.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                 (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d)
+                 (i j n : Int) (e : i + j = n) : Pair.{u} (Uw.{u} P R le1) (Uw.{u} P R le2) (sT.{u} P R lcd) b i j n
+      => ->*.compose {Smash.{u} ((Uw.{u} P R le1).level i b) ((Uw.{u} P R le2).level j b)} {(Uw.{u} P R lc).level n b} {(sT.{u} P R lcd).level n b}
+                     ((tKT.{u} P R lc lcd).map n b)
+                     (pairing.{u} {B} {Uw.{u} P R le1} {Uw.{u} P R le2} {Uw.{u} P R lc} {b} {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))}
+                                  (wprodHigh.{u} P R b le1 le2 lc h1 h2) i j n e)
+
+    \func FL.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                 (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                 (i j n : Int) (e : i + j = n) : Pair.{u} (Uw.{u} P R le1) (Uw.{u} P R le2) (sT.{u} P R lcd) b i j n
+      => ->*.compose {Smash.{u} ((Uw.{u} P R le1).level i b) ((Uw.{u} P R le2).level j b)} {Smash.{u} ((Sq.{u} P R q).level (isuc i) b) ((Uw.{u} P R le2).level j b)}
+                     {(sT.{u} P R lcd).level n b}
+                     (pairing.{u} {B} {Sq.{u} P R q} {Uw.{u} P R le2} {Uw.{u} P R lcd} {b} {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))}
+                                  (wprodLHigh.{u} P R b le1 le2 lc h1 h2 lcd hd) (isuc i) j (isuc n) (pairing.eL e))
+                     (Smash.map.{u} {(Uw.{u} P R le1).level i b} {(Sq.{u} P R q).level (isuc i) b} {(Uw.{u} P R le2).level j b} {(Uw.{u} P R le2).level j b}
+                                    ((aW.{u} P R le1).map i b) (->*.id {(Uw.{u} P R le2).level j b}))
+
+    \func FLs.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                  (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                  (i j n : Int) (e : i + j = n) : Pair.{u} (Uw.{u} P R le1) (Uw.{u} P R le2) (sT.{u} P R lcd) b i j n
+      => signNeg {Smash.{u} ((Uw.{u} P R le1).level i b) ((Uw.{u} P R le2).level j b)} {(sT.{u} P R lcd).level n b} {(sT.{u} P R lcd).level (isuc n) b}
+                 ((sT.{u} P R lcd).deloop n b) (odd j) (FL.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e)
+
+    \func FR.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                 (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                 (i j n : Int) (e : i + j = n) : Pair.{u} (Uw.{u} P R le1) (Uw.{u} P R le2) (sT.{u} P R lcd) b i j n
+      => ->*.compose {Smash.{u} ((Uw.{u} P R le1).level i b) ((Uw.{u} P R le2).level j b)} {Smash.{u} ((Uw.{u} P R le1).level i b) ((Sq.{u} P R q').level (isuc j) b)}
+                     {(sT.{u} P R lcd).level n b}
+                     (pairing.{u} {B} {Uw.{u} P R le1} {Sq.{u} P R q'} {Uw.{u} P R lcd} {b} {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))}
+                                  (wprodRHigh.{u} P R b le1 le2 lc h1 h2 lcd hd) i (isuc j) (isuc n) (pairing.eR e))
+                     (Smash.map.{u} {(Uw.{u} P R le1).level i b} {(Uw.{u} P R le1).level i b} {(Uw.{u} P R le2).level j b} {(Sq.{u} P R q').level (isuc j) b}
+                                    (->*.id {(Uw.{u} P R le1).level i b}) ((aW.{u} P R le2).map j b))
+
+    \func Fs.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                 (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                 (i j n : Int) (e : i + j = n) : Pair.{u} (Uw.{u} P R le1) (Uw.{u} P R le2) (sT.{u} P R lcd) b i j n
+      => deloopAdd* {Smash.{u} ((Uw.{u} P R le1).level i b) ((Uw.{u} P R le2).level j b)} {(sT.{u} P R lcd).level n b} {(sT.{u} P R lcd).level (isuc n) b}
+                    ((sT.{u} P R lcd).deloop n b) (FLs.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e) (FR.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e)
+
+    \func F0l.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                  (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d)
+                  (i j n : Int) (e : i + j = n)
+      : F0.{u} P R b le1 le2 lc h1 h2 lcd i j n e
+        = stepL.{u} (Uw.{u} P R le1) (Uw.{u} P R le2) (sT.{u} P R lcd) b i j n (F0.{u} P R b le1 le2 lc h1 h2 lcd (isuc i) j (isuc n) (pairing.eL e))
+      => pmap (post0.{u} P R b le1 le2 lc lcd i j n)
+              (pairing.left.{u} {B} {Uw.{u} P R le1} {Uw.{u} P R le2} {Uw.{u} P R lc} {b} {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))}
+                                (wprodHigh.{u} P R b le1 le2 lc h1 h2) i j n e)
+         *> pairing-natural.postL.{u} {B} {Uw.{u} P R le1} {Uw.{u} P R le2} {Uw.{u} P R lc} {Uw.{u} P R le1} {Uw.{u} P R le2} {sT.{u} P R lcd} {b}
+                                      SpMap.id SpMap.id (tKT.{u} P R lc lcd) i j n
+                                      (pairing.{u} {B} {Uw.{u} P R le1} {Uw.{u} P R le2} {Uw.{u} P R lc} {b} {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))}
+                                                   (wprodHigh.{u} P R b le1 le2 lc h1 h2) (isuc i) j (isuc n) (pairing.eL e))
+
+    \func post0.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                    (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) {d : Int} (lcd : c <= d) (i j n : Int)
+                    (G : Pair.{u} (Uw.{u} P R le1) (Uw.{u} P R le2) (Uw.{u} P R lc) b i j n) : Pair.{u} (Uw.{u} P R le1) (Uw.{u} P R le2) (sT.{u} P R lcd) b i j n
+      => ->*.compose {Smash.{u} ((Uw.{u} P R le1).level i b) ((Uw.{u} P R le2).level j b)} {(Uw.{u} P R lc).level n b} {(sT.{u} P R lcd).level n b}
+                     ((tKT.{u} P R lc lcd).map n b) G
+
+    \func F0r.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                  (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d)
+                  (i j n : Int) (e : i + j = n)
+      : F0.{u} P R b le1 le2 lc h1 h2 lcd i j n e
+        = stepR.{u} (Uw.{u} P R le1) (Uw.{u} P R le2) (sT.{u} P R lcd) b i j n (F0.{u} P R b le1 le2 lc h1 h2 lcd i (isuc j) (isuc n) (pairing.eR e))
+      => pmap (post0.{u} P R b le1 le2 lc lcd i j n)
+              (pairing.right.{u} {B} {Uw.{u} P R le1} {Uw.{u} P R le2} {Uw.{u} P R lc} {b} {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))}
+                                 (wprodHigh.{u} P R b le1 le2 lc h1 h2) i j n e)
+         *> pairing-natural.postR.{u} {B} {Uw.{u} P R le1} {Uw.{u} P R le2} {Uw.{u} P R lc} {Uw.{u} P R le1} {Uw.{u} P R le2} {sT.{u} P R lcd} {b}
+                                      SpMap.id SpMap.id (tKT.{u} P R lc lcd) i j n
+                                      (pairing.{u} {B} {Uw.{u} P R le1} {Uw.{u} P R le2} {Uw.{u} P R lc} {b} {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))}
+                                                   (wprodHigh.{u} P R b le1 le2 lc h1 h2) i (isuc j) (isuc n) (pairing.eR e))
+
+    \func Fsl.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                  (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                  (i j n : Int) (e : i + j = n)
+      : Fs.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e
+        = stepL.{u} (Uw.{u} P R le1) (Uw.{u} P R le2) (sT.{u} P R lcd) b i j n (Fs.{u} P R b le1 le2 lc h1 h2 lcd hd (isuc i) j (isuc n) (pairing.eL e))
+      => pmap2 (deloopAdd* {Smash.{u} ((Uw.{u} P R le1).level i b) ((Uw.{u} P R le2).level j b)} {(sT.{u} P R lcd).level n b} {(sT.{u} P R lcd).level (isuc n) b}
+                           ((sT.{u} P R lcd).deloop n b))
+               (FLsl.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e) (FRl.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e)
+         *> inv (descL-add.{u} {(Uw.{u} P R le1).level i b} {(Uw.{u} P R le1).level (isuc i) b} {(Uw.{u} P R le2).level j b}
+                               {(sT.{u} P R lcd).level n b} {(sT.{u} P R lcd).level (isuc n) b} {(sT.{u} P R lcd).level (isuc (isuc n)) b}
+                               ((Uw.{u} P R le1).deloop i b) ((sT.{u} P R lcd).deloop n b) ((sT.{u} P R lcd).deloop (isuc n) b)
+                               (FLs.{u} P R b le1 le2 lc h1 h2 lcd hd (isuc i) j (isuc n) (pairing.eL e))
+                               (FR.{u} P R b le1 le2 lc h1 h2 lcd hd (isuc i) j (isuc n) (pairing.eL e)))
+
+    \func Fsr.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                  (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                  (i j n : Int) (e : i + j = n)
+      : Fs.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e
+        = stepR.{u} (Uw.{u} P R le1) (Uw.{u} P R le2) (sT.{u} P R lcd) b i j n (Fs.{u} P R b le1 le2 lc h1 h2 lcd hd i (isuc j) (isuc n) (pairing.eR e))
+      => pmap2 (deloopAdd* {Smash.{u} ((Uw.{u} P R le1).level i b) ((Uw.{u} P R le2).level j b)} {(sT.{u} P R lcd).level n b} {(sT.{u} P R lcd).level (isuc n) b}
+                           ((sT.{u} P R lcd).deloop n b))
+               (FLsr.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e) (FRr.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e)
+         *> inv (sign-add.{u} {(Uw.{u} P R le1).level i b} {(Uw.{u} P R le2).level j b}
+                              {(sT.{u} P R lcd).level n b} {(sT.{u} P R lcd).level (isuc n) b} {(sT.{u} P R lcd).level (isuc (isuc n)) b}
+                              ((sT.{u} P R lcd).deloop n b) ((sT.{u} P R lcd).deloop (isuc n) b) (odd i) _ _)
+         *> pmap (signNeg {Smash.{u} ((Uw.{u} P R le1).level i b) ((Uw.{u} P R le2).level j b)} {(sT.{u} P R lcd).level n b} {(sT.{u} P R lcd).level (isuc n) b}
+                          ((sT.{u} P R lcd).deloop n b) (odd i))
+                 (inv (descR-add.{u} {(Uw.{u} P R le1).level i b} {(Uw.{u} P R le2).level j b} {(Uw.{u} P R le2).level (isuc j) b}
+                                     {(sT.{u} P R lcd).level n b} {(sT.{u} P R lcd).level (isuc n) b} {(sT.{u} P R lcd).level (isuc (isuc n)) b}
+                                     ((Uw.{u} P R le2).deloop j b) ((sT.{u} P R lcd).deloop n b) ((sT.{u} P R lcd).deloop (isuc n) b)
+                                     (FLs.{u} P R b le1 le2 lc h1 h2 lcd hd i (isuc j) (isuc n) (pairing.eR e))
+                                     (FR.{u} P R b le1 le2 lc h1 h2 lcd hd i (isuc j) (isuc n) (pairing.eR e))))
+
+    \func FRl.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                  (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                  (i j n : Int) (e : i + j = n)
+      : FR.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e
+        = stepL.{u} (Uw.{u} P R le1) (Uw.{u} P R le2) (sT.{u} P R lcd) b i j n (FR.{u} P R b le1 le2 lc h1 h2 lcd hd (isuc i) j (isuc n) (pairing.eL e))
+      => pmap (preR0.{u} P R b le1 le2 lcd i j n)
+              (pairing.left.{u} {B} {Uw.{u} P R le1} {Sq.{u} P R q'} {Uw.{u} P R lcd} {b} {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))}
+                                (wprodRHigh.{u} P R b le1 le2 lc h1 h2 lcd hd) i (isuc j) (isuc n) (pairing.eR e))
+         *> pairing-natural.preL.{u} {B} {Uw.{u} P R le1} {Uw.{u} P R le2} {sT.{u} P R lcd} {Uw.{u} P R le1} {Spectrum.suspend.{u} (Sq.{u} P R q')} {sT.{u} P R lcd} {b}
+                                     SpMap.id (aW.{u} P R le2) SpMap.id i j n
+                                     (pairing.{u} {B} {Uw.{u} P R le1} {Sq.{u} P R q'} {Uw.{u} P R lcd} {b} {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))}
+                                                  (wprodRHigh.{u} P R b le1 le2 lc h1 h2 lcd hd) (isuc i) (isuc j) (isuc (isuc n)) (pairing.eL (pairing.eR e)))
+
+    \func FRr.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                  (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                  (i j n : Int) (e : i + j = n)
+      : FR.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e
+        = stepR.{u} (Uw.{u} P R le1) (Uw.{u} P R le2) (sT.{u} P R lcd) b i j n (FR.{u} P R b le1 le2 lc h1 h2 lcd hd i (isuc j) (isuc n) (pairing.eR e))
+      => pmap (preR0.{u} P R b le1 le2 lcd i j n)
+              (pairing.right.{u} {B} {Uw.{u} P R le1} {Sq.{u} P R q'} {Uw.{u} P R lcd} {b} {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))}
+                                 (wprodRHigh.{u} P R b le1 le2 lc h1 h2 lcd hd) i (isuc j) (isuc n) (pairing.eR e))
+         *> pairing-natural.preR.{u} {B} {Uw.{u} P R le1} {Uw.{u} P R le2} {sT.{u} P R lcd} {Uw.{u} P R le1} {Spectrum.suspend.{u} (Sq.{u} P R q')} {sT.{u} P R lcd} {b}
+                                     SpMap.id (aW.{u} P R le2) SpMap.id i j n
+                                     (pairing.{u} {B} {Uw.{u} P R le1} {Sq.{u} P R q'} {Uw.{u} P R lcd} {b} {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))}
+                                                  (wprodRHigh.{u} P R b le1 le2 lc h1 h2 lcd hd) i (isuc (isuc j)) (isuc (isuc n)) (pairing.eR (pairing.eR e)))
+
+    \func preR0.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' : Int} (le1 : p <= q) (le2 : p' <= q') {c d : Int} (lcd : c <= d)
+                    (i j n : Int) (G : Pair.{u} (Uw.{u} P R le1) (Sq.{u} P R q') (Uw.{u} P R lcd) b i (isuc j) (isuc n))
+      : Pair.{u} (Uw.{u} P R le1) (Uw.{u} P R le2) (sT.{u} P R lcd) b i j n
+      => ->*.compose {Smash.{u} ((Uw.{u} P R le1).level i b) ((Uw.{u} P R le2).level j b)} {Smash.{u} ((Uw.{u} P R le1).level i b) ((Sq.{u} P R q').level (isuc j) b)}
+                     {(sT.{u} P R lcd).level n b} G
+                     (Smash.map.{u} {(Uw.{u} P R le1).level i b} {(Uw.{u} P R le1).level i b} {(Uw.{u} P R le2).level j b} {(Sq.{u} P R q').level (isuc j) b}
+                                    (->*.id {(Uw.{u} P R le1).level i b}) ((aW.{u} P R le2).map j b))
+
+    \func preL0.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' : Int} (le1 : p <= q) (le2 : p' <= q') {c d : Int} (lcd : c <= d)
+                    (i j n : Int) (G : Pair.{u} (Sq.{u} P R q) (Uw.{u} P R le2) (Uw.{u} P R lcd) b (isuc i) j (isuc n))
+      : Pair.{u} (Uw.{u} P R le1) (Uw.{u} P R le2) (sT.{u} P R lcd) b i j n
+      => ->*.compose {Smash.{u} ((Uw.{u} P R le1).level i b) ((Uw.{u} P R le2).level j b)} {Smash.{u} ((Sq.{u} P R q).level (isuc i) b) ((Uw.{u} P R le2).level j b)}
+                     {(sT.{u} P R lcd).level n b} G
+                     (Smash.map.{u} {(Uw.{u} P R le1).level i b} {(Sq.{u} P R q).level (isuc i) b} {(Uw.{u} P R le2).level j b} {(Uw.{u} P R le2).level j b}
+                                    ((aW.{u} P R le1).map i b) (->*.id {(Uw.{u} P R le2).level j b}))
+
+    \func FLl.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                  (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                  (i j n : Int) (e : i + j = n)
+      : FL.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e
+        = stepL.{u} (Uw.{u} P R le1) (Uw.{u} P R le2) (sT.{u} P R lcd) b i j n (FL.{u} P R b le1 le2 lc h1 h2 lcd hd (isuc i) j (isuc n) (pairing.eL e))
+      => pmap (preL0.{u} P R b le1 le2 lcd i j n)
+              (pairing.left.{u} {B} {Sq.{u} P R q} {Uw.{u} P R le2} {Uw.{u} P R lcd} {b} {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))}
+                                (wprodLHigh.{u} P R b le1 le2 lc h1 h2 lcd hd) (isuc i) j (isuc n) (pairing.eL e))
+         *> pairing-natural.preL.{u} {B} {Uw.{u} P R le1} {Uw.{u} P R le2} {sT.{u} P R lcd} {Spectrum.suspend.{u} (Sq.{u} P R q)} {Uw.{u} P R le2} {sT.{u} P R lcd} {b}
+                                     (aW.{u} P R le1) SpMap.id SpMap.id i j n
+                                     (pairing.{u} {B} {Sq.{u} P R q} {Uw.{u} P R le2} {Uw.{u} P R lcd} {b} {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))}
+                                                  (wprodLHigh.{u} P R b le1 le2 lc h1 h2 lcd hd) (isuc (isuc i)) j (isuc (isuc n)) (pairing.eL (pairing.eL e)))
+
+    -- | The mixed family satisfies (PR) with the opposite sign.
+    \func FLr.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                  (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                  (i j n : Int) (e : i + j = n)
+      : FL.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e
+        = signNeg {Smash.{u} ((Uw.{u} P R le1).level i b) ((Uw.{u} P R le2).level j b)} {(sT.{u} P R lcd).level n b} {(sT.{u} P R lcd).level (isuc n) b}
+                  ((sT.{u} P R lcd).deloop n b) true
+                  (stepR.{u} (Uw.{u} P R le1) (Uw.{u} P R le2) (sT.{u} P R lcd) b i j n (FL.{u} P R b le1 le2 lc h1 h2 lcd hd i (isuc j) (isuc n) (pairing.eR e)))
+      => pmap (preL0.{u} P R b le1 le2 lcd i j n)
+              (pairing.right.{u} {B} {Sq.{u} P R q} {Uw.{u} P R le2} {Uw.{u} P R lcd} {b} {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))}
+                                 (wprodLHigh.{u} P R b le1 le2 lc h1 h2 lcd hd) (isuc i) j (isuc n) (pairing.eL e)
+               *> flipR.{u} ((Sq.{u} P R q).level (isuc i) b) ((Uw.{u} P R le2).level j b) {(sT.{u} P R lcd).level n b} {(sT.{u} P R lcd).level (isuc n) b}
+                            ((sT.{u} P R lcd).deloop n b) i
+                            (descR.{u} {(Sq.{u} P R q).level (isuc i) b} {(Uw.{u} P R le2).level j b} {(Uw.{u} P R le2).level (isuc j) b}
+                                       {(sT.{u} P R lcd).level n b} {(sT.{u} P R lcd).level (isuc n) b}
+                                       ((Uw.{u} P R le2).deloop j b) ((sT.{u} P R lcd).deloop n b)
+                                       (pairing.{u} {B} {Sq.{u} P R q} {Uw.{u} P R le2} {Uw.{u} P R lcd} {b} {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))}
+                                                    (wprodLHigh.{u} P R b le1 le2 lc h1 h2 lcd hd) (isuc i) (isuc j) (isuc (isuc n)) (pairing.eR (pairing.eL e)))))
+         *> signNeg.pre.{u} {(Sq.{u} P R q).level (isuc i) b} {(Uw.{u} P R le2).level j b} {(Uw.{u} P R le1).level i b} {(Uw.{u} P R le2).level j b}
+                            {(sT.{u} P R lcd).level n b} {(sT.{u} P R lcd).level (isuc n) b} ((sT.{u} P R lcd).deloop n b) true
+                            (stepR.{u} (Spectrum.suspend.{u} (Sq.{u} P R q)) (Uw.{u} P R le2) (sT.{u} P R lcd) b i j n
+                                       (pairing.{u} {B} {Sq.{u} P R q} {Uw.{u} P R le2} {Uw.{u} P R lcd} {b} {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))}
+                                                    (wprodLHigh.{u} P R b le1 le2 lc h1 h2 lcd hd) (isuc i) (isuc j) (isuc (isuc n)) (pairing.eR (pairing.eL e))))
+                            (Smash.map.{u} {(Uw.{u} P R le1).level i b} {(Sq.{u} P R q).level (isuc i) b} {(Uw.{u} P R le2).level j b} {(Uw.{u} P R le2).level j b}
+                                           ((aW.{u} P R le1).map i b) (->*.id {(Uw.{u} P R le2).level j b}))
+         *> pmap (signNeg {Smash.{u} ((Uw.{u} P R le1).level i b) ((Uw.{u} P R le2).level j b)} {(sT.{u} P R lcd).level n b} {(sT.{u} P R lcd).level (isuc n) b}
+                          ((sT.{u} P R lcd).deloop n b) true)
+                 (pairing-natural.preR.{u} {B} {Uw.{u} P R le1} {Uw.{u} P R le2} {sT.{u} P R lcd} {Spectrum.suspend.{u} (Sq.{u} P R q)} {Uw.{u} P R le2} {sT.{u} P R lcd} {b}
+                                           (aW.{u} P R le1) SpMap.id SpMap.id i j n
+                                           (pairing.{u} {B} {Sq.{u} P R q} {Uw.{u} P R le2} {Uw.{u} P R lcd} {b} {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))}
+                                                        (wprodLHigh.{u} P R b le1 le2 lc h1 h2 lcd hd) (isuc i) (isuc j) (isuc (isuc n)) (pairing.eR (pairing.eL e))))
+
+    -- | $\nu^{\,\mathrm{odd}(i+1)} = \nu \circ \nu^{\,\mathrm{odd}(i)}$.
+    \func flipR.{u} (X Y : Pointed.{u}) {Z Z' : Pointed.{u}} (e : PointedEquiv Z (Loop Z')) (i : Int) (D : Smash.{u} X Y ->* Z)
+      : signNeg e (odd (isuc i)) D = signNeg e true (signNeg e (odd i) D)
+      => pmap (\lam s => signNeg e s D) (odd_isuc i *> notx (odd i)) *> inv (signNeg-xor e true (odd i) D)
+
+    \func notx (o : Bool) : not o = true xor o \elim o
+      | false => idp
+      | true => idp
+
+    \func bools (a o : Bool) : o xor (true xor a) = a xor not o \elim a, o
+      | false, false => idp
+      | false, true => idp
+      | true, false => idp
+      | true, true => idp
+
+    \func FLsl.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                   (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                   (i j n : Int) (e : i + j = n)
+      : FLs.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e
+        = stepL.{u} (Uw.{u} P R le1) (Uw.{u} P R le2) (sT.{u} P R lcd) b i j n (FLs.{u} P R b le1 le2 lc h1 h2 lcd hd (isuc i) j (isuc n) (pairing.eL e))
+      => pmap (signNeg {Smash.{u} ((Uw.{u} P R le1).level i b) ((Uw.{u} P R le2).level j b)} {(sT.{u} P R lcd).level n b} {(sT.{u} P R lcd).level (isuc n) b}
+                       ((sT.{u} P R lcd).deloop n b) (odd j))
+              (FLl.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e)
+         *> inv (descL-signNeg.{u} {(Uw.{u} P R le1).level i b} {(Uw.{u} P R le1).level (isuc i) b} {(Uw.{u} P R le2).level j b}
+                                   {(sT.{u} P R lcd).level n b} {(sT.{u} P R lcd).level (isuc n) b} {(sT.{u} P R lcd).level (isuc (isuc n)) b}
+                                   ((Uw.{u} P R le1).deloop i b) ((sT.{u} P R lcd).deloop n b) ((sT.{u} P R lcd).deloop (isuc n) b) (odd j)
+                                   (FL.{u} P R b le1 le2 lc h1 h2 lcd hd (isuc i) j (isuc n) (pairing.eL e)))
+
+    \func FLsr.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                   (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                   (i j n : Int) (e : i + j = n)
+      : FLs.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e
+        = stepR.{u} (Uw.{u} P R le1) (Uw.{u} P R le2) (sT.{u} P R lcd) b i j n (FLs.{u} P R b le1 le2 lc h1 h2 lcd hd i (isuc j) (isuc n) (pairing.eR e))
+      => pmap (signNeg {Smash.{u} ((Uw.{u} P R le1).level i b) ((Uw.{u} P R le2).level j b)} {(sT.{u} P R lcd).level n b} {(sT.{u} P R lcd).level (isuc n) b}
+                       ((sT.{u} P R lcd).deloop n b) (odd j))
+              (FLr.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e
+               *> signNeg-xor.{u} {(Uw.{u} P R le1).level i b} {(Uw.{u} P R le2).level j b} {(sT.{u} P R lcd).level n b} {(sT.{u} P R lcd).level (isuc n) b}
+                                  ((sT.{u} P R lcd).deloop n b) true (odd i) (Dr.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e))
+         *> signNeg-xor.{u} {(Uw.{u} P R le1).level i b} {(Uw.{u} P R le2).level j b} {(sT.{u} P R lcd).level n b} {(sT.{u} P R lcd).level (isuc n) b}
+                            ((sT.{u} P R lcd).deloop n b) (odd j) (true xor odd i) (Dr.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e)
+         *> pmap (\lam s => signNeg {Smash.{u} ((Uw.{u} P R le1).level i b) ((Uw.{u} P R le2).level j b)} {(sT.{u} P R lcd).level n b} {(sT.{u} P R lcd).level (isuc n) b}
+                                    ((sT.{u} P R lcd).deloop n b) s (Dr.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e))
+                 (bools (odd i) (odd j) *> pmap (odd i xor) (inv (odd_isuc j)))
+         *> inv (signNeg-xor.{u} {(Uw.{u} P R le1).level i b} {(Uw.{u} P R le2).level j b} {(sT.{u} P R lcd).level n b} {(sT.{u} P R lcd).level (isuc n) b}
+                                 ((sT.{u} P R lcd).deloop n b) (odd i) (odd (isuc j)) (Dr.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e))
+         *> inv (pmap (signNeg {Smash.{u} ((Uw.{u} P R le1).level i b) ((Uw.{u} P R le2).level j b)} {(sT.{u} P R lcd).level n b} {(sT.{u} P R lcd).level (isuc n) b}
+                               ((sT.{u} P R lcd).deloop n b) (odd i))
+                      (stepR-twice.neg-sign.{u} {(Uw.{u} P R le1).level i b} {(Uw.{u} P R le2).level j b} {(Uw.{u} P R le2).level (isuc j) b}
+                                                {(sT.{u} P R lcd).level n b} {(sT.{u} P R lcd).level (isuc n) b} {(sT.{u} P R lcd).level (isuc (isuc n)) b}
+                                                ((Uw.{u} P R le2).deloop j b) ((sT.{u} P R lcd).deloop n b) ((sT.{u} P R lcd).deloop (isuc n) b) (odd (isuc j))
+                                                (FL.{u} P R b le1 le2 lc h1 h2 lcd hd i (isuc j) (isuc n) (pairing.eR e))))
+
+    \func Dr.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                 (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                 (i j n : Int) (e : i + j = n) : Pair.{u} (Uw.{u} P R le1) (Uw.{u} P R le2) (sT.{u} P R lcd) b i j n
+      => descR.{u} {(Uw.{u} P R le1).level i b} {(Uw.{u} P R le2).level j b} {(Uw.{u} P R le2).level (isuc j) b}
+                   {(sT.{u} P R lcd).level n b} {(sT.{u} P R lcd).level (isuc n) b} ((Uw.{u} P R le2).deloop j b) ((sT.{u} P R lcd).deloop n b)
+                   (FL.{u} P R b le1 le2 lc h1 h2 lcd hd i (isuc j) (isuc n) (pairing.eR e))
+
+    \func hc.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                 (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                 (i j n : Int) (pi : I'.{u} P R le1 le2 <= i) (pj : J'.{u} P R le1 le2 <= j) (e : i + j = n)
+      : F0.{u} P R b le1 le2 lc h1 h2 lcd i j n e = Fs.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e \elim i, j, n, e
+      | pos N, pos M, _, idp => hat.{u} P R b le1 le2 lc h1 h2 lcd hd N M pi pj
+      | neg (suc k), _, _, _ => absurd (serreWin.no-neg pi)
+      | pos N, neg (suc k), _, _ => absurd (serreWin.no-neg pj)
+
+    \func hat.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                  (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                  (N M : Nat) (pi : I'.{u} P R le1 le2 <= pos N) (pj : J'.{u} P R le1 le2 <= pos M)
+      : F0.{u} P R b le1 le2 lc h1 h2 lcd (pos N) (pos M) (pos N + pos M) idp = Fs.{u} P R b le1 le2 lc h1 h2 lcd hd (pos N) (pos M) (pos N + pos M) idp
+      => hatA.{u} P R b le1 le2 lc h1 h2 lcd hd N M pi pj *> hatB.{u} P R b le1 le2 lc h1 h2 lcd hd N M pi pj
+         *> inv (hatC.{u} P R b le1 le2 lc h1 h2 lcd hd N M pi pj)
+
+    \func hatA.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                  (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                  (N M : Nat) (pi : I'.{u} P R le1 le2 <= pos N) (pj : J'.{u} P R le1 le2 <= pos M)
+      : F0.{u} P R b le1 le2 lc h1 h2 lcd (pos N) (pos M) (pos N + pos M) idp
+        = ->*.compose {Smash.{u} (SerreWindows.Ul.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj)))
+                                 (SerreWindows.Vl.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj)))}
+                      {stage-left.Cv.{u} P R c (suc (N Nat.+ M)) b} {wprodL-left.Td.{u} P R b (irr lcd) (suc (N Nat.+ M))}
+                      (high-leibniz.JT.{u} {B} {P} {R} {b} (irr lcd) (suc (N Nat.+ M)))
+                      (->*.compose {Smash.{u} (SerreWindows.Ul.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj)))
+                                              (SerreWindows.Vl.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj)))}
+                                   {SerreWindows.Tl.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj)) (pos (N Nat.+ M))}
+                                   {stage-left.Cv.{u} P R c (suc (N Nat.+ M)) b}
+                                   (high-leibniz.IK.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj)))
+                                   (SerreWindows.wprod.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))))
+      => pmap (post0.{u} P R b le1 le2 lc lcd (pos N) (pos M) (pos N + pos M))
+              (pairing.high.{u} {B} {Uw.{u} P R le1} {Uw.{u} P R le2} {Uw.{u} P R lc} {b} {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))}
+                                (wprodHigh.{u} P R b le1 le2 lc h1 h2) (pos N) (pos M) (pos N + pos M) (lowI pi) (lowI pj) idp)
+         *> inv (->*.compose-assoc {Smash.{u} ((Uw.{u} P R le1).level (pos N) b) ((Uw.{u} P R le2).level (pos M) b)} {(Uw.{u} P R lc).level (pos (N Nat.+ M)) b}
+                                   {(Sq.{u} P R c).level (pos (suc (N Nat.+ M))) b} {(Uw.{u} P R lcd).level (pos (suc (N Nat.+ M))) b}
+                                   (high-leibniz.JT.{u} {B} {P} {R} {b} (irr lcd) (suc (N Nat.+ M)))
+                                   (high-leibniz.IK.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj)))
+                                   (SerreWindows.wprod.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))))
+
+    \func hatB.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                  (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                  (N M : Nat) (pi : I'.{u} P R le1 le2 <= pos N) (pj : J'.{u} P R le1 le2 <= pos M)
+      => high-leibniz.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))
+                             (serreWin.{u} P R b le1 le2 lc h1 h2 (suc N) M (pairing.up (lowI pi)) (lowI pj))
+                             (serreWin.{u} P R b le1 le2 lc h1 h2 N (suc M) (lowI pi) (pairing.up (lowI pj)))
+                             (irr lcd) hd (bndI pi) (bndI pj)
+                             (pushoutLeft.main.{u} {Cover.{u} (CoverSquare.cA {SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))})
+                                                                (CoverSquare.X0 {SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))})}
+                                                   {Cover.{u} (CoverSquare.cX {SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))})
+                                                                (CoverSquare.X0 {SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))})}
+                                                   {Cover.{u} (CoverSquare.cB {SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))})
+                                                                (CoverSquare.Y0 {SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))})}
+                                                   {Cover.{u} (CoverSquare.cY {SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))})
+                                                                (CoverSquare.Y0 {SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))})}
+                                                   (CoverSquare.f {SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))})
+                                                   (CoverSquare.g {SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))}))
+
+    \func hatC.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
+                  (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                  (N M : Nat) (pi : I'.{u} P R le1 le2 <= pos N) (pj : J'.{u} P R le1 le2 <= pos M)
+      {- : deloopAdd* {Smash.{u} (SerreWindows.Ul.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj)))
+                              (SerreWindows.Vl.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj)))}
+                   {wprodL-left.Td.{u} P R b (irr lcd) (suc (N Nat.+ M))} {wprodL-left.Td.{u} P R b (irr lcd) (suc (suc (N Nat.+ M)))}
+                   (high-leibniz.eT.{u} {B} {P} {R} {b} (irr lcd) (suc (N Nat.+ M)))
+                   (signNeg {Smash.{u} (SerreWindows.Ul.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj)))
+                                       (SerreWindows.Vl.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj)))}
+                            {wprodL-left.Td.{u} P R b (irr lcd) (suc (N Nat.+ M))} {wprodL-left.Td.{u} P R b (irr lcd) (suc (suc (N Nat.+ M)))}
+                            (high-leibniz.eT.{u} {B} {P} {R} {b} (irr lcd) (suc (N Nat.+ M))) (odd (pos M))
+                            (->*.compose {Smash.{u} (SerreWindows.Ul.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj)))
+                                                    (SerreWindows.Vl.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj)))}
+                                         {Smash.{u} (stage-left.Cv.{u} P R q (suc N) b) (SerreWindows.Vl.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj)))}
+                                         {wprodL-left.Td.{u} P R b (irr lcd) (suc (N Nat.+ M))}
+                                         (wprodL.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 (suc N) M (pairing.up (lowI pi)) (lowI pj)) (irr lcd) hd)
+                                         (Smash.map.{u} {SerreWindows.Ul.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))} {stage-left.Cv.{u} P R q (suc N) b}
+                                                        {SerreWindows.Vl.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))}
+                                                        {SerreWindows.Vl.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))}
+                                                        (high-leibniz.IU.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj)))
+                                                        (->*.id {SerreWindows.Vl.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))}))))
+                   (->*.compose {Smash.{u} (SerreWindows.Ul.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj)))
+                                           (SerreWindows.Vl.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj)))}
+                                {Smash.{u} (SerreWindows.Ul.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))) (stage-left.Cv.{u} P R q' (suc M) b)}
+                                {wprodL-left.Td.{u} P R b (irr lcd) (suc (N Nat.+ M))}
+                                (wprodR.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N (suc M) (lowI pi) (pairing.up (lowI pj))) (irr lcd) hd)
+                                (Smash.map.{u} {SerreWindows.Ul.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))}
+                                               {SerreWindows.Ul.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))}
+                                               {SerreWindows.Vl.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))} {stage-left.Cv.{u} P R q' (suc M) b}
+                                               (->*.id {SerreWindows.Ul.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))})
+                                               (high-leibniz.IV.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj)))))
+        = Fs.{u} P R b le1 le2 lc h1 h2 lcd hd (pos N) (pos M) (pos N + pos M) idp -}
+      => (pmap2 (\lam (A : Pair.{u} (Sq.{u} P R q) (Uw.{u} P R le2) (Uw.{u} P R lcd) b (pos (suc N)) (pos M) (pos (suc (N Nat.+ M))))
+                             (A' : Pair.{u} (Uw.{u} P R le1) (Sq.{u} P R q') (Uw.{u} P R lcd) b (pos N) (pos (suc M)) (pos (suc (N Nat.+ M)))) =>
+                          deloopAdd* {Smash.{u} ((Uw.{u} P R le1).level (pos N) b) ((Uw.{u} P R le2).level (pos M) b)} {(sT.{u} P R lcd).level (pos (N Nat.+ M)) b}
+                                     {(sT.{u} P R lcd).level (pos (suc (N Nat.+ M))) b} ((sT.{u} P R lcd).deloop (pos (N Nat.+ M)) b)
+                                     (signNeg {Smash.{u} ((Uw.{u} P R le1).level (pos N) b) ((Uw.{u} P R le2).level (pos M) b)} {(sT.{u} P R lcd).level (pos (N Nat.+ M)) b}
+                                              {(sT.{u} P R lcd).level (pos (suc (N Nat.+ M))) b} ((sT.{u} P R lcd).deloop (pos (N Nat.+ M)) b) (odd (pos M))
+                                              (preL0.{u} P R b le1 le2 lcd (pos N) (pos M) (pos (N Nat.+ M)) A))
+                                     (preR0.{u} P R b le1 le2 lcd (pos N) (pos M) (pos (N Nat.+ M)) A'))
+                      (pairing.high.{u} {B} {Sq.{u} P R q} {Uw.{u} P R le2} {Uw.{u} P R lcd} {b} {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))}
+                                        (wprodLHigh.{u} P R b le1 le2 lc h1 h2 lcd hd) (pos (suc N)) (pos M) (pos (suc (N Nat.+ M)))
+                                        (pairing.up (lowI pi)) (lowI pj) (pairing.eL idp)
+                       *> serreWin.tr-id {\lam k => Pair.{u} (Sq.{u} P R q) (Uw.{u} P R le2) (Uw.{u} P R lcd) b (pos (suc N)) (pos M) k} {pos (suc (N Nat.+ M))}
+                                         (pairing.eL {pos N} {pos M} {pos N + pos M} idp)
+                                         (wprodL.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 (suc N) M (pairing.up (lowI pi)) (lowI pj)) (irr lcd) hd))
+                      (pairing.high.{u} {B} {Uw.{u} P R le1} {Sq.{u} P R q'} {Uw.{u} P R lcd} {b} {pos (toNat (pos 2 - p))} {pos (toNat (pos 2 - p'))}
+                                        (wprodRHigh.{u} P R b le1 le2 lc h1 h2 lcd hd) (pos N) (pos (suc M)) (pos (suc (N Nat.+ M)))
+                                        (lowI pi) (pairing.up (lowI pj)) (pairing.eR idp)
+                       *> serreWin.tr-id {\lam k => Pair.{u} (Uw.{u} P R le1) (Sq.{u} P R q') (Uw.{u} P R lcd) b (pos N) (pos (suc M)) k} {pos (suc (N Nat.+ M))}
+                                         (pairing.eR {pos N} {pos M} {pos N + pos M} idp)
+                                         (wprodR.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N (suc M) (lowI pi) (pairing.up (lowI pj))) (irr lcd) hd)))
+
+    \lemma lowI {a x : Nat} {k : Int} (h : pos a + pos x <= k) : pos a <= k
+      => \have z : pos 0 <= pos x => pos<=pos zero<=_ \in linarith
+
+    \lemma bndI {p q' p' : Int} {a : Nat} {k : Nat} (h : pos a + pos (toNat (q' - p' + 1 - p)) <= pos k) : q' - p' + 1 <= pos k + p
+      => \have | z : pos 0 <= pos a => pos<=pos zero<=_
+               | t : q' - p' + 1 - p <= pos (toNat (q' - p' + 1 - p)) => toNat.<=-pos _
+         \in linarith
+
+    \func I'.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {p q p' q' : Int} (le1 : p <= q) (le2 : p' <= q') : Int
+      => pos (toNat (pos 2 - p)) + pos (toNat (q' - p' + 1 - p))
+
+    \func J'.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {p q p' q' : Int} (le1 : p <= q) (le2 : p' <= q') : Int
+      => pos (toNat (pos 2 - p')) + pos (toNat (q - p + 1 - p'))
+  }

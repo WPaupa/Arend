@@ -1,0 +1,181 @@
+\import Data.Bool
+\import Equiv
+\import Homotopy.EilenbergMacLane.Algebra (deloopAdd, deloopAdd*, deloopNeg, deloopNeg*)
+\import Homotopy.FiberSequence (loopInv)
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Smash (Smash)
+\import Homotopy.Smash.Suspension (suspSmash, suspSmashRight)
+\import Homotopy.Spectrum.Pairing
+\import Homotopy.Spectrum.Triangle (flip)
+\import Homotopy.Suspension
+\import Paths
+
+\open ->* (∘*)
+\open SuspLoopEquiv (toSusp, fromSusp)
+
+-- | Left descent in suspension form: $F(\sigma_X \wedge 1) = \sigma_Z\,\Sigma(L F)\,\alpha$, where $\sigma$ is the adjoint of a delooping.
+\func susp-left.{u} {X X' Y Z Z' : Pointed.{u}} (eX : PointedEquiv X (Loop X')) (eZ : PointedEquiv Z (Loop Z')) (F : Smash.{u} X' Y ->* Z')
+  : F ∘* Smash.map.{u} (toSusp eX.map) (->*.id {Y}) = (toSusp eZ.map ∘* Susp-Func (descL.{u} eX eZ F)) ∘* (suspSmash.{u} X Y).map
+  => QEquiv.isInj {suspSmash.left.{u} {X} {Y} {Z'}} (lhs.{u} eX F *> inv (rhs.{u} eX eZ F))
+  \where {
+    \func lhs.{u} {X X' Y Z' : Pointed.{u}} (eX : PointedEquiv X (Loop X')) (F : Smash.{u} X' Y ->* Z')
+      : suspSmash.left.{u} {X} {Y} {Z'} (F ∘* Smash.map.{u} (toSusp eX.map) (->*.id {Y})) = Loop-Func (Smash.adjunction.{u} F) ∘* eX.map
+      => suspSmash.left.eval.{u} {X} {Y} {Z'} (F ∘* Smash.map.{u} (toSusp eX.map) (->*.id {Y}))
+         *> pmap (fromSusp {X} {Map* Y Z'}) (Smash.adjunction.pre.{u} F (toSusp eX.map) (->*.id {Y}))
+         *> fromSusp.natural (Map*.pre (->*.id {Y}) Z' ∘* Smash.adjunction.{u} F) (toSusp eX.map)
+         *> pmap2 (\lam (a : X' ->* Map* Y Z') (s : X ->* Loop X') => Loop-Func a ∘* s)
+                  (pmap (`∘* Smash.adjunction.{u} F) Map*.pre.id *> id-left (Smash.adjunction.{u} F))
+                  (QEquiv.f_sec {SuspLoopEquiv.adjoint X X'} eX.map)
+
+    \func rhs.{u} {X X' Y Z Z' : Pointed.{u}} (eX : PointedEquiv X (Loop X')) (eZ : PointedEquiv Z (Loop Z')) (F : Smash.{u} X' Y ->* Z')
+      : suspSmash.left.{u} {X} {Y} {Z'} ((toSusp eZ.map ∘* Susp-Func (descL.{u} eX eZ F)) ∘* (suspSmash.{u} X Y).map)
+        = Loop-Func (Smash.adjunction.{u} F) ∘* eX.map
+      => alpha-left.{u} (toSusp eZ.map ∘* Susp-Func (descL.{u} eX eZ F))
+         *> suspSmash.right.eval.{u} {X} {Y} {Z'} (toSusp eZ.map ∘* Susp-Func (descL.{u} eX eZ F))
+         *> pmap (\lam (t : Smash.{u} X Y ->* Loop Z') => (mapLoop* Y Z').map ∘* Smash.adjunction.{u} {X} {Y} {Loop Z'} t)
+                 (fromSusp.pre (toSusp eZ.map) (descL.{u} eX eZ F) *> pmap (`∘* descL.{u} eX eZ F) (QEquiv.f_sec {SuspLoopEquiv.adjoint Z Z'} eZ.map))
+         *> pmap ((mapLoop* Y Z').map ∘*) (Smash.adjunction.post.{u} {X} {Y} {Z} {Loop Z'} eZ.map (descL.{u} eX eZ F)
+                                          *> pmap (Map*.post Y eZ.map ∘*) (adj-descL.{u} eX eZ F))
+         *> cancel3 (mapLoop* Y Z').map (Map*.post Y eZ.map) (PointedEquiv.inverse (mapLoop* Y Z' PointedEquiv.∘~ Map*.postEquiv Y eZ)).map
+                    (Loop-Func (Smash.adjunction.{u} F) ∘* eX.map)
+                    (PointedEquiv.inverse-sec (mapLoop* Y Z' PointedEquiv.∘~ Map*.postEquiv Y eZ))
+  }
+
+-- | Right descent in suspension form: $F(1 \wedge \sigma_Y) = \sigma_Z\,\Sigma(R F)\,\beta$.
+\func susp-right.{u} {X Y Y' Z Z' Z'' : Pointed.{u}} (eY : PointedEquiv Y (Loop Y')) (eZ : PointedEquiv Z (Loop Z')) (eZ' : PointedEquiv Z' (Loop Z''))
+                     (F : Smash.{u} X Y' ->* Z')
+  : F ∘* Smash.map.{u} (->*.id {X}) (toSusp eY.map) = (toSusp eZ.map ∘* Susp-Func (descR.{u} eY eZ F)) ∘* (suspSmashRight.{u} X Y).map
+  => swapped.{u} eY F
+     *> pmap (`∘* Smash.swap.{u} X (Susp.pointed Y)) (susp-left.{u} eY eZ (F ∘* Smash.swap.{u} Y' X))
+     *> pmap (\lam (D : Smash.{u} Y X ->* Z) => ((toSusp eZ.map ∘* Susp-Func D) ∘* (suspSmash.{u} Y X).map) ∘* Smash.swap.{u} X (Susp.pointed Y))
+             (descL-swap.{u} eY eZ eZ' F)
+     *> pmap (\lam (K : Susp.pointed (Smash.{u} Y X) ->* Z') => (K ∘* (suspSmash.{u} Y X).map) ∘* Smash.swap.{u} X (Susp.pointed Y))
+             (pmap (toSusp eZ.map ∘*) (Susp-Func.comp (descR.{u} eY eZ F) (Smash.swap.{u} Y X))
+              *> ->*.compose-assoc (toSusp eZ.map) (Susp-Func (descR.{u} eY eZ F)) (Susp-Func (Smash.swap.{u} Y X)))
+     *> pmap (`∘* Smash.swap.{u} X (Susp.pointed Y))
+             (inv (->*.compose-assoc (toSusp eZ.map ∘* Susp-Func (descR.{u} eY eZ F)) (Susp-Func (Smash.swap.{u} Y X)) (suspSmash.{u} Y X).map))
+     *> inv (->*.compose-assoc (toSusp eZ.map ∘* Susp-Func (descR.{u} eY eZ F)) (Susp-Func (Smash.swap.{u} Y X) ∘* (suspSmash.{u} Y X).map)
+                               (Smash.swap.{u} X (Susp.pointed Y)))
+  \where {
+    \func swapped.{u} {X Y Y' Z' : Pointed.{u}} (eY : PointedEquiv Y (Loop Y')) (F : Smash.{u} X Y' ->* Z')
+      : F ∘* Smash.map.{u} (->*.id {X}) (toSusp eY.map)
+        = ((F ∘* Smash.swap.{u} Y' X) ∘* Smash.map.{u} (toSusp eY.map) (->*.id {X})) ∘* Smash.swap.{u} X (Susp.pointed Y)
+      => inv (->*.compose-id (F ∘* Smash.map.{u} (->*.id {X}) (toSusp eY.map)))
+         *> pmap ((F ∘* Smash.map.{u} (->*.id {X}) (toSusp eY.map)) ∘*) (inv (Smash.swap.invol.{u} {X} {Susp.pointed Y}))
+         *> ->*.compose-assoc (F ∘* Smash.map.{u} (->*.id {X}) (toSusp eY.map)) (Smash.swap.{u} (Susp.pointed Y) X) (Smash.swap.{u} X (Susp.pointed Y))
+         *> pmap (`∘* Smash.swap.{u} X (Susp.pointed Y))
+                 (inv (->*.compose-assoc F (Smash.map.{u} (->*.id {X}) (toSusp eY.map)) (Smash.swap.{u} (Susp.pointed Y) X))
+                  *> pmap (F ∘*) (inv (Smash.swap.natural.{u} (toSusp eY.map) (->*.id {X})))
+                  *> ->*.compose-assoc F (Smash.swap.{u} Y' X) (Smash.map.{u} (toSusp eY.map) (->*.id {X})))
+  }
+
+-- | $L(F \circ \mathrm{swap}) = R(F) \circ \mathrm{swap}$.
+\func descL-swap.{u} {X Y Y' Z Z' Z'' : Pointed.{u}} (eY : PointedEquiv Y (Loop Y')) (eZ : PointedEquiv Z (Loop Z')) (eZ' : PointedEquiv Z' (Loop Z''))
+                     (F : Smash.{u} X Y' ->* Z')
+  : descL.{u} eY eZ (F ∘* Smash.swap.{u} Y' X) = descR.{u} eY eZ F ∘* Smash.swap.{u} Y X
+  => smashExt eZ \lam y x => IsEquiv.isInj eZ.map-isEquiv
+       (descL.pt.{u} eY eZ (F ∘* Smash.swap.{u} Y' X) y x
+        *> loopMap-deloop eZ' {\lam u => F.1 (Smash.proj.1 (x, u))} _ _ (eY.map.1 y)
+        *> inv (descR.pt.{u} eY eZ F x y))
+
+-- | The delooping $e$ followed by the inversion of loops when $s$ holds.
+\func flipE (s : Bool) {X X' : Pointed} (e : PointedEquiv X (Loop X')) : PointedEquiv X (Loop X') \cowith
+  | map => flip s X' ∘* e.map
+  | map-isEquiv => IsEquiv.trans e.map-isEquiv (flip.isEquiv s X')
+
+\func loopMap-flip {A B : \Type} (s : Bool) (f : A -> B) {a : A} {b : B} (q : f a = b) (l : a = a)
+  : loopMap f q (invIf s l) = invIf s (loopMap f q l) \elim s
+  | false => idp
+  | true => lem f q l
+  \where
+    \func lem {A B : \Type} (f : A -> B) {a : A} {b : B} (q : f a = b) (l : a = a) : loopMap f q (inv l) = inv (loopMap f q l) \elim b, q
+      | _, idp => idp_*> _ *> pmap_inv-comm f l *> inv (pmap inv (idp_*> _))
+
+\func invIf-flip (s : Bool) {Y : Pointed} (l : Loop Y) : (flip s Y).1 l = invIf s l \elim s
+  | false => idp
+  | true => idp
+
+\func descL-flip.{u} {X X' Y Z Z' : Pointed.{u}} (s : Bool) (eX : PointedEquiv X (Loop X')) (eZ : PointedEquiv Z (Loop Z')) (F : Smash.{u} X' Y ->* Z')
+  : descL.{u} (flipE s eX) eZ F = signNeg eZ s (descL.{u} eX eZ F)
+  => smashExt eZ \lam x y => IsEquiv.isInj eZ.map-isEquiv
+       (descL.pt.{u} (flipE s eX) eZ F x y
+        *> pmap (loopMap (\lam u => F.1 (Smash.proj.1 (u, y))) (pmap (\lam (g : Map* Y Z') => g.1 y) (Smash.adjunction.{u} F).2)) (invIf-flip s (eX.map.1 x))
+        *> loopMap-flip s (\lam u => F.1 (Smash.proj.1 (u, y))) (pmap (\lam (g : Map* Y Z') => g.1 y) (Smash.adjunction.{u} F).2) (eX.map.1 x)
+        *> pmap (invIf s) (inv (descL.pt.{u} eX eZ F x y))
+        *> inv (signNeg.eval eZ s (descL.{u} eX eZ F) (Smash.proj.1 (x, y))))
+
+\func descR-flip.{u} {X Y Y' Z Z' : Pointed.{u}} (s : Bool) (eY : PointedEquiv Y (Loop Y')) (eZ : PointedEquiv Z (Loop Z')) (F : Smash.{u} X Y' ->* Z')
+  : descR.{u} (flipE s eY) eZ F = signNeg eZ s (descR.{u} eY eZ F)
+  => smashExt eZ \lam x y => IsEquiv.isInj eZ.map-isEquiv
+       (descR.pt.{u} (flipE s eY) eZ F x y
+        *> pmap (loopMap (\lam v => F.1 (Smash.proj.1 (x, v))) ((Smash.adjunction.{u} F).1 x).2) (invIf-flip s (eY.map.1 y))
+        *> loopMap-flip s (\lam v => F.1 (Smash.proj.1 (x, v))) ((Smash.adjunction.{u} F).1 x).2 (eY.map.1 y)
+        *> pmap (invIf s) (inv (descR.pt.{u} eY eZ F x y))
+        *> inv (signNeg.eval eZ s (descR.{u} eY eZ F) (Smash.proj.1 (x, y))))
+
+-- | Sums and signs of suspended maps are computed on their adjoints.
+\func toSusp-add {X T T' : Pointed} (e : PointedEquiv T (Loop T')) (a b : X ->* Loop T)
+  : deloopAdd* e (toSusp a) (toSusp b) = toSusp (pointwiseConcat a b)
+  => QEquiv.isInj {SuspLoopEquiv.adjoint X T}
+       (loopExt (\lam x => inv (->*.happly (fromSusp.loop-unit (deloopAdd* e (toSusp a) (toSusp b))) x)
+                           *> deloopAdd*.loop e (toSusp a) (toSusp b) ((SuspLoopEquiv.unit X).1 x)
+                           *> pmap2 (*>) (->*.happly (fromSusp.loop-unit (toSusp a)) x) (->*.happly (fromSusp.loop-unit (toSusp b)) x))
+        *> pmap2 pointwiseConcat (QEquiv.f_sec {SuspLoopEquiv.adjoint X T} a) (QEquiv.f_sec {SuspLoopEquiv.adjoint X T} b)
+        *> inv (QEquiv.f_sec {SuspLoopEquiv.adjoint X T} (pointwiseConcat a b)))
+
+\func toSusp-sign {X T T' : Pointed} (e : PointedEquiv T (Loop T')) (s : Bool) (a : X ->* Loop T)
+  : signNeg e s (toSusp a) = toSusp (flip s T ∘* a) \elim s
+  | false => pmap toSusp (inv (id-left a))
+  | true => QEquiv.isInj {SuspLoopEquiv.adjoint X T}
+      (pmap fromSusp (neg-comp e (toSusp a))
+       *> fromSusp.natural (deloopNeg* e ->*.id) (toSusp a)
+       *> pmap2 (\lam (g : Loop T ->* Loop T) (h : X ->* Loop T) => g ∘* h)
+                (loopExt {Loop T} {T} {Loop-Func (deloopNeg* e ->*.id)} {loopInv T} (deloopNeg.loop e)) (QEquiv.f_sec {SuspLoopEquiv.adjoint X T} a)
+       *> inv (QEquiv.f_sec {SuspLoopEquiv.adjoint X T} (loopInv T ∘* a)))
+
+\func neg-comp {X Z W : Pointed} (e : PointedEquiv Z (Loop W)) (f : X ->* Z) : deloopNeg* e f = deloopNeg* e ->*.id ∘* f
+  => ->*.ext (\lam _ => idp) (idp_*> _ *> pmap (_ *>) (idp_*> _))
+
+\func add-pre {X X' Z W : Pointed} (e : PointedEquiv Z (Loop W)) (f g : X ->* Z) (h : X' ->* X)
+  : deloopAdd* e f g ∘* h = deloopAdd* e (f ∘* h) (g ∘* h)
+  => inv (->*.ext (\lam _ => idp) (coh (deloopAdd e) f.1 g.1 h.2 f.2 g.2 (deloopAdd.base-path e)))
+  \where
+    \func coh {X W Z : \Type} (m : W -> W -> Z) (f g : X -> W) {y y0 : X} (h2 : y = y0) {w1 w2 : W} (f2 : f y0 = w1) (g2 : g y0 = w2)
+              {z : Z} (bp : m w1 w2 = z)
+      : idp *> (pmap (\lam x => m (f x) (g x)) h2 *> (pmap2 m f2 g2 *> bp)) = pmap2 m (pmap f h2 *> f2) (pmap g h2 *> g2) *> bp
+      \elim h2, f2, g2, bp
+      | idp, idp, idp, idp => idp
+
+\func sign-pre {X X' Z W : Pointed} (e : PointedEquiv Z (Loop W)) (s : Bool) (f : X ->* Z) (h : X' ->* X)
+  : signNeg e s f ∘* h = signNeg e s (f ∘* h) \elim s
+  | false => idp
+  | true => ->*.ext (\lam _ => idp) (coh (deloopNeg e) f.1 h.2 f.2 (deloopNeg.base-path e))
+  \where
+    \func coh {X W Z : \Type} (m : W -> Z) (f : X -> W) {y y0 : X} (h2 : y = y0) {w : W} (f2 : f y0 = w) {z : Z} (bp : m w = z)
+      : idp *> (pmap m (pmap f h2 *> f2) *> bp) = pmap (\lam x => m (f x)) h2 *> (pmap m f2 *> bp) \elim h2, f2, bp
+      | idp, idp, idp => idp
+
+\func adj-descL.{u} {X X' Y Z Z' : Pointed.{u}} (eX : PointedEquiv X (Loop X')) (eZ : PointedEquiv Z (Loop Z')) (F : Smash.{u} X' Y ->* Z')
+  : Smash.adjunction.{u} (descL.{u} eX eZ F) = loopAdj.{u} eX eZ (Smash.adjunction.{u} F)
+  => pmap Smash.adjunction.{u} (\peval descL.{u} eX eZ F) *> QEquiv.f_sec {Smash.adjunction.{u} {X} {Y} {Z}} (loopAdj.{u} eX eZ (Smash.adjunction.{u} F))
+
+-- | The defining property of $\alpha$: currying in the suspension coordinate does not see it.
+\func alpha-left.{u} {X Y T : Pointed.{u}} (k : Susp.pointed (Smash.{u} X Y) ->* T)
+  : suspSmash.left.{u} {X} {Y} {T} (k ∘* (suspSmash.{u} X Y).map) = suspSmash.right.{u} {X} {Y} {T} k
+  => suspSmash.left.post.{u} k (suspSmash.{u} X Y).map
+     *> pmap (Loop-Func (Map*.post Y k) ∘*) (suspSmash.eval.{u} X Y)
+     *> inv (suspSmash.right.post.{u} k ->*.id)
+     *> pmap (suspSmash.right.{u} {X} {Y} {T}) (->*.compose-id k)
+
+\func id-left {X Y : Pointed} (f : X ->* Y) : ->*.id ∘* f = f
+  => ->*.ext (\lam _ => idp) (idp_*> f.2 *> inv (pmap-id f.2))
+  \where
+    \func pmap-id {A : \Type} {a b : A} (p : a = b) : pmap (\lam x => x) p = p \elim p
+      | idp => idp
+
+\func cancel3 {A B C D : Pointed} (m : C ->* D) (p : B ->* C) (r : D ->* B) (t : A ->* D) (s : (m ∘* p) ∘* r = ->*.id)
+  : m ∘* (p ∘* (r ∘* t)) = t
+  => pmap (m ∘*) (->*.compose-assoc p r t) *> ->*.compose-assoc m (p ∘* r) t
+     *> pmap (`∘* t) (->*.compose-assoc m p r *> s) *> id-left t

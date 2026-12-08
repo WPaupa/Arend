@@ -1,0 +1,149 @@
+\import Algebra.Group
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Module.BilinearMap
+\import Algebra.Monoid
+\import Algebra.Ring
+\import Arith.Int
+\import Data.Bool
+\import Equiv
+\import Homotopy.EilenbergMacLane.Algebra (deloopAdd, deloopNeg)
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Smash (Smash)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Composite (windowBoundary)
+\import Homotopy.Spectrum.Cover
+\import Homotopy.Spectrum.EMFamily (odd_+)
+\import Homotopy.Spectrum.Triangle (SpCof)
+\import Homotopy.Spectrum.Pairing (serreCup, signNeg)
+\import Homotopy.Spectrum.PairingDescent
+\import Homotopy.Spectrum.Section
+\import Homotopy.Spectrum.SerreDegree
+\import Homotopy.Spectrum.SerreLeibnizDegree
+\import Homotopy.Spectrum.Window
+\import Order.PartialOrder
+\import Paths
+\import Set (Trunc0, in0)
+
+\open ->* (∘*)
+\open serreCup (W, L)
+\open degree-leibniz (Uw, Sq, sT, tKT, aW)
+
+-- | Addition in $\pi_0$ of a spectrum level is addition along its delooping.
+\func pi0-add.{u} {B : \Type u} (S : Spectrum.{u} B) (n : Int) (b : B) (x y : S.level n b)
+  : Spectrum.Pi0.add S n b x y = deloopAdd (S.deloop n b) x y
+  => IsEquiv.isInj (Spectrum.double S n b).map-isEquiv
+       (Retraction.f_sec {PointedEquiv.toHAEquiv (Spectrum.double S n b)} _
+        *> inv (pmap (Loop-Func (S.deloop (isuc n) b).map).1 (deloopAdd.map (S.deloop n b) x y)
+                *> Loop-Func_*> (S.deloop (isuc n) b).map _ _))
+
+-- | Negation in $\pi_0$ of a spectrum level is negation along its delooping.
+\func pi0-neg.{u} {B : \Type u} (S : Spectrum.{u} B) (n : Int) (b : B) (x : S.level n b)
+  : Spectrum.Pi0.neg S n b x = deloopNeg (S.deloop n b) x
+  => IsEquiv.isInj (Spectrum.double S n b).map-isEquiv
+       (Retraction.f_sec {PointedEquiv.toHAEquiv (Spectrum.double S n b)} _
+        *> inv (pmap (Loop-Func (S.deloop (isuc n) b).map).1 (deloopNeg.map (S.deloop n b) x)
+                *> Loop-Func_inv (S.deloop (isuc n) b).map _))
+
+-- | The sum of sections along the delooping of the section spectrum is computed fibrewise.
+\func sec-add.{u} {B : \Type u} (T : Spectrum.{u} B) (n : Int) (f g : Sec.{u} (T.level n))
+  : deloopAdd {Sec.{u} (T.level n)} {Sec.{u} (T.level (isuc n))} ((SecSpectrum.{u} T).deloop n ()) f g
+    = {Sec.{u} (T.level n)} (\lam b => deloopAdd (T.deloop n b) (f b) (g b))
+  => IsEquiv.isInj ((SecSpectrum.{u} T).deloop n ()).map-isEquiv
+       (deloopAdd.map {Sec.{u} (T.level n)} {Sec.{u} (T.level (isuc n))} ((SecSpectrum.{u} T).deloop n ()) f g
+        *> inv (pmap Sec.ext (path (\lam i b => deloopAdd.map (T.deloop n b) (f b) (g b) @ i))
+                *> Sec.ext.concat (\lam b => (T.deloop n b).map.1 (f b)) (\lam b => (T.deloop n b).map.1 (g b))))
+
+\func sec-neg.{u} {B : \Type u} (T : Spectrum.{u} B) (n : Int) (f : Sec.{u} (T.level n))
+  : deloopNeg {Sec.{u} (T.level n)} {Sec.{u} (T.level (isuc n))} ((SecSpectrum.{u} T).deloop n ()) f
+    = {Sec.{u} (T.level n)} (\lam b => deloopNeg (T.deloop n b) (f b))
+  => IsEquiv.isInj ((SecSpectrum.{u} T).deloop n ()).map-isEquiv
+       (deloopNeg.map {Sec.{u} (T.level n)} {Sec.{u} (T.level (isuc n))} ((SecSpectrum.{u} T).deloop n ()) f
+        *> inv (pmap Sec.ext (path (\lam i b => deloopNeg.map (T.deloop n b) (f b) @ i))
+                *> Sec.ext.inverse (\lam b => (T.deloop n b).map.1 (f b))))
+
+-- | The Leibniz formula for the fibre inclusion on cohomology classes, closures X3.3:
+--   $(J_T I_K)_*(xy) = (-1)^j \bar\mu_L(I_* x, y) + \bar\mu_R(x, I_* y)$.
+\lemma class-leibniz.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {p q p' q' c : Int}
+                         (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                         (i j n : Int) (e : i + j = n) (x : SpCoHom.{u} (Uw.{u} P R le1) i) (y : SpCoHom.{u} (Uw.{u} P R le2) j)
+  : SpCoHom.map.{u} {B} {Uw.{u} P R lc} {sT.{u} P R lcd} (tKT.{u} P R lc lcd) n (wmul.{u} P R le1 le2 lc h1 h2 i j n e x y)
+    = (+) {SpCoHom.{u} (sT.{u} P R lcd) n}
+          (windowBoundary.sign (odd j) (SpCoHom.{u} (sT.{u} P R lcd) n)
+                 (dwmul.{u} P R le1 le2 lc h1 h2 lcd hd (isuc i) j (isuc n) (pairing.eL e)
+                            (SpCoHom.map.{u} {B} {Uw.{u} P R le1} {Spectrum.suspend.{u} (Sq.{u} P R q)} (aW.{u} P R le1) i x) y))
+          (wdmul.{u} P R le1 le2 lc h1 h2 lcd hd i (isuc j) (isuc n) (pairing.eR e) x
+                     (SpCoHom.map.{u} {B} {Uw.{u} P R le2} {Spectrum.suspend.{u} (Sq.{u} P R q')} (aW.{u} P R le2) j y)) \elim x, y
+  | in0 s, in0 r =>
+    pmap in0 (Sec.ext \lam b => ->*.happly {Smash.{u} ((Uw.{u} P R le1).level i b) ((Uw.{u} P R le2).level j b)} {(sT.{u} P R lcd).level n b}
+                                            (degree-leibniz.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e) (pr.{u} P R le1 le2 s r b))
+    *> pmap in0 (inv (sec-add.{u} (sT.{u} P R lcd) n
+                                  (\lam b => (degree-leibniz.FLs.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e).1 (pr.{u} P R le1 le2 s r b))
+                                  (\lam b => (degree-leibniz.FR.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e).1 (pr.{u} P R le1 le2 s r b)))
+                 *> inv (pi0-add.{u} (SecSpectrum.{u} (sT.{u} P R lcd)) n () _ _))
+    *> pmap (\lam z => (+) {SpCoHom.{u} (sT.{u} P R lcd) n} z (in0 (\lam b => (degree-leibniz.FR.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e).1 (pr.{u} P R le1 le2 s r b))))
+            (neg-class.{u} (sT.{u} P R lcd) n (odd j) {\lam b => Smash.{u} ((Uw.{u} P R le1).level i b) ((Uw.{u} P R le2).level j b)}
+                           (\lam b => degree-leibniz.FL.{u} P R b le1 le2 lc h1 h2 lcd hd i j n e) (pr.{u} P R le1 le2 s r))
+  \where {
+    \func pr.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {p q p' q' : Int} (le1 : p <= q) (le2 : p' <= q') {i j : Int}
+                 (s : Sec.{u} ((Uw.{u} P R le1).level i)) (r : Sec.{u} ((Uw.{u} P R le2).level j)) (b : B)
+      : Smash.{u} ((Uw.{u} P R le1).level i b) ((Uw.{u} P R le2).level j b)
+      => (Smash.proj {(Uw.{u} P R le1).level i b} {(Uw.{u} P R le2).level j b}).1 (s b, r b)
+
+    \lemma neg-class.{u} {B : \Type u} (T : Spectrum.{u} B) (n : Int) (s : Bool) {X : B -> Pointed.{u}} (G : \Pi (b : B) -> X b ->* T.level n b)
+                         (x : \Pi (b : B) -> X b)
+      : in0 (\lam b => (signNeg {X b} {T.level n b} {T.level (isuc n) b} (T.deloop n b) s (G b)).1 (x b))
+        = {SpCoHom.{u} T n} windowBoundary.sign s (SpCoHom.{u} T n) (in0 (\lam b => (G b).1 (x b))) \elim s
+      | false => idp
+      | true => pmap in0 (inv (sec-neg.{u} T n (\lam b => (G b).1 (x b))) *> inv (pi0-neg.{u} (SecSpectrum.{u} T) n () (\lam b => (G b).1 (x b))))
+  }
+
+-- | The Leibniz formula for the normalized boundaries $\kappa = (-1)^n \iota_*$, closures X3.4:
+--   $j\,\kappa(xy) = \bar\mu_L(\kappa x, y) + (-1)^i \bar\mu_R(x, \kappa y)$.
+\lemma norm-leibniz.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {p q p' q' c : Int}
+                        (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')
+                        (i j n : Int) (e : i + j = n) (x : SpCoHom.{u} (Uw.{u} P R le1) i) (y : SpCoHom.{u} (Uw.{u} P R le2) j)
+  : Window.j.{u} (W.{u} P R) (irr lcd) (isuc n) (Window.kappa.{u} (W.{u} P R) (irr lc) n (wmul.{u} P R le1 le2 lc h1 h2 i j n e x y))
+    = (+) {SpCoHom.{u} (Uw.{u} P R lcd) (isuc n)}
+          (dwmul.{u} P R le1 le2 lc h1 h2 lcd hd (isuc i) j (isuc n) (pairing.eL e) (Window.kappa.{u} (W.{u} P R) (irr le1) i x) y)
+          (windowBoundary.sign (odd i) (SpCoHom.{u} (Uw.{u} P R lcd) (isuc n))
+                               (wdmul.{u} P R le1 le2 lc h1 h2 lcd hd i (isuc j) (isuc n) (pairing.eR e) x (Window.kappa.{u} (W.{u} P R) (irr le2) j y)))
+  => windowBoundary.sign-natural (odd n) (Window.j.{u} (W.{u} P R) (irr lcd) (isuc n))
+                                 (SpCoHom.map.{u} {B} {Uw.{u} P R lc} {Spectrum.suspend.{u} (Sq.{u} P R c)}
+                                                  (SpCof.incl.{u} {B} {Sq.{u} P R c} {Sq.{u} P R (p + p')} (SpCover.trans.{u} (W.{u} P R) (irr lc))) n
+                                                  (wmul.{u} P R le1 le2 lc h1 h2 i j n e x y))
+     *> pmap (windowBoundary.sign (odd n) (SpCoHom.{u} (Uw.{u} P R lcd) (isuc n)))
+             (jI.{u} P R lc lcd n (wmul.{u} P R le1 le2 lc h1 h2 i j n e x y) *> class-leibniz.{u} P R le1 le2 lc h1 h2 lcd hd i j n e x y)
+     *> AddGroupHom.func-+ {windowBoundary.sign (odd n) (SpCoHom.{u} (Uw.{u} P R lcd) (isuc n))}
+     *> pmap2 (+) (sign-xor (odd n) (odd j) _ *> pmap (\lam t => windowBoundary.sign t (SpCoHom.{u} (Uw.{u} P R lcd) (isuc n)) _) (xor-cancel (odd i) (odd j) (oddn e)))
+                  (pmap (\lam t => windowBoundary.sign t (SpCoHom.{u} (Uw.{u} P R lcd) (isuc n)) _) (oddn e) *> inv (sign-xor (odd i) (odd j) _))
+     *> inv (pmap2 (+) (windowBoundary.sign-natural (odd i) ((dwmul.{u} P R le1 le2 lc h1 h2 lcd hd (isuc i) j (isuc n) (pairing.eL e)).linear-left {y}) _)
+                       (pmap (windowBoundary.sign (odd i) (SpCoHom.{u} (Uw.{u} P R lcd) (isuc n)))
+                             (windowBoundary.sign-natural (odd j)
+                                ((wdmul.{u} P R le1 le2 lc h1 h2 lcd hd i (isuc j) (isuc n) (pairing.eR e)).linear-right {x}) _)))
+  \where {
+    \lemma jI.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {a c d : Int} (lc : a <= c) (lcd : c <= d) (n : Int) (z : SpCoHom.{u} (Uw.{u} P R lc) n)
+      : Window.j.{u} (W.{u} P R) (irr lcd) (isuc n)
+          (SpCoHom.map.{u} {B} {Uw.{u} P R lc} {Spectrum.suspend.{u} (Sq.{u} P R c)} (SpCof.incl.{u} {B} {Sq.{u} P R c} {Sq.{u} P R a} (SpCover.trans.{u} (W.{u} P R) (irr lc))) n z)
+        = SpCoHom.map.{u} {B} {Uw.{u} P R lc} {sT.{u} P R lcd} (tKT.{u} P R lc lcd) n z \elim z
+      | in0 s => idp
+
+    \lemma oddn {i j n : Int} (e : i + j = n) : odd n = odd i xor odd j
+      => pmap odd (inv e) *> odd_+ i j
+
+    \lemma xor-cancel (a b : Bool) {c : Bool} (h : c = a xor b) : c xor b = a
+      => pmap (`xor b) h *> cancel a b
+      \where
+        \lemma cancel (a b : Bool) : a xor b xor b = a \elim a, b
+          | false, false => idp
+          | false, true => idp
+          | true, false => idp
+          | true, true => idp
+
+    \lemma sign-xor (s t : Bool) {G : AbGroup} (x : G)
+      : windowBoundary.sign s G (windowBoundary.sign t G x) = windowBoundary.sign (s xor t) G x \elim s, t
+      | false, false => idp
+      | false, true => idp
+      | true, false => idp
+      | true, true => windowBoundary.sign-twice true x
+  }

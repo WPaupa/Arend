@@ -1,0 +1,94 @@
+\import Equiv
+\import Homotopy.Cofiber
+\import Homotopy.Cofiber.Corner (cornerQuotient)
+\import Homotopy.EilenbergMacLane.Algebra (deloopAdd, deloopAdd*)
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Pushout \hiding (PushoutPointed)
+\import Homotopy.Smash (Smash)
+\import Homotopy.Smash.Cofiber (cofSmashEquiv, cofSmashEquivRight)
+\import Homotopy.Smash.PushoutLeft (pushoutLeft)
+\import Homotopy.Smash.PushoutProduct (pushoutProduct, relPairing)
+\import Homotopy.Spectrum.Pairing (smashExt)
+\import Homotopy.Spectrum.TowerBoundary (CoverCorner)
+\import Logic
+\import Logic.Unique
+\import Paths
+
+\open ->* (∘*)
+\open PushoutData (ppglue)
+
+-- | The boundary of the pushout-product pairing splits after a map $k$ into a delooped target,
+--   $k \pi M_P = k\,m_L c_L + k\,m_R c_R$ on the corner $P$ (G. W. Whitehead, Elements of Homotopy Theory, XIII.3).
+\func corner-sum.{u} {A X B Y C C' Z T T' : Pointed.{u}} {f : A ->* X} {g : B ->* Y} {mu : Smash.{u} X Y ->* Z} {h : C ->* Z}
+                     (d : relPairing.Data.{u} f g mu h) {j : C' ->* C} (mu0 : Smash.{u} A B ->* C')
+                     (FR : \Pi (t : Smash.{u} A B) -> d.1.1 ((Smash.map.{u} f (->*.id {B})).1 t) = j.1 (mu0.1 t))
+                     (e : PointedEquiv T (Loop T')) (k : Cof.pointed j ->* T) (c : Contr (Smash.{u} A B ->* T))
+  : k ∘* (Cof.inc j ∘* relPairing.m.{u} d)
+    = deloopAdd* e (k ∘* (mL.{u} d mu0 FR ∘* pushoutLeft.collapse.{u} f g)) (k ∘* (mR.{u} d mu0 FR ∘* pushoutProduct.collapse.{u} f g))
+  => pushout-ext.{u} (Smash.map.{u} f (->*.id {B})) (Smash.map.{u} (->*.id {A}) g) c
+       (smashExt e \lam x b => inv (pmap2 (deloopAdd e) (pmap k.1 (mL.{u} d mu0 FR).2 *> k.2)
+                                                       (pmap (\lam z => k.1 ((relPairing.descent.right.{u} d mu0 FR).1 z))
+                                                             (Section.ret_f {PointedEquiv.toHAEquiv (cofSmashEquiv.{u} f B)} (pinl (Smash.proj.1 (x, b)))))
+                                     *> deloopAdd.zro-left e _))
+       (smashExt e \lam a y => inv (pmap2 (deloopAdd e)
+                                          (pmap (\lam z => k.1 ((relPairing.descent.left.{u} d mu0 FR).1 z))
+                                                (pmap (CoverCorner.invL.{u} {A} g).1 (inv (->*.happly (cofSmashEquivRight.inc.{u} A g) (Smash.proj.1 (a, y))))
+                                                 *> ->*.happly (CoverCorner.invL.ret.{u} {A} g) (pinl (Smash.proj.1 (a, y)))))
+                                          (pmap (\lam z => k.1 ((relPairing.descent.right.{u} d mu0 FR).1 z))
+                                                (Section.ret_f {PointedEquiv.toHAEquiv (cofSmashEquiv.{u} f B)} (pinr ()))
+                                           *> pmap k.1 (inv (ppglue base) *> pmap pinl j.2) *> k.2)
+                                     *> deloopAdd.zro-right e _))
+  \where {
+    \func mR.{u} {A X B Y C C' Z : Pointed.{u}} {f : A ->* X} {g : B ->* Y} {mu : Smash.{u} X Y ->* Z} {h : C ->* Z}
+                 (d : relPairing.Data.{u} f g mu h) {j : C' ->* C} (mu0 : Smash.{u} A B ->* C')
+                 (FR : \Pi (t : Smash.{u} A B) -> d.1.1 ((Smash.map.{u} f (->*.id {B})).1 t) = j.1 (mu0.1 t))
+      : Smash.{u} (Cof.pointed f) B ->* Cof.pointed j
+      => relPairing.descent.right.{u} d mu0 FR ∘* (PointedEquiv.inverse (cofSmashEquiv.{u} f B)).map
+
+    \func mL.{u} {A X B Y C C' Z : Pointed.{u}} {f : A ->* X} {g : B ->* Y} {mu : Smash.{u} X Y ->* Z} {h : C ->* Z}
+                 (d : relPairing.Data.{u} f g mu h) {j : C' ->* C} (mu0 : Smash.{u} A B ->* C')
+                 (FR : \Pi (t : Smash.{u} A B) -> d.1.1 ((Smash.map.{u} f (->*.id {B})).1 t) = j.1 (mu0.1 t))
+      : Smash.{u} A (Cof.pointed g) ->* Cof.pointed j
+      => relPairing.descent.left.{u} d mu0 FR ∘* CoverCorner.invL.{u} {A} g
+  }
+
+-- | Pointed maps out of the pushout of $i_1, i_2$ are determined by their restrictions to the two legs
+--   when the pointed maps out of the apex are contractible.
+\func pushout-ext.{u} {P0 P1 P2 : Pointed.{u}} {Z : Pointed} (i1 : P0 ->* P1) (i2 : P0 ->* P2) (c : Contr (P0 ->* Z))
+                      {F G : cornerQuotient.total.{u} i1 i2 ->* Z} (pl : F ∘* inl.{u} i1 i2 = G ∘* inl.{u} i1 i2) (pr : F ∘* inr.{u} i1 i2 = G ∘* inr.{u} i1 i2)
+  : F = G
+  => ->*.ext (PushoutData.homotopy {_} {_} {_} {_} {_} {_} {F.1} {G.1} (->*.happly pl) (->*.happly pr)
+               (htpy-contr c {\lam p => F.1 (pinl (i1.1 p))} {\lam p => G.1 (pinr (i2.1 p))}
+                           (pmap (\lam y => G.1 (pinr y)) i2.2 *> pmap G.1 (inr.{u} i1 i2).2 *> G.2) _ _
+                           (base-coh F.1 G.1 pinl pinr (->*.happly pl) (->*.happly pr) i1.2 i2.2 (ppglue base) F.2 G.2
+                                     (->*.happly-base pl) (->*.happly-base pr))))
+             (pmap (_ *>) (inv (idp_*> G.2)) *> ->*.happly-base pl *> idp_*> F.2)
+  \where {
+    \func inl.{u} {P0 P1 P2 : Pointed.{u}} (i1 : P0 ->* P1) (i2 : P0 ->* P2) : P1 ->* cornerQuotient.total.{u} i1 i2
+      => (pinl, idp)
+
+    \func inr.{u} {P0 P1 P2 : Pointed.{u}} (i1 : P0 ->* P1) (i2 : P0 ->* P2) : P2 ->* cornerQuotient.total.{u} i1 i2
+      => (pinr, inv (pmap pinr i2.2) *> inv (ppglue base) *> pmap pinl i1.2)
+
+    \func htpy-contr {X Z : Pointed} (c : Contr (X ->* Z)) {a b : X -> Z} (b2 : b base = base) (u v : \Pi (x : X) -> a x = b x)
+                     (e : u base = v base) (x : X) : u x = v x
+      => pmap (\lam (s : (a, u base *> b2) = {X ->* Z} (b, b2)) => ->*.happly s x)
+              (isContr=>isProp (isProp=>PathContr (X ->* Z) (isContr=>isProp c) (a, u base *> b2) (b, b2))
+                               (->*.ext u idp) (->*.ext v (pmap (`*> b2) (inv e))))
+
+    \func base-coh {Y Y' W Z : \Type} (F G : W -> Z) (L : Y -> W) (R : Y' -> W) (hl : \Pi (y : Y) -> F (L y) = G (L y))
+                   (hr : \Pi (y : Y') -> F (R y) = G (R y)) {y0 y1 : Y} (al : y0 = y1) {y0' y1' : Y'} (be : y0' = y1') (gl : L y0 = R y0')
+                   {z0 : Z} (F2 : F (L y1) = z0) (G2 : G (L y1) = z0) (bl : hl y1 *> (idp *> G2) = idp *> F2)
+                   (br : hr y1' *> (pmap G (inv (pmap R be) *> inv gl *> pmap L al) *> G2) = pmap F (inv (pmap R be) *> inv gl *> pmap L al) *> F2)
+      : hl y0 *> pmap G gl = pmap F gl *> hr y0' \elim al, be
+      | idp, idp => raw F G gl F2 G2 (hl y0) (hr y0') bl br
+
+    \func raw {W Z : \Type} (F G : W -> Z) {a b : W} (gl : a = b) {z0 : Z} (F2 : F a = z0) (G2 : G a = z0) (h1 : F a = G a) (h2 : F b = G b)
+              (bl : h1 *> (idp *> G2) = idp *> F2) (br : h2 *> (pmap G (idp *> inv gl) *> G2) = pmap F (idp *> inv gl) *> F2)
+      : h1 *> pmap G gl = pmap F gl *> h2 \elim gl
+      | idp => cancelR (idp *> G2) (bl *> inv br) *> inv (idp_*> h2)
+
+    \func cancelR {T : \Type} {x y z : T} {p q : x = y} (r : y = z) (s : p *> r = q *> r) : p = q \elim r
+      | idp => s
+  }

@@ -1,0 +1,162 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Meta
+\import Algebra.Module
+\import Algebra.Module.BilinearMap
+\import Algebra.Module.Differential (DiffModule, DiffPairing)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Collapse (Lacunary)
+\import Algebra.Module.ExactCouple.Cumulative
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Module.ExactCouple.Product (PageClosure, WindowLeibniz)
+\import Algebra.Module.ModuleIso
+\import Algebra.Monoid
+\import Algebra.Ring
+\import Algebra.Semiring
+\import Arith.Int
+\import Arith.Nat
+\import Category (Iso, Precat)
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.Lacunary (serre-lacunary)
+\import Homotopy.Spectrum.Pairing (serreCup)
+\import Homotopy.Spectrum.Section (SpCoHom)
+\import Homotopy.Spectrum.SerreBottom (lh1, lh2, lw)
+\import Homotopy.Spectrum.SerreDegree (irr, wmul)
+\import Homotopy.Spectrum.SerreE2Iso (layerMul, ret, stepTr)
+\import Homotopy.Spectrum.SerreWindowLeibniz
+\import Homotopy.Spectrum.Window
+\import Logic
+\import Order.PartialOrder
+\import Order.StrictOrder
+\import Paths
+
+\open serreCup (W)
+\open towerCouple (Eg, le1, stepPath)
+
+-- | Fibre rows $Q$, $Q + m + 1$ never both nonzero for $m < n$.
+\func Rows.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n : Nat) : \Prop
+  => \Pi (Q m : Nat) -> m < n -> serre-lacunary.Vanish P R Q || serre-lacunary.Vanish P R (Q Nat.+ suc m)
+
+-- | The product on the Serre page $E_{n+2}$ for lacunary fibre rows, with the signed Leibniz rule, closures X3.4.
+\func serrePage.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n : Nat) (rows : Rows P R n)
+  : DiffPairing.{u} (WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) n) (WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) n)
+                    (WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) n)
+  => WindowLeibniz.pageDiff.{u} (serreWindowLeibniz.{u} P R n) (closure.{u} P R n rows)
+  \where {
+    \func closure.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n : Nat) (rows : Rows P R n) : PageClosure.{u} (serreWindowLeibniz.{u} P R n) n
+      => Lacunary.closure.{u} (serreWindowLeibniz.{u} P R n) (lac P R n rows) (lac P R n rows) (lac P R n rows)
+
+    \lemma lac.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n : Nat) (rows : Rows P R n) : Lacunary.{u} (towerCouple.{u} (W.{u} P R)) n
+      => serre-lacunary.{u} P R n rows
+  }
+
+-- | Under lacunarity a page class is its single-layer representative, and the page product is the single-layer product.
+\lemma serrePage-mul.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n : Nat) (rows : Rows P R n) {x y z : Bi IntRing}
+                         (p : (+) {Bi IntRing} x y = z) (a : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n} x)
+                         (b : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n} y)
+  : ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n rows) z} (DiffPairing.mul {serrePage.{u} P R n rows} p a b)
+    = mulA.{u} P R x.1 y.1 x.2 y.2 (pmap __.1 p) (pmap __.2 p)
+               (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n rows) x} a) (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n rows) y} b)
+  => Lacunary.page-mul.{u} (serrePage.lac.{u} P R n rows) (serrePage.lac.{u} P R n rows) (serrePage.lac.{u} P R n rows) (serrePage.closure.{u} P R n rows) p a b
+
+-- | $d(a^{j+1}) = (j+1)\,e_j$ for a page product with the Leibniz rule, given $d(a) = e_0$ and the two ways
+-- $e_j a = e_{j+1} = \pm a^j\,d(a)$ of writing the next term (associativity and commutation past $a^j$), closures II.3.1.
+\lemma power-leibniz.{u} {R : Ring.{u}} {G : AbGroup.{u}} {deg : G} {X : DiffModule.{u} G deg R} (D : DiffPairing.{u} X X X) {x : G} (a : X.D x)
+                     (e : \Pi (j : Nat) -> X.D (idx x j + deg)) (e0 : X.d idp a = e 0)
+                     (hL : \Pi (j : Nat) -> D.mul (q1 x deg j) (e j) a = e (suc j))
+                     (hR : \Pi (j : Nat) -> D.sgn (idx x j) *c D.mul (q2 x deg j) (pw D a j) (X.d idp a) = e (suc j))
+                     (j : Nat) : X.d idp (pw D a j) = natCoef (suc j) *c e j \elim j
+  | 0 => e0 *> inv (LModule.natCoef_*c {X.D (idx x 0 + deg)} {1} *> zro-left)
+  | suc j => D.leibniz idp idp idp (q1 x deg j) idp (q2 x deg j) (pw D a j) a
+             *> pmap2 (+) (pmap (D.mul (q1 x deg j) __ a) (power-leibniz D a e e0 hL hR j) *> (D.mul (q1 x deg j)).linear-left.func-*c
+                             *> pmap (natCoef (suc j) *c) (hL j)) (hR j)
+             *> inv (pmap (`*c e (suc j)) (natCoefSuc (suc j)) *> *c-rdistr *> pmap (_ +) ide_*c)
+  \where {
+    \func idx {G : AbGroup} (x : G) (j : Nat) : G \elim j
+      | 0 => x
+      | suc j => idx x j + x
+
+    \func pw.{u} {R : Ring.{u}} {G : AbGroup.{u}} {deg : G} {X : DiffModule.{u} G deg R} (D : DiffPairing.{u} X X X) {x : G} (a : X.D x) (j : Nat) : X.D (idx x j) \elim j
+      | 0 => a
+      | suc j => D.mul idp (pw D a j) a
+
+    \lemma q1 {G : AbGroup} (x deg : G) (j : Nat) : idx x j + deg + x = idx x (suc j) + deg => equation.abGroup
+
+    \lemma q2 {G : AbGroup} (x deg : G) (j : Nat) : idx x j + (x + deg) = idx x (suc j) + deg => equation.abGroup
+  }
+
+-- | $d(a^{j+1}) = (j+1)\,d(a)\,a^j$ when the page product is associative, $a$ commutes with $d(a)$ and $a^j$ has sign $1$.
+\lemma power-leibniz-ac.{u} {R : Ring.{u}} {G : AbGroup.{u}} {deg : G} {X : DiffModule.{u} G deg R} (D : DiffPairing.{u} X X X) {x : G} (a : X.D x)
+                        (assoc : Assoc D) (comm : DComm D a) (sg : \Pi (j : Nat) -> D.sgn (power-leibniz.idx x j) = R.ide)
+                        (j : Nat) : X.d idp (power-leibniz.pw D a j) = natCoef (suc j) *c dpow D a j
+  => power-leibniz D a (dpow D a) idp (\lam j => idp) (\lam j => pmap (`*c _) (sg j) *> ide_*c *> hR D a assoc comm j) j
+  \where {
+    \open power-leibniz (idx, pw, q1, q2)
+
+    \func Assoc.{u} {R : Ring.{u}} {G : AbGroup.{u}} {deg : G} {X : DiffModule.{u} G deg R} (D : DiffPairing.{u} X X X) : \Prop
+      => \Pi {x1 x2 x3 y z w : G} (p1 : x1 + x2 = y) (p2 : y + x3 = w) (q1 : x2 + x3 = z) (q2 : x1 + z = w)
+           (u : X.D x1) (v : X.D x2) (t : X.D x3) -> D.mul p2 (D.mul p1 u v) t = D.mul q2 u (D.mul q1 v t)
+
+    \func DComm.{u} {R : Ring.{u}} {G : AbGroup.{u}} {deg : G} {X : DiffModule.{u} G deg R} (D : DiffPairing.{u} X X X) {x : G} (a : X.D x) : \Prop
+      => \Pi {z : G} (p : x + (x + deg) = z) (p' : x + deg + x = z) -> D.mul p a (X.d idp a) = D.mul p' (X.d idp a) a
+
+    \func dpow.{u} {R : Ring.{u}} {G : AbGroup.{u}} {deg : G} {X : DiffModule.{u} G deg R} (D : DiffPairing.{u} X X X) {x : G} (a : X.D x) (j : Nat)
+      : X.D (idx x j + deg) \elim j
+      | 0 => X.d idp a
+      | suc j => D.mul (q1 x deg j) (dpow D a j) a
+
+    \lemma hR.{u} {R : Ring.{u}} {G : AbGroup.{u}} {deg : G} {X : DiffModule.{u} G deg R} (D : DiffPairing.{u} X X X) {x : G} (a : X.D x)
+                  (assoc : Assoc D) (comm : DComm D a) (j : Nat)
+      : D.mul (q2 x deg j) (pw D a j) (X.d idp a) = dpow D a (suc j) \elim j
+      | 0 => comm (q2 x deg 0) (q1 x deg 0)
+      | suc j => assoc idp (q2 x deg (suc j)) idp (r2 x deg j) (pw D a j) a (X.d idp a)
+                 *> pmap (D.mul (r2 x deg j) (pw D a j)) (comm idp (r3 x deg))
+                 *> inv (assoc (q2 x deg j) (q1 x deg (suc j)) (r3 x deg) (r2 x deg j) (pw D a j) (X.d idp a) a)
+                 *> pmap (D.mul (q1 x deg (suc j)) __ a) (hR D a assoc comm j)
+
+    \lemma r2 {G : AbGroup} (x deg : G) (j : Nat) : idx x j + (x + (x + deg)) = idx x (suc (suc j)) + deg => equation.abGroup
+
+    \lemma r3 {G : AbGroup} (x deg : G) : x + deg + x = x + (x + deg) => equation.abGroup
+  }
+
+-- | The single-layer product of the tower couple is H4's `layerMul`, hence the EM cup of the fibre cup by `E1-mul`.
+\lemma mul-layer.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) (i j n : Int) (e : i + j = n)
+                     (u : Eg.{u} (W.{u} P R) (neg Q) i) (v : Eg.{u} (W.{u} P R) (neg Q') j)
+  : mulA.{u} P R (neg Q) (neg Q') i j idp e u v = layerMul.{u} P R Q Q' i j n e u v
+  => inv (ret.{u} (layerMul.stepI.{u} P R (neg Q + neg Q') n) (mulA.{u} P R (neg Q) (neg Q') i j idp e u v))
+     *> pmap (Iso.hinv {layerMul.stepI.{u} P R (neg Q + neg Q') n})
+          (stepTr-G.{u} P R (neg Q + neg Q') n _
+           *> wmul-tr.{u} P R (stepPath (neg Q)) (stepPath (neg Q')) (stepPath (neg Q + neg Q')) (mulA.k1 (neg Q) (neg Q')) (mulA.k2 (neg Q) (neg Q'))
+                            (lh1 Q Q') (lh2 Q Q') i j n e u v
+           *> inv (pmap2 (wmul.{u} P R (lw (neg Q)) (lw (neg Q')) (lw (neg Q + neg Q')) (lh1 Q Q') (lh2 Q Q') i j n e)
+                         (stepTr-G.{u} P R (neg Q) i u) (stepTr-G.{u} P R (neg Q') j v)))
+  \where {
+    \func trG.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {a : Int} (i : Int) {r r' : \Sigma (q : Int) (a <= q)} (e : r = r')
+                  (x : SpCoHom.{u} (Window.{u} (W.{u} P R) (irr r.2)) i) : SpCoHom.{u} (Window.{u} (W.{u} P R) (irr r'.2)) i
+      => transport (\lam (t : \Sigma (q : Int) (a <= q)) => SpCoHom.{u} (Window.{u} (W.{u} P R) (irr t.2)) i) e x
+
+    \lemma wmul-tr.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {p p' : Int}
+                       {r1 r1' : \Sigma (q : Int) (p <= q)} (e1 : r1 = r1') {r2 r2' : \Sigma (q : Int) (p' <= q)} (e2 : r2 = r2')
+                       {rc rc' : \Sigma (q : Int) (p + p' <= q)} (ec : rc = rc')
+                       (h1 : rc.1 <= p + r2.1) (h2 : rc.1 <= r1.1 + p') (h1' : rc'.1 <= p + r2'.1) (h2' : rc'.1 <= r1'.1 + p')
+                       (i j n : Int) (e : i + j = n) (u : SpCoHom.{u} (Window.{u} (W.{u} P R) (irr r1.2)) i) (v : SpCoHom.{u} (Window.{u} (W.{u} P R) (irr r2.2)) j)
+      : trG.{u} P R n ec (wmul.{u} P R r1.2 r2.2 rc.2 h1 h2 i j n e u v)
+        = wmul.{u} P R r1'.2 r2'.2 rc'.2 h1' h2' i j n e (trG.{u} P R i e1 u) (trG.{u} P R j e2 v)
+      \elim r1', e1, r2', e2, rc', ec
+      | _, idp, _, idp, _, idp => pmap (\lam (w : \Sigma (rc.1 <= p + r2.1) (rc.1 <= r1.1 + p')) => wmul.{u} P R r1.2 r2.2 rc.2 w.1 w.2 i j n e u v)
+                                       (prop-pi {\Sigma (rc.1 <= p + r2.1) (rc.1 <= r1.1 + p')} {(h1, h2)} {(h1', h2')})
+
+    \lemma cast-gen.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (a i : Int) {r' : \Sigma (q : Int) (a <= q)} (e : ((a + 1, le1 a) : \Sigma (q : Int) (a <= q)) = r')
+                        (x : SpCoHom.{u} (Window.{u} (W.{u} P R) (le1 a)) i)
+      : transport (\lam (l : a <= r'.1) => SpCoHom.{u} (Window.{u} (W.{u} P R) l) i) (prop-pi {a <= r'.1} {r'.2} {irr r'.2})
+                  (Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (\lam (r : \Sigma (q : Int) (a <= q)) => SpCoHom.{u} (Window.{u} (W.{u} P R) r.2) i) e)} x)
+        = trG.{u} P R i e x \elim r', e
+      | _, idp => pmap (\lam (pp : le1 a = irr (le1 a)) => transport (\lam (l : a <= a + 1) => SpCoHom.{u} (Window.{u} (W.{u} P R) l) i) pp x)
+                       (prop-pi {le1 a = irr (le1 a)} {prop-pi {a <= a + 1} {le1 a} {irr (le1 a)}} {idp})
+
+    \lemma stepTr-G.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (a i : Int) (x : SpCoHom.{u} (Window.{u} (W.{u} P R) (le1 a)) i)
+      : stepTr.{u} P R a i x = trG.{u} P R i (stepPath a) x
+      => inv (pmap (\lam (pp : lw a = irr (lw a)) => transport (\lam (l : a <= isuc a) => SpCoHom.{u} (Window.{u} (W.{u} P R) l) i) pp (stepTr.{u} P R a i x))
+                   (prop-pi {lw a = irr (lw a)} {prop-pi {a <= isuc a} {lw a} {irr (lw a)}} {idp}))
+         *> cast-gen.{u} P R a i (stepPath a) x
+  }

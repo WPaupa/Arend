@@ -1,0 +1,283 @@
+\import Data.Bool
+\import Equiv
+\import Homotopy.Cofiber
+\import Homotopy.ConnectedCover (Cover)
+\import Homotopy.EilenbergMacLane.Algebra (deloopAdd, deloopAdd*)
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping (pointwiseConcat, loopExt)
+\import Homotopy.Smash (Smash)
+\import Homotopy.Smash.PushoutLeft (pushoutLeft)
+\import Homotopy.Smash.PushoutProduct (pushoutProduct, relPairing)
+\import Homotopy.Smash.Suspension (suspSmash, suspSmashRight)
+\import Homotopy.Spectrum.CornerSum
+\import Homotopy.Spectrum.Pairing (descL, descR, signNeg, invIf)
+\import Homotopy.Spectrum.SuspPairing
+\import Homotopy.Spectrum.TowerBoundary (CoverCorner)
+\import Homotopy.Spectrum.TowerPairing (CoverSquare)
+\import Homotopy.Spectrum.Transfer (transfer)
+\import Homotopy.Spectrum.Triangle (flip)
+\import Homotopy.Suspension
+\import Logic.Unique
+\import Paths
+
+\open ->* (∘*)
+\open SuspLoopEquiv (toSusp)
+
+-- | The Leibniz identity for the boundary of a cover-square pairing, closures X3.3: with comparisons into delooped
+--   targets satisfying the Puppe squares, the boundary of the product is $(-1)^{s_M}$ times the product with the boundary
+--   of the first factor plus the product with the boundary of the second factor.
+\func cover-leibniz.{u} (Q : CoverSquare.{u}) {cD : Int} (E : CoverCorner.{u} Q cD)
+                        {U V TK C1 T0 T1 T2 A1 B1 : Pointed.{u}}
+                        (kU : Cof.pointed Q.f ->* U) (kV : Cof.pointed Q.g ->* V) (kT : Cof.pointed Q.h ->* TK) (kL : Cof.pointed E.j ->* T0)
+                        (wp : Smash.{u} U V ->* TK) (wpL : Smash.{u} (Cover.{u} Q.cA Q.X0) V ->* T0) (wpR : Smash.{u} U (Cover.{u} Q.cB Q.Y0) ->* T0)
+                        (wpL1 : Smash.{u} A1 V ->* T1) (wpR1 : Smash.{u} U B1 ->* T1)
+                        (IK : TK ->* C1) (JT : C1 ->* T1) (IU : U ->* A1) (IV : V ->* B1)
+                        (eA : PointedEquiv (Cover.{u} Q.cA Q.X0) (Loop A1)) (eB : PointedEquiv (Cover.{u} Q.cB Q.Y0) (Loop B1))
+                        (eC : PointedEquiv (Cover.{u} Q.cC Q.Z0) (Loop C1)) (eT : PointedEquiv T0 (Loop T1)) (eT1 : PointedEquiv T1 (Loop T2))
+                        (sN sM : Bool)
+                        (hK : wp ∘* Smash.map.{u} kU kV = kT ∘* CoverSquare.pair.{u} Q)
+                        (puK : IK ∘* kT = toSusp (flipE (sN xor sM) eC).map ∘* Cof.quotient Q.h)
+                        (puU : IU ∘* kU = toSusp (flipE sN eA).map ∘* Cof.quotient Q.f)
+                        (puV : IV ∘* kV = toSusp (flipE sM eB).map ∘* Cof.quotient Q.g)
+                        (lL : wpL = descL.{u} eA eT wpL1) (lR : signNeg eT sN wpR = descR.{u} eB eT wpR1)
+                        (cL : wpL ∘* Smash.map.{u} (->*.id {Cover.{u} Q.cA Q.X0}) kV = kL ∘* CoverCorner.stageL.{u} E)
+                        (cR : wpR ∘* Smash.map.{u} kU (->*.id {Cover.{u} Q.cB Q.Y0}) = kL ∘* CoverCorner.stageR.{u} E)
+                        (sqJ : eT.map ∘* (kL ∘* Cof.inc E.j) = Loop-Func JT ∘* eC.map)
+                        (cAB : Contr (Smash.{u} (Cover.{u} Q.cA Q.X0) (Cover.{u} Q.cB Q.Y0) ->* T0))
+                        (eqL : IsEquiv (\lam (F : Smash.{u} U V ->* T1) => F ∘* Smash.map.{u} kU (->*.id {V})))
+                        (eqR : IsEquiv (\lam (F : Smash.{u} (Cof.pointed Q.f) V ->* T1) => F ∘* Smash.map.{u} (->*.id {Cof.pointed Q.f}) kV))
+                        (mn : pushoutLeft.Main.{u} {Cover.{u} Q.cA Q.X0} {Cover.{u} Q.cX Q.X0} {Cover.{u} Q.cB Q.Y0} {Cover.{u} Q.cY Q.Y0} Q.f Q.g)
+  : JT ∘* (IK ∘* wp) = deloopAdd* eT1 (signNeg eT1 sM (wpL1 ∘* Smash.map.{u} IU (->*.id {V}))) (wpR1 ∘* Smash.map.{u} (->*.id {U}) IV)
+  => transfer.unique.{u} kU kV eqL eqR
+       (row0-gen {Smash.{u} (Cof.pointed Q.f) (Cof.pointed Q.g)} {Smash.{u} U V} {TK} {C1} {T1} {Cof.pointed Q.h} {Cover.{u} Q.cC Q.Z0} {totQ.{u} Q}
+                 {Cof.pointed (gapQ.{u} Q)} {Smash.map.{u} kU kV} {wp} {IK} {JT} {kT ∘* CoverSquare.pair.{u} Q} {kT} {CoverSquare.pair.{u} Q}
+                 {Cof.quotient Q.h} {(flipE (sN xor sM) eC).map} {mP.{u} Q} {Cof.quotient (gapQ.{u} Q)} {invMap (ppQ.{u} Q)} hK idp puK (bdQ.{u} Q)
+        *> pmap (`∘* wQ.{u} Q)
+                (pmap toSusp (core.{u} Q E kL JT eC eT eT1 sN sM sqJ cAB)
+                 *> inv (toSusp-add eT1 (flip sM T1 ∘* GL.{u} Q E kL eT sN) (GR.{u} Q E kL eT sN sM))
+                 *> pmap (\lam z => deloopAdd* eT1 z (toSusp (GR.{u} Q E kL eT sN sM))) (inv (toSusp-sign eT1 sM (GL.{u} Q E kL eT sN))))
+        *> add-pre eT1 (signNeg eT1 sM (toSusp (GL.{u} Q E kL eT sN))) (toSusp (GR.{u} Q E kL eT sN sM)) (wQ.{u} Q)
+        *> pmap2 (deloopAdd* eT1)
+                 (sign-pre eT1 sM (toSusp (GL.{u} Q E kL eT sN)) (wQ.{u} Q)
+                  *> pmap (signNeg eT1 sM)
+                          (inv (rowL-gen.{u} kU kV IU eA sN (Cof.quotient Q.f) wpL1 wpL eT (kL ∘* CoverCorner.stageL.{u} E) (cLQ.{u} Q)
+                                         (Cof.quotient (gapQ.{u} Q)) (ppQ.{u} Q).map (invMap (ppQ.{u} Q)) (PointedEquiv.inverse-sec (ppQ.{u} Q))
+                                         puU lL cL (leftQ.{u} Q mn)))
+                  *> inv (sign-pre eT1 sM (wpL1 ∘* Smash.map.{u} IU (->*.id {V})) (Smash.map.{u} kU kV)))
+                 (inv (rowR-gen.{u} kU kV IV eB sN sM (Cof.quotient Q.g) wpR1 wpR eT eT1 (kL ∘* CoverCorner.stageR.{u} E) (cRQ.{u} Q)
+                                    (Cof.quotient (gapQ.{u} Q)) (ppQ.{u} Q).map (invMap (ppQ.{u} Q)) (PointedEquiv.inverse-sec (ppQ.{u} Q))
+                                    puV lR cR (rightQ.{u} Q)))
+        *> inv (add-pre eT1 (signNeg eT1 sM (wpL1 ∘* Smash.map.{u} IU (->*.id {V}))) (wpR1 ∘* Smash.map.{u} (->*.id {U}) IV) (Smash.map.{u} kU kV)))
+  \where {
+    \func GL.{u} (Q : CoverSquare.{u}) {cD : Int} (E : CoverCorner.{u} Q cD) {T0 T1 : Pointed.{u}} (kL : Cof.pointed E.j ->* T0)
+                 (eT : PointedEquiv T0 (Loop T1)) (sN : Bool) : totQ.{u} Q ->* Loop T1
+      => (eT.map ∘* signNeg eT sN (kL ∘* CoverCorner.stageL.{u} E)) ∘* cLQ.{u} Q
+
+    \func GR.{u} (Q : CoverSquare.{u}) {cD : Int} (E : CoverCorner.{u} Q cD) {T0 T1 : Pointed.{u}} (kL : Cof.pointed E.j ->* T0)
+                 (eT : PointedEquiv T0 (Loop T1)) (sN sM : Bool) : totQ.{u} Q ->* Loop T1
+      => (eT.map ∘* signNeg eT sM (signNeg eT sN (kL ∘* CoverCorner.stageR.{u} E))) ∘* cRQ.{u} Q
+
+    -- | Pointwise comparison of the adjoints of the three boundary terms.
+    \func core.{u} (Q : CoverSquare.{u}) {cD : Int} (E : CoverCorner.{u} Q cD) {C1 T0 T1 T2 : Pointed.{u}} (kL : Cof.pointed E.j ->* T0)
+                   (JT : C1 ->* T1) (eC : PointedEquiv (Cover.{u} Q.cC Q.Z0) (Loop C1)) (eT : PointedEquiv T0 (Loop T1)) (eT1 : PointedEquiv T1 (Loop T2))
+                   (sN sM : Bool) (sqJ : eT.map ∘* (kL ∘* Cof.inc E.j) = Loop-Func JT ∘* eC.map)
+                   (cAB : Contr (Smash.{u} (Cover.{u} Q.cA Q.X0) (Cover.{u} Q.cB Q.Y0) ->* T0))
+      : Loop-Func JT ∘* ((flipE (sN xor sM) eC).map ∘* mP.{u} Q)
+        = pointwiseConcat (flip sM T1 ∘* GL.{u} Q E kL eT sN) (GR.{u} Q E kL eT sN sM)
+      => loopExt \lam z =>
+           flip.natural (sN xor sM) JT (eC.map.1 ((mP.{u} Q).1 z))
+           *> pmap (flip (sN xor sM) T1).1
+                   (inv (->*.happly sqJ ((mP.{u} Q).1 z))
+                    *> pmap eT.map.1 (->*.happly (sumQ.{u} Q E eT kL cAB) z)
+                    *> deloopAdd.map eT _ _)
+           *> split eT1 sN sM _ _
+           *> inv (pmap2 (*>) (pmap (flip sM T1).1 (signNeg.eval eT sN (kL ∘* CoverCorner.stageL.{u} E) ((cLQ.{u} Q).1 z)))
+                              (signNeg.eval eT sM (signNeg eT sN (kL ∘* CoverCorner.stageR.{u} E)) ((cRQ.{u} Q).1 z)
+                               *> pmap (invIf sM) (signNeg.eval eT sN (kL ∘* CoverCorner.stageR.{u} E) ((cRQ.{u} Q).1 z))))
+
+    \func split {W W' : Pointed} (e : PointedEquiv W (Loop W')) (t s : Bool) (x y : Loop W)
+      : (flip (t xor s) W).1 (x *> y) = (flip s W).1 (invIf t x) *> invIf s (invIf t y) \elim t, s
+      | false, false => idp
+      | false, true => *>_inv-comm x y *> deloopAdd.loop-comm e (inv y) (inv x)
+      | true, false => *>_inv-comm x y *> deloopAdd.loop-comm e (inv y) (inv x)
+      | true, true => inv (pmap2 (*>) (inv_inv x) (inv_inv y))
+
+    \func row0-gen {DUV UV TK C1 T1 CH CK Pt CG : Pointed} {K : DUV ->* UV} {wp : UV ->* TK} {IK : TK ->* C1} {JT : C1 ->* T1} {push : DUV ->* TK}
+                   {kT : CH ->* TK} {pair : DUV ->* CH} {dh : CH ->* Susp.pointed CK} {fdS : CK ->* Loop C1} {md : Pt ->* CK}
+                   {dt : CG ->* Susp.pointed Pt} {ipp : DUV ->* CG}
+                   (cu : wp ∘* K = push) (pe : push = kT ∘* pair) (pu : IK ∘* kT = toSusp fdS ∘* dh) (bd : dh ∘* pair = (Susp-Func md ∘* dt) ∘* ipp)
+      : (JT ∘* (IK ∘* wp)) ∘* K = toSusp (Loop-Func JT ∘* (fdS ∘* md)) ∘* (dt ∘* ipp)
+      => inv (->*.compose-assoc JT (IK ∘* wp) K)
+         *> pmap (JT ∘*) (inv (->*.compose-assoc IK wp K) *> pmap (IK ∘*) (cu *> pe) *> ->*.compose-assoc IK kT pair
+                          *> pmap (`∘* pair) pu *> inv (->*.compose-assoc (toSusp fdS) dh pair) *> pmap (toSusp fdS ∘*) bd
+                          *> pmap (toSusp fdS ∘*) (inv (->*.compose-assoc (Susp-Func md) dt ipp))
+                          *> ->*.compose-assoc (toSusp fdS) (Susp-Func md) (dt ∘* ipp)
+                          *> pmap (`∘* (dt ∘* ipp)) (inv (SuspLoopEquiv.toSusp.pre fdS md)))
+         *> ->*.compose-assoc JT (toSusp (fdS ∘* md)) (dt ∘* ipp)
+         *> pmap (`∘* (dt ∘* ipp)) (SuspLoopEquiv.toSusp.post JT (fdS ∘* md))
+
+    \func rowL-gen.{u} {DF DG U V A A1 T0 T1 CG Pt : Pointed.{u}} (kU : DF ->* U) (kV : DG ->* V) (IU : U ->* A1) (eA : PointedEquiv A (Loop A1))
+                       (s : Bool) (dF : DF ->* Susp.pointed A) (wpL1 : Smash.{u} A1 V ->* T1) (wpL : Smash.{u} A V ->* T0)
+                       (eT : PointedEquiv T0 (Loop T1)) (kLs : Smash.{u} A DG ->* T0) (cL : Pt ->* Smash.{u} A DG) (dt : CG ->* Susp.pointed Pt)
+                       (pm : CG ->* Smash.{u} DF DG) (ip : Smash.{u} DF DG ->* CG) (sec : pm ∘* ip = ->*.id)
+                       (puU : IU ∘* kU = toSusp (flipE s eA).map ∘* dF) (lL : wpL = descL.{u} eA eT wpL1)
+                       (cnt : wpL ∘* Smash.map.{u} (->*.id {A}) kV = kLs)
+                       (lft : Susp-Func cL ∘* dt = ((suspSmash.{u} A DG).map ∘* Smash.map.{u} dF (->*.id {DG})) ∘* pm)
+      : (wpL1 ∘* Smash.map.{u} IU (->*.id {V})) ∘* Smash.map.{u} kU kV = toSusp ((eT.map ∘* signNeg eT s kLs) ∘* cL) ∘* (dt ∘* ip)
+      => inv (->*.compose-assoc wpL1 (Smash.map.{u} IU (->*.id {V})) (Smash.map.{u} kU kV))
+         *> pmap (wpL1 ∘*) (inv (Smash.map.comp.{u} kU IU kV (->*.id {V})))
+         *> pmap (\lam a => wpL1 ∘* Smash.map.{u} a (->*.id {V} ∘* kV)) puU
+         *> pmap (wpL1 ∘*) (Smash.map.comp.{u} dF (toSusp (flipE s eA).map) kV (->*.id {V}))
+         *> ->*.compose-assoc wpL1 (Smash.map.{u} (toSusp (flipE s eA).map) (->*.id {V})) (Smash.map.{u} dF kV)
+         *> pmap (`∘* Smash.map.{u} dF kV)
+                 (susp-left.{u} (flipE s eA) eT wpL1
+                  *> pmap (\lam H => (toSusp eT.map ∘* Susp-Func H) ∘* (suspSmash.{u} A V).map) (descL-flip.{u} s eA eT wpL1 *> pmap (signNeg eT s) (inv lL)))
+         *> tailL.{u} (toSusp eT.map) (signNeg eT s wpL) kV dF cL dt pm ip sec
+                      (sign-pre eT s wpL (Smash.map.{u} (->*.id {A}) kV) *> pmap (signNeg eT s) cnt) lft
+         *> pmap (`∘* (dt ∘* ip)) (pmap (`∘* Susp-Func cL) (inv (SuspLoopEquiv.toSusp.pre eT.map (signNeg eT s kLs)))
+                                   *> inv (SuspLoopEquiv.toSusp.pre (eT.map ∘* signNeg eT s kLs) cL))
+
+    \func tailL.{u} {DF DG V A T0 T1 CG Pt : Pointed.{u}} (tS : Susp.pointed T0 ->* T1) (H : Smash.{u} A V ->* T0) (kV : DG ->* V)
+                    (dF : DF ->* Susp.pointed A) (cL : Pt ->* Smash.{u} A DG) (dt : CG ->* Susp.pointed Pt)
+                    (pm : CG ->* Smash.{u} DF DG) (ip : Smash.{u} DF DG ->* CG) (sec : pm ∘* ip = ->*.id) {Hk : Smash.{u} A DG ->* T0}
+                    (hk : H ∘* Smash.map.{u} (->*.id {A}) kV = Hk)
+                    (lft : Susp-Func cL ∘* dt = ((suspSmash.{u} A DG).map ∘* Smash.map.{u} dF (->*.id {DG})) ∘* pm)
+      : ((tS ∘* Susp-Func H) ∘* (suspSmash.{u} A V).map) ∘* Smash.map.{u} dF kV = ((tS ∘* Susp-Func Hk) ∘* Susp-Func cL) ∘* (dt ∘* ip)
+      => pmap (((tS ∘* Susp-Func H) ∘* (suspSmash.{u} A V).map) ∘*)
+              (pmap2 Smash.map.{u} (inv (pmap (`∘* dF) Susp-Func.id *> id-left dF)) (inv (->*.compose-id kV))
+               *> Smash.map.comp.{u} dF (Susp-Func (->*.id {A})) (->*.id {DG}) kV)
+         *> inv (->*.compose-assoc (tS ∘* Susp-Func H) (suspSmash.{u} A V).map (Smash.map.{u} (Susp-Func (->*.id {A})) kV ∘* Smash.map.{u} dF (->*.id {DG})))
+         *> pmap ((tS ∘* Susp-Func H) ∘*)
+                 (->*.compose-assoc (suspSmash.{u} A V).map (Smash.map.{u} (Susp-Func (->*.id {A})) kV) (Smash.map.{u} dF (->*.id {DG}))
+                  *> pmap (`∘* Smash.map.{u} dF (->*.id {DG})) (suspSmash.natural.{u} (->*.id {A}) kV)
+                  *> inv (->*.compose-assoc (Susp-Func (Smash.map.{u} (->*.id {A}) kV)) (suspSmash.{u} A DG).map (Smash.map.{u} dF (->*.id {DG})))
+                  *> pmap (Susp-Func (Smash.map.{u} (->*.id {A}) kV) ∘*)
+                          (cancel-sec {Smash.{u} DF DG} {CG} {Susp.pointed (Smash.{u} A DG)} {(suspSmash.{u} A DG).map ∘* Smash.map.{u} dF (->*.id {DG})}
+                                      {pm} {ip} {Susp-Func cL ∘* dt} lft sec))
+         *> ->*.compose-assoc (tS ∘* Susp-Func H) (Susp-Func (Smash.map.{u} (->*.id {A}) kV)) ((Susp-Func cL ∘* dt) ∘* ip)
+         *> pmap (`∘* ((Susp-Func cL ∘* dt) ∘* ip))
+                 (inv (->*.compose-assoc tS (Susp-Func H) (Susp-Func (Smash.map.{u} (->*.id {A}) kV)))
+                  *> pmap (tS ∘*) (inv (Susp-Func.comp H (Smash.map.{u} (->*.id {A}) kV)) *> pmap Susp-Func hk))
+         *> pmap ((tS ∘* Susp-Func Hk) ∘*) (inv (->*.compose-assoc (Susp-Func cL) dt ip))
+         *> ->*.compose-assoc (tS ∘* Susp-Func Hk) (Susp-Func cL) (dt ∘* ip)
+
+    -- | $\alpha (\partial \wedge 1) = \Sigma c\, \partial_t\, \pi^{-1}$ from the collapsed Puppe formula.
+    \func cancel-sec {X Y Z : Pointed} {L : X ->* Z} {pm : Y ->* X} {ip : X ->* Y} {a : Y ->* Z} (lft : a = L ∘* pm) (sec : pm ∘* ip = ->*.id)
+      : L = a ∘* ip
+      => inv (->*.compose-id L) *> pmap (L ∘*) (inv sec) *> ->*.compose-assoc L pm ip *> pmap (`∘* ip) (inv lft)
+
+    \func rowR-gen.{u} {DF DG U V B B1 T0 T1 T2 CG Pt : Pointed.{u}} (kU : DF ->* U) (kV : DG ->* V) (IV : V ->* B1) (eB : PointedEquiv B (Loop B1))
+                       (sN sM : Bool) (dG : DG ->* Susp.pointed B) (wpR1 : Smash.{u} U B1 ->* T1) (wpR : Smash.{u} U B ->* T0)
+                       (eT : PointedEquiv T0 (Loop T1)) (eT1 : PointedEquiv T1 (Loop T2)) (kLs : Smash.{u} DF B ->* T0) (cR : Pt ->* Smash.{u} DF B)
+                       (dt : CG ->* Susp.pointed Pt) (pm : CG ->* Smash.{u} DF DG) (ip : Smash.{u} DF DG ->* CG) (sec : pm ∘* ip = ->*.id)
+                       (puV : IV ∘* kV = toSusp (flipE sM eB).map ∘* dG) (lR : signNeg eT sN wpR = descR.{u} eB eT wpR1)
+                       (cnt : wpR ∘* Smash.map.{u} kU (->*.id {B}) = kLs)
+                       (rgt : Susp-Func cR ∘* dt = ((suspSmashRight.{u} DF B).map ∘* Smash.map.{u} (->*.id {DF}) dG) ∘* pm)
+      : (wpR1 ∘* Smash.map.{u} (->*.id {U}) IV) ∘* Smash.map.{u} kU kV
+        = toSusp ((eT.map ∘* signNeg eT sM (signNeg eT sN kLs)) ∘* cR) ∘* (dt ∘* ip)
+      => inv (->*.compose-assoc wpR1 (Smash.map.{u} (->*.id {U}) IV) (Smash.map.{u} kU kV))
+         *> pmap (wpR1 ∘*) (inv (Smash.map.comp.{u} kU (->*.id {U}) kV IV))
+         *> pmap (\lam a => wpR1 ∘* Smash.map.{u} (->*.id {U} ∘* kU) a) puV
+         *> pmap (wpR1 ∘*) (Smash.map.comp.{u} kU (->*.id {U}) dG (toSusp (flipE sM eB).map))
+         *> ->*.compose-assoc wpR1 (Smash.map.{u} (->*.id {U}) (toSusp (flipE sM eB).map)) (Smash.map.{u} kU dG)
+         *> pmap (`∘* Smash.map.{u} kU dG)
+                 (susp-right.{u} (flipE sM eB) eT eT1 wpR1
+                  *> pmap (\lam H => (toSusp eT.map ∘* Susp-Func H) ∘* (suspSmashRight.{u} U B).map)
+                          (descR-flip.{u} sM eB eT wpR1 *> pmap (signNeg eT sM) (inv lR)))
+         *> tailR.{u} (toSusp eT.map) (signNeg eT sM (signNeg eT sN wpR)) kU dG cR dt pm ip sec
+                      (sign-pre eT sM (signNeg eT sN wpR) (Smash.map.{u} kU (->*.id {B}))
+                       *> pmap (signNeg eT sM) (sign-pre eT sN wpR (Smash.map.{u} kU (->*.id {B})) *> pmap (signNeg eT sN) cnt)) rgt
+         *> pmap (`∘* (dt ∘* ip)) (pmap (`∘* Susp-Func cR) (inv (SuspLoopEquiv.toSusp.pre eT.map (signNeg eT sM (signNeg eT sN kLs))))
+                                   *> inv (SuspLoopEquiv.toSusp.pre (eT.map ∘* signNeg eT sM (signNeg eT sN kLs)) cR))
+
+    \func tailR.{u} {DF DG U B T0 T1 CG Pt : Pointed.{u}} (tS : Susp.pointed T0 ->* T1) (H : Smash.{u} U B ->* T0) (kU : DF ->* U)
+                    (dG : DG ->* Susp.pointed B) (cR : Pt ->* Smash.{u} DF B) (dt : CG ->* Susp.pointed Pt)
+                    (pm : CG ->* Smash.{u} DF DG) (ip : Smash.{u} DF DG ->* CG) (sec : pm ∘* ip = ->*.id) {Hk : Smash.{u} DF B ->* T0}
+                    (hk : H ∘* Smash.map.{u} kU (->*.id {B}) = Hk)
+                    (rgt : Susp-Func cR ∘* dt = ((suspSmashRight.{u} DF B).map ∘* Smash.map.{u} (->*.id {DF}) dG) ∘* pm)
+      : ((tS ∘* Susp-Func H) ∘* (suspSmashRight.{u} U B).map) ∘* Smash.map.{u} kU dG = ((tS ∘* Susp-Func Hk) ∘* Susp-Func cR) ∘* (dt ∘* ip)
+      => pmap (((tS ∘* Susp-Func H) ∘* (suspSmashRight.{u} U B).map) ∘*)
+              (pmap2 Smash.map.{u} (inv (->*.compose-id kU)) (inv (pmap (`∘* dG) Susp-Func.id *> id-left dG))
+               *> Smash.map.comp.{u} (->*.id {DF}) kU dG (Susp-Func (->*.id {B})))
+         *> inv (->*.compose-assoc (tS ∘* Susp-Func H) (suspSmashRight.{u} U B).map (Smash.map.{u} kU (Susp-Func (->*.id {B})) ∘* Smash.map.{u} (->*.id {DF}) dG))
+         *> pmap ((tS ∘* Susp-Func H) ∘*)
+                 (->*.compose-assoc (suspSmashRight.{u} U B).map (Smash.map.{u} kU (Susp-Func (->*.id {B}))) (Smash.map.{u} (->*.id {DF}) dG)
+                  *> pmap (`∘* Smash.map.{u} (->*.id {DF}) dG) (suspSmashRight.natural.{u} kU (->*.id {B}))
+                  *> inv (->*.compose-assoc (Susp-Func (Smash.map.{u} kU (->*.id {B}))) (suspSmashRight.{u} DF B).map (Smash.map.{u} (->*.id {DF}) dG))
+                  *> pmap (Susp-Func (Smash.map.{u} kU (->*.id {B})) ∘*)
+                          (cancel-sec {Smash.{u} DF DG} {CG} {Susp.pointed (Smash.{u} DF B)} {(suspSmashRight.{u} DF B).map ∘* Smash.map.{u} (->*.id {DF}) dG}
+                                      {pm} {ip} {Susp-Func cR ∘* dt} rgt sec))
+         *> ->*.compose-assoc (tS ∘* Susp-Func H) (Susp-Func (Smash.map.{u} kU (->*.id {B}))) ((Susp-Func cR ∘* dt) ∘* ip)
+         *> pmap (`∘* ((Susp-Func cR ∘* dt) ∘* ip))
+                 (inv (->*.compose-assoc tS (Susp-Func H) (Susp-Func (Smash.map.{u} kU (->*.id {B}))))
+                  *> pmap (tS ∘*) (inv (Susp-Func.comp H (Smash.map.{u} kU (->*.id {B}))) *> pmap Susp-Func hk))
+         *> pmap ((tS ∘* Susp-Func Hk) ∘*) (inv (->*.compose-assoc (Susp-Func cR) dt ip))
+         *> ->*.compose-assoc (tS ∘* Susp-Func Hk) (Susp-Func cR) (dt ∘* ip)
+
+    \func totQ.{u} (Q : CoverSquare.{u}) : Pointed.{u}
+      => pushoutProduct.total.{u} {Cover.{u} Q.cA Q.X0} {Cover.{u} Q.cX Q.X0} {Cover.{u} Q.cB Q.Y0} {Cover.{u} Q.cY Q.Y0} Q.f Q.g
+
+    \func gapQ.{u} (Q : CoverSquare.{u}) : totQ.{u} Q ->* Smash.{u} (Cover.{u} Q.cX Q.X0) (Cover.{u} Q.cY Q.Y0)
+      => pushoutProduct.gap.{u} {Cover.{u} Q.cA Q.X0} {Cover.{u} Q.cX Q.X0} {Cover.{u} Q.cB Q.Y0} {Cover.{u} Q.cY Q.Y0} Q.f Q.g
+
+    \func ppQ.{u} (Q : CoverSquare.{u}) : PointedEquiv (Cof.pointed (gapQ.{u} Q)) (Smash.{u} (Cof.pointed Q.f) (Cof.pointed Q.g))
+      => pushoutProduct.{u} {Cover.{u} Q.cA Q.X0} {Cover.{u} Q.cX Q.X0} {Cover.{u} Q.cB Q.Y0} {Cover.{u} Q.cY Q.Y0} Q.f Q.g
+
+    \func invMap {X Y : Pointed} (e : PointedEquiv X Y) : Y ->* X => (PointedEquiv.inverse e).map
+
+    -- | The Puppe map of the gap after the inverse of the pushout-product equivalence.
+    \func wQ.{u} (Q : CoverSquare.{u}) : Smash.{u} (Cof.pointed Q.f) (Cof.pointed Q.g) ->* Susp.pointed (totQ.{u} Q)
+      => ->*.compose {Smash.{u} (Cof.pointed Q.f) (Cof.pointed Q.g)} {Cof.pointed (gapQ.{u} Q)} {Susp.pointed (totQ.{u} Q)}
+                     (Cof.quotient (gapQ.{u} Q)) (invMap (ppQ.{u} Q))
+
+    -- | The pairing on the corner of the square.
+    \func mP.{u} (Q : CoverSquare.{u}) : totQ.{u} Q ->* Cover.{u} Q.cC Q.Z0
+      => relPairing.m.{u} {Cover.{u} Q.cA Q.X0} {Cover.{u} Q.cX Q.X0} {Cover.{u} Q.cB Q.Y0} {Cover.{u} Q.cY Q.Y0} {Cover.{u} Q.cC Q.Z0} {Cover.{u} Q.cZ Q.Z0}
+                          {Q.f} {Q.g} {CoverSquare.mu.{u} Q} {Q.h} (CoverSquare.data.{u} Q)
+
+    \func cLQ.{u} (Q : CoverSquare.{u}) : totQ.{u} Q ->* Smash.{u} (Cover.{u} Q.cA Q.X0) (Cof.pointed Q.g)
+      => pushoutLeft.collapse.{u} {Cover.{u} Q.cA Q.X0} {Cover.{u} Q.cX Q.X0} {Cover.{u} Q.cB Q.Y0} {Cover.{u} Q.cY Q.Y0} Q.f Q.g
+
+    \func cRQ.{u} (Q : CoverSquare.{u}) : totQ.{u} Q ->* Smash.{u} (Cof.pointed Q.f) (Cover.{u} Q.cB Q.Y0)
+      => pushoutProduct.collapse.{u} {Cover.{u} Q.cA Q.X0} {Cover.{u} Q.cX Q.X0} {Cover.{u} Q.cB Q.Y0} {Cover.{u} Q.cY Q.Y0} Q.f Q.g
+
+    \func bdQ.{u} (Q : CoverSquare.{u})
+      : ->*.compose {Smash.{u} (Cof.pointed Q.f) (Cof.pointed Q.g)} {Cof.pointed Q.h} {Susp.pointed (Cover.{u} Q.cC Q.Z0)} (Cof.quotient Q.h) (CoverSquare.pair.{u} Q)
+        = ->*.compose {Smash.{u} (Cof.pointed Q.f) (Cof.pointed Q.g)} {Cof.pointed (gapQ.{u} Q)} {Susp.pointed (Cover.{u} Q.cC Q.Z0)}
+                      (->*.compose {Cof.pointed (gapQ.{u} Q)} {Susp.pointed (totQ.{u} Q)} {Susp.pointed (Cover.{u} Q.cC Q.Z0)}
+                                   (Susp-Func (mP.{u} Q)) (Cof.quotient (gapQ.{u} Q)))
+                      (invMap (ppQ.{u} Q))
+      => relPairing.boundary.{u} {Cover.{u} Q.cA Q.X0} {Cover.{u} Q.cX Q.X0} {Cover.{u} Q.cB Q.Y0} {Cover.{u} Q.cY Q.Y0} {Cover.{u} Q.cC Q.Z0} {Cover.{u} Q.cZ Q.Z0}
+                                 {Q.f} {Q.g} {CoverSquare.mu.{u} Q} {Q.h} (CoverSquare.data.{u} Q)
+
+    \func leftQ.{u} (Q : CoverSquare.{u}) (mn : pushoutLeft.Main.{u} {Cover.{u} Q.cA Q.X0} {Cover.{u} Q.cX Q.X0} {Cover.{u} Q.cB Q.Y0} {Cover.{u} Q.cY Q.Y0} Q.f Q.g)
+      : ->*.compose {Cof.pointed (gapQ.{u} Q)} {Susp.pointed (totQ.{u} Q)} {Susp.pointed (Smash.{u} (Cover.{u} Q.cA Q.X0) (Cof.pointed Q.g))}
+                    (Susp-Func (cLQ.{u} Q)) (Cof.quotient (gapQ.{u} Q))
+        = ->*.compose {Cof.pointed (gapQ.{u} Q)} {Smash.{u} (Cof.pointed Q.f) (Cof.pointed Q.g)} {Susp.pointed (Smash.{u} (Cover.{u} Q.cA Q.X0) (Cof.pointed Q.g))}
+                      (->*.compose {Smash.{u} (Cof.pointed Q.f) (Cof.pointed Q.g)} {Smash.{u} (Susp.pointed (Cover.{u} Q.cA Q.X0)) (Cof.pointed Q.g)}
+                                   {Susp.pointed (Smash.{u} (Cover.{u} Q.cA Q.X0) (Cof.pointed Q.g))}
+                                   (suspSmash.{u} (Cover.{u} Q.cA Q.X0) (Cof.pointed Q.g)).map
+                                   (Smash.map.{u} (Cof.quotient Q.f) (->*.id {Cof.pointed Q.g})))
+                      (ppQ.{u} Q).map
+      => pushoutLeft.{u} {Cover.{u} Q.cA Q.X0} {Cover.{u} Q.cX Q.X0} {Cover.{u} Q.cB Q.Y0} {Cover.{u} Q.cY Q.Y0} Q.f Q.g mn
+
+    \func rightQ.{u} (Q : CoverSquare.{u})
+      : ->*.compose {Cof.pointed (gapQ.{u} Q)} {Susp.pointed (totQ.{u} Q)} {Susp.pointed (Smash.{u} (Cof.pointed Q.f) (Cover.{u} Q.cB Q.Y0))}
+                    (Susp-Func (cRQ.{u} Q)) (Cof.quotient (gapQ.{u} Q))
+        = ->*.compose {Cof.pointed (gapQ.{u} Q)} {Smash.{u} (Cof.pointed Q.f) (Cof.pointed Q.g)} {Susp.pointed (Smash.{u} (Cof.pointed Q.f) (Cover.{u} Q.cB Q.Y0))}
+                      (->*.compose {Smash.{u} (Cof.pointed Q.f) (Cof.pointed Q.g)} {Smash.{u} (Cof.pointed Q.f) (Susp.pointed (Cover.{u} Q.cB Q.Y0))}
+                                   {Susp.pointed (Smash.{u} (Cof.pointed Q.f) (Cover.{u} Q.cB Q.Y0))}
+                                   (suspSmashRight.{u} (Cof.pointed Q.f) (Cover.{u} Q.cB Q.Y0)).map
+                                   (Smash.map.{u} (->*.id {Cof.pointed Q.f}) (Cof.quotient Q.g)))
+                      (ppQ.{u} Q).map
+      => pushoutProduct.right.{u} {Cover.{u} Q.cA Q.X0} {Cover.{u} Q.cX Q.X0} {Cover.{u} Q.cB Q.Y0} {Cover.{u} Q.cY Q.Y0} Q.f Q.g
+
+    \func sumQ.{u} (Q : CoverSquare.{u}) {cD : Int} (E : CoverCorner.{u} Q cD) {T0 T1 : Pointed.{u}} (eT : PointedEquiv T0 (Loop T1))
+                   (kL : Cof.pointed E.j ->* T0) (cAB : Contr (Smash.{u} (Cover.{u} Q.cA Q.X0) (Cover.{u} Q.cB Q.Y0) ->* T0))
+      : kL ∘* (Cof.inc E.j ∘* mP.{u} Q)
+        = deloopAdd* eT (kL ∘* (CoverCorner.stageL.{u} E ∘* cLQ.{u} Q)) (kL ∘* (CoverCorner.stageR.{u} E ∘* cRQ.{u} Q))
+      => corner-sum.{u} {Cover.{u} Q.cA Q.X0} {Cover.{u} Q.cX Q.X0} {Cover.{u} Q.cB Q.Y0} {Cover.{u} Q.cY Q.Y0} {Cover.{u} Q.cC Q.Z0}
+                        {Cover.{u} cD Q.Z0} {Cover.{u} Q.cZ Q.Z0} {T0} {T1} {Q.f} {Q.g} {CoverSquare.mu.{u} Q} {Q.h} (CoverSquare.data.{u} Q) {E.j}
+                        (CoverCorner.mu0.{u} E) (->*.happly (CoverCorner.face.{u} E)) eT kL cAB
+  }

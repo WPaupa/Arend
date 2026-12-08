@@ -1,0 +1,241 @@
+\import Algebra.Group
+\import Algebra.Group.FreeAbelian (ZFree)
+\import Algebra.Meta
+\import Algebra.Module
+\import Algebra.Module.BilinearMap
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Module.ExactCouple.Product (WindowLeibniz)
+\import Algebra.Monoid
+\import Algebra.Ordered
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Data.Bool
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.Cover
+\import Homotopy.Spectrum.Composite (windowBoundary)
+\import Homotopy.Spectrum.Pages
+\import Homotopy.Spectrum.Pairing (serreCup)
+\import Homotopy.Spectrum.PairingDescent (pairing)
+\import Homotopy.Spectrum.Section
+\import Homotopy.Spectrum.SerreDegree
+\import Homotopy.Spectrum.SerreLayer (dwmul-upper, wdmul-upper)
+\import Homotopy.Spectrum.SerreLeibnizClass (norm-leibniz)
+\import Homotopy.Spectrum.SerreStageIndep (dwmul-indep, wdmul-indep)
+\import Homotopy.Spectrum.Window
+\import Logic
+\import Order.PartialOrder
+\import Paths
+
+\open serreCup (W)
+\open towerCouple (Eg, Dg, le1)
+\open towerWindows (lV, lW)
+\open ZFree (intModule)
+
+-- | The window product on $[a,a+n+1) \times [a',a'+n+1) \to [c,c+n+1)$, $c = a + a'$, in degrees $b + b' = e$.
+\func wmulA.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n : Nat) (a a' b b' : Int) {c e : Int} (pc : a + a' = c) (pe : b + b' = e)
+  : BilinearMap (intModule (SpCoHom.{u} (Window.{u} (W.{u} P R) (lW n a)) b)) (intModule (SpCoHom.{u} (Window.{u} (W.{u} P R) (lW n a')) b'))
+                (intModule (SpCoHom.{u} (Window.{u} (W.{u} P R) (lW n c)) e)) \elim c, pc
+  | _, idp => wmul.{u} P R (lW n a) (lW n a') (lW n (a + a')) (h1 a a' n) (h2 a a' n) b b' e pe
+  \where {
+    \lemma h1 (a a' : Int) (n : Nat) : a + a' + 1 + pos n <= a + (a' + 1 + pos n) => linarith
+
+    \lemma h2 (a a' : Int) (n : Nat) : a + a' + 1 + pos n <= a + 1 + pos n + a' => linarith
+  }
+
+-- | The single-layer product $[a,a+1) \times [a',a'+1) \to [c,c+1)$.
+\func mulA.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (a a' b b' : Int) {c e : Int} (pc : a + a' = c) (pe : b + b' = e)
+  : BilinearMap (Eg.{u} (W.{u} P R) a b) (Eg.{u} (W.{u} P R) a' b') (Eg.{u} (W.{u} P R) c e) \elim c, pc
+  | _, idp => wmul.{u} P R (le1 a) (le1 a') (le1 (a + a')) (k1 a a') (k2 a a') b b' e pe
+  \where {
+    \lemma k1 (a a' : Int) : a + a' + 1 <= a + (a' + 1) => linarith
+
+    \lemma k2 (a a' : Int) : a + a' + 1 <= a + 1 + a' => linarith
+  }
+
+-- | The product of a stage class with a window class, through the degenerate left window $[a,a)$.
+\func dwmulA.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n : Nat) (a a' b b' : Int) {c e : Int} (pc : a + a' = c) (pe : b + b' = e)
+  : BilinearMap (Dg.{u} (W.{u} P R) a b) (intModule (SpCoHom.{u} (Window.{u} (W.{u} P R) (lW n a')) b'))
+                (intModule (SpCoHom.{u} (Window.{u} (W.{u} P R) (lW n c)) e)) \elim c, pc
+  | _, idp => dwmul.{u} P R (lr a) (lW n a') (lr (a + a')) (d1 a a' n) (lr (a + a')) (lW n (a + a')) (d2 a a' n) b b' e pe
+  \where {
+    \lemma lr (x : Int) : x <= x => <=-refl
+
+    \lemma d1 (a a' : Int) (n : Nat) : a + a' <= a + (a' + 1 + pos n) => linarith
+
+    \lemma d2 (a a' : Int) (n : Nat) : a + a' + 1 + pos n <= a + (a' + 1 + pos n) => linarith
+
+    \lemma d3 (a a' : Int) (n : Nat) : a + a' <= a + 1 + pos n + a' => linarith
+
+    \lemma d4 (a a' : Int) (n : Nat) : a + a' + 1 + pos n <= a + 1 + pos n + a' => linarith
+
+    \lemma d5 (a a' : Int) : a + a' <= a + (a' + 1) => linarith
+
+    \lemma d6 (a a' : Int) : a + a' <= a + 1 + a' => linarith
+  }
+
+-- | The product of a window class with a stage class, through the degenerate right window $[a',a')$.
+\func wdmulA.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n : Nat) (a a' b b' : Int) {c e : Int} (pc : a + a' = c) (pe : b + b' = e)
+  : BilinearMap (intModule (SpCoHom.{u} (Window.{u} (W.{u} P R) (lW n a)) b)) (Dg.{u} (W.{u} P R) a' b')
+                (intModule (SpCoHom.{u} (Window.{u} (W.{u} P R) (lW n c)) e)) \elim c, pc
+  | _, idp => wdmul.{u} P R (lW n a) (dwmulA.lr a') (dwmulA.lr (a + a')) (dwmulA.lr (a + a')) (dwmulA.d3 a a' n) (lW n (a + a')) (dwmulA.d4 a a' n) b b' e pe
+
+\lemma rho-dwmulA.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n : Nat) (a a' b b' : Int) {c e : Int} (pc : a + a' = c) (pe : b + b' = e)
+                      (t : SpCoHom.{u} (SpCover.{u} (W.{u} P R) a) b) (s : SpCoHom.{u} (Window.{u} (W.{u} P R) (lW n a')) b')
+  : Window.upper.{u} (W.{u} P R) (le1 c) (lV n c) e (dwmulA.{u} P R n a a' b b' pc pe t s)
+    = mulA.{u} P R a a' b b' pc pe (Window.j.{u} (W.{u} P R) (le1 a) b t) (Window.upper.{u} (W.{u} P R) (le1 a') (lV n a') b' s) \elim c, pc
+  | _, idp => dwmul-upper.{u} P R (dwmulA.lr a) (le1 a') (lV n a') (dwmulA.lr (a + a')) (dwmulA.d1 a a' n) (dwmulA.d5 a a') (dwmulA.lr (a + a'))
+                              (le1 (a + a')) (lV n (a + a')) (dwmulA.d2 a a' n) (mulA.k1 a a') (le1 a) (mulA.k2 a a') b b' e pe t s
+
+\lemma rho-wdmulA.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n : Nat) (a a' b b' : Int) {c e : Int} (pc : a + a' = c) (pe : b + b' = e)
+                      (s : SpCoHom.{u} (Window.{u} (W.{u} P R) (lW n a)) b) (t : SpCoHom.{u} (SpCover.{u} (W.{u} P R) a') b')
+  : Window.upper.{u} (W.{u} P R) (le1 c) (lV n c) e (wdmulA.{u} P R n a a' b b' pc pe s t)
+    = mulA.{u} P R a a' b b' pc pe (Window.upper.{u} (W.{u} P R) (le1 a) (lV n a) b s) (Window.j.{u} (W.{u} P R) (le1 a') b' t) \elim c, pc
+  | _, idp => wdmul-upper.{u} P R (le1 a) (lV n a) (dwmulA.lr a') (dwmulA.lr (a + a')) (dwmulA.lr (a + a')) (dwmulA.d3 a a' n) (dwmulA.d6 a a')
+                              (le1 (a + a')) (lV n (a + a')) (dwmulA.d4 a a' n) (mulA.k2 a a') (le1 a') (mulA.k1 a a') b b' e pe s t
+
+\lemma rho-wmulA.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n : Nat) (a a' b b' : Int) {c e : Int} (pc : a + a' = c) (pe : b + b' = e)
+                     (s : SpCoHom.{u} (Window.{u} (W.{u} P R) (lW n a)) b) (t : SpCoHom.{u} (Window.{u} (W.{u} P R) (lW n a')) b')
+  : Window.upper.{u} (W.{u} P R) (le1 c) (lV n c) e (wmulA.{u} P R n a a' b b' pc pe s t)
+    = mulA.{u} P R a a' b b' pc pe (Window.upper.{u} (W.{u} P R) (le1 a) (lV n a) b s) (Window.upper.{u} (W.{u} P R) (le1 a') (lV n a') b' t) \elim c, pc
+  | _, idp => wmul-upper.{u} P R (le1 a) (lV n a) (le1 a') (lV n a') (le1 (a + a')) (lV n (a + a'))
+                             (wmulA.h1 a a' n) (wmulA.h2 a a' n) (mulA.k1 a a') (mulA.k2 a a') b b' e pe s t
+
+\lemma dwmulA-eval.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n : Nat) (a a' b b' : Int) {c e : Int} (pc : a + a' = c) (pe : b + b' = e)
+                       (lc' : a + a' <= c) (h1' : c <= a + (a' + 1 + pos n)) (h2' : c <= a + a') (hd' : c + 1 + pos n <= a + (a' + 1 + pos n))
+                       (x : SpCoHom.{u} (SpCover.{u} (W.{u} P R) a) b) (y : SpCoHom.{u} (Window.{u} (W.{u} P R) (lW n a')) b')
+  : dwmulA.{u} P R n a a' b b' pc pe x y = dwmul.{u} P R (dwmulA.lr a) (lW n a') lc' h1' h2' (lW n c) hd' b b' e pe x y \elim c, pc
+  | _, idp => \let T => \Sigma (a + a' <= a + a') (a + a' <= a + (a' + 1 + pos n)) (a + a' <= a + a') (a + a' + 1 + pos n <= a + (a' + 1 + pos n))
+              \in pmap (\lam (t : T) => dwmul.{u} P R (dwmulA.lr a) (lW n a') t.1 t.2 t.3 (lW n (a + a')) t.4 b b' e pe x y)
+                       (prop-pi {T} {(dwmulA.lr (a + a'), dwmulA.d1 a a' n, dwmulA.lr (a + a'), dwmulA.d2 a a' n)} {(lc', h1', h2', hd')})
+
+\lemma wdmulA-eval.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n : Nat) (a a' b b' : Int) {c e : Int} (pc : a + a' = c) (pe : b + b' = e)
+                       (lc' : a + a' <= c) (h1' : c <= a + a') (h2' : c <= a + 1 + pos n + a') (hd' : c + 1 + pos n <= a + 1 + pos n + a')
+                       (x : SpCoHom.{u} (Window.{u} (W.{u} P R) (lW n a)) b) (y : SpCoHom.{u} (SpCover.{u} (W.{u} P R) a') b')
+  : wdmulA.{u} P R n a a' b b' pc pe x y = wdmul.{u} P R (lW n a) (dwmulA.lr a') lc' h1' h2' (lW n c) hd' b b' e pe x y \elim c, pc
+  | _, idp => \let T => \Sigma (a + a' <= a + a') (a + a' <= a + a') (a + a' <= a + 1 + pos n + a') (a + a' + 1 + pos n <= a + 1 + pos n + a')
+              \in pmap (\lam (t : T) => wdmul.{u} P R (lW n a) (dwmulA.lr a') t.1 t.2 t.3 (lW n (a + a')) t.4 b b' e pe x y)
+                       (prop-pi {T} {(dwmulA.lr (a + a'), dwmulA.lr (a + a'), dwmulA.d3 a a' n, dwmulA.d4 a a' n)} {(lc', h1', h2', hd')})
+
+-- | $(-1)^{\mathrm{odd}\,s}$.
+\func sgnI (s : Bool) : Int \elim s
+  | false => 1
+  | true => neg 1
+
+\lemma sgn-act (s : Bool) {G : AbGroup} (v : G) : (*c) {intModule G} (sgnI s) v = windowBoundary.sign s G v \elim s
+  | false => LModule.ide_*c {intModule G}
+  | true => LModule.neg_ide_*c {intModule G}
+
+-- | The Leibniz identity of the window products of length $n+1$ in tower coordinates, closures X3.4.
+\lemma leib-core.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n : Nat) (a a' b b' : Int)
+                     (s : SpCoHom.{u} (Window.{u} (W.{u} P R) (lW n a)) b) (t : SpCoHom.{u} (Window.{u} (W.{u} P R) (lW n a')) b')
+  : Window.j.{u} (W.{u} P R) (lW n (a + a' + 1 + pos n)) (isuc (b + b'))
+      (Window.kappa.{u} (W.{u} P R) (lW n (a + a')) (b + b') (wmulA.{u} P R n a a' b b' idp idp s t))
+    = (+) {SpCoHom.{u} (Window.{u} (W.{u} P R) (lW n (a + a' + 1 + pos n))) (isuc (b + b'))}
+          (dwmulA.{u} P R n (a + 1 + pos n) a' (isuc b) b' (e2' a a' n) (pairing.eL idp) (Window.kappa.{u} (W.{u} P R) (lW n a) b s) t)
+          (windowBoundary.sign (odd b) (SpCoHom.{u} (Window.{u} (W.{u} P R) (lW n (a + a' + 1 + pos n))) (isuc (b + b')))
+             (wdmulA.{u} P R n a (a' + 1 + pos n) b (isuc b') (e4' a a' n) (pairing.eR idp) s (Window.kappa.{u} (W.{u} P R) (lW n a') b' t)))
+  => norm-leibniz.{u} P R (lW n a) (lW n a') (lW n (a + a')) (wmulA.h1 a a' n) (wmulA.h2 a a' n) (lW n (a + a' + 1 + pos n)) (e1 a a' n)
+                       b b' (b + b') idp s t
+     *> pmap2 (+) (dwmul-indep.{u} P R (lW n a) (lW n a') (lW n (a + a')) (wmulA.h1 a a' n) (wmulA.h2 a a' n) (dwmulA.lr (a + 1 + pos n))
+                                   (=_<= (e2' a a' n)) (e3 a a' n) (lW n (a + a' + 1 + pos n)) (e1 a a' n) (isuc b) b' (isuc (b + b')) (pairing.eL idp)
+                                   (Window.kappa.{u} (W.{u} P R) (lW n a) b s) t
+                   *> inv (dwmulA-eval.{u} P R n (a + 1 + pos n) a' (isuc b) b' (e2' a a' n) (pairing.eL idp) (=_<= (e2' a a' n)) (e3 a a' n)
+                                           (wmulA.h2 a a' n) (e1 a a' n) _ t))
+                  (pmap (windowBoundary.sign (odd b) (SpCoHom.{u} (Window.{u} (W.{u} P R) (lW n (a + a' + 1 + pos n))) (isuc (b + b'))))
+                        (wdmul-indep.{u} P R (lW n a) (lW n a') (lW n (a + a')) (wmulA.h1 a a' n) (wmulA.h2 a a' n) (dwmulA.lr (a' + 1 + pos n))
+                                         (=_<= (e4' a a' n)) (e3 a a' n) (lW n (a + a' + 1 + pos n)) (e1 a a' n) b (isuc b') (isuc (b + b')) (pairing.eR idp)
+                                         s (Window.kappa.{u} (W.{u} P R) (lW n a') b' t)
+                         *> inv (wdmulA-eval.{u} P R n a (a' + 1 + pos n) b (isuc b') (e4' a a' n) (pairing.eR idp) (=_<= (e4' a a' n)) (wmulA.h1 a a' n)
+                                                 (e3 a a' n) (e1 a a' n) s _)))
+  \where {
+    \lemma e1 (a a' : Int) (n : Nat) : a + a' + 1 + pos n + 1 + pos n <= a + 1 + pos n + (a' + 1 + pos n) => linarith
+
+    \lemma e2' (a a' : Int) (n : Nat) : a + 1 + pos n + a' = a + a' + 1 + pos n => equation
+
+    \lemma e3 (a a' : Int) (n : Nat) : a + a' + 1 + pos n <= a + 1 + pos n + (a' + 1 + pos n) => linarith
+
+    \lemma e4' (a a' : Int) (n : Nat) : a + (a' + 1 + pos n) = a + a' + 1 + pos n => equation
+  }
+
+-- | The signed Leibniz rule on the windows of the Serre tower couple (page $n+1$), closures X3.4.
+\func serreWindowLeibniz.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n : Nat) : WindowLeibniz.{u} n \cowith
+  | X => towerCouple.{u} (W.{u} P R)
+  | Y => towerCouple.{u} (W.{u} P R)
+  | Z => towerCouple.{u} (W.{u} P R)
+  | mul {x} {y} p => mulA.{u} P R x.1 y.1 x.2 y.2 (pmap __.1 p) (pmap __.2 p)
+  | AX => towerWindows.{u} (W.{u} P R) n
+  | AY => towerWindows.{u} (W.{u} P R) n
+  | AZ => towerWindows.{u} (W.{u} P R) n
+  | sgn x => sgnI (odd x.2)
+  | sgn-sq x => sgnI-sq (odd x.2)
+  | wmul {x} {y} p => wmulA.{u} P R n x.1 y.1 x.2 y.2 (pmap __.1 p) (pmap __.2 p)
+  | rho-wmul {x} {y} p s t => rho-wmulA.{u} P R n x.1 y.1 x.2 y.2 (pmap __.1 p) (pmap __.2 p) s t
+  | dwmul {w} {y} p => dwmulA.{u} P R n w.1 y.1 w.2 y.2 (pD1 p) (pD2 p)
+  | rho-dwmul {w} {x} {y} p r p' t s => rho-dwmulA.{u} P R n w.1 y.1 w.2 y.2 (pD1 p) (pD2 p) t s
+                                        *> mulA-jL.{u} P R (s-j r) (deg-j r) (pD1 p) (pD2 p) (pmap __.1 p') (pmap __.2 p') t _
+  | wdmul {x} {w} p => wdmulA.{u} P R n x.1 w.1 x.2 w.2 (pW1 p) (pW2 p)
+  | rho-wdmul {x} {w} p r p' s t => rho-wdmulA.{u} P R n x.1 w.1 x.2 w.2 (pW1 p) (pW2 p) s t
+                                    *> mulA-jR.{u} P R (s-j r) (deg-j r) (pW1 p) (pW2 p) (pmap __.1 p') (pmap __.2 p') _ t
+  | leibniz-window {x} {y} {z} p r q q' s t => leib-gen.{u} P R n x.1 y.1 x.2 y.2 (pmap __.1 p) (pmap __.2 p) (topD n z) (degD n z) (s-j r) (deg-j r)
+                                                         (topD n x) (degD n x) (pD1 q) (pD2 q) (topD n y) (degD n y) (pW1 q') (pW2 q') s t
+  \where {
+    \open towerCouple (jG, s-j, deg-j)
+    \open towerWindows (kapW, jW, topD, degD)
+
+    \lemma sgnI-sq (s : Bool) : sgnI s * sgnI s = 1 \elim s
+      | false => idp
+      | true => idp
+
+    \lemma pD1 {w y z : Bi IntRing} (p : (+) {Bi IntRing} ((+) {Bi IntRing} w (0, 0)) y = z) : w.1 + y.1 = z.1
+      => pmap (`+ y.1) (inv zro-right) *> pmap __.1 p
+
+    \lemma pD2 {w y z : Bi IntRing} (p : (+) {Bi IntRing} ((+) {Bi IntRing} w (0, 0)) y = z) : w.2 + y.2 = z.2
+      => pmap (`+ y.2) (inv zro-right) *> pmap __.2 p
+
+    \lemma pW1 {x w z : Bi IntRing} (p : (+) {Bi IntRing} x ((+) {Bi IntRing} w (0, 0)) = z) : x.1 + w.1 = z.1
+      => pmap (x.1 +) (inv zro-right) *> pmap __.1 p
+
+    \lemma pW2 {x w z : Bi IntRing} (p : (+) {Bi IntRing} x ((+) {Bi IntRing} w (0, 0)) = z) : x.2 + w.2 = z.2
+      => pmap (x.2 +) (inv zro-right) *> pmap __.2 p
+
+    \lemma mulA-jL.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {a a0 b b0 a' b' c e : Int} (sj : a = a0) (dj : b = b0)
+                       (pc : a + a' = c) (pe : b + b' = e) (pc' : a0 + a' = c) (pe' : b0 + b' = e)
+                       (t : SpCoHom.{u} (SpCover.{u} (W.{u} P R) a) b) (u : Eg.{u} (W.{u} P R) a' b')
+      : mulA.{u} P R a a' b b' pc pe (Window.j.{u} (W.{u} P R) (le1 a) b t) u = mulA.{u} P R a0 a' b0 b' pc' pe' (jG.{u} (W.{u} P R) sj dj t) u
+      \elim a0, b0, sj, dj
+      | _, _, idp, idp => pmap (\lam (w : \Sigma (a + a' = c) (b + b' = e)) => mulA.{u} P R a a' b b' w.1 w.2 (Window.j.{u} (W.{u} P R) (le1 a) b t) u)
+                               (prop-pi {\Sigma (a + a' = c) (b + b' = e)} {(pc, pe)} {(pc', pe')})
+
+    \lemma mulA-jR.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {a b a' a0 b' b0 c e : Int} (sj : a' = a0) (dj : b' = b0)
+                       (pc : a + a' = c) (pe : b + b' = e) (pc' : a + a0 = c) (pe' : b + b0 = e)
+                       (u : Eg.{u} (W.{u} P R) a b) (t : SpCoHom.{u} (SpCover.{u} (W.{u} P R) a') b')
+      : mulA.{u} P R a a' b b' pc pe u (Window.j.{u} (W.{u} P R) (le1 a') b' t) = mulA.{u} P R a a0 b b0 pc' pe' u (jG.{u} (W.{u} P R) sj dj t)
+      \elim a0, b0, sj, dj
+      | _, _, idp, idp => pmap (\lam (w : \Sigma (a + a' = c) (b + b' = e)) => mulA.{u} P R a a' b b' w.1 w.2 u (Window.j.{u} (W.{u} P R) (le1 a') b' t))
+                               (prop-pi {\Sigma (a + a' = c) (b + b' = e)} {(pc, pe)} {(pc', pe')})
+
+    \lemma leib-gen.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n : Nat) (a a' b b' : Int) {c e : Int} (pc : a + a' = c) (pe : b + b' = e)
+                        {Q : Int} (sQ : c + 1 + pos n = Q) {m' : Int} (eQ : isuc e = m') {c' : Int} (sj : Q = c') {m'' : Int} (dj : m' = m'')
+                        {A1 : Int} (sA : a + 1 + pos n = A1) {m1 : Int} (eA : isuc b = m1) (pcA : A1 + a' = c') (peA : m1 + b' = m'')
+                        {A2 : Int} (sB : a' + 1 + pos n = A2) {m2 : Int} (eB : isuc b' = m2) (pcB : a + A2 = c') (peB : b + m2 = m'')
+                        (s : SpCoHom.{u} (Window.{u} (W.{u} P R) (lW n a)) b) (t : SpCoHom.{u} (Window.{u} (W.{u} P R) (lW n a')) b')
+      : jW.{u} (W.{u} P R) (lW n c') sj dj (kapW.{u} (W.{u} P R) (lW n c) sQ eQ (wmulA.{u} P R n a a' b b' pc pe s t))
+        = (+) {SpCoHom.{u} (Window.{u} (W.{u} P R) (lW n c')) m''}
+              (dwmulA.{u} P R n A1 a' m1 b' pcA peA (kapW.{u} (W.{u} P R) (lW n a) sA eA s) t)
+              ((*c) {intModule (SpCoHom.{u} (Window.{u} (W.{u} P R) (lW n c')) m'')} (sgnI (odd b))
+                    (wdmulA.{u} P R n a A2 b m2 pcB peB s (kapW.{u} (W.{u} P R) (lW n a') sB eB t)))
+      \elim c, e, pc, pe, Q, sQ, m', eQ, c', sj, m'', dj, A1, sA, m1, eA, A2, sB, m2, eB
+      | _, _, idp, idp, _, idp, _, idp, _, idp, _, idp, _, idp, _, idp, _, idp, _, idp =>
+        \let | G => SpCoHom.{u} (Window.{u} (W.{u} P R) (lW n (a + a' + 1 + pos n))) (isuc (b + b'))
+             | SL => \Sigma (a + 1 + pos n + a' = a + a' + 1 + pos n) (isuc b + b' = isuc (b + b'))
+             | SR => \Sigma (a + (a' + 1 + pos n) = a + a' + 1 + pos n) (b + isuc b' = isuc (b + b'))
+        \in leib-core.{u} P R n a a' b b' s t
+            *> pmap2 (\lam (w : SL) (w' : SR) =>
+                       (+) {G} (dwmulA.{u} P R n (a + 1 + pos n) a' (isuc b) b' w.1 w.2 (Window.kappa.{u} (W.{u} P R) (lW n a) b s) t)
+                               (windowBoundary.sign (odd b) G (wdmulA.{u} P R n a (a' + 1 + pos n) b (isuc b') w'.1 w'.2 s (Window.kappa.{u} (W.{u} P R) (lW n a') b' t))))
+                     (prop-pi {SL} {(leib-core.e2' a a' n, pairing.eL idp)} {(pcA, peA)})
+                     (prop-pi {SR} {(leib-core.e4' a a' n, pairing.eR idp)} {(pcB, peB)})
+            *> pmap ((+) {G} _) (inv (sgn-act (odd b) {G} _))
+  }

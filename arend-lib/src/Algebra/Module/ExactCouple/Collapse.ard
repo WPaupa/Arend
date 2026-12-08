@@ -5,6 +5,7 @@
 \import Algebra.Group.GroupHom
 \import Algebra.Meta
 \import Algebra.Module
+\import Algebra.Module.BilinearMap
 \import Algebra.Module.Differential (DiffModule, GradedMap)
 \import Algebra.Module.ExactCouple
 \import Algebra.Module.ExactCouple.Convergence
@@ -90,6 +91,28 @@
 
     \lemma boundaries.{u} {C : ExactCouple.{u}} {N : Nat} (L : Lacunary C N) {y : C.G} {x : IModule (cumulative.Z C N y)} (b : cumulative.B C N y x) : x.1 = 0
       => boundaries-vanish C N (\lam n n<N => d-zero L n n<N (pre y (C.dk + jdeg C.di C.dj n))) b
+
+    \func closure.{u} {X : ExactCouple.{u}} {Y Z : ExactCouple.{u} X.R X.G X.di X.dj X.dk} (P : LayerPairing X Y Z) {N : Nat}
+                      (LX : Lacunary X N) (LY : Lacunary Y N) (LZ : Lacunary Z N) : PageClosure P N \cowith
+      | cycle-mul _ _ _ => cycles {Z} LZ _
+      | boundary-left p b h => PageClosure.B-zero (pmap (P.mul p __ b.1) (boundaries {X} LX h) *> BilinearMap.zro-left (P.mul p))
+      | boundary-right p a h => PageClosure.B-zero (pmap (P.mul p a.1) (boundaries {Y} LY h) *> BilinearMap.zro-right (P.mul p))
+
+    -- | Under lacunarity the page $N$ is the single-layer module: a class is its representative.
+    \func page.{u} {C : ExactCouple.{u}} {N : Nat} (L : Lacunary C N) (y : C.G) : ModuleIso {C.R} {Couple.E {cumulative C N} y} {C.E y} \cowith
+      | f => QuotientLModule.desc {C.R} {IModule (cumulative.Z C N y)} {C.E y} {cumulative.B C N y} (IModule.embed {cumulative.Z C N y}) (\lam h => boundaries {C} L h)
+      | finv => LinearMap.compose {C.R} {C.E y} {IModule (cumulative.Z C N y)} {Couple.E {cumulative C N} y} (QuotientLModule.proj (cumulative.B C N y))
+                                  (IModule.corestrict {cumulative.Z C N y} LinearMap.id (cycles {C} L))
+      | finv_f e => \case \elim e \with {
+        | in~ x => pmap in~ (ext idp)
+      }
+      | f_finv _ => idp
+
+    \lemma page-mul.{u} {X : ExactCouple.{u}} {Y Z : ExactCouple.{u} X.R X.G X.di X.dj X.dk} {P : LayerPairing X Y Z} {N : Nat}
+                        (LX : Lacunary X N) (LY : Lacunary Y N) (LZ : Lacunary Z N) (c : PageClosure P N) {x y z : X.G} (p : x + y = z)
+                        (a : Couple.E {cumulative X N} x) (b : Couple.E {cumulative Y N} y)
+      : ModuleIso.f {page {Z} LZ z} (c.page p a b) = P.mul p (ModuleIso.f {page {X} LX x} a) (ModuleIso.f {page {Y} LY y} b) \elim a, b
+      | in~ a, in~ b => idp
   }
 
 \lemma stable-zero.{u} (C : ExactCouple.{u}) (x0 : C.G) (k : Nat) (h : \Pi (t : C.D x0) -> t = 0)

@@ -1,0 +1,55 @@
+\import Data.Bool
+\import Equiv
+\import Homotopy.EilenbergMacLane.Algebra (deloopAdd, deloopAdd*, deloopNeg)
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Smash (Smash)
+\import Homotopy.Spectrum.Pairing
+\import Paths
+
+\open ->* (∘*)
+
+-- | The left descent of a sum of maps into a delooped target is the sum of the descents, plan §5.4.
+\func descL-add.{u} {X X' Y Z Z' Z'' : Pointed.{u}} (eX : PointedEquiv X (Loop X')) (eZ : PointedEquiv Z (Loop Z')) (eZ' : PointedEquiv Z' (Loop Z''))
+                    (F G : Smash.{u} X' Y ->* Z')
+  : descL.{u} eX eZ (deloopAdd* eZ' F G) = deloopAdd* eZ (descL.{u} eX eZ F) (descL.{u} eX eZ G)
+  => smashExt eZ \lam x y => IsEquiv.isInj eZ.map-isEquiv
+       (descL.pt.{u} eX eZ (deloopAdd* eZ' F G) x y
+        *> loopMap-deloop eZ' {\lam u => deloopAdd eZ' (F.1 (Smash.proj.1 (u, y))) (G.1 (Smash.proj.1 (u, y)))} _
+                          (pmap2 (deloopAdd eZ') (pmap (\lam (g : Map* Y Z') => g.1 y) (Smash.adjunction.{u} F).2)
+                                                 (pmap (\lam (g : Map* Y Z') => g.1 y) (Smash.adjunction.{u} G).2) *> deloopAdd.base-path eZ')
+                          (eX.map.1 x)
+        *> deloopAdd*.loop eZ' (\lam u => F.1 (Smash.proj.1 (u, y)), pmap (\lam (g : Map* Y Z') => g.1 y) (Smash.adjunction.{u} F).2)
+                               (\lam u => G.1 (Smash.proj.1 (u, y)), pmap (\lam (g : Map* Y Z') => g.1 y) (Smash.adjunction.{u} G).2) (eX.map.1 x)
+        *> inv (pmap2 (*>) (descL.pt.{u} eX eZ F x y) (descL.pt.{u} eX eZ G x y))
+        *> inv (deloopAdd.map eZ _ _))
+
+-- | The right descent of a sum is the sum of the descents.
+\func descR-add.{u} {X Y Y' Z Z' Z'' : Pointed.{u}} (eY : PointedEquiv Y (Loop Y')) (eZ : PointedEquiv Z (Loop Z')) (eZ' : PointedEquiv Z' (Loop Z''))
+                    (F G : Smash.{u} X Y' ->* Z')
+  : descR.{u} eY eZ (deloopAdd* eZ' F G) = deloopAdd* eZ (descR.{u} eY eZ F) (descR.{u} eY eZ G)
+  => smashExt eZ \lam x y => IsEquiv.isInj eZ.map-isEquiv
+       (descR.pt.{u} eY eZ (deloopAdd* eZ' F G) x y
+        *> loopMap-deloop eZ' {\lam v => deloopAdd eZ' (F.1 (Smash.proj.1 (x, v))) (G.1 (Smash.proj.1 (x, v)))} _
+                          (pmap2 (deloopAdd eZ') ((Smash.adjunction.{u} F).1 x).2 ((Smash.adjunction.{u} G).1 x).2 *> deloopAdd.base-path eZ')
+                          (eY.map.1 y)
+        *> deloopAdd*.loop eZ' (\lam v => F.1 (Smash.proj.1 (x, v)), ((Smash.adjunction.{u} F).1 x).2)
+                               (\lam v => G.1 (Smash.proj.1 (x, v)), ((Smash.adjunction.{u} G).1 x).2) (eY.map.1 y)
+        *> inv (pmap2 (*>) (descR.pt.{u} eY eZ F x y) (descR.pt.{u} eY eZ G x y))
+        *> inv (deloopAdd.map eZ _ _))
+
+-- | A sign distributes over a sum in a doubly delooped target.
+\func sign-add.{u} {X Y Z Z' Z'' : Pointed.{u}} (eZ : PointedEquiv Z (Loop Z')) (eZ' : PointedEquiv Z' (Loop Z'')) (s : Bool)
+                   (F G : Smash.{u} X Y ->* Z)
+  : signNeg eZ s (deloopAdd* eZ F G) = deloopAdd* eZ (signNeg eZ s F) (signNeg eZ s G)
+  => smashExt eZ \lam x y => IsEquiv.isInj eZ.map-isEquiv
+       (signNeg.eval eZ s (deloopAdd* eZ F G) (Smash.proj.1 (x, y))
+        *> pmap (invIf s) (deloopAdd.map eZ _ _)
+        *> invIf-concat eZ' s _ _
+        *> inv (pmap2 (*>) (signNeg.eval eZ s F (Smash.proj.1 (x, y))) (signNeg.eval eZ s G (Smash.proj.1 (x, y))))
+        *> inv (deloopAdd.map eZ _ _))
+  \where
+    \func invIf-concat {W W' : Pointed} (e : PointedEquiv W (Loop W')) (s : Bool) (a b : Loop W) : invIf s (a *> b) = invIf s a *> invIf s b \elim s
+      | false => idp
+      | true => *>_inv-comm a b *> deloopAdd.loop-comm e (inv b) (inv a)
