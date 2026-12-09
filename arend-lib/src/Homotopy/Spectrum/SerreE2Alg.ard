@@ -1,0 +1,305 @@
+\import Algebra.Group
+\import Algebra.Group.FreeAbelian (ZFree)
+\import Algebra.Group.GroupHom
+\import Algebra.Group.Pairing
+\import Algebra.Module.BilinearMap
+\import Algebra.Monoid
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Category (Iso)
+\import Data.Bool
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Cup (cup)
+\import Homotopy.EilenbergMacLane.Cup (K-cup)
+\import Homotopy.EilenbergMacLane.Definition (K)
+\import Homotopy.EilenbergMacLane.Functor (KMap)
+\import Homotopy.EilenbergMacLane.GradedComm (K-cup-comm)
+\import Homotopy.EilenbergMacLane.Mapping (K-cast)
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Homotopy.Smash (Smash)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Composite (windowBoundary)
+\import Homotopy.Spectrum.EMFamily
+\import Homotopy.Spectrum.EilenbergMacLane
+\import Homotopy.Spectrum.Section (Sec, SpCoHom)
+\import Homotopy.Spectrum.SerreBottom (fcup, la)
+\import Homotopy.Spectrum.SerreE2Iso (emCup)
+\import Homotopy.Spectrum.SerreE2Prod
+\import Homotopy.Spectrum.SerreLeibnizClass (class-leibniz, norm-leibniz)
+\import Logic
+\import Meta
+\import Paths
+\import Paths.Meta
+\import Set (in0)
+
+\open EMSpectrum.recognize (emCast)
+\open ZFree (intModule)
+
+-- | The unsigned pointwise EM cup of the fibre cup on representative sections.
+\func ecup.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) (x y z : Int) (ez : x + y = z)
+               (s : \Pi (b : B) -> EMLevel (L1.{u} P R Q b) x) (t : \Pi (b : B) -> EMLevel (L1.{u} P R Q' b) y)
+  : \Pi (b : B) -> EMLevel (L1.{u} P R (Q Nat.+ Q') b) z
+  => \lam b => (Ec (fcup.{u} P R Q Q' b) x y z ez).1 ((Smash.proj {EMLevel (L1.{u} P R Q b) x} {EMLevel (L1.{u} P R Q' b) y}).1 (s b, t b))
+
+-- | The EM cup on representatives: $[s] \smile [t] = (-1)^{Q p'} [b \mapsto s(b) \smile t(b)]$.
+\lemma emCup-eval.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) (i j n : Int) (e : i + j = n)
+                      (s : \Pi (b : B) -> EMLevel (L1.{u} P R Q b) (i + neg Q)) (t : \Pi (b : B) -> EMLevel (L1.{u} P R Q' b) (j + neg Q'))
+  : emCup.{u} P R Q Q' i j n e (in0 s) (in0 t)
+    = windowBoundary.sign (emFam.sg (neg Q) (neg Q') j) (SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) (n + (neg Q + neg Q')))
+                          (in0 (ecup.{u} P R Q Q' (i + neg Q) (j + neg Q') (n + (neg Q + neg Q')) (emFam.eqE (neg Q) (neg Q') e) s t))
+  => pmap (Iso.f {SpCoHom.shiftIso.{u} (neg Q + neg Q') (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) n})
+          (emMul-eval.{u} P R Q Q' i j n e s t
+           *> class-leibniz.neg-class.{u} (Ts.{u} P R Q Q') n (emFam.sg (neg Q) (neg Q') j)
+                {\lam b => Smash.{u} (EMLevel (L1.{u} P R Q b) (i + neg Q)) (EMLevel (L1.{u} P R Q' b) (j + neg Q'))}
+                (\lam b => Ec (fcup.{u} P R Q Q' b) (i + neg Q) (j + neg Q') (n + (neg Q + neg Q')) (emFam.eqE (neg Q) (neg Q') e))
+                (\lam b => (Smash.proj {EMLevel (L1.{u} P R Q b) (i + neg Q)} {EMLevel (L1.{u} P R Q' b) (j + neg Q')}).1 (s b, t b)))
+     *> windowBoundary.sign-natural (emFam.sg (neg Q) (neg Q') j) (Iso.f {SpCoHom.shiftIso.{u} (neg Q + neg Q') (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) n})
+                                    (in0 (ecup.{u} P R Q Q' (i + neg Q) (j + neg Q') (n + (neg Q + neg Q')) (emFam.eqE (neg Q) (neg Q') e) s t))
+
+-- | The EM cup normalized to fibre degree $Q + Q'$: the $E_1$ product formula of `E1-mul`.
+\func cupN.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) (i j n : Int) (e : i + j = n)
+               (u : SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R Q)) (i + neg Q)) (v : SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R Q')) (j + neg Q'))
+  : SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) (n + neg (Q Nat.+ Q'))
+  => transport (\lam t => SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) (n + t)) (la Q Q') (emCup.{u} P R Q Q' i j n e u v)
+
+-- | Associativity of the EM cup of the fibre cup, closures X3.3: $(xy)z = x(yz)$ along $Q + (Q' + Q'') = (Q + Q') + Q''$.
+\lemma cupN-assoc.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' Q'' : Nat) (i j k n1 n2 n : Int)
+                      (e1 : i + j = n1) (e2 : n1 + k = n) (e3 : j + k = n2) (e4 : i + n2 = n)
+                      (u : SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R Q)) (i + neg Q)) (v : SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R Q')) (j + neg Q'))
+                      (t : SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R Q'')) (k + neg Q''))
+  : cupN.{u} P R (Q Nat.+ Q') Q'' n1 k n e2 (cupN.{u} P R Q Q' i j n1 e1 u v) t
+    = transport (\lam M => SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R M)) (n + neg M)) (K-cup.assoc.assocNat Q Q' Q'')
+                (cupN.{u} P R Q (Q' Nat.+ Q'') i n2 n e4 u (cupN.{u} P R Q' Q'' j k n2 e3 v t)) \elim u, v, t
+  | in0 u, in0 v, in0 t =>
+    pmap (\lam X => cupN.{u} P R (Q Nat.+ Q') Q'' n1 k n e2 X (in0 t)) (cupN-eval.{u} P R Q Q' i j n1 e1 u v)
+    *> cupN-sign-left.{u} P R (Q Nat.+ Q') Q'' n1 k n e2 (s1 Q Q' j) (in0 (V1 P R Q Q' i j n1 e1 u v)) (in0 t)
+    *> pmap (windowBoundary.sign (s1 Q Q' j) (G3 P R ((Q Nat.+ Q') Nat.+ Q'') n)) (cupN-eval.{u} P R (Q Nat.+ Q') Q'' n1 k n e2 (V1 P R Q Q' i j n1 e1 u v) t)
+    *> norm-leibniz.sign-xor (s1 Q Q' j) (s1 (Q Nat.+ Q') Q'' k) _
+    *> pmap (\lam s => windowBoundary.sign s (G3 P R ((Q Nat.+ Q') Nat.+ Q'') n) (in0 (V1 P R (Q Nat.+ Q') Q'' n1 k n e2 (V1 P R Q Q' i j n1 e1 u v) t))) (par Q Q' Q'' j k n2 e3)
+    *> inv (norm-leibniz.sign-xor (s1 Q' Q'' k) (s1 Q (Q' Nat.+ Q'') n2) _)
+    *> pmap (\lam Z => windowBoundary.sign (s1 Q' Q'' k) (G3 P R ((Q Nat.+ Q') Nat.+ Q'') n) (windowBoundary.sign (s1 Q (Q' Nat.+ Q'') n2) (G3 P R ((Q Nat.+ Q') Nat.+ Q'') n) Z))
+            (pmap in0 (Sec.ext \lam b =>
+              pt-assoc (fcup.{u} P R Q Q' b) (fcup.{u} P R (Q Nat.+ Q') Q'' b) (fcup.{u} P R Q' Q'' b) (fcup.{u} P R Q (Q' Nat.+ Q'') b)
+                       (CoHom.cast (K-cup.assoc.assocNat Q Q' Q'')) (\lam a b c => cup.ring-assoc Q Q' Q'' a b c)
+                       (i + neg Q) (j + neg Q') (k + neg Q'') (n1 + (neg Q + neg Q')) (n1 + neg (Q Nat.+ Q')) (n2 + (neg Q' + neg Q'')) (n2 + neg (Q' Nat.+ Q''))
+                       (n + (neg (Q Nat.+ Q') + neg Q'')) (n + (neg Q + neg (Q' Nat.+ Q''))) (n + neg ((Q Nat.+ Q') Nat.+ Q''))
+                       (emFam.eqE (neg Q) (neg Q') e1) (pmap (n1 +) (la Q Q')) (emFam.eqE (neg (Q Nat.+ Q')) (neg Q'') e2) (pmap (n +) (la (Q Nat.+ Q') Q''))
+                       (emFam.eqE (neg Q') (neg Q'') e3) (pmap (n2 +) (la Q' Q'')) (emFam.eqE (neg Q) (neg (Q' Nat.+ Q'')) e4)
+                       (pmap (n +) (la Q (Q' Nat.+ Q'')) *> pmap (\lam M => n + neg M) (K-cup.assoc.assocNat Q Q' Q''))
+                       (u b) (v b) (t b)
+              *> pmap (EMSpectrum.levelMap (CoHom.cast (K-cup.assoc.assocNat Q Q' Q'')) (n + neg ((Q Nat.+ Q') Nat.+ Q''))).1
+                      (inv (emCast-comp (pmap (n +) (la Q (Q' Nat.+ Q''))) (pmap (\lam M => n + neg M) (K-cup.assoc.assocNat Q Q' Q'')) _))))
+    *> inv (pmap (transport (\lam M => SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R M)) (n + neg M)) (K-cup.assoc.assocNat Q Q' Q''))
+                 (pmap (cupN.{u} P R Q (Q' Nat.+ Q'') i n2 n e4 (in0 u)) (cupN-eval.{u} P R Q' Q'' j k n2 e3 v t)
+                  *> cupN-sign-right.{u} P R Q (Q' Nat.+ Q'') i n2 n e4 (s1 Q' Q'' k) (in0 u) (in0 (V1 P R Q' Q'' j k n2 e3 v t))
+                  *> pmap (windowBoundary.sign (s1 Q' Q'' k) (G3 P R (Q Nat.+ (Q' Nat.+ Q'')) n)) (cupN-eval.{u} P R Q (Q' Nat.+ Q'') i n2 n e4 u (V1 P R Q' Q'' j k n2 e3 v t)))
+            *> tr-sign (\lam M => G3 P R M n) (K-cup.assoc.assocNat Q Q' Q'') (s1 Q' Q'' k) _
+            *> pmap (windowBoundary.sign (s1 Q' Q'' k) (G3 P R ((Q Nat.+ Q') Nat.+ Q'') n))
+                    (tr-sign (\lam M => G3 P R M n) (K-cup.assoc.assocNat Q Q' Q'') (s1 Q (Q' Nat.+ Q'') n2) _
+                     *> pmap (windowBoundary.sign (s1 Q (Q' Nat.+ Q'') n2) (G3 P R ((Q Nat.+ Q') Nat.+ Q'') n))
+                             (tr-coef P R n (K-cup.assoc.assocNat Q Q' Q'') (V1 P R Q (Q' Nat.+ Q'') i n2 n e4 u (V1 P R Q' Q'' j k n2 e3 v t)))))
+  \where {
+    \func G3.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (M : Nat) (n : Int) : AbGroup.{u}
+      => SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R M)) (n + neg M)
+
+    \func s1 (Q Q' : Nat) (j : Int) : Bool => emFam.sg (neg Q) (neg Q') j
+
+    \func V1.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) (i j n : Int) (e : i + j = n)
+                 (s : \Pi (b : B) -> EMLevel (L1.{u} P R Q b) (i + neg Q)) (t : \Pi (b : B) -> EMLevel (L1.{u} P R Q' b) (j + neg Q'))
+      : \Pi (b : B) -> EMLevel (L1.{u} P R (Q Nat.+ Q') b) (n + neg (Q Nat.+ Q'))
+      => \lam b => (emCast (L1.{u} P R (Q Nat.+ Q') b) (pmap (n +) (la Q Q'))).1
+                     (ecup.{u} P R Q Q' (i + neg Q) (j + neg Q') (n + (neg Q + neg Q')) (emFam.eqE (neg Q) (neg Q') e) s t b)
+
+    \lemma par (Q Q' Q'' : Nat) (j k n2 : Int) (e3 : j + k = n2)
+      : s1 Q Q' j xor s1 (Q Nat.+ Q') Q'' k = s1 Q' Q'' k xor s1 Q (Q' Nat.+ Q'') n2
+      => pmap (\lam x => (odd (neg Q) and odd (j + neg Q')) xor (x and odd (k + neg Q''))) (pmap odd (inv (la Q Q')) *> odd_+ (neg Q) (neg Q'))
+         *> bool (odd (neg Q)) (odd (neg Q')) (odd (j + neg Q')) (odd (k + neg Q''))
+         *> inv (pmap (\lam x => (odd (neg Q') and odd (k + neg Q'')) xor (odd (neg Q) and x))
+                      (pmap odd (pmap (n2 +) (inv (la Q' Q'')) *> inv (emFam.eqE (neg Q') (neg Q'') e3)) *> odd_+ (j + neg Q') (k + neg Q'')))
+
+    \lemma bool (a a' p p' : Bool) : (a and p) xor ((a xor a') and p') = (a' and p') xor (a and (p xor p')) \elim a, a', p, p'
+      | false, false, false, false => idp
+      | false, false, false, true => idp
+      | false, false, true, false => idp
+      | false, false, true, true => idp
+      | false, true, false, false => idp
+      | false, true, false, true => idp
+      | false, true, true, false => idp
+      | false, true, true, true => idp
+      | true, false, false, false => idp
+      | true, false, false, true => idp
+      | true, false, true, false => idp
+      | true, false, true, true => idp
+      | true, true, false, false => idp
+      | true, true, false, true => idp
+      | true, true, true, false => idp
+      | true, true, true, true => idp
+  }
+
+-- | Graded commutativity of the EM cup when the first factor has base degree $0$ and the second fibre degree $0$:
+--   $x v = (-1)^{Q p'} v x$ for $x \in H^0(B; H^Q)$, $v \in H^{p'}(B; H^0)$.
+\lemma cupN-comm.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q p : Nat) (i j n : Int) (e : i + j = n) (e' : j + i = n)
+                     (ei : i + neg Q = pos 0) (ej : j + neg 0 = pos p)
+                     (x : SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R Q)) (i + neg Q)) (v : SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R 0)) (j + neg 0))
+  : cupN.{u} P R Q 0 i j n e x v
+    = windowBoundary.sign (emFam.sg (neg Q) (neg 0) j) (SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R Q)) (n + neg Q)) (cupN.{u} P R 0 Q j i n e' v x) \elim x, v
+  | in0 x, in0 v => cupN-eval.{u} P R Q 0 i j n e x v
+                    *> pmap (windowBoundary.sign (emFam.sg (neg Q) (neg 0) j) (SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R Q)) (n + neg Q)))
+                            (pmap in0 (Sec.ext \lam b =>
+                              pt-comm (fcup.{u} P R Q 0 b) (fcup.{u} P R 0 Q b) (\lam a c => fib-comm Q (P b) a c) p
+                                      (i + neg Q) (j + neg 0) (n + (neg Q + neg 0)) (n + (neg 0 + neg Q)) (n + neg Q) ei ej
+                                      (emFam.eqE (neg Q) (neg 0) e) (emFam.eqE (neg 0) (neg Q) e') (pmap (n +) (la Q 0)) (pmap (n +) (la 0 Q)) (x b) (v b))
+                             *> inv (cupN-eval.{u} P R 0 Q j i n e' v x))
+  \where {
+    \lemma fib-comm.{u} {R : CRing.{u}} (Q : Nat) (X : \Type u) (a : CoHom Q X R) (c : CoHom 0 X R)
+      : cup (Pairing.mul R) Q 0 X a c = cup (Pairing.mul R) 0 Q X c a
+      => cup.ring-graded-comm Q 0 a c *> pmap (\lam (h : AddGroupHom (CoHom Q X R) (CoHom Q X R)) => h (cup (Pairing.mul R) 0 Q X c a))
+                                            (CoHom.cast.unique (K-cup-comm.commNat Q 0) idp)
+
+    \func pt-comm.{u} {A B' C : AbGroup.{u}} (m : Pairing A B' C) (m' : Pairing B' A C) (hc : \Pi (a : A) (c : B') -> m a c = m' c a) (p : Nat)
+                      (x y d d' wf : Int) (ex : x = pos 0) (ey : y = pos p) (e : x + y = d) (e' : y + x = d') (f : d = wf) (f' : d' = wf)
+                      (a : EMLevel A x) (c : EMLevel B' y)
+      : (emCast C f).1 ((Ec m x y d e).1 (Smash.proj.1 (a, c))) = (emCast C f').1 ((Ec m' y x d' e').1 (Smash.proj.1 (c, a)))
+        \elim x, y, d, d', wf, ex, ey, e, e', f
+      | _, _, _, _, _, idp, idp, idp, idp, idp =>
+        inv (pmap (\lam (q : pos p = pos p) => (emCast C q).1 (((K-cup m' p 0).1 c).1 a)) (prop-pi {pos p = pos p} {f'} {idp})
+             *> ->*.happly (K-cup.flip-zero m' a p) c
+             *> pmap (\lam g => (KMap p g).1 c) (exts \lam b => inv (hc a b)))
+  }
+
+\lemma cupN-eval.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) (i j n : Int) (e : i + j = n)
+                     (s : \Pi (b : B) -> EMLevel (L1.{u} P R Q b) (i + neg Q)) (t : \Pi (b : B) -> EMLevel (L1.{u} P R Q' b) (j + neg Q'))
+  : cupN.{u} P R Q Q' i j n e (in0 s) (in0 t)
+    = windowBoundary.sign (emFam.sg (neg Q) (neg Q') j) (SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) (n + neg (Q Nat.+ Q')))
+                          (in0 (cupN-assoc.V1.{u} P R Q Q' i j n e s t))
+  => pmap (transport (\lam t => SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) (n + t)) (la Q Q')) (emCup-eval.{u} P R Q Q' i j n e s t)
+     *> tr-sign (\lam t => SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) (n + t)) (la Q Q') (emFam.sg (neg Q) (neg Q') j) _
+     *> pmap (windowBoundary.sign (emFam.sg (neg Q) (neg Q') j) (SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) (n + neg (Q Nat.+ Q'))))
+             (tr-deg.{u} (L1.{u} P R (Q Nat.+ Q')) n (la Q Q') _)
+
+\lemma emCup-sign-left.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) (i j n : Int) (e : i + j = n) (s : Bool)
+                           (u : SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R Q)) (i + neg Q)) (v : SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R Q')) (j + neg Q'))
+  : emCup.{u} P R Q Q' i j n e (windowBoundary.sign s (SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R Q)) (i + neg Q)) u) v
+    = windowBoundary.sign s (SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) (n + (neg Q + neg Q'))) (emCup.{u} P R Q Q' i j n e u v)
+  => pmap (\lam x => Iso.f {SpCoHom.shiftIso.{u} (neg Q + neg Q') (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) n}
+                       (emMul.{u} P R Q Q' i j n e x (Iso.hinv {SpCoHom.shiftIso.{u} (neg Q') (EMSpectrum.{u} (L1.{u} P R Q')) j} v)))
+          (windowBoundary.sign-natural s (Iso.hinv {SpCoHom.shiftIso.{u} (neg Q) (EMSpectrum.{u} (L1.{u} P R Q)) i}) u)
+     *> windowBoundary.sign-natural s (Iso.f {SpCoHom.shiftIso.{u} (neg Q + neg Q') (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) n}
+                                       AddGroupHom.∘ bl-left (emMul.{u} P R Q Q' i j n e) (Iso.hinv {SpCoHom.shiftIso.{u} (neg Q') (EMSpectrum.{u} (L1.{u} P R Q')) j} v))
+                                    (Iso.hinv {SpCoHom.shiftIso.{u} (neg Q) (EMSpectrum.{u} (L1.{u} P R Q)) i} u)
+
+\lemma emCup-sign-right.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) (i j n : Int) (e : i + j = n) (s : Bool)
+                            (u : SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R Q)) (i + neg Q)) (v : SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R Q')) (j + neg Q'))
+  : emCup.{u} P R Q Q' i j n e u (windowBoundary.sign s (SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R Q')) (j + neg Q')) v)
+    = windowBoundary.sign s (SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) (n + (neg Q + neg Q'))) (emCup.{u} P R Q Q' i j n e u v)
+  => pmap (\lam y => Iso.f {SpCoHom.shiftIso.{u} (neg Q + neg Q') (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) n}
+                       (emMul.{u} P R Q Q' i j n e (Iso.hinv {SpCoHom.shiftIso.{u} (neg Q) (EMSpectrum.{u} (L1.{u} P R Q)) i} u) y))
+          (windowBoundary.sign-natural s (Iso.hinv {SpCoHom.shiftIso.{u} (neg Q') (EMSpectrum.{u} (L1.{u} P R Q')) j}) v)
+     *> windowBoundary.sign-natural s (Iso.f {SpCoHom.shiftIso.{u} (neg Q + neg Q') (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) n}
+                                       AddGroupHom.∘ bl-right (emMul.{u} P R Q Q' i j n e) (Iso.hinv {SpCoHom.shiftIso.{u} (neg Q) (EMSpectrum.{u} (L1.{u} P R Q)) i} u))
+                                    (Iso.hinv {SpCoHom.shiftIso.{u} (neg Q') (EMSpectrum.{u} (L1.{u} P R Q')) j} v)
+
+\lemma cupN-sign-left.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) (i j n : Int) (e : i + j = n) (s : Bool)
+                          (u : SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R Q)) (i + neg Q)) (v : SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R Q')) (j + neg Q'))
+  : cupN.{u} P R Q Q' i j n e (windowBoundary.sign s (SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R Q)) (i + neg Q)) u) v
+    = windowBoundary.sign s (SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) (n + neg (Q Nat.+ Q'))) (cupN.{u} P R Q Q' i j n e u v)
+  => pmap (transport (\lam t => SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) (n + t)) (la Q Q')) (emCup-sign-left.{u} P R Q Q' i j n e s u v)
+     *> tr-sign (\lam t => SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) (n + t)) (la Q Q') s _
+
+\lemma cupN-sign-right.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) (i j n : Int) (e : i + j = n) (s : Bool)
+                           (u : SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R Q)) (i + neg Q)) (v : SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R Q')) (j + neg Q'))
+  : cupN.{u} P R Q Q' i j n e u (windowBoundary.sign s (SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R Q')) (j + neg Q')) v)
+    = windowBoundary.sign s (SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) (n + neg (Q Nat.+ Q'))) (cupN.{u} P R Q Q' i j n e u v)
+  => pmap (transport (\lam t => SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) (n + t)) (la Q Q')) (emCup-sign-right.{u} P R Q Q' i j n e s u v)
+     *> tr-sign (\lam t => SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) (n + t)) (la Q Q') s _
+
+\func bl-left {G H K : AbGroup} (m : BilinearMap (intModule G) (intModule H) (intModule K)) (y : H) : AddGroupHom G K \cowith
+  | func x => m x y
+  | func-+ => AddGroupHom.func-+ {m.linear-left {y}}
+
+\func bl-right {G H K : AbGroup} (m : BilinearMap (intModule G) (intModule H) (intModule K)) (x : G) : AddGroupHom H K \cowith
+  | func y => m x y
+  | func-+ => AddGroupHom.func-+ {m.linear-right {x}}
+
+\lemma tr-sign {I : \Type} (F : I -> AbGroup) {x y : I} (p : x = y) (s : Bool) (g : F x)
+  : transport (\lam t => F t) p (windowBoundary.sign s (F x) g) = windowBoundary.sign s (F y) (transport (\lam t => F t) p g) \elim p
+  | idp => idp
+
+\lemma tr-deg.{u} {B : \Type u} (L : B -> AbGroup.{u}) (d : Int) {t t' : Int} (p : t = t') (x : \Pi (b : B) -> EMLevel (L b) (d + t))
+  : transport (\lam t => SpCoHom.{u} (EMSpectrum.{u} L) (d + t)) p (in0 x) = in0 (\lam b => (emCast (L b) (pmap (d +) p)).1 (x b)) \elim p
+  | idp => idp
+
+\lemma tr-coef.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n : Int) {N N' : Nat} (h : N = N') (x : \Pi (b : B) -> EMLevel (L1.{u} P R N b) (n + neg N))
+  : transport (\lam M => SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R M)) (n + neg M)) h (in0 x)
+    = in0 (\lam b => (EMSpectrum.levelMap (CoHom.cast h) (n + neg N')).1 ((emCast (L1.{u} P R N b) (pmap (\lam M => n + neg M) h)).1 (x b))) \elim N', h
+  | _, idp => pmap in0 (Sec.ext \lam b => inv (levelMap-id (n + neg N) (x b)))
+
+\func levelMap-id.{u} {G : AbGroup.{u}} (z : Int) (x : EMLevel G z) : (EMSpectrum.levelMap {G} {G} AddGroupHom.id z).1 x = x \elim z
+  | pos n => ->*.happly (KMap.id n) x
+  | neg (suc _) => idp
+
+\func emCast-comp.{u} {G : AbGroup.{u}} {x y z : Int} (c : x = y) (c' : y = z) (t : EMLevel G x)
+  : (emCast G c').1 ((emCast G c).1 t) = (emCast G (c *> c')).1 t \elim z, c'
+  | _, idp => pmap (\lam (q : x = y) => (emCast G q).1 t) (prop-pi {x = y} {c} {c *> idp})
+
+-- | `Ec` of a pairing followed by a coefficient map is the induced level map after `Ec`.
+\func Ec-nat.{u} {A B C C' : AbGroup.{u}} (m : Pairing A B C) (k : AddGroupHom C C') (x y z : Int) (ez : x + y = z) (a : EMLevel A x) (b : EMLevel B y)
+  : (Ec (Pairing.compose m AddGroupHom.id AddGroupHom.id k) x y z ez).1 ((Smash.proj {EMLevel A x} {EMLevel B y}).1 (a, b))
+    = (EMSpectrum.levelMap k z).1 ((Ec m x y z ez).1 ((Smash.proj {EMLevel A x} {EMLevel B y}).1 (a, b))) \elim x, y
+  | pos p, pos q => main m k p q z ez a b
+  | pos p, neg (suc q) => inv (EMSpectrum.levelMap k z).2
+  | neg (suc p), y => inv (EMSpectrum.levelMap k z).2
+  \where
+    \func main.{u} {A B C C' : AbGroup.{u}} (m : Pairing A B C) (k : AddGroupHom C C') (p q : Nat) (z : Int) (ez : pos p + pos q = z) (a : K A p) (b : K B q)
+      : (Ec (Pairing.compose m AddGroupHom.id AddGroupHom.id k) (pos p) (pos q) z ez).1 ((Smash.proj {K A p} {K B q}).1 (a, b))
+        = (EMSpectrum.levelMap k z).1 ((Ec m (pos p) (pos q) z ez).1 ((Smash.proj {K A p} {K B q}).1 (a, b))) \elim z, ez
+      | _, idp => inv (->*.happly (->*.happly (K-cup.natural m (Pairing.compose m AddGroupHom.id AddGroupHom.id k) AddGroupHom.id AddGroupHom.id k (\lam _ _ => idp) p q) a) b
+                       *> pmap2 (\lam a' b' => ((K-cup (Pairing.compose m AddGroupHom.id AddGroupHom.id k) p q).1 a').1 b') (->*.happly (KMap.id p) a) (->*.happly (KMap.id q) b))
+
+-- | Pointwise associativity of `Ec` with casts of the intermediate and output degrees.
+\func pt-assoc.{u} {A B C D E E' F : AbGroup.{u}} (m1 : Pairing A B D) (m2 : Pairing D C E) (n1 : Pairing B C F) (n2 : Pairing A F E') (k : AddGroupHom E' E)
+                   (h : \Pi (a : A) (b : B) (c : C) -> m2 (m1 a b) c = k (n2 a (n1 b c)))
+                   (x y z d1 d1' d2 d2' w w2 wf : Int) (e1 : x + y = d1) (c1 : d1 = d1') (e2 : d1' + z = w) (f1 : w = wf)
+                   (e3 : y + z = d2) (c2 : d2 = d2') (e4 : x + d2' = w2) (f2 : w2 = wf) (a : EMLevel A x) (b : EMLevel B y) (c : EMLevel C z)
+  : (emCast E f1).1 ((Ec m2 d1' z w e2).1 (Smash.proj.1 ((emCast D c1).1 ((Ec m1 x y d1 e1).1 (Smash.proj.1 (a, b))), c)))
+    = (EMSpectrum.levelMap k wf).1 ((emCast E' f2).1 ((Ec n2 x d2' w2 e4).1 (Smash.proj.1 (a, (emCast F c2).1 ((Ec n1 y z d2 e3).1 (Smash.proj.1 (b, c))))))) \elim d1', d2', w2, wf, c1, f1, c2, f2
+  | _, _, _, _, idp, idp, idp, idp => Ec-assoc m1 m2 n1 (Pairing.compose n2 AddGroupHom.id AddGroupHom.id k) h x y z d1 d2 w e1 e2 e3 e4 a b c
+                                      *> Ec-nat n2 k x d2 w e4 a ((Ec n1 y z d2 e3).1 (Smash.proj.1 (b, c)))
+
+-- | Pointwise associativity of `Ec` for pairings with $m_2(m_1(a,b),c) = n_2(a,n_1(b,c))$.
+\func Ec-assoc.{u} {A B C D E F : AbGroup.{u}} (m1 : Pairing A B D) (m2 : Pairing D C E) (n1 : Pairing B C F) (n2 : Pairing A F E)
+                    (h : \Pi (a : A) (b : B) (c : C) -> m2 (m1 a b) c = n2 a (n1 b c))
+                    (x y z xy yz w : Int) (e1 : x + y = xy) (e2 : xy + z = w) (e3 : y + z = yz) (e4 : x + yz = w)
+                    (a : EMLevel A x) (b : EMLevel B y) (c : EMLevel C z)
+  : (Ec m2 xy z w e2).1 (Smash.proj.1 ((Ec m1 x y xy e1).1 (Smash.proj.1 (a, b)), c))
+    = (Ec n2 x yz w e4).1 (Smash.proj.1 (a, (Ec n1 y z yz e3).1 (Smash.proj.1 (b, c)))) \elim x, y, z
+  | neg (suc p), y, z => ptL (Ec m2 xy z w e2) c
+  | pos p, neg (suc q), z => ptL (Ec m2 xy z w e2) c *> inv (ptR (Ec n2 (pos p) yz w e4) a)
+  | pos p, pos q, neg (suc r) => zero-z m1 m2 p q r xy w e1 e2 a b c *> inv (ptR (Ec n2 (pos p) yz w e4) a)
+  | pos p, pos q, pos r => main m1 m2 n1 n2 h p q r xy yz w e1 e2 e3 e4 a b c
+  \where {
+    \func ptL.{u} {X Y Z : Pointed.{u}} (F : Smash.{u} X Y ->* Z) (y : Y) : F.1 ((Smash.proj {X} {Y}).1 (base, y)) = base
+      => pmap (\lam (k : Map* Y Z) => k.1 y) (Smash.adjunction {X} {Y} {Z} F).2
+
+    \func ptR.{u} {X Y Z : Pointed.{u}} (F : Smash.{u} X Y ->* Z) (x : X) : F.1 ((Smash.proj {X} {Y}).1 (x, base)) = base
+      => ((Smash.adjunction {X} {Y} {Z} F).1 x).2
+
+    \func zero-z.{u} {A B C D E : AbGroup.{u}} (m1 : Pairing A B D) (m2 : Pairing D C E) (p q r : Nat) (xy w : Int)
+                      (e1 : pos p + pos q = xy) (e2 : xy + neg (suc r) = w) (a : K A p) (b : K B q) (c : EMLevel C (neg (suc r)))
+      : (Ec m2 xy (neg (suc r)) w e2).1 (Smash.proj.1 ((Ec m1 (pos p) (pos q) xy e1).1 (Smash.proj.1 (a, b)), c)) = base \elim xy, e1
+      | _, idp => idp
+
+    \func main.{u} {A B C D E F : AbGroup.{u}} (m1 : Pairing A B D) (m2 : Pairing D C E) (n1 : Pairing B C F) (n2 : Pairing A F E)
+                    (h : \Pi (a : A) (b : B) (c : C) -> m2 (m1 a b) c = n2 a (n1 b c)) (p q r : Nat) (xy yz w : Int)
+                    (e1 : pos p + pos q = xy) (e2 : xy + pos r = w) (e3 : pos q + pos r = yz) (e4 : pos p + yz = w)
+                    (a : K A p) (b : K B q) (c : K C r)
+      : (Ec m2 xy (pos r) w e2).1 (Smash.proj.1 ((Ec m1 (pos p) (pos q) xy e1).1 (Smash.proj.1 (a, b)), c))
+        = (Ec n2 (pos p) yz w e4).1 (Smash.proj.1 (a, (Ec n1 (pos q) (pos r) yz e3).1 (Smash.proj.1 (b, c)))) \elim xy, yz, w, e1, e2, e3
+      | _, _, _, idp, idp, idp => ->*.happly (->*.happly (->*.happly (K-cup.assoc m1 m2 n1 n2 h p q r) a) b) c
+                                  *> inv (emK (K-cup.assoc.assocNat p q r) e4 _)
+
+    \func emK.{u} {G : AbGroup.{u}} {n m : Nat} (h : n = m) (e : pos n = pos m) (t : K G n) : (emCast G e).1 t = (K-cast h).1 t \elim m, h
+      | _, idp => pmap (\lam (e' : pos n = pos n) => (emCast G e').1 t) (prop-pi {pos n = pos n} {e} {idp})
+  }

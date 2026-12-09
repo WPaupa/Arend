@@ -83,7 +83,44 @@
                                  (SpCoHom.map-comp.{u} {B} {Us.{u} P R Q} {Spectrum.shift (neg Q) (EMSpectrum.{u} (Layer.coeff.{u} (W.{u} P R) (neg Q)))} {Layer.{u} (W.{u} P R) (neg Q)}
                                                        (Layer.recognize.{u} (W.{u} P R) (neg Q)) (sC.{u} P R Q) i))
                        *> sec.{u} (mA.{u} P R Q i) (stepTr.{u} P R (neg Q) i u))))
+     *> tail.{u} P R Q i u
   \where {
+    \lemma tail.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q : Nat) (i : Int) (u : SpCoHom.{u} (Window.{u} (W.{u} P R) (towerCouple.le1 (neg Q))) i)
+      : Iso.hinv {cI.{u} P R Q i} (Iso.f {SpCoHom.shiftIso.{u} (neg Q) (EMSpectrum.{u} (Layer.coeff.{u} (W.{u} P R) (neg Q))) i} (Iso.hinv {mR.{u} P R Q i} (stepTr.{u} P R (neg Q) i u)))
+        = Iso.f {SerreSpectrum.E1.{u} P R Q i} u
+      => inv (pmap (Iso.hinv {cI.{u} P R Q i}) (layer-W.{u} P R Q i u))
+         *> pmap (Iso.hinv {cI.{u} P R Q i}) (inv (layer-tr.{u} {B} {W.{u} P R} {SerreSpectrum.{u} P R} idp (neg Q) i u))
+         *> inv (e1-eval.{u} P R Q i u)
+
+    \lemma layer-W.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q : Nat) (i : Int) (u : SpCoHom.{u} (Window.{u} (W.{u} P R) (towerCouple.le1 (neg Q))) i)
+      : Iso.f {towerCouple.layerIso.{u} (W.{u} P R) (neg Q) i} u
+        = Iso.f {SpCoHom.shiftIso.{u} (neg Q) (EMSpectrum.{u} (Layer.coeff.{u} (W.{u} P R) (neg Q))) i} (Iso.hinv {mR.{u} P R Q i} (stepTr.{u} P R (neg Q) i u))
+      => layer-eval.{u} (W.{u} P R) (neg Q) i u *> inv (unfold.{u} P R Q i u)
+
+    \lemma unfold.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q : Nat) (i : Int) (u : SpCoHom.{u} (Window.{u} (W.{u} P R) (towerCouple.le1 (neg Q))) i)
+      : Iso.f {SpCoHom.shiftIso.{u} (neg Q) (EMSpectrum.{u} (Layer.coeff.{u} (W.{u} P R) (neg Q))) i} (Iso.hinv {mR.{u} P R Q i} (stepTr.{u} P R (neg Q) i u))
+        = Iso.f {SpCoHom.shiftIso.{u} (neg Q) (EMSpectrum.{u} (Layer.coeff.{u} (W.{u} P R) (neg Q))) i}
+                (Iso.hinv {SpCoHom.mapIso.{u} {B} {Spectrum.shift (neg Q) (EMSpectrum.{u} (Layer.coeff.{u} (W.{u} P R) (neg Q)))} {Layer.{u} (W.{u} P R) (neg Q)}
+                                              (Layer.recognize.{u} (W.{u} P R) (neg Q)) (Layer.isEquiv.{u} (W.{u} P R) (neg Q)) i}
+                          (Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (\lam (r : \Sigma (q : Int) (neg Q <= q)) => SpCoHom.{u} (Window.{u} (W.{u} P R) r.2) i) (towerCouple.stepPath (neg Q)))} u))
+      => idp
+
+    \lemma e1-eval.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q : Nat) (i : Int) (u : SpCoHom.{u} (Window.{u} (W.{u} P R) (towerCouple.le1 (neg Q))) i)
+      : Iso.f {SerreSpectrum.E1.{u} P R Q i} u = Iso.hinv {cI.{u} P R Q i} (Iso.f {towerCouple.layerIso.{u} (SerreSpectrum.{u} P R) (neg Q) i} u)
+      => idp
+
+    \lemma layer-eval.{u} {B : \Type u} (X : Spectrum.{u} B) (a m : Int) (x : SpCoHom.{u} (Window.{u} X (towerCouple.le1 a)) m)
+      : Iso.f {towerCouple.layerIso.{u} X a m} x
+        = Iso.f {SpCoHom.shiftIso.{u} a (EMSpectrum.{u} (Layer.coeff.{u} X a)) m}
+                (Iso.hinv {SpCoHom.mapIso.{u} {B} {Spectrum.shift a (EMSpectrum.{u} (Layer.coeff.{u} X a))} {Layer.{u} X a} (Layer.recognize.{u} X a) (Layer.isEquiv.{u} X a) m}
+                          (Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (\lam (r : \Sigma (q : Int) (a <= q)) => SpCoHom.{u} (Window.{u} X r.2) m) (towerCouple.stepPath a))} x))
+      => idp
+
+    \lemma layer-tr.{u} {B : \Type u} {X Y : Spectrum.{u} B} (h : X = Y) (a m : Int) (x : SpCoHom.{u} (Window.{u} X (towerCouple.le1 a)) m)
+      : Iso.f {towerCouple.layerIso.{u} Y a m} (transport (\lam (Z : Spectrum.{u} B) => SpCoHom.{u} (Window.{u} Z (towerCouple.le1 a)) m) h x)
+        = transport (\lam (Z : Spectrum.{u} B) => SpCoHom.{u} (EMSpectrum.{u} (Layer.coeff.{u} Z a)) (m + a)) h (Iso.f {towerCouple.layerIso.{u} X a m} x) \elim h
+      | idp => idp
+
     \func mA.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q : Nat) (i : Int)
       => SpCoHom.mapIso.{u} {B} {Spectrum.shift (neg Q) (EMSpectrum.{u} (L1.{u} P R Q))} {Window.{u} (W.{u} P R) (irr (lw (neg Q)))}
                             (recA.{u} P R (neg Q) Q idp) (\lam n b => recA-isEquiv.{u} P R (neg Q) Q idp b n) i

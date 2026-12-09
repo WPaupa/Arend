@@ -1,0 +1,344 @@
+\import Algebra.Group
+\import Algebra.Module
+\import Algebra.Module.BilinearMap
+\import Algebra.Module.Differential (DiffModule, DiffPairing)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Collapse (Lacunary)
+\import Algebra.Module.ExactCouple.Cumulative
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Module.ExactCouple.Product (WindowLeibniz)
+\import Algebra.Module.ModuleIso
+\import Algebra.Monoid
+\import Algebra.Pointed (AddPointed)
+\import Algebra.Ring
+\import Algebra.Semiring
+\import Arith.Int
+\import Arith.Nat
+\import Category (Iso)
+\import Data.Bool
+\import Homotopy.EilenbergMacLane.Cup (K-cup)
+\import Homotopy.Spectrum.Composite (windowBoundary)
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.EMFamily (emFam, odd_+)
+\import Homotopy.Spectrum.EilenbergMacLane
+\import Homotopy.Spectrum.Lacunary (serre-lacunary)
+\import Homotopy.Spectrum.Pairing (serreCup)
+\import Homotopy.Spectrum.Section (SpCoHom)
+\import Homotopy.Spectrum.Serre
+\import Homotopy.Spectrum.SerreBottom (la)
+\import Homotopy.Spectrum.SerreE2Alg
+\import Homotopy.Spectrum.SerreE2Iso (E1-mul, layerMul, ret)
+\import Homotopy.Spectrum.SerreE2Prod (L1)
+\import Homotopy.Spectrum.SerrePage
+\import Homotopy.Spectrum.SerreWindowLeibniz
+\import Homotopy.Spectrum.Window (Window)
+\import Logic
+\import Order.PartialOrder
+\import Paths
+
+\open ExactCouple (jdeg)
+\open serreCup (W)
+\open towerCouple (Eg)
+\open power-leibniz (idx, pw)
+\open power-leibniz-ac (Assoc, DComm, dpow)
+
+-- | The power formula on the first potentially nonzero Serre page, closures II.3.1: for $s = n+2$ odd and
+-- $a \in E_s^{0,s-1}$, $d_s(a^{j+1}) = (j+1)\,d_s(a)\,a^j$.
+\lemma serre-power.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n : Nat) (rows : Rows.{u} P R n) (hn : odd (pos n) = true)
+                       (a : DiffModule.D {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) n} (neg (suc n), pos (suc n))) (j : Nat)
+  : Formula (serrePage.{u} P R n rows) a j
+  => power-leibniz-ac (serrePage.{u} P R n rows) a (page-assoc.{u} P R n rows) (page-comm.{u} P R n rows a) (\lam j => pmap sgnI (pow-even n hn j)) j
+  \where {
+    \func Formula.{u} {R : Ring.{u}} {G : AbGroup.{u}} {deg : G} {X : DiffModule.{u} G deg R} (D : DiffPairing.{u} X X X) {x : G} (a : X.D x) (j : Nat) : \Prop
+      => X.d idp (pw D a j) = natCoef (suc j) *c dpow D a j
+
+    \lemma pow-even (n : Nat) (hn : odd (pos n) = true) (j : Nat) : odd (idx {Bi IntRing} (neg (suc n), pos (suc n)) j).2 = false \elim j
+      | 0 => pmap not hn
+      | suc j => odd_+ (idx {Bi IntRing} (neg (suc n), pos (suc n)) j).2 (pos (suc n)) *> pmap2 (\lam s t => s xor t) (pow-even n hn j) (pmap not hn)
+  }
+
+-- | The page product on the Serre page is associative.
+\lemma page-assoc.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n : Nat) (rows : Rows.{u} P R n) : Assoc (serrePage.{u} P R n rows)
+  => \lam {x1} {x2} {x3} {y} {z} {w} p1 p2 q1 q2 u v t => ModuleIso.isInj {Lacunary.page.{u} (serrePage.lac.{u} P R n rows) w}
+       (assoc-l.{u} P R n rows p1 p2 u v t
+        *> layer-assoc.{u} P R x1.1 x2.1 x3.1 x1.2 x2.2 x3.2 (pmap __.1 p1) (pmap __.2 p1) (pmap __.1 p2) (pmap __.2 p2) (pmap __.1 q1) (pmap __.2 q1) (pmap __.1 q2) (pmap __.2 q2)
+                           (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n rows) x1} u) (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n rows) x2} v)
+                           (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n rows) x3} t)
+        *> inv (assoc-r.{u} P R n rows q1 q2 u v t))
+  \where {
+    \lemma assoc-l.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n : Nat) (rows : Rows.{u} P R n) {x1 x2 x3 y w : Bi IntRing}
+                       (p1 : (+) {Bi IntRing} x1 x2 = y) (p2 : (+) {Bi IntRing} y x3 = w) (u : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n} x1)
+                       (v : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n} x2) (t : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n} x3)
+      : ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n rows) w} (DiffPairing.mul {serrePage.{u} P R n rows} p2 (DiffPairing.mul {serrePage.{u} P R n rows} p1 u v) t)
+        = mulA.{u} P R y.1 x3.1 y.2 x3.2 (pmap __.1 p2) (pmap __.2 p2)
+                   (mulA.{u} P R x1.1 x2.1 x1.2 x2.2 (pmap __.1 p1) (pmap __.2 p1) (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n rows) x1} u)
+                             (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n rows) x2} v))
+                   (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n rows) x3} t)
+      => serrePage-mul.{u} P R n rows p2 (DiffPairing.mul {serrePage.{u} P R n rows} p1 u v) t
+         *> pmap (\lam (X : Eg.{u} (W.{u} P R) y.1 y.2) => mulA.{u} P R y.1 x3.1 y.2 x3.2 (pmap __.1 p2) (pmap __.2 p2) X (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n rows) x3} t))
+                 (serrePage-mul.{u} P R n rows p1 u v)
+
+    \lemma assoc-r.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n : Nat) (rows : Rows.{u} P R n) {x1 x2 x3 z w : Bi IntRing}
+                       (q1 : (+) {Bi IntRing} x2 x3 = z) (q2 : (+) {Bi IntRing} x1 z = w) (u : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n} x1)
+                       (v : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n} x2) (t : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n} x3)
+      : ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n rows) w} (DiffPairing.mul {serrePage.{u} P R n rows} q2 u (DiffPairing.mul {serrePage.{u} P R n rows} q1 v t))
+        = mulA.{u} P R x1.1 z.1 x1.2 z.2 (pmap __.1 q2) (pmap __.2 q2) (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n rows) x1} u)
+                   (mulA.{u} P R x2.1 x3.1 x2.2 x3.2 (pmap __.1 q1) (pmap __.2 q1) (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n rows) x2} v)
+                             (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n rows) x3} t))
+      => serrePage-mul.{u} P R n rows q2 u (DiffPairing.mul {serrePage.{u} P R n rows} q1 v t)
+         *> pmap (\lam (Y : Eg.{u} (W.{u} P R) z.1 z.2) => mulA.{u} P R x1.1 z.1 x1.2 z.2 (pmap __.1 q2) (pmap __.2 q2) (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n rows) x1} u) Y)
+                 (serrePage-mul.{u} P R n rows q1 v t)
+  }
+
+-- | A class of $E_s^{0,s-1}$ commutes with its differential.
+\lemma page-comm.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n : Nat) (rows : Rows.{u} P R n)
+                     (a : DiffModule.D {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) n} (neg (suc n), pos (suc n)))
+  : DComm (serrePage.{u} P R n rows) a
+  => dcomm-gen.{u} P R (serrePage.{u} P R n rows) (\lam y s => ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n rows) y} s)
+                   (\lam {y} h => ModuleIso.isInj {Lacunary.page.{u} (serrePage.lac.{u} P R n rows) y} h)
+                   (\lam p s t => serrePage-mul.{u} P R n rows p s t) a (suc n) (suc (suc n)) idp (r2' n) (hb1 n) (hb2' n) (sg' n)
+  \where {
+    \lemma r2' (n : Nat) : ((+) {Bi IntRing} (neg (suc n), pos (suc n)) ((+) {Bi IntRing} (pos 1, pos 1) (jdeg {Bi IntRing} (neg 1, pos 0) (pos 0, pos 0) n))).1 = neg 0
+      => r2 n
+
+    \lemma hb2' (n : Nat) : ((+) {Bi IntRing} (neg (suc n), pos (suc n)) ((+) {Bi IntRing} (pos 1, pos 1) (jdeg {Bi IntRing} (neg 1, pos 0) (pos 0, pos 0) n))).2 + neg 0 = pos (suc (suc n))
+      => hb2 n
+
+    \lemma sg' (n : Nat) : emFam.sg (neg (suc n)) (neg 0) ((+) {Bi IntRing} (neg (suc n), pos (suc n)) ((+) {Bi IntRing} (pos 1, pos 1) (jdeg {Bi IntRing} (neg 1, pos 0) (pos 0, pos 0) n))).2 = false
+      => sg n
+
+    \lemma dcomm-gen.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {deg : Bi IntRing} {X : DiffModule.{u} (Bi IntRing) deg IntRing}
+                         (D : DiffPairing.{u} X X X) (f : \Pi (y : Bi IntRing) -> X.D y -> Eg.{u} (W.{u} P R) y.1 y.2)
+                         (finj : \Pi {y : Bi IntRing} {s t : X.D y} -> f y s = f y t -> s = t)
+                         (M : \Pi {x y z : Bi IntRing} (p : (+) {Bi IntRing} x y = z) (s : X.D x) (t : X.D y)
+                              -> f z (D.mul p s t) = mulA.{u} P R x.1 y.1 x.2 y.2 (pmap __.1 p) (pmap __.2 p) (f x s) (f y t))
+                         {x : Bi IntRing} (a : X.D x) (Q p0 : Nat) (r1 : x.1 = neg Q) (r2 : ((+) {Bi IntRing} x deg).1 = neg 0)
+                         (hb1 : x.2 + neg Q = pos 0) (hb2 : ((+) {Bi IntRing} x deg).2 + neg 0 = pos p0)
+                         (sg : emFam.sg (neg Q) (neg 0) ((+) {Bi IntRing} x deg).2 = false)
+      : DComm D a
+      => \lam {z} p p' => finj
+           (M p a (X.d idp a)
+            *> layer-comm-gen.{u} P R Q p0 x.1 ((+) {Bi IntRing} x deg).1 x.2 ((+) {Bi IntRing} x deg).2 r1 r2 hb1 hb2 sg
+                              (pmap __.1 p) (pmap __.2 p) (pmap __.1 p') (pmap __.2 p') (f x a) (f ((+) {Bi IntRing} x deg) (X.d idp a))
+            *> inv (M p' (X.d idp a) a))
+
+    \lemma r2 (n : Nat) : neg (suc n) + (pos 1 + (jdeg {Bi IntRing} (neg 1, 0) (0, 0) n).1) = neg 0
+      => pmap (\lam t => neg (suc n) + (pos 1 + t)) (serre-lacunary.jdeg1 n) *> pmap (\lam m => neg (suc n) + pos m) (NatSemiring.+-comm {1} {n})
+         *> IntRing.negative-left {pos (suc n)}
+
+    \lemma jdeg2 (n : Nat) : (jdeg {Bi IntRing} (neg 1, 0) (0, 0) n).2 = pos 0 \elim n
+      | 0 => idp
+      | suc n => pmap (\lam t => t - 0) (jdeg2 n)
+
+    \lemma hb1 (n : Nat) : pos (suc n) + neg (suc n) = pos 0 => IntRing.negative-right {pos (suc n)}
+
+    \lemma hb2 (n : Nat) : pos (suc n) + (pos 1 + (jdeg {Bi IntRing} (neg 1, 0) (0, 0) n).2) + neg 0 = pos (suc (suc n))
+      => pmap (\lam t => pos (suc n) + (pos 1 + t) + neg 0) (jdeg2 n)
+
+    \lemma sg (n : Nat) : emFam.sg (neg (suc n)) (neg 0) (pos (suc n) + (pos 1 + (jdeg {Bi IntRing} (neg 1, 0) (0, 0) n).2)) = false
+      => pmap (\lam t => odd (neg (suc n)) and odd t) (hb2 n) *> bool (odd (pos n))
+
+    \lemma bool (b : Bool) : not b and not (not b) = false \elim b
+      | false => idp
+      | true => idp
+  }
+
+-- | Associativity of the single-layer product of the Serre tower couple: zero unless all layers are $\le 0$, and the
+-- associativity of the EM cup (`cupN-assoc`) under $E_1$ otherwise.
+\lemma layer-assoc.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (a1 a2 a3 b1 b2 b3 : Int) {c12 e12 c23 e23 c e : Int}
+                       (pc1 : a1 + a2 = c12) (pe1 : b1 + b2 = e12) (pc2 : c12 + a3 = c) (pe2 : e12 + b3 = e)
+                       (qc1 : a2 + a3 = c23) (qe1 : b2 + b3 = e23) (qc2 : a1 + c23 = c) (qe2 : b1 + e23 = e)
+                       (u : Eg.{u} (W.{u} P R) a1 b1) (v : Eg.{u} (W.{u} P R) a2 b2) (t : Eg.{u} (W.{u} P R) a3 b3)
+  : mulA.{u} P R c12 a3 e12 b3 pc2 pe2 (mulA.{u} P R a1 a2 b1 b2 pc1 pe1 u v) t = mulA.{u} P R a1 c23 b1 e23 qc2 qe2 u (mulA.{u} P R a2 a3 b2 b3 qc1 qe1 v t)
+  => \case cls a1, cls a2, cls a3 \with {
+    | isPos h, _, _ => pmap (\lam u' => mulA.{u} P R c12 a3 e12 b3 pc2 pe2 (mulA.{u} P R a1 a2 b1 b2 pc1 pe1 u' v) t) (hi P R h u)
+                       *> pmap (\lam (z : Eg.{u} (W.{u} P R) c12 e12) => mulA.{u} P R c12 a3 e12 b3 pc2 pe2 z t) (BilinearMap.zro-left {IntRing} {Eg.{u} (W.{u} P R) a1 b1} {Eg.{u} (W.{u} P R) a2 b2} {Eg.{u} (W.{u} P R) c12 e12} (mulA.{u} P R a1 a2 b1 b2 pc1 pe1))
+                       *> BilinearMap.zro-left {IntRing} {Eg.{u} (W.{u} P R) c12 e12} {Eg.{u} (W.{u} P R) a3 b3} {Eg.{u} (W.{u} P R) c e} (mulA.{u} P R c12 a3 e12 b3 pc2 pe2)
+                       *> inv (pmap (\lam u' => mulA.{u} P R a1 c23 b1 e23 qc2 qe2 u' (mulA.{u} P R a2 a3 b2 b3 qc1 qe1 v t)) (hi P R h u)
+                               *> BilinearMap.zro-left {IntRing} {Eg.{u} (W.{u} P R) a1 b1} {Eg.{u} (W.{u} P R) c23 e23} {Eg.{u} (W.{u} P R) c e} (mulA.{u} P R a1 c23 b1 e23 qc2 qe2))
+    | _, isPos h, _ => pmap (\lam v' => mulA.{u} P R c12 a3 e12 b3 pc2 pe2 (mulA.{u} P R a1 a2 b1 b2 pc1 pe1 u v') t) (hi P R h v)
+                       *> pmap (\lam (z : Eg.{u} (W.{u} P R) c12 e12) => mulA.{u} P R c12 a3 e12 b3 pc2 pe2 z t) (BilinearMap.zro-right {IntRing} {Eg.{u} (W.{u} P R) a1 b1} {Eg.{u} (W.{u} P R) a2 b2} {Eg.{u} (W.{u} P R) c12 e12} (mulA.{u} P R a1 a2 b1 b2 pc1 pe1))
+                       *> BilinearMap.zro-left {IntRing} {Eg.{u} (W.{u} P R) c12 e12} {Eg.{u} (W.{u} P R) a3 b3} {Eg.{u} (W.{u} P R) c e} (mulA.{u} P R c12 a3 e12 b3 pc2 pe2)
+                       *> inv (pmap (\lam v' => mulA.{u} P R a1 c23 b1 e23 qc2 qe2 u (mulA.{u} P R a2 a3 b2 b3 qc1 qe1 v' t)) (hi P R h v)
+                               *> pmap (mulA.{u} P R a1 c23 b1 e23 qc2 qe2 u) (BilinearMap.zro-left {IntRing} {Eg.{u} (W.{u} P R) a2 b2} {Eg.{u} (W.{u} P R) a3 b3} {Eg.{u} (W.{u} P R) c23 e23} (mulA.{u} P R a2 a3 b2 b3 qc1 qe1))
+                               *> BilinearMap.zro-right {IntRing} {Eg.{u} (W.{u} P R) a1 b1} {Eg.{u} (W.{u} P R) c23 e23} {Eg.{u} (W.{u} P R) c e} (mulA.{u} P R a1 c23 b1 e23 qc2 qe2))
+    | _, _, isPos h => pmap (mulA.{u} P R c12 a3 e12 b3 pc2 pe2 (mulA.{u} P R a1 a2 b1 b2 pc1 pe1 u v)) (hi P R h t)
+                       *> BilinearMap.zro-right {IntRing} {Eg.{u} (W.{u} P R) c12 e12} {Eg.{u} (W.{u} P R) a3 b3} {Eg.{u} (W.{u} P R) c e} (mulA.{u} P R c12 a3 e12 b3 pc2 pe2)
+                       *> inv (pmap (\lam t' => mulA.{u} P R a1 c23 b1 e23 qc2 qe2 u (mulA.{u} P R a2 a3 b2 b3 qc1 qe1 v t')) (hi P R h t)
+                               *> pmap (mulA.{u} P R a1 c23 b1 e23 qc2 qe2 u) (BilinearMap.zro-right {IntRing} {Eg.{u} (W.{u} P R) a2 b2} {Eg.{u} (W.{u} P R) a3 b3} {Eg.{u} (W.{u} P R) c23 e23} (mulA.{u} P R a2 a3 b2 b3 qc1 qe1))
+                               *> BilinearMap.zro-right {IntRing} {Eg.{u} (W.{u} P R) a1 b1} {Eg.{u} (W.{u} P R) c23 e23} {Eg.{u} (W.{u} P R) c e} (mulA.{u} P R a1 c23 b1 e23 qc2 qe2))
+    | isNeg Q1 r1, isNeg Q2 r2, isNeg Q3 r3 => gen.{u} P R Q1 Q2 Q3 a1 a2 a3 b1 b2 b3 r1 r2 r3 pc1 pe1 pc2 pe2 qc1 qe1 qc2 qe2 u v t
+  }
+  \where {
+    \lemma gen.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q1 Q2 Q3 : Nat) (a1 a2 a3 b1 b2 b3 : Int) {c12 e12 c23 e23 c e : Int}
+                   (r1 : a1 = neg Q1) (r2 : a2 = neg Q2) (r3 : a3 = neg Q3)
+                   (pc1 : a1 + a2 = c12) (pe1 : b1 + b2 = e12) (pc2 : c12 + a3 = c) (pe2 : e12 + b3 = e)
+                   (qc1 : a2 + a3 = c23) (qe1 : b2 + b3 = e23) (qc2 : a1 + c23 = c) (qe2 : b1 + e23 = e)
+                   (u : Eg.{u} (W.{u} P R) a1 b1) (v : Eg.{u} (W.{u} P R) a2 b2) (t : Eg.{u} (W.{u} P R) a3 b3)
+      : mulA.{u} P R c12 a3 e12 b3 pc2 pe2 (mulA.{u} P R a1 a2 b1 b2 pc1 pe1 u v) t = mulA.{u} P R a1 c23 b1 e23 qc2 qe2 u (mulA.{u} P R a2 a3 b2 b3 qc1 qe1 v t)
+      \elim a1, a2, a3, c12, e12, c23, e23, c, e, r1, r2, r3, pc1, pe1, pc2, pe2, qc1, qe1
+      | _, _, _, _, _, _, _, _, _, idp, idp, idp, idp, idp, idp, idp, idp, idp => assoc-neg.{u} P R Q1 Q2 Q3 b1 b2 b3 qc2 qe2 u v t
+
+    \lemma hi.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {a b : Int} (h : pos 1 <= a) (x : Eg.{u} (W.{u} P R) a b) : x = AddPointed.zro {Eg.{u} (W.{u} P R) a b}
+      => serre-lacunary.high.{u} P R b h x
+  }
+
+\data Cls (a : Int)
+  | isNeg (Q : Nat) (a = neg Q)
+  | isPos (pos 1 <= a)
+
+\func cls (a : Int) : Cls a \elim a
+  | pos 0 => isNeg 0 idp
+  | pos (suc k) => isPos (pos<=pos (suc<=suc zero<=_))
+  | neg (suc k) => isNeg (suc k) idp
+
+\lemma assoc-neg.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q1 Q2 Q3 : Nat) (b1 b2 b3 : Int)
+                     (qc : neg Q1 + (neg Q2 + neg Q3) = neg Q1 + neg Q2 + neg Q3) (qe : b1 + (b2 + b3) = b1 + b2 + b3)
+                     (u : Eg.{u} (W.{u} P R) (neg Q1) b1) (v : Eg.{u} (W.{u} P R) (neg Q2) b2) (t : Eg.{u} (W.{u} P R) (neg Q3) b3)
+  : mulA.{u} P R (neg Q1 + neg Q2) (neg Q3) (b1 + b2) b3 idp idp (mulA.{u} P R (neg Q1) (neg Q2) b1 b2 idp idp u v) t
+    = mulA.{u} P R (neg Q1) (neg Q2 + neg Q3) b1 (b2 + b3) qc qe u (mulA.{u} P R (neg Q2) (neg Q3) b2 b3 idp idp v t)
+  => tr-inj.{u} {Int} {\lam t => SpCoHom.{u} (Window.{u} (W.{u} P R) (towerCouple.le1 t)) (b1 + b2 + b3)} (lc Q1 Q2 Q3) (E1-inj.{u} P R ((Q1 Nat.+ Q2) Nat.+ Q3) (b1 + b2 + b3)
+       (pmap (Iso.f {SerreSpectrum.E1.{u} P R ((Q1 Nat.+ Q2) Nat.+ Q3) (b1 + b2 + b3)}) (lhs P R Q1 Q2 Q3 b1 b2 b3 u v t)
+        *> E1-cupN.{u} P R (Q1 Nat.+ Q2) Q3 (b1 + b2) b3 (b1 + b2 + b3) idp (mulA.{u} P R (neg Q1) (neg Q2) b1 b2 (la Q1 Q2) idp u v) t
+        *> pmap (\lam z => cupN.{u} P R (Q1 Nat.+ Q2) Q3 (b1 + b2) b3 (b1 + b2 + b3) idp z (Iso.f {SerreSpectrum.E1.{u} P R Q3 b3} t))
+                (E1-cupN.{u} P R Q1 Q2 b1 b2 (b1 + b2) idp u v)
+        *> cupN-assoc.{u} P R Q1 Q2 Q3 b1 b2 b3 (b1 + b2) (b2 + b3) (b1 + b2 + b3) idp idp idp qe
+                          (Iso.f {SerreSpectrum.E1.{u} P R Q1 b1} u) (Iso.f {SerreSpectrum.E1.{u} P R Q2 b2} v) (Iso.f {SerreSpectrum.E1.{u} P R Q3 b3} t)
+        *> inv (pmap (transport (\lam M => SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R M)) (b1 + b2 + b3 + neg M)) (K-cup.assoc.assocNat Q1 Q2 Q3))
+                     (E1-cupN.{u} P R Q1 (Q2 Nat.+ Q3) b1 (b2 + b3) (b1 + b2 + b3) qe u (mulA.{u} P R (neg Q2) (neg Q3) b2 b3 (la Q2 Q3) idp v t)
+                      *> pmap (cupN.{u} P R Q1 (Q2 Nat.+ Q3) b1 (b2 + b3) (b1 + b2 + b3) qe (Iso.f {SerreSpectrum.E1.{u} P R Q1 b1} u))
+                              (E1-cupN.{u} P R Q2 Q3 b2 b3 (b2 + b3) idp v t)))
+        *> inv (E1-tr.{u} P R (b1 + b2 + b3) (K-cup.assoc.assocNat Q1 Q2 Q3)
+                          (mulA.{u} P R (neg Q1) (neg (Q2 Nat.+ Q3)) b1 (b2 + b3) (la Q1 (Q2 Nat.+ Q3)) qe u (mulA.{u} P R (neg Q2) (neg Q3) b2 b3 (la Q2 Q3) idp v t)))
+        *> inv (pmap (Iso.f {SerreSpectrum.E1.{u} P R ((Q1 Nat.+ Q2) Nat.+ Q3) (b1 + b2 + b3)})
+                     (tr-cmp.{u} P R (b1 + b2 + b3) (lc Q1 Q2 Q3) (lc' Q1 Q2 Q3 qc) (K-cup.assoc.assocNat Q1 Q2 Q3)
+                                  (mulA.{u} P R (neg Q1) (neg Q2 + neg Q3) b1 (b2 + b3) qc qe u (mulA.{u} P R (neg Q2) (neg Q3) b2 b3 idp idp v t))
+                      *> pmap (transport (\lam M => Eg.{u} (W.{u} P R) (neg M) (b1 + b2 + b3)) (K-cup.assoc.assocNat Q1 Q2 Q3)) (rhs P R Q1 Q2 Q3 b1 b2 b3 qc qe u v t)))))
+  \where {
+    \lemma lc (Q1 Q2 Q3 : Nat) : neg Q1 + neg Q2 + neg Q3 = neg ((Q1 Nat.+ Q2) Nat.+ Q3)
+      => pmap (`+ neg Q3) (la Q1 Q2) *> la (Q1 Nat.+ Q2) Q3
+
+    \lemma lc' (Q1 Q2 Q3 : Nat) (qc : neg Q1 + (neg Q2 + neg Q3) = neg Q1 + neg Q2 + neg Q3) : neg Q1 + neg Q2 + neg Q3 = neg (Q1 Nat.+ (Q2 Nat.+ Q3))
+      => inv qc *> pmap (neg Q1 +) (la Q2 Q3) *> la Q1 (Q2 Nat.+ Q3)
+
+    \lemma lhs.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q1 Q2 Q3 : Nat) (b1 b2 b3 : Int)
+                   (u : Eg.{u} (W.{u} P R) (neg Q1) b1) (v : Eg.{u} (W.{u} P R) (neg Q2) b2) (t : Eg.{u} (W.{u} P R) (neg Q3) b3)
+      : trE.{u} P R (b1 + b2 + b3) (lc Q1 Q2 Q3) (mulA.{u} P R (neg Q1 + neg Q2) (neg Q3) (b1 + b2) b3 idp idp (mulA.{u} P R (neg Q1) (neg Q2) b1 b2 idp idp u v) t)
+        = mulA.{u} P R (neg (Q1 Nat.+ Q2)) (neg Q3) (b1 + b2) b3 (la (Q1 Nat.+ Q2) Q3) idp (mulA.{u} P R (neg Q1) (neg Q2) b1 b2 (la Q1 Q2) idp u v) t
+      => pmap (trE.{u} P R (b1 + b2 + b3) (lc Q1 Q2 Q3))
+              (mulA-trL.{u} P R (neg Q3) (b1 + b2) b3 (la Q1 Q2) idp (pmap (`+ neg Q3) (inv (la Q1 Q2))) idp (mulA.{u} P R (neg Q1) (neg Q2) b1 b2 idp idp u v) t)
+         *> mulA-out.{u} P R (neg (Q1 Nat.+ Q2)) (neg Q3) (b1 + b2) b3 (pmap (`+ neg Q3) (inv (la Q1 Q2))) (lc Q1 Q2 Q3) idp
+                         (trE.{u} P R (b1 + b2) (la Q1 Q2) (mulA.{u} P R (neg Q1) (neg Q2) b1 b2 idp idp u v)) t
+         *> pmap2 (\lam q z => mulA.{u} P R (neg (Q1 Nat.+ Q2)) (neg Q3) (b1 + b2) b3 q idp z t)
+                  (prop-pi {neg (Q1 Nat.+ Q2) + neg Q3 = neg ((Q1 Nat.+ Q2) Nat.+ Q3)} {pmap (`+ neg Q3) (inv (la Q1 Q2)) *> lc Q1 Q2 Q3} {la (Q1 Nat.+ Q2) Q3})
+                  (canon.{u} P R Q1 Q2 b1 b2 u v)
+
+    \lemma rhs.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q1 Q2 Q3 : Nat) (b1 b2 b3 : Int)
+                   (qc : neg Q1 + (neg Q2 + neg Q3) = neg Q1 + neg Q2 + neg Q3) (qe : b1 + (b2 + b3) = b1 + b2 + b3)
+                   (u : Eg.{u} (W.{u} P R) (neg Q1) b1) (v : Eg.{u} (W.{u} P R) (neg Q2) b2) (t : Eg.{u} (W.{u} P R) (neg Q3) b3)
+      : trE.{u} P R (b1 + b2 + b3) (lc' Q1 Q2 Q3 qc) (mulA.{u} P R (neg Q1) (neg Q2 + neg Q3) b1 (b2 + b3) qc qe u (mulA.{u} P R (neg Q2) (neg Q3) b2 b3 idp idp v t))
+        = mulA.{u} P R (neg Q1) (neg (Q2 Nat.+ Q3)) b1 (b2 + b3) (la Q1 (Q2 Nat.+ Q3)) qe u (mulA.{u} P R (neg Q2) (neg Q3) b2 b3 (la Q2 Q3) idp v t)
+      => pmap (trE.{u} P R (b1 + b2 + b3) (lc' Q1 Q2 Q3 qc))
+              (mulA-trR.{u} P R (neg Q1) b1 (b2 + b3) (la Q2 Q3) qc (pmap (neg Q1 +) (inv (la Q2 Q3)) *> qc) qe u (mulA.{u} P R (neg Q2) (neg Q3) b2 b3 idp idp v t))
+         *> mulA-out.{u} P R (neg Q1) (neg (Q2 Nat.+ Q3)) b1 (b2 + b3) (pmap (neg Q1 +) (inv (la Q2 Q3)) *> qc) (lc' Q1 Q2 Q3 qc) qe u
+                         (trE.{u} P R (b2 + b3) (la Q2 Q3) (mulA.{u} P R (neg Q2) (neg Q3) b2 b3 idp idp v t))
+         *> pmap2 (\lam q z => mulA.{u} P R (neg Q1) (neg (Q2 Nat.+ Q3)) b1 (b2 + b3) q qe u z)
+                  (prop-pi {neg Q1 + neg (Q2 Nat.+ Q3) = neg (Q1 Nat.+ (Q2 Nat.+ Q3))} {(pmap (neg Q1 +) (inv (la Q2 Q3)) *> qc) *> lc' Q1 Q2 Q3 qc} {la Q1 (Q2 Nat.+ Q3)})
+                  (canon.{u} P R Q2 Q3 b2 b3 v t)
+
+    \lemma canon.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) (b b' : Int) (u : Eg.{u} (W.{u} P R) (neg Q) b) (v : Eg.{u} (W.{u} P R) (neg Q') b')
+      : trE.{u} P R (b + b') (la Q Q') (mulA.{u} P R (neg Q) (neg Q') b b' idp idp u v) = mulA.{u} P R (neg Q) (neg Q') b b' (la Q Q') idp u v
+      => mulA-out.{u} P R (neg Q) (neg Q') b b' idp (la Q Q') idp u v
+         *> pmap (\lam q => mulA.{u} P R (neg Q) (neg Q') b b' q idp u v) (prop-pi {neg Q + neg Q' = neg (Q Nat.+ Q')} {idp *> la Q Q'} {la Q Q'})
+  }
+
+-- | Commutation of the single-layer product for a factor in base degree $0$ and one in fibre degree $0$, when the
+-- EM sign $(-1)^{Q p'}$ is $+1$ (`cupN-comm`).
+\lemma layer-comm-gen.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q p : Nat) (a1 a2 b1 b2 : Int) {c e : Int}
+                          (r1 : a1 = neg Q) (r2 : a2 = neg 0) (hb1 : b1 + neg Q = pos 0) (hb2 : b2 + neg 0 = pos p) (sg : emFam.sg (neg Q) (neg 0) b2 = false)
+                          (pc : a1 + a2 = c) (pe : b1 + b2 = e) (pc' : a2 + a1 = c) (pe' : b2 + b1 = e)
+                          (u : Eg.{u} (W.{u} P R) a1 b1) (w : Eg.{u} (W.{u} P R) a2 b2)
+  : mulA.{u} P R a1 a2 b1 b2 pc pe u w = mulA.{u} P R a2 a1 b2 b1 pc' pe' w u \elim a1, a2, c, e, r1, r2, pc, pe
+  | _, _, _, _, idp, idp, idp, idp =>
+    tr-inj.{u} {Int} {\lam t => SpCoHom.{u} (Window.{u} (W.{u} P R) (towerCouple.le1 t)) (b1 + b2)} (la Q 0) (E1-inj.{u} P R (Q Nat.+ 0) (b1 + b2)
+      (E1-canon.{u} P R Q 0 b1 b2 u w
+       *> cupN-comm.{u} P R Q p b1 b2 (b1 + b2) idp pe' hb1 hb2 (Iso.f {SerreSpectrum.E1.{u} P R Q b1} u) (Iso.f {SerreSpectrum.E1.{u} P R 0 b2} w)
+       *> pmap (\lam s => windowBoundary.sign s (SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R Q)) (b1 + b2 + neg Q))
+                                              (cupN.{u} P R 0 Q b2 b1 (b1 + b2) pe' (Iso.f {SerreSpectrum.E1.{u} P R 0 b2} w) (Iso.f {SerreSpectrum.E1.{u} P R Q b1} u))) sg
+       *> inv (pmap (Iso.f {SerreSpectrum.E1.{u} P R (Q Nat.+ 0) (b1 + b2)})
+                    (mulA-out.{u} P R (neg 0) (neg Q) b2 b1 pc' (la Q 0) pe' w u
+                     *> mulA-cast.{u} P R (neg 0) (neg Q) b2 b1 {b1 + b2} {Q Nat.+ 0} {0 Nat.+ Q} idp (pc' *> la Q 0) (la 0 Q) pe' w u)
+               *> E1-tr.{u} P R (b1 + b2) {Q Nat.+ 0} {0 Nat.+ Q} idp (mulA.{u} P R (neg 0) (neg Q) b2 b1 (la 0 Q) pe' w u)
+               *> pmap (transport (\lam M => SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R M)) (b1 + b2 + neg M)) {0 Nat.+ Q} {Q Nat.+ 0} idp)
+                       (E1-cupN.{u} P R 0 Q b2 b1 (b1 + b2) pe' w u))))
+
+\lemma E1-canon.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) (b b' : Int) (u : Eg.{u} (W.{u} P R) (neg Q) b) (v : Eg.{u} (W.{u} P R) (neg Q') b')
+  : Iso.f {SerreSpectrum.E1.{u} P R (Q Nat.+ Q') (b + b')} (trE.{u} P R (b + b') (la Q Q') (mulA.{u} P R (neg Q) (neg Q') b b' idp idp u v))
+    = cupN.{u} P R Q Q' b b' (b + b') idp (Iso.f {SerreSpectrum.E1.{u} P R Q b} u) (Iso.f {SerreSpectrum.E1.{u} P R Q' b'} v)
+  => pmap (Iso.f {SerreSpectrum.E1.{u} P R (Q Nat.+ Q') (b + b')}) (assoc-neg.canon.{u} P R Q Q' b b' u v)
+     *> E1-cupN.{u} P R Q Q' b b' (b + b') idp u v
+
+\lemma mulA-cast.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (a a' b b' : Int) {e : Int} {N1 N2 : Nat} (h : N2 = N1)
+                    (q1 : a + a' = neg N1) (q2 : a + a' = neg N2) (pe : b + b' = e) (x : Eg.{u} (W.{u} P R) a b) (y : Eg.{u} (W.{u} P R) a' b')
+  : mulA.{u} P R a a' b b' q1 pe x y = transport (\lam M => Eg.{u} (W.{u} P R) (neg M) e) h (mulA.{u} P R a a' b b' q2 pe x y) \elim N1, h
+  | _, idp => pmap (\lam q => mulA.{u} P R a a' b b' q pe x y) (prop-pi {a + a' = neg N2} {q1} {q2})
+
+-- | Transport of a single-layer class along a path of layers.
+\func trE.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {a a' : Int} (b : Int) (p : a = a') (x : Eg.{u} (W.{u} P R) a b) : Eg.{u} (W.{u} P R) a' b
+  => transport (\lam t => SpCoHom.{u} (Window.{u} (W.{u} P R) (towerCouple.le1 t)) b) p x
+
+\lemma mulA-trL.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {a a0 : Int} (a' b b' : Int) {c e : Int} (ea : a = a0) (pc : a + a' = c) (pc' : a0 + a' = c)
+                    (pe : b + b' = e) (x : Eg.{u} (W.{u} P R) a b) (y : Eg.{u} (W.{u} P R) a' b')
+  : mulA.{u} P R a a' b b' pc pe x y = mulA.{u} P R a0 a' b b' pc' pe (trE.{u} P R b ea x) y \elim a0, ea
+  | _, idp => pmap (\lam q => mulA.{u} P R a a' b b' q pe x y) (prop-pi {a + a' = c} {pc} {pc'})
+
+\lemma mulA-trR.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {a' a0 : Int} (a b b' : Int) {c e : Int} (ea : a' = a0) (pc : a + a' = c) (pc' : a + a0 = c)
+                    (pe : b + b' = e) (x : Eg.{u} (W.{u} P R) a b) (y : Eg.{u} (W.{u} P R) a' b')
+  : mulA.{u} P R a a' b b' pc pe x y = mulA.{u} P R a a0 b b' pc' pe x (trE.{u} P R b' ea y) \elim a0, ea
+  | _, idp => pmap (\lam q => mulA.{u} P R a a' b b' q pe x y) (prop-pi {a + a' = c} {pc} {pc'})
+
+\lemma mulA-out.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (a a' b b' : Int) {c c' e : Int} (pc : a + a' = c) (lc : c = c') (pe : b + b' = e)
+                    (x : Eg.{u} (W.{u} P R) a b) (y : Eg.{u} (W.{u} P R) a' b')
+  : trE.{u} P R e lc (mulA.{u} P R a a' b b' pc pe x y) = mulA.{u} P R a a' b b' (pc *> lc) pe x y \elim c', lc
+  | _, idp => pmap (\lam q => mulA.{u} P R a a' b b' q pe x y) (prop-pi {a + a' = c} {pc} {pc *> idp})
+
+-- | `E1-mul` in normalized form: under $E_1$ the single-layer product into $[-(Q+Q'), -(Q+Q')+1)$ is `cupN`.
+\lemma E1-cupN.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q Q' : Nat) (i j n : Int) (e : i + j = n)
+                   (u : Eg.{u} (W.{u} P R) (neg Q) i) (v : Eg.{u} (W.{u} P R) (neg Q') j)
+  : Iso.f {SerreSpectrum.E1.{u} P R (Q Nat.+ Q') n} (mulA.{u} P R (neg Q) (neg Q') i j (la Q Q') e u v)
+    = cupN.{u} P R Q Q' i j n e (Iso.f {SerreSpectrum.E1.{u} P R Q i} u) (Iso.f {SerreSpectrum.E1.{u} P R Q' j} v)
+  => pmap (Iso.f {SerreSpectrum.E1.{u} P R (Q Nat.+ Q') n})
+          (pmap (\lam q => mulA.{u} P R (neg Q) (neg Q') i j q e u v) (prop-pi {neg Q + neg Q' = neg (Q Nat.+ Q')} {la Q Q'} {idp *> la Q Q'})
+           *> inv (mulA-out.{u} P R (neg Q) (neg Q') i j idp (la Q Q') e u v)
+           *> pmap (trE.{u} P R n (la Q Q')) (mul-layer.{u} P R Q Q' i j n e u v))
+     *> inv (tr-cancel.{u} (\lam t => SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) (n + t)) (la Q Q')
+                       (Iso.f {SerreSpectrum.E1.{u} P R (Q Nat.+ Q') n} (trE.{u} P R n (la Q Q') (layerMul.{u} P R Q Q' i j n e u v))))
+     *> pmap (\lam z => transport (\lam t => SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) (n + t)) (la Q Q')
+                          (transport (\lam t => SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) (n + t)) (inv (la Q Q'))
+                                     (Iso.f {SerreSpectrum.E1.{u} P R (Q Nat.+ Q') n} z)))
+             (trE-def.{u} P R n (la Q Q') (layerMul.{u} P R Q Q' i j n e u v))
+     *> pmap (transport (\lam t => SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R (Q Nat.+ Q'))) (n + t)) (la Q Q')) (E1-mul.{u} P R Q Q' i j n e u v)
+
+\func trE-def.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {a a' : Int} (b : Int) (p : a = a') (x : Eg.{u} (W.{u} P R) a b)
+  : trE.{u} P R b p x = transport (\lam t => SpCoHom.{u} (Window.{u} (W.{u} P R) (towerCouple.le1 t)) b) p x
+  => idp
+
+\func tr-cancel.{u} {A : \Type u} (F : A -> \Type u) {x y : A} (p : x = y) (z : F y) : transport F p (transport F (inv p) z) = z \elim p
+  | idp => idp
+
+\func tr-inj.{u} {A : \Type u} {F : A -> \Type u} {x y : A} (p : x = y) {s t : F x} (h : transport F p s = transport F p t) : s = t \elim p
+  | idp => h
+
+\lemma E1-inj.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (N : Nat) (n : Int) {X Y : Eg.{u} (W.{u} P R) (neg N) n}
+                  (h : Iso.f {SerreSpectrum.E1.{u} P R N n} X = Iso.f {SerreSpectrum.E1.{u} P R N n} Y) : X = Y
+  => inv (ret.{u} (SerreSpectrum.E1.{u} P R N n) X) *> pmap (Iso.hinv {SerreSpectrum.E1.{u} P R N n}) h *> ret.{u} (SerreSpectrum.E1.{u} P R N n) Y
+
+\lemma tr-cmp.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (e : Int) {c : Int} {N1 N2 : Nat} (lc : c = neg N1) (lc' : c = neg N2) (h : N2 = N1)
+                  (X : Eg.{u} (W.{u} P R) c e)
+  : trE.{u} P R e lc X = transport (\lam M => Eg.{u} (W.{u} P R) (neg M) e) h (trE.{u} P R e lc' X) \elim N1, h
+  | _, idp => pmap (\lam q => trE.{u} P R e q X) (prop-pi {c = neg N2} {lc} {lc'})
+
+\lemma E1-tr.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n : Int) {N1 N2 : Nat} (h : N2 = N1) (Y : Eg.{u} (W.{u} P R) (neg N2) n)
+  : Iso.f {SerreSpectrum.E1.{u} P R N1 n} (transport (\lam M => Eg.{u} (W.{u} P R) (neg M) n) h Y)
+    = transport (\lam M => SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R M)) (n + neg M)) h (Iso.f {SerreSpectrum.E1.{u} P R N2 n} Y) \elim N1, h
+  | _, idp => idp
