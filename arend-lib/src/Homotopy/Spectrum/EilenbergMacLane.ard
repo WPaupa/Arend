@@ -100,7 +100,7 @@
                  (Iso.hinv_f {coeffIso {B'} {\lam b' => L (h b')} {\lam b' => M (h b')} (\lam b' => c (h b')) (\lam b' => e (h b')) n})
 
     \func levelMap-id.{u} (G : AbGroup.{u}) (n : Int) (t : EMLevel G n) : (levelMap (AddGroupHom.id {G}) n).1 t = t \elim n
-      | pos n => ->*.happly (pmap (KMap n) (exts \lam _ => idp : cHom (AddGroupHom.id {G}) = GroupHom.id) *> KMap.id n) t
+      | pos n => ->*.happly (pmap (KMap n) (idp : cHom (AddGroupHom.id {G}) = GroupHom.id) *> KMap.id n) t
       | neg (suc _) => idp
 
     \func levelMap-sq.{u} {G1 G2 H1 H2 : AbGroup.{u}} (c1 : AddGroupHom G1 H1) (c2 : AddGroupHom G2 H2) (psi : AddGroupHom G1 G2) (mu : AddGroupHom H1 H2)

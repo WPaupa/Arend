@@ -1,0 +1,229 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom
+\import Algebra.Group.Pairing
+\import Algebra.Monoid
+\import Algebra.Pointed (AddPointed)
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Category (Iso, Precat, oIso)
+\import Data.Bool
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Cup (cup)
+\import Homotopy.Cohomology.Trivialization
+\import Homotopy.EilenbergMacLane.Definition (K)
+\import Homotopy.Pointed
+\import Homotopy.Smash (Smash)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Composite (windowBoundary)
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.EMFamily (Ec, emFam)
+\import Homotopy.Spectrum.EilenbergMacLane
+\import Homotopy.Spectrum.LocalCoefficients
+\import Homotopy.Spectrum.Section
+\import Homotopy.Spectrum.Serre
+\import Homotopy.Spectrum.SerreBottom (and-false, fcup, la)
+\import Homotopy.Spectrum.SerreE2Alg
+\import Homotopy.Spectrum.SerreE2Iso (ret, sec)
+\import Homotopy.Spectrum.SerreE2Prod (L1)
+\import Homotopy.Spectrum.SerrePage (Rows)
+\import Homotopy.Spectrum.Lacunary (serre-lacunary)
+\import Algebra.Meta
+\import Algebra.Module.Differential (DiffPairing)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Collapse (Lacunary)
+\import Algebra.Module.ExactCouple.Cumulative
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Module.ModuleIso
+\import Homotopy.Cohomology.Coefficients (mapCoef)
+\import Homotopy.Cohomology.Functor (pullback \as coPull)
+\import Homotopy.Connectivity (isNConnectedType)
+\import Homotopy.EilenbergMacLane.Cup (K-cup)
+\import Order.StrictOrder
+\import Homotopy.Spectrum.Pairing (serreCup)
+\import Homotopy.Spectrum.SerrePower (E1-cupN)
+\import Homotopy.Spectrum.SerreWindowLeibniz (mulA)
+\import Homotopy.Spectrum.Window (Window)
+\import Logic
+\import Paths
+\import Paths.Meta
+\import Set
+
+\open EMSpectrum.recognize (emCast)
+\open serreCup (W)
+\open towerCouple (Eg)
+
+-- | The $E_2$-product in constant coefficients, closures X4.3: $\Psi(xy) = (-1)^{q p'}\,\Psi(x) \smile \Psi(y)$
+--   with the cup product of $H^*(F_0;R)$ on coefficients.
+\lemma trivE2-mul.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (q q' : Nat) (i j n : Int) (e : i + j = n)
+                      (p p' : Nat) (ei : i + neg q = pos p) (ej : j + neg q' = pos p') (en : n + neg (q Nat.+ q') = pos (p Nat.+ p'))
+                      (u : Eg.{u} (W.{u} P R) (neg q) i) (v : Eg.{u} (W.{u} P R) (neg q') j)
+  : Iso.f {trivE2.at.{u} T (q Nat.+ q') n (p Nat.+ p') en} (mulA.{u} P R (neg q) (neg q') i j (la q q') e u v)
+    = windowBoundary.sign (odd (neg q) and odd (pos p')) (CoHom.{u} (p Nat.+ p') B (CoHom.{u} (q Nat.+ q') F0 R))
+        (cup (cup (Pairing.mul R) q q' F0) p p' B (Iso.f {trivE2.at.{u} T q i p ei} u) (Iso.f {trivE2.at.{u} T q' j p' ej} v))
+  => pmap (\lam z => Iso.hinv {trivE2.tc.{u} T (q Nat.+ q') (pos (p Nat.+ p'))} (trivE2.cast.{u} (L1.{u} P R (q Nat.+ q')) en z))
+          (E1-cupN.{u} P R q q' i j n e u v)
+     *> pmap (Iso.hinv {trivE2.tc.{u} T (q Nat.+ q') (pos (p Nat.+ p'))})
+             (trivE2.cupN-pos.{u} P R q q' i j n e p p' ei ej en (Iso.f {SerreSpectrum.E1.{u} P R q i} u) (Iso.f {SerreSpectrum.E1.{u} P R q' j} v)
+              *> pmap2 (\lam X Y => windowBoundary.sign (odd (neg q) and odd (pos p')) (SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R (q Nat.+ q'))) (pos (p Nat.+ p')))
+                                     (locCup {B} {L1.{u} P R q} {L1.{u} P R q'} {L1.{u} P R (q Nat.+ q')} (fcup.{u} P R q q') (pos p) (pos p') (pos (p Nat.+ p')) idp X Y))
+                       (inv (sec.{u} (trivE2.tc.{u} T q (pos p)) _)) (inv (sec.{u} (trivE2.tc.{u} T q' (pos p')) _)))
+     *> trivE2.triv-cup.{u} T p p' q q' (odd (neg q) and odd (pos p')) (Iso.f {trivE2.at.{u} T q i p ei} u) (Iso.f {trivE2.at.{u} T q' j p' ej} v)
+     *> windowBoundary.sign-natural (odd (neg q) and odd (pos p')) (Iso.hinv {EMSpectrum.coHomIso.{u} {B} (CoHom.{u} (q Nat.+ q') F0 R) (p Nat.+ p')}) _
+     *> inv (pmap (windowBoundary.sign (odd (neg q) and odd (pos p')) (CoHom.{u} (p Nat.+ p') B (CoHom.{u} (q Nat.+ q') F0 R)))
+                  (locCup.const.{u} (cup (Pairing.mul R) q q' F0) p p' (Iso.f {trivE2.at.{u} T q i p ei} u) (Iso.f {trivE2.at.{u} T q' j p' ej} v)))
+
+-- | `trivE2-mul` in Serre bidegrees, with the total degree moved to $(p+p') + (q+q')$.
+\lemma trivE2-mul-E2.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (p q p' q' : Nat)
+                         (x : Eg.{u} (W.{u} P R) (neg q) (pos (p Nat.+ q))) (y : Eg.{u} (W.{u} P R) (neg q') (pos (p' Nat.+ q')))
+  : Iso.f {trivE2.{u} T (p Nat.+ p') (q Nat.+ q')}
+          (transport (\lam k => SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 (neg (q Nat.+ q')))) k) (deg p q p' q')
+                     (mulA.{u} P R (neg q) (neg q') (pos (p Nat.+ q)) (pos (p' Nat.+ q')) (la q q') idp x y))
+    = windowBoundary.sign (odd (neg q) and odd (pos p')) (CoHom.{u} (p Nat.+ p') B (CoHom.{u} (q Nat.+ q') F0 R))
+        (cup (cup (Pairing.mul R) q q' F0) p p' B (Iso.f {trivE2.{u} T p q} x) (Iso.f {trivE2.{u} T p' q'} y))
+  => inv (trivE2.at-deg.{u} T (q Nat.+ q') (deg p q p' q') (p Nat.+ p') (deg-n p q p' q') (SerreSpectrum.E2-deg (p Nat.+ p') (q Nat.+ q'))
+                                (mulA.{u} P R (neg q) (neg q') (pos (p Nat.+ q)) (pos (p' Nat.+ q')) (la q q') idp x y))
+     *> trivE2-mul.{u} T q q' (pos (p Nat.+ q)) (pos (p' Nat.+ q')) (pos ((p Nat.+ q) Nat.+ (p' Nat.+ q'))) idp p p'
+                       (SerreSpectrum.E2-deg p q) (SerreSpectrum.E2-deg p' q') (deg-n p q p' q') x y
+  \where {
+    \lemma deg (p q p' q' : Nat) : pos ((p Nat.+ q) Nat.+ (p' Nat.+ q')) = pos ((p Nat.+ p') Nat.+ (q Nat.+ q'))
+      => equation.cRing
+
+    \lemma deg-n (p q p' q' : Nat) : pos ((p Nat.+ q) Nat.+ (p' Nat.+ q')) + neg (q Nat.+ q') = pos (p Nat.+ p')
+      => equation.cRing
+  }
+
+-- | `trivE2-mul` with the window indices given by paths, as needed for products at variable bidegrees.
+\lemma trivE2-mulA.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (q q' p p' : Nat)
+                    {a a' c i j k : Int} (ea : a = neg q) (ea' : a' = neg q') (ec : c = neg (q Nat.+ q')) (pc : a + a' = c) (e : i + j = k)
+                    (ei : i + neg q = pos p) (ej : j + neg q' = pos p') (ek : k + neg (q Nat.+ q') = pos (p Nat.+ p'))
+                    (u : Eg.{u} (W.{u} P R) a i) (v : Eg.{u} (W.{u} P R) a' j)
+      : trivE2.atA.{u} T (q Nat.+ q') ec (p Nat.+ p') ek (mulA.{u} P R a a' i j pc e u v)
+        = windowBoundary.sign (odd (neg q) and odd (pos p')) (CoHom.{u} (p Nat.+ p') B (CoHom.{u} (q Nat.+ q') F0 R))
+            (cup (cup (Pairing.mul R) q q' F0) p p' B (trivE2.atA.{u} T q ea p ei u) (trivE2.atA.{u} T q' ea' p' ej v)) \elim a, a', c, ea, ea', ec
+      | _, _, _, idp, idp, idp => pmap (\lam r => Iso.f {trivE2.at.{u} T (q Nat.+ q') k (p Nat.+ p') ek} (mulA.{u} P R (neg q) (neg q') i j r e u v))
+                                       (prop-pi {neg q + neg q' = neg (q Nat.+ q')} {pc} {la q q'})
+                                  *> trivE2-mul.{u} T q q' i j k e p p' ei ej ek u v
+
+
+-- | Vanishing of a reference row $H^q(F_0;R)$ makes the whole coefficient row vanish.
+\lemma trivVanish.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (q : Nat)
+                      (h : \Pi (x : CoHom q F0 R) -> x = AddPointed.zro {CoHom q F0 R}) : serre-lacunary.Vanish P R q
+  => \lam b x => inv (sec.{u} (T.trivIso q b) x) *> pmap (T.triv q b) (h (Iso.hinv {T.trivIso q b} x)) *> AddGroupHom.func-zro {T.triv q b}
+
+-- | `Rows` from vanishing of reference rows: the disjunct is chosen at the reference fibre.
+\lemma trivRows.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (n : Nat)
+                    (h : \Pi (Q m : Nat) -> m < n -> (\Pi (x : CoHom Q F0 R) -> x = AddPointed.zro {CoHom Q F0 R})
+                                                   || (\Pi (x : CoHom (Q Nat.+ suc m) F0 R) -> x = AddPointed.zro {CoHom (Q Nat.+ suc m) F0 R}))
+  : Rows.{u} P R n
+  => \lam Q m lt => \case h Q m lt \with {
+    | byLeft z => byLeft (trivVanish T Q z)
+    | byRight z => byRight (trivVanish T (Q Nat.+ suc m) z)
+  }
+
+-- | With a multiplicative trivialization, $E_2^{p,q} \cong H^p(B; H^q(F_0;R))$, closures R.5.2 and II.2.4.
+\func trivE2.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (p q : Nat)
+  : Iso {AbGroupCat.{u}} {SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 (neg q))) (pos (p Nat.+ q))} {CoHom p B (CoHom q F0 R)}
+  => at.{u} T q (pos (p Nat.+ q)) p (SerreSpectrum.E2-deg p q)
+  \where {
+    \func at.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (q : Nat) (j : Int) (p : Nat) (ej : j + neg q = pos p)
+      : Iso {AbGroupCat.{u}} {SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 (neg q))) j} {CoHom p B (CoHom q F0 R)}
+      => oIso (oIso (oIso (SerreSpectrum.E1.{u} P R q j) (Precat.idtoiso {AbGroupCat.{u}} (pmap (SpCoHom.{u} (EMSpectrum.{u} (\lam b => CoHom q (P b) R))) ej)))
+                    (Iso.reverse {tc T q (pos p)}))
+              (Iso.reverse {EMSpectrum.coHomIso.{u} {B} (CoHom q F0 R) p})
+
+    \lemma at-deg.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (q : Nat) {j j' : Int} (h : j = j') (p : Nat)
+                      (ej : j + neg q = pos p) (ej' : j' + neg q = pos p) (x : SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 (neg q))) j)
+      : Iso.f {at.{u} T q j p ej} x = Iso.f {at.{u} T q j' p ej'} (transport (\lam k => SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 (neg q))) k) h x) \elim j', h
+      | _, idp => pmap (\lam e => Iso.f {at.{u} T q j p e} x) (prop-pi {j + neg q = pos p} {ej} {ej'})
+
+    -- | `at` on a window $[a, a+1)$ with $a = -q$ given by a path.
+    \func atA.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {a : Int} (q : Nat) (ea : a = neg q) {j : Int} (p : Nat)
+                  (ej : j + neg q = pos p) (x : SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 a)) j) : CoHom p B (CoHom q F0 R)
+      => Iso.f {at.{u} T q j p ej} (transport (\lam a => SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 a)) j) ea x)
+
+    -- | Ψ in the form of S1-plan §4: $\mathrm{coHomIso}^{-1} \circ (t_q)_*^{-1} \circ \mathrm{SerreSpectrum.E2}$.
+    \lemma E2-form.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (p q : Nat)
+                       (c : SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 (neg q))) (pos (p Nat.+ q)))
+      : Iso.f {trivE2.{u} T p q} c
+        = Iso.hinv {EMSpectrum.coHomIso.{u} {B} (CoHom q F0 R) p} (Iso.hinv {tc.{u} T q (pos p)} (Iso.f {SerreSpectrum.E2.{u} P R p q} c))
+      => idp
+
+    \lemma atA-inj.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {a : Int} (q : Nat) (ea : a = neg q) {j : Int} (p : Nat)
+                       (ej : j + neg q = pos p) {x y : SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 a)) j}
+                       (h : atA.{u} T q ea p ej x = atA.{u} T q ea p ej y) : x = y \elim a, ea
+      | _, idp => inv (ret.{u} (at.{u} T q j p ej) x) *> pmap (Iso.hinv {at.{u} T q j p ej}) h *> ret.{u} (at.{u} T q j p ej) y
+
+    \lemma atA-sign.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {a : Int} (q : Nat) (ea : a = neg q) {j : Int} (p : Nat)
+                        (ej : j + neg q = pos p) (s : Bool) (x : SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 a)) j)
+      : atA.{u} T q ea p ej (windowBoundary.sign s (SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 a)) j) x)
+        = windowBoundary.sign s (CoHom.{u} p B (CoHom.{u} q F0 R)) (atA.{u} T q ea p ej x) \elim a, ea
+      | _, idp => windowBoundary.sign-natural s (Iso.f {at.{u} T q j p ej}) x
+
+    -- | `atA` at fibre and base degrees moved along $Q = Q'$, $p = p'$.
+    \lemma atA-move.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {a : Int} {Q Q' : Nat} (eQ : Q = Q')
+                        (ea : a = neg Q) (ea' : a = neg Q') {j : Int} {p p' : Nat} (eP : p = p') (ej : j + neg Q = pos p) (ej' : j + neg Q' = pos p')
+                        (x : SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 a)) j)
+      : atA.{u} T Q' ea' p' ej' x = CoHom.cast eP (mapCoef p B (CoHom.cast eQ) (atA.{u} T Q ea p ej x)) \elim Q', eQ, p', eP
+      | _, idp, _, idp => pmap2 (\lam r s => atA.{u} T Q r p s x) (prop-pi {a = neg Q} {ea'} {ea}) (prop-pi {j + neg Q = pos p} {ej'} {ej})
+                          *> inv (mapCoef-id p (atA.{u} T Q ea p ej x))
+
+    \func tc.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (q : Nat) (d : Int)
+      : Iso {AbGroupCat.{u}} (SpCoHom.map.{u} {B} {EMSpectrum.{u} {B} (\lam _ => CoHom q F0 R)} {EMSpectrum.{u} (\lam b => CoHom q (P b) R)} (EMSpectrum.map.{u} (T.triv q)) d)
+      => EMSpectrum.coeffIso.{u} {B} {\lam _ => CoHom q F0 R} {\lam b => CoHom q (P b) R} (T.triv q) (T.trivIso q) d
+
+    \func cast.{u} {B : \Type u} (L : B -> AbGroup.{u}) {x y : Int} (e : x = y) : AddGroupHom (SpCoHom.{u} (EMSpectrum.{u} L) x) (SpCoHom.{u} (EMSpectrum.{u} L) y)
+      => Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (SpCoHom.{u} (EMSpectrum.{u} L)) e)}
+
+    \lemma cast-eval.{u} {B : \Type u} (L : B -> AbGroup.{u}) {x y : Int} (e : x = y) (s : \Pi (b : B) -> EMLevel (L b) x)
+      : cast L e (in0 s) = in0 (\lam b => (emCast (L b) e).1 (s b)) \elim y, e
+      | _, idp => idp
+
+    -- | The normalized EM cup moved to nonnegative degrees is the local cup of the fibre cup with the sign $(-1)^{q p'}$.
+    \lemma cupN-pos.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (q q' : Nat) (i j n : Int) (e : i + j = n) (p p' : Nat)
+                        (ei : i + neg q = pos p) (ej : j + neg q' = pos p') (en : n + neg (q Nat.+ q') = pos (p Nat.+ p'))
+                        (u : SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R q)) (i + neg q)) (v : SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R q')) (j + neg q'))
+      : cast (L1.{u} P R (q Nat.+ q')) en (cupN.{u} P R q q' i j n e u v)
+        = windowBoundary.sign (odd (neg q) and odd (pos p')) (SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R (q Nat.+ q'))) (pos (p Nat.+ p')))
+            (locCup {B} {L1.{u} P R q} {L1.{u} P R q'} {L1.{u} P R (q Nat.+ q')} (fcup.{u} P R q q') (pos p) (pos p') (pos (p Nat.+ p')) idp (cast (L1.{u} P R q) ei u) (cast (L1.{u} P R q') ej v)) \elim u, v
+      | in0 s, in0 t =>
+        pmap (cast (L1.{u} P R (q Nat.+ q')) en) (cupN-eval.{u} P R q q' i j n e s t)
+        *> windowBoundary.sign-natural (emFam.sg (neg q) (neg q') j) (cast (L1.{u} P R (q Nat.+ q')) en) _
+        *> pmap2 (\lam s' x => windowBoundary.sign s' (SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R (q Nat.+ q'))) (pos (p Nat.+ p'))) x)
+                 (pmap (\lam x => odd (neg q) and odd x) ej)
+                 (cast-eval (L1.{u} P R (q Nat.+ q')) en _
+                  *> pmap in0 (Sec.ext \lam b => Ec-cast (fcup.{u} P R q q' b) p p' (i + neg q) (j + neg q') ei ej (n + (neg q + neg q'))
+                                                         (emFam.eqE (neg q) (neg q') e) (n + neg (q Nat.+ q')) (pmap (n +) (la q q')) en (s b) (t b))
+                  *> inv (pmap2 (locCup {B} {L1.{u} P R q} {L1.{u} P R q'} {L1.{u} P R (q Nat.+ q')} (fcup.{u} P R q q') (pos p) (pos p') (pos (p Nat.+ p')) idp)
+                                (cast-eval (L1.{u} P R q) ei s) (cast-eval (L1.{u} P R q') ej t)))
+
+    -- | Under a multiplicative trivialization the local cup of the fibre cup is the local cup of the reference cup.
+    \lemma triv-cup.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (p p' q q' : Nat) (sg : Bool)
+                        (X : SpCoHom.{u} (EMSpectrum.{u} {B} (\lam _ => CoHom q F0 R)) (pos p)) (Y : SpCoHom.{u} (EMSpectrum.{u} {B} (\lam _ => CoHom q' F0 R)) (pos p'))
+      : Iso.hinv {tc T (q Nat.+ q') (pos (p Nat.+ p'))}
+          (windowBoundary.sign sg (SpCoHom.{u} (EMSpectrum.{u} (L1.{u} P R (q Nat.+ q'))) (pos (p Nat.+ p')))
+            (locCup {B} {L1.{u} P R q} {L1.{u} P R q'} {L1.{u} P R (q Nat.+ q')} (fcup.{u} P R q q') (pos p) (pos p') (pos (p Nat.+ p')) idp
+                    (Iso.f {tc T q (pos p)} X) (Iso.f {tc T q' (pos p')} Y)))
+        = windowBoundary.sign sg (SpCoHom.{u} (EMSpectrum.{u} {B} (\lam _ => CoHom (q Nat.+ q') F0 R)) (pos (p Nat.+ p')))
+            (locCup {B} {\lam _ => CoHom q F0 R} {\lam _ => CoHom q' F0 R} {\lam _ => CoHom (q Nat.+ q') F0 R} (\lam _ => cup (Pairing.mul R) q q' F0)
+                    (pos p) (pos p') (pos (p Nat.+ p')) idp X Y)
+      => windowBoundary.sign-natural sg (Iso.hinv {tc T (q Nat.+ q') (pos (p Nat.+ p'))}) _
+         *> pmap (windowBoundary.sign sg (SpCoHom.{u} (EMSpectrum.{u} {B} (\lam _ => CoHom (q Nat.+ q') F0 R)) (pos (p Nat.+ p'))))
+                 (pmap (Iso.hinv {tc T (q Nat.+ q') (pos (p Nat.+ p'))})
+                       (inv (locCup.natural {B} {\lam _ => CoHom q F0 R} {\lam _ => CoHom q' F0 R} {\lam _ => CoHom (q Nat.+ q') F0 R}
+                                            {L1.{u} P R q} {L1.{u} P R q'} {L1.{u} P R (q Nat.+ q')} (\lam _ => cup (Pairing.mul R) q q' F0) (fcup.{u} P R q q') (T.triv q) (T.triv q') (T.triv (q Nat.+ q'))
+                                            (\lam b v w => T.triv-cup q q' b v w) (pos p) (pos p') (pos (p Nat.+ p')) idp X Y))
+                  *> ret.{u} (tc T (q Nat.+ q') (pos (p Nat.+ p'))) _)
+  }
+
+-- | `Ec` with all three degrees moved to nonnegative values.
+\func Ec-cast.{u} {A A' C : AbGroup.{u}} (m : Pairing A A' C) (p p' : Nat) (x y : Int) (ex : x = pos p) (ey : y = pos p') (z : Int) (ez : x + y = z) (w : Int) (cz : z = w)
+                  (ew : w = pos (p Nat.+ p')) (a : EMLevel A x) (c : EMLevel A' y)
+  : (emCast C ew).1 ((emCast C cz).1 ((Ec m x y z ez).1 ((Smash.proj {EMLevel A x} {EMLevel A' y}).1 (a, c))))
+    = (Ec m (pos p) (pos p') (pos (p Nat.+ p')) idp).1 ((Smash.proj {K A p} {K A' p'}).1 ((emCast A ex).1 a, (emCast A' ey).1 c)) \elim x, y, ex, ey, z, ez, w, cz
+  | _, _, idp, idp, _, idp, _, idp => pmap (\lam (r : pos (p Nat.+ p') = pos (p Nat.+ p')) => (emCast C r).1 ((cupP-pt m p p' a c)))
+                                          (prop-pi {pos (p Nat.+ p') = pos (p Nat.+ p')} {ew} {idp})
+  \where
+    \func cupP-pt (m : Pairing A A' C) (p p' : Nat) (a : K A p) (c : K A' p') : K C (p Nat.+ p')
+      => (Ec m (pos p) (pos p') (pos (p Nat.+ p')) idp).1 ((Smash.proj {K A p} {K A' p'}).1 (a, c))

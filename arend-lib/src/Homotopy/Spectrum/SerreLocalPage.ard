@@ -1,0 +1,86 @@
+\import Algebra.Group
+\import Algebra.Group.Pairing
+\import Algebra.Module.Differential (DiffModule, DiffPairing)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Collapse (Lacunary)
+\import Algebra.Module.ExactCouple.Cumulative
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Module.ModuleIso
+\import Algebra.Monoid
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Data.Bool
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Cup (cup)
+\import Homotopy.Cohomology.Trivialization
+\import Homotopy.Spectrum.Composite (windowBoundary)
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.Lacunary (serre-lacunary)
+\import Homotopy.Spectrum.Pairing (serreCup)
+\import Homotopy.Spectrum.SerreLocal
+\import Homotopy.Spectrum.SerreLocalAlg (mulA-assoc, mulA-comm)
+\import Homotopy.Spectrum.SerrePage (Rows, power-leibniz-ac, serrePage, serrePage-mul)
+\import Homotopy.Spectrum.SerreWindowLeibniz (mulA)
+\import Paths
+
+\open serreCup (W)
+\open towerCouple (Eg)
+
+-- | On the first page $E_{n+2}$ made available by `Rows`, the product is `trivE2-mul` of the single-layer representatives.
+--   Stated over variable bidegrees: the page product at concrete tuples does not elaborate in reasonable time.
+\lemma trivPage-mul.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (n0 : Nat) (rows : Rows.{u} P R n0)
+                        {x y z : Bi IntRing} (pz : (+) {Bi IntRing} x y = z) (q q' p p' : Nat) (ex : x.1 = neg q) (ey : y.1 = neg q') (ez : z.1 = neg (q Nat.+ q'))
+                        (ei : x.2 + neg q = pos p) (ej : y.2 + neg q' = pos p') (ek : z.2 + neg (q Nat.+ q') = pos (p Nat.+ p'))
+                        (a : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n0} x) (b : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n0} y)
+  : trivE2.atA.{u} T (q Nat.+ q') ez (p Nat.+ p') ek (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) z} (DiffPairing.mul {serrePage.{u} P R n0 rows} pz a b))
+    = windowBoundary.sign (odd (neg q) and odd (pos p')) (CoHom.{u} (p Nat.+ p') B (CoHom.{u} (q Nat.+ q') F0 R))
+        (cup (cup (Pairing.mul R) q q' F0) p p' B (trivE2.atA.{u} T q ex p ei (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) x} a))
+                                                  (trivE2.atA.{u} T q' ey p' ej (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) y} b)))
+  => pmap (trivE2.atA.{u} T (q Nat.+ q') ez (p Nat.+ p') ek) (serrePage-mul.{u} P R n0 rows pz a b)
+     *> trivE2-mulA.{u} T q q' p p' ex ey ez (pmap __.1 pz) (pmap __.2 pz) ei ej ek
+                        (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) x} a) (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) y} b)
+
+-- | The page product of `serrePage` is associative, as required by `power-leibniz-ac`.
+\lemma page-assoc.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (n0 : Nat) (rows : Rows.{u} P R n0)
+  : power-leibniz-ac.Assoc (serrePage.{u} P R n0 rows)
+  => \lam {x1} {x2} {x3} {y} {z} {w} p1 p2 q1 q2 u v t => ModuleIso.isInj {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) w}
+       (serrePage-mul.{u} P R n0 rows p2 (DiffPairing.mul {serrePage.{u} P R n0 rows} p1 u v) t
+        *> pmap (\lam X => mulA.{u} P R y.1 x3.1 y.2 x3.2 (pmap __.1 p2) (pmap __.2 p2) X (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) x3} t))
+                (serrePage-mul.{u} P R n0 rows p1 u v)
+        *> mulA-assoc.{u} T (pmap __.1 p1) (pmap __.2 p1) (pmap __.1 p2) (pmap __.2 p2) (pmap __.1 q1) (pmap __.2 q1) (pmap __.1 q2) (pmap __.2 q2)
+                          (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) x1} u) (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) x2} v)
+                          (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) x3} t)
+        *> inv (pmap (\lam X => mulA.{u} P R x1.1 z.1 x1.2 z.2 (pmap __.1 q2) (pmap __.2 q2) (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) x1} u) X)
+                     (serrePage-mul.{u} P R n0 rows q1 v t))
+        *> inv (serrePage-mul.{u} P R n0 rows q2 u (DiffPairing.mul {serrePage.{u} P R n0 rows} q1 v t)))
+
+-- | Graded commutativity of the page product of `serrePage`, with the sign of the total degrees.
+\lemma page-comm.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (n0 : Nat) (rows : Rows.{u} P R n0)
+                     {x y z : Bi IntRing} (pz : (+) {Bi IntRing} x y = z) (pz' : (+) {Bi IntRing} y x = z)
+                     (a : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n0} x) (b : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n0} y)
+  : DiffPairing.mul {serrePage.{u} P R n0 rows} pz a b
+    = windowBoundary.sign (odd x.2 and odd y.2) (Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n0} z) (DiffPairing.mul {serrePage.{u} P R n0 rows} pz' b a)
+  => ModuleIso.isInj {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) z}
+       (serrePage-mul.{u} P R n0 rows pz a b
+        *> mulA-comm.{u} T (pmap __.1 pz) (pmap __.1 pz') (pmap __.2 pz) (pmap __.2 pz')
+                         (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) x} a) (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) y} b)
+        *> pmap (windowBoundary.sign (odd x.2 and odd y.2) (Eg.{u} (W.{u} P R) z.1 z.2)) (inv (serrePage-mul.{u} P R n0 rows pz' b a))
+        *> inv (windowBoundary.sign-natural (odd x.2 and odd y.2) (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) z})
+                                            (DiffPairing.mul {serrePage.{u} P R n0 rows} pz' b a)))
+
+-- | A page class of even total degree commutes with its differential, as required by `power-leibniz-ac`.
+\lemma page-dcomm.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (n0 : Nat) (rows : Rows.{u} P R n0)
+                      {x : Bi IntRing} (a : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n0} x) (ev : odd x.2 = false)
+  : power-leibniz-ac.DComm.{u} (serrePage.{u} P R n0 rows) a
+  => dcomm.{u} (serrePage.{u} P R n0 rows) (\lam {x} {y} {z} => page-comm.{u} T n0 rows {x} {y} {z}) a ev
+  \where {
+    \lemma dcomm.{u} {R : Ring.{u}} {deg : Bi IntRing} {X : DiffModule.{u} (Bi IntRing) deg R} (D : DiffPairing.{u} X X X)
+                 (comm : \Pi {x y z : Bi IntRing} (p : (+) {Bi IntRing} x y = z) (p' : (+) {Bi IntRing} y x = z) (u : X.D x) (v : X.D y)
+                           -> D.mul p u v = windowBoundary.sign (odd x.2 and odd y.2) (X.D z) (D.mul p' v u))
+                 {x : Bi IntRing} (a : X.D x) (ev : odd x.2 = false) : power-leibniz-ac.DComm.{u} D a
+      => \lam {z} p p' => comm p p' a (X.d idp a) *> sign-even ev _
+
+    \lemma sign-even {G : AbGroup} {s t : Bool} (h : s = false) (w : G) : windowBoundary.sign (s and t) G w = w
+      => pmap (\lam s' => windowBoundary.sign (s' and t) G w) h
+  }

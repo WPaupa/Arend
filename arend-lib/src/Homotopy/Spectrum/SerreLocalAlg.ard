@@ -1,0 +1,379 @@
+\import Algebra.Group
+\import Algebra.Group.GroupHom
+\import Algebra.Group.Pairing
+\import Algebra.Meta
+\import Algebra.Monoid
+\import Algebra.Ring
+\import Algebra.Ring.DirectSum (signed)
+\import Arith.Int
+\import Arith.Nat
+\import Category (Iso, oIso)
+\import Data.Bool
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Coefficients (coefIso, mapCoef)
+\import Homotopy.Cohomology.Cup (cup)
+\import Homotopy.Cohomology.Trivialization
+\import Homotopy.Connectivity (isNConnectedType)
+\import Homotopy.EilenbergMacLane.Cup (K-cup)
+\import Homotopy.EilenbergMacLane.GradedComm (K-cup-comm)
+\import Homotopy.Spectrum.Composite (windowBoundary)
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.EMFamily (odd_+)
+\import Homotopy.Spectrum.LocalCoefficients
+\import Homotopy.Spectrum.Pairing (serreCup)
+\import Homotopy.Spectrum.Serre
+\import Homotopy.Spectrum.SerreBottom (and-false, la)
+\import Homotopy.Spectrum.EilenbergMacLane (EMSpectrum)
+\import Homotopy.Spectrum.Lacunary (serre-lacunary)
+\import Homotopy.Spectrum.Section (SpCoHom)
+\import Algebra.Module.BilinearMap (BilinearMap)
+\import Algebra.Pointed (AddPointed)
+\import Logic
+\import Logic.Unique (isContr=>isProp)
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Paths.Meta
+\import Homotopy.Spectrum.SerreLeibnizClass (norm-leibniz)
+\import Homotopy.Spectrum.SerreLocal
+\import Homotopy.Spectrum.SerreLocalE2
+\import Homotopy.Spectrum.SerreWindowLeibniz (mulA)
+\import Meta (cases)
+\import Paths
+
+\open serreCup (W)
+\open towerCouple (Eg)
+\open windowBoundary (sign, sign-natural, sign-twice)
+\open norm-leibniz (sign-xor)
+
+-- | The product of $E_2$ in constant coordinates, $(-1)^{q p'}\,x \smile y$ with the cup product of $H^*(F_0;R)$ on coefficients,
+--   closures X4.3.
+\func kmul.{u} {X : \Type u} {R : CRing.{u}} {F0 : \Type u} (q q' p p' : Nat) (x : CoHom p X (CoHom q F0 R)) (y : CoHom p' X (CoHom q' F0 R))
+  : CoHom (p Nat.+ p') X (CoHom (q Nat.+ q') F0 R)
+  => sign (odd (neg q) and odd (pos p')) (CoHom (p Nat.+ p') X (CoHom (q Nat.+ q') F0 R)) (cup (cup (Pairing.mul R) q q' F0) p p' X x y)
+
+-- | Graded commutativity of `kmul` in total degree, closures X4.4.
+\lemma kmul-comm.{u} {X : \Type u} {R : CRing.{u}} {F0 : \Type u} (q q' p p' : Nat) (x : CoHom p X (CoHom q F0 R)) (y : CoHom p' X (CoHom q' F0 R))
+  : kmul q q' p p' x y
+    = sign (odd (pos (p Nat.+ q)) and odd (pos (p' Nat.+ q'))) (CoHom (p Nat.+ p') X (CoHom (q Nat.+ q') F0 R))
+        (CoHom.cast (K-cup-comm.commNat p p') (mapCoef (p' Nat.+ p) X (CoHom.cast (K-cup-comm.commNat q q')) (kmul q' q p' p y x)))
+  => pmap (sign (odd (neg q) and odd (pos p')) (CoHom (p Nat.+ p') X (CoHom (q Nat.+ q') F0 R)))
+          (cup-comm q q' p p' x y
+           *> pmap (\lam z => sign (odd (pos (p' Nat.* p)) xor odd (pos (q Nat.* q'))) (CoHom (p Nat.+ p') X (CoHom (q Nat.+ q') F0 R))
+                                (CoHom.cast (K-cup-comm.commNat p p') (mapCoef (p' Nat.+ p) X (CoHom.cast (K-cup-comm.commNat q q')) z)))
+                   (inv (sign-twice (odd (neg q') and odd (pos p)) (cup (cup (Pairing.mul R) q' q F0) p' p X y x)))
+           *> pmap (\lam z => sign (odd (pos (p' Nat.* p)) xor odd (pos (q Nat.* q'))) (CoHom (p Nat.+ p') X (CoHom (q Nat.+ q') F0 R)) (CoHom.cast (K-cup-comm.commNat p p') z))
+                   (sign-natural (odd (neg q') and odd (pos p)) (mapCoef (p' Nat.+ p) X (CoHom.cast (K-cup-comm.commNat q q'))) (kmul q' q p' p y x))
+           *> pmap (sign (odd (pos (p' Nat.* p)) xor odd (pos (q Nat.* q'))) (CoHom (p Nat.+ p') X (CoHom (q Nat.+ q') F0 R)))
+                   (sign-natural (odd (neg q') and odd (pos p)) (CoHom.cast (K-cup-comm.commNat p p'))
+                                 (mapCoef (p' Nat.+ p) X (CoHom.cast (K-cup-comm.commNat q q')) (kmul q' q p' p y x)))
+           *> sign-xor (odd (pos (p' Nat.* p)) xor odd (pos (q Nat.* q'))) (odd (neg q') and odd (pos p)) _)
+     *> sign-xor (odd (neg q) and odd (pos p')) _ _
+     *> pmap (sign __ (CoHom (p Nat.+ p') X (CoHom (q Nat.+ q') F0 R))
+                   (CoHom.cast (K-cup-comm.commNat p p') (mapCoef (p' Nat.+ p) X (CoHom.cast (K-cup-comm.commNat q q')) (kmul q' q p' p y x))))
+             (signs q q' p p')
+  \where {
+    \lemma cup-comm.{u} {X : \Type u} {R : CRing.{u}} {F0 : \Type u} (q q' p p' : Nat) (x : CoHom p X (CoHom q F0 R)) (y : CoHom p' X (CoHom q' F0 R))
+      : cup (cup (Pairing.mul R) q q' F0) p p' X x y
+        = sign (odd (pos (p' Nat.* p)) xor odd (pos (q Nat.* q'))) (CoHom (p Nat.+ p') X (CoHom (q Nat.+ q') F0 R))
+            (CoHom.cast (K-cup-comm.commNat p p') (mapCoef (p' Nat.+ p) X (CoHom.cast (K-cup-comm.commNat q q')) (cup (cup (Pairing.mul R) q' q F0) p' p X y x)))
+      => cup.graded-comm (cup (Pairing.mul R) q q' F0) p p' x y
+         *> signed-sign (p' Nat.* p) _
+         *> pmap (\lam z => sign (odd (pos (p' Nat.* p))) (CoHom (p Nat.+ p') X (CoHom (q Nat.+ q') F0 R)) (CoHom.cast (K-cup-comm.commNat p p') z))
+                 (flip-cup q q' p p' x y)
+         *> pmap (sign (odd (pos (p' Nat.* p))) (CoHom (p Nat.+ p') X (CoHom (q Nat.+ q') F0 R)))
+                 (sign-natural (odd (pos (q Nat.* q'))) (CoHom.cast (K-cup-comm.commNat p p'))
+                               (mapCoef (p' Nat.+ p) X (CoHom.cast (K-cup-comm.commNat q q')) (cup (cup (Pairing.mul R) q' q F0) p' p X y x)))
+         *> sign-xor (odd (pos (p' Nat.* p))) (odd (pos (q Nat.* q'))) _
+
+    \lemma flip-cup.{u} {X : \Type u} {R : CRing.{u}} {F0 : \Type u} (q q' p p' : Nat) (x : CoHom p X (CoHom q F0 R)) (y : CoHom p' X (CoHom q' F0 R))
+      : cup (Pairing.flip (cup (Pairing.mul R) q q' F0)) p' p X y x
+        = sign (odd (pos (q Nat.* q'))) (CoHom (p' Nat.+ p) X (CoHom (q Nat.+ q') F0 R))
+            (mapCoef (p' Nat.+ p) X (CoHom.cast (K-cup-comm.commNat q q')) (cup (cup (Pairing.mul R) q' q F0) p' p X y x))
+      => inv (pmap2 (cup (Pairing.flip (cup (Pairing.mul R) q q' F0)) p' p X) (mapCoef-id p' y) (mapCoef-id p x))
+         *> inv (cup.coefficients (cup (Pairing.mul R) q' q F0) (Pairing.flip (cup (Pairing.mul R) q q' F0)) AddGroupHom.id AddGroupHom.id
+                                  (sign (odd (pos (q Nat.* q'))) (CoHom (q Nat.+ q') F0 R) AddGroupHom.∘ CoHom.cast (K-cup-comm.commNat q q'))
+                                  (\lam w v => inv (cup.ring-graded-comm q q' v w *> signed-sign (q Nat.* q') _)) p' p y x)
+         *> pmap (\lam (k : AddGroupHom (CoHom (p' Nat.+ p) X (CoHom (q' Nat.+ q) F0 R)) (CoHom (p' Nat.+ p) X (CoHom (q Nat.+ q') F0 R))) => k (cup (cup (Pairing.mul R) q' q F0) p' p X y x))
+                 (mapCoef.comp (p' Nat.+ p) X (sign (odd (pos (q Nat.* q'))) (CoHom (q Nat.+ q') F0 R)) (CoHom.cast (K-cup-comm.commNat q q')))
+         *> mapCoef-sign (odd (pos (q Nat.* q'))) (p' Nat.+ p) X _
+
+    \lemma signed-sign {G : AbGroup} (k : Nat) (a : G) : signed k a = sign (odd (pos k)) G a \elim k
+      | 0 => idp
+      | 1 => idp
+      | suc (suc k) => signed-sign k a *> pmap (sign __ G a) (inv not-isInv)
+
+    \lemma odd-* (a b : Nat) : odd (pos (a Nat.* b)) = odd (pos a) and odd (pos b) \elim b
+      | 0 => cases (odd (pos a)) idp
+      | suc b => odd_+ (pos (a Nat.* b)) (pos a) *> pmap (`xor odd (pos a)) (odd-* a b) *> bool2 (odd (pos a)) (odd (pos b))
+      \where
+        \lemma bool2 (x y : Bool) : (x and y) xor x = x and not y
+          => cases (x, y) idp
+
+    \lemma signs (q q' p p' : Nat)
+      : (odd (neg q) and odd (pos p')) xor ((odd (pos (p' Nat.* p)) xor odd (pos (q Nat.* q'))) xor (odd (neg q') and odd (pos p)))
+        = odd (pos (p Nat.+ q)) and odd (pos (p' Nat.+ q'))
+      => pmap2 (\lam u v => (odd (neg q) and odd (pos p')) xor ((u xor v) xor (odd (neg q') and odd (pos p)))) (odd-* p' p) (odd-* q q')
+         *> bool (odd (pos q)) (odd (pos q')) (odd (pos p)) (odd (pos p'))
+         *> inv (pmap2 (and) (odd_+ (pos p) (pos q)) (odd_+ (pos p') (pos q')))
+
+    \lemma bool (a b c d : Bool) : (a and d) xor (((d and c) xor (a and b)) xor (b and c)) = (c xor a) and (d xor b)
+      => cases (a, b, c, d) idp
+  }
+
+-- | Associativity of `kmul`, closures X4.4.
+\lemma kmul-assoc.{u} {X : \Type u} {R : CRing.{u}} {F0 : \Type u} (q q' q'' p p' p'' : Nat)
+                      (x : CoHom p X (CoHom q F0 R)) (y : CoHom p' X (CoHom q' F0 R)) (z : CoHom p'' X (CoHom q'' F0 R))
+  : kmul (q Nat.+ q') q'' (p Nat.+ p') p'' (kmul q q' p p' x y) z
+    = CoHom.cast (K-cup.assoc.assocNat p p' p'')
+        (mapCoef (p Nat.+ (p' Nat.+ p'')) X (CoHom.cast (K-cup.assoc.assocNat q q' q'')) (kmul q (q' Nat.+ q'') p (p' Nat.+ p'') x (kmul q' q'' p' p'' y z)))
+  => left q q' q'' p p' p'' x y z
+     *> pmap (sign __ (CoHom ((p Nat.+ p') Nat.+ p'') X (CoHom ((q Nat.+ q') Nat.+ q'') F0 R)) (W q q' q'' p p' p'' x y z)) (signs q q' q'' p p' p'')
+     *> inv (right q q' q'' p p' p'' x y z)
+  \where {
+    \func W.{u} {X : \Type u} {R : CRing.{u}} {F0 : \Type u} (q q' q'' p p' p'' : Nat)
+                (x : CoHom p X (CoHom q F0 R)) (y : CoHom p' X (CoHom q' F0 R)) (z : CoHom p'' X (CoHom q'' F0 R))
+      : CoHom ((p Nat.+ p') Nat.+ p'') X (CoHom ((q Nat.+ q') Nat.+ q'') F0 R)
+      => CoHom.cast (K-cup.assoc.assocNat p p' p'')
+           (mapCoef (p Nat.+ (p' Nat.+ p'')) X (CoHom.cast (K-cup.assoc.assocNat q q' q''))
+             (cup (cup (Pairing.mul R) q (q' Nat.+ q'') F0) p (p' Nat.+ p'') X x (cup (cup (Pairing.mul R) q' q'' F0) p' p'' X y z)))
+
+    \lemma left.{u} {X : \Type u} {R : CRing.{u}} {F0 : \Type u} (q q' q'' p p' p'' : Nat)
+                    (x : CoHom p X (CoHom q F0 R)) (y : CoHom p' X (CoHom q' F0 R)) (z : CoHom p'' X (CoHom q'' F0 R))
+      : kmul (q Nat.+ q') q'' (p Nat.+ p') p'' (kmul q q' p p' x y) z
+        = sign ((odd (neg (q Nat.+ q')) and odd (pos p'')) xor (odd (neg q) and odd (pos p')))
+               (CoHom ((p Nat.+ p') Nat.+ p'') X (CoHom ((q Nat.+ q') Nat.+ q'') F0 R)) (W q q' q'' p p' p'' x y z)
+      => pmap (sign (odd (neg (q Nat.+ q')) and odd (pos p'')) (CoHom ((p Nat.+ p') Nat.+ p'') X (CoHom ((q Nat.+ q') Nat.+ q'') F0 R)))
+              (sign-natural (odd (neg q) and odd (pos p')) (Pairing.right (cup (cup (Pairing.mul R) (q Nat.+ q') q'' F0) (p Nat.+ p') p'' X) z)
+                            (cup (cup (Pairing.mul R) q q' F0) p p' X x y)
+               *> pmap (sign (odd (neg q) and odd (pos p')) (CoHom ((p Nat.+ p') Nat.+ p'') X (CoHom ((q Nat.+ q') Nat.+ q'') F0 R)))
+                       (cup.assoc (cup (Pairing.mul R) q q' F0) (cup (Pairing.mul R) (q Nat.+ q') q'' F0) (cup (Pairing.mul R) q' q'' F0)
+                                  (Pairing.compose (cup (Pairing.mul R) q (q' Nat.+ q'') F0) AddGroupHom.id AddGroupHom.id (CoHom.cast (K-cup.assoc.assocNat q q' q'')))
+                                  (\lam a b c => cup.ring-assoc q q' q'' a b c) p p' p'' x y z
+                        *> pmap (CoHom.cast (K-cup.assoc.assocNat p p' p'')) (n2 q q' q'' p (p' Nat.+ p'') x (cup (cup (Pairing.mul R) q' q'' F0) p' p'' X y z))))
+         *> sign-xor (odd (neg (q Nat.+ q')) and odd (pos p'')) (odd (neg q) and odd (pos p')) _
+
+    \lemma n2.{u} {X : \Type u} {R : CRing.{u}} {F0 : \Type u} (q q' q'' p r : Nat) (x : CoHom p X (CoHom q F0 R)) (w : CoHom r X (CoHom (q' Nat.+ q'') F0 R))
+      : cup (Pairing.compose (cup (Pairing.mul R) q (q' Nat.+ q'') F0) AddGroupHom.id AddGroupHom.id (CoHom.cast (K-cup.assoc.assocNat q q' q''))) p r X x w
+        = mapCoef (p Nat.+ r) X (CoHom.cast (K-cup.assoc.assocNat q q' q'')) (cup (cup (Pairing.mul R) q (q' Nat.+ q'') F0) p r X x w)
+      => inv (pmap2 (cup (Pairing.compose (cup (Pairing.mul R) q (q' Nat.+ q'') F0) AddGroupHom.id AddGroupHom.id (CoHom.cast (K-cup.assoc.assocNat q q' q''))) p r X)
+                    (mapCoef-id p x) (mapCoef-id r w))
+         *> inv (cup.coefficients (cup (Pairing.mul R) q (q' Nat.+ q'') F0)
+                                  (Pairing.compose (cup (Pairing.mul R) q (q' Nat.+ q'') F0) AddGroupHom.id AddGroupHom.id (CoHom.cast (K-cup.assoc.assocNat q q' q'')))
+                                  AddGroupHom.id AddGroupHom.id (CoHom.cast (K-cup.assoc.assocNat q q' q'')) (\lam _ _ => idp) p r x w)
+
+    \lemma right.{u} {X : \Type u} {R : CRing.{u}} {F0 : \Type u} (q q' q'' p p' p'' : Nat)
+                     (x : CoHom p X (CoHom q F0 R)) (y : CoHom p' X (CoHom q' F0 R)) (z : CoHom p'' X (CoHom q'' F0 R))
+      : CoHom.cast (K-cup.assoc.assocNat p p' p'')
+          (mapCoef (p Nat.+ (p' Nat.+ p'')) X (CoHom.cast (K-cup.assoc.assocNat q q' q'')) (kmul q (q' Nat.+ q'') p (p' Nat.+ p'') x (kmul q' q'' p' p'' y z)))
+        = sign ((odd (neg q) and odd (pos (p' Nat.+ p''))) xor (odd (neg q') and odd (pos p'')))
+               (CoHom ((p Nat.+ p') Nat.+ p'') X (CoHom ((q Nat.+ q') Nat.+ q'') F0 R)) (W q q' q'' p p' p'' x y z)
+      => pmap (\lam t => CoHom.cast (K-cup.assoc.assocNat p p' p'') (mapCoef (p Nat.+ (p' Nat.+ p'')) X (CoHom.cast (K-cup.assoc.assocNat q q' q''))
+                           (sign (odd (neg q) and odd (pos (p' Nat.+ p''))) (CoHom (p Nat.+ (p' Nat.+ p'')) X (CoHom (q Nat.+ (q' Nat.+ q'')) F0 R)) t)))
+              (sign-natural (odd (neg q') and odd (pos p'')) (Pairing.left (cup (cup (Pairing.mul R) q (q' Nat.+ q'') F0) p (p' Nat.+ p'') X) x)
+                            (cup (cup (Pairing.mul R) q' q'' F0) p' p'' X y z))
+         *> pmap (CoHom.cast (K-cup.assoc.assocNat p p' p''))
+                 (sign-natural (odd (neg q) and odd (pos (p' Nat.+ p''))) (mapCoef (p Nat.+ (p' Nat.+ p'')) X (CoHom.cast (K-cup.assoc.assocNat q q' q''))) _)
+         *> sign-natural (odd (neg q) and odd (pos (p' Nat.+ p''))) (CoHom.cast (K-cup.assoc.assocNat p p' p'')) _
+         *> pmap (sign (odd (neg q) and odd (pos (p' Nat.+ p''))) (CoHom ((p Nat.+ p') Nat.+ p'') X (CoHom ((q Nat.+ q') Nat.+ q'') F0 R)))
+                 (pmap (CoHom.cast (K-cup.assoc.assocNat p p' p''))
+                       (sign-natural (odd (neg q') and odd (pos p'')) (mapCoef (p Nat.+ (p' Nat.+ p'')) X (CoHom.cast (K-cup.assoc.assocNat q q' q''))) _)
+                  *> sign-natural (odd (neg q') and odd (pos p'')) (CoHom.cast (K-cup.assoc.assocNat p p' p'')) _)
+         *> sign-xor (odd (neg q) and odd (pos (p' Nat.+ p''))) (odd (neg q') and odd (pos p'')) _
+
+    \lemma signs (q q' q'' p p' p'' : Nat)
+      : (odd (neg (q Nat.+ q')) and odd (pos p'')) xor (odd (neg q) and odd (pos p'))
+        = (odd (neg q) and odd (pos (p' Nat.+ p''))) xor (odd (neg q') and odd (pos p''))
+      => pmap (\lam u => (u and odd (pos p'')) xor (odd (neg q) and odd (pos p'))) (odd_+ (pos q) (pos q'))
+         *> bool (odd (pos q)) (odd (pos q')) (odd (pos p')) (odd (pos p''))
+         *> inv (pmap (\lam u => (odd (neg q) and u) xor (odd (neg q') and odd (pos p''))) (odd_+ (pos p') (pos p'')))
+
+    \lemma bool (a b e f : Bool) : ((a xor b) and f) xor (a and e) = (a and (e xor f)) xor (b and f)
+      => cases (a, b, e, f) idp
+  }
+
+-- | Graded commutativity of the $E_2$-product on first-quadrant classes, closures X4.4.
+\lemma trivE2-comm.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (q q' p p' : Nat)
+                       {a a' c i j k : Int} (ea : a = neg q) (ea' : a' = neg q') (pc : a + a' = c) (pc' : a' + a = c) (e : i + j = k) (e' : j + i = k)
+                       (ei : i + neg q = pos p) (ej : j + neg q' = pos p') (u : Eg.{u} (W.{u} P R) a i) (v : Eg.{u} (W.{u} P R) a' j)
+  : mulA.{u} P R a a' i j pc e u v
+    = sign (odd (pos (p Nat.+ q)) and odd (pos (p' Nat.+ q'))) (Eg.{u} (W.{u} P R) c k) (mulA.{u} P R a' a j i pc' e' v u)
+  => trivE2.atA-inj.{u} T (q Nat.+ q') (fib-k ea ea' pc) (p Nat.+ p') (deg-k e ei ej)
+       (trivE2-mulA.{u} T q q' p p' ea ea' (fib-k ea ea' pc) pc e ei ej (deg-k e ei ej) u v
+        *> kmul-comm {B} {R} {F0} q q' p p' (trivE2.atA.{u} T q ea p ei u) (trivE2.atA.{u} T q' ea' p' ej v)
+        *> pmap (\lam z => sign (odd (pos (p Nat.+ q)) and odd (pos (p' Nat.+ q'))) (CoHom.{u} (p Nat.+ p') B (CoHom.{u} (q Nat.+ q') F0 R))
+                             (CoHom.cast (K-cup-comm.commNat p p') (mapCoef (p' Nat.+ p) B (CoHom.cast (K-cup-comm.commNat q q')) z)))
+                (inv (trivE2-mulA.{u} T q' q p' p ea' ea (fib-k ea' ea pc') pc' e' ej ei (deg-k e' ej ei) v u))
+        *> pmap (sign (odd (pos (p Nat.+ q)) and odd (pos (p' Nat.+ q'))) (CoHom.{u} (p Nat.+ p') B (CoHom.{u} (q Nat.+ q') F0 R)))
+                (inv (trivE2.atA-move.{u} T (K-cup-comm.commNat q q') (fib-k ea' ea pc') (fib-k ea ea' pc) (K-cup-comm.commNat p p') (deg-k e' ej ei) (deg-k e ei ej)
+                                          (mulA.{u} P R a' a j i pc' e' v u)))
+        *> inv (trivE2.atA-sign.{u} T (q Nat.+ q') (fib-k ea ea' pc) (p Nat.+ p') (deg-k e ei ej) (odd (pos (p Nat.+ q)) and odd (pos (p' Nat.+ q')))
+                                    (mulA.{u} P R a' a j i pc' e' v u)))
+  \where {
+    \lemma fib-k {a a' c : Int} {q q' : Nat} (ea : a = neg q) (ea' : a' = neg q') (pc : a + a' = c) : c = neg (q Nat.+ q')
+      => inv pc *> pmap2 (+) ea ea' *> la q q'
+
+    \lemma deg-k {i j k : Int} {q q' p p' : Nat} (e : i + j = k) (ei : i + neg q = pos p) (ej : j + neg q' = pos p') : k + neg (q Nat.+ q') = pos (p Nat.+ p')
+      => pmap (__ + neg (q Nat.+ q')) (inv e) *> rearr i j q q' *> pmap2 (+) ei ej
+
+    \lemma rearr (i j : Int) (q q' : Nat) : i + j + neg (q Nat.+ q') = (i + neg q) + (j + neg q')
+      => equation.cRing
+  }
+
+-- | Associativity of the $E_2$-product on first-quadrant classes, closures X4.4.
+\lemma trivE2-assoc.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (q q' q'' p p' p'' : Nat)
+                        {a1 a2 a3 c1 d1 c i1 i2 i3 k1 l1 k : Int} (ea1 : a1 = neg q) (ea2 : a2 = neg q') (ea3 : a3 = neg q'')
+                        (ei1 : i1 + neg q = pos p) (ei2 : i2 + neg q' = pos p') (ei3 : i3 + neg q'' = pos p'')
+                        (p1 : a1 + a2 = c1) (e1 : i1 + i2 = k1) (p2 : c1 + a3 = c) (e2 : k1 + i3 = k)
+                        (q1 : a2 + a3 = d1) (f1 : i2 + i3 = l1) (q2 : a1 + d1 = c) (f2 : i1 + l1 = k)
+                        (u : Eg.{u} (W.{u} P R) a1 i1) (v : Eg.{u} (W.{u} P R) a2 i2) (t : Eg.{u} (W.{u} P R) a3 i3)
+  : mulA.{u} P R c1 a3 k1 i3 p2 e2 (mulA.{u} P R a1 a2 i1 i2 p1 e1 u v) t = mulA.{u} P R a1 d1 i1 l1 q2 f2 u (mulA.{u} P R a2 a3 i2 i3 q1 f1 v t)
+  => trivE2.atA-inj.{u} T ((q Nat.+ q') Nat.+ q'') (fib-k (fib-k ea1 ea2 p1) ea3 p2) ((p Nat.+ p') Nat.+ p'') (deg-k e2 (deg-k e1 ei1 ei2) ei3)
+       (trivE2-mulA.{u} T (q Nat.+ q') q'' (p Nat.+ p') p'' (fib-k ea1 ea2 p1) ea3 (fib-k (fib-k ea1 ea2 p1) ea3 p2) p2 e2 (deg-k e1 ei1 ei2) ei3
+                        (deg-k e2 (deg-k e1 ei1 ei2) ei3) (mulA.{u} P R a1 a2 i1 i2 p1 e1 u v) t
+        *> pmap (\lam z => kmul {B} {R} {F0} (q Nat.+ q') q'' (p Nat.+ p') p'' z (trivE2.atA.{u} T q'' ea3 p'' ei3 t))
+                (trivE2-mulA.{u} T q q' p p' ea1 ea2 (fib-k ea1 ea2 p1) p1 e1 ei1 ei2 (deg-k e1 ei1 ei2) u v)
+        *> kmul-assoc {B} {R} {F0} q q' q'' p p' p'' (trivE2.atA.{u} T q ea1 p ei1 u) (trivE2.atA.{u} T q' ea2 p' ei2 v) (trivE2.atA.{u} T q'' ea3 p'' ei3 t)
+        *> pmap (\lam z => CoHom.cast (K-cup.assoc.assocNat p p' p'')
+                             (mapCoef (p Nat.+ (p' Nat.+ p'')) B (CoHom.cast (K-cup.assoc.assocNat q q' q''))
+                               (kmul {B} {R} {F0} q (q' Nat.+ q'') p (p' Nat.+ p'') (trivE2.atA.{u} T q ea1 p ei1 u) z)))
+                (inv (trivE2-mulA.{u} T q' q'' p' p'' ea2 ea3 (fib-k ea2 ea3 q1) q1 f1 ei2 ei3 (deg-k f1 ei2 ei3) v t))
+        *> pmap (\lam z => CoHom.cast (K-cup.assoc.assocNat p p' p'') (mapCoef (p Nat.+ (p' Nat.+ p'')) B (CoHom.cast (K-cup.assoc.assocNat q q' q'')) z))
+                (inv (trivE2-mulA.{u} T q (q' Nat.+ q'') p (p' Nat.+ p'') ea1 (fib-k ea2 ea3 q1) (fib-k ea1 (fib-k ea2 ea3 q1) q2) q2 f2 ei1 (deg-k f1 ei2 ei3)
+                                      (deg-k f2 ei1 (deg-k f1 ei2 ei3)) u (mulA.{u} P R a2 a3 i2 i3 q1 f1 v t)))
+        *> inv (trivE2.atA-move.{u} T (K-cup.assoc.assocNat q q' q'') (fib-k ea1 (fib-k ea2 ea3 q1) q2) (fib-k (fib-k ea1 ea2 p1) ea3 p2)
+                                    (K-cup.assoc.assocNat p p' p'') (deg-k f2 ei1 (deg-k f1 ei2 ei3)) (deg-k e2 (deg-k e1 ei1 ei2) ei3)
+                                    (mulA.{u} P R a1 d1 i1 l1 q2 f2 u (mulA.{u} P R a2 a3 i2 i3 q1 f1 v t))))
+  \where \open trivE2-comm (fib-k, deg-k)
+
+\lemma mulA-zl.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (a a' b b' : Int) {c e : Int} (pc : a + a' = c) (pe : b + b' = e)
+                  {v : Eg.{u} (W.{u} P R) a' b'}
+  : mulA.{u} P R a a' b b' pc pe (AddPointed.zro {Eg.{u} (W.{u} P R) a b}) v = AddPointed.zro {Eg.{u} (W.{u} P R) c e}
+  => BilinearMap.zro-left {IntRing} {Eg.{u} (W.{u} P R) a b} {Eg.{u} (W.{u} P R) a' b'} {Eg.{u} (W.{u} P R) c e} (mulA.{u} P R a a' b b' pc pe)
+
+\lemma mulA-zr.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (a a' b b' : Int) {c e : Int} (pc : a + a' = c) (pe : b + b' = e)
+                  {u : Eg.{u} (W.{u} P R) a b}
+  : mulA.{u} P R a a' b b' pc pe u (AddPointed.zro {Eg.{u} (W.{u} P R) a' b'}) = AddPointed.zro {Eg.{u} (W.{u} P R) c e}
+  => BilinearMap.zro-right {IntRing} {Eg.{u} (W.{u} P R) a b} {Eg.{u} (W.{u} P R) a' b'} {Eg.{u} (W.{u} P R) c e} (mulA.{u} P R a a' b b' pc pe)
+
+-- | A single layer of the Serre tower is in the first quadrant or zero.
+\lemma quad.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (a m : Int)
+  : (\Sigma (q p : Nat) (a = neg q) (m + neg q = pos p)) || (\Pi (x : Eg.{u} (W.{u} P R) a m) -> x = AddPointed.zro {Eg.{u} (W.{u} P R) a m}) \elim a
+  | pos (suc k) => byRight (\lam x => serre-lacunary.high.{u} P R m (pos<=pos (suc<=suc zero<=_)) x)
+  | pos 0 => fq P R 0 m
+  | neg (suc Q) => fq P R (suc Q) m
+  \where {
+    \lemma fq.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q : Nat) (m : Int)
+      : (\Sigma (q p : Nat) (neg Q = neg q) (m + neg q = pos p)) || (\Pi (x : Eg.{u} (W.{u} P R) (neg Q) m) -> x = AddPointed.zro {Eg.{u} (W.{u} P R) (neg Q) m})
+      => \case m + neg Q \as y, idp : m + neg Q = y \with {
+        | pos p, e => byLeft (Q, p, idp, e)
+        | neg (suc k), e => byRight (\lam x => serre-lacunary.iso-zero (SerreSpectrum.E1.{u} P R Q m) (neg-zero (\lam b => CoHom Q (P b) R) e) x)
+      }
+
+    \lemma neg-zero.{u} {B : \Type u} (L : B -> AbGroup.{u}) {x : Int} {k : Nat} (e : x = neg (suc k)) (c : SpCoHom.{u} (EMSpectrum.{u} L) x)
+      : c = AddPointed.zro {SpCoHom.{u} (EMSpectrum.{u} L) x} \elim x, e
+      | _, idp => isContr=>isProp (EMSpectrum.negative-contr L k) _ _
+  }
+
+-- | Associativity of the $E_2$-product at all bidegrees, closures X4.4.
+\lemma mulA-assoc.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0)
+                      {a1 a2 a3 c1 d1 c i1 i2 i3 k1 l1 k : Int} (p1 : a1 + a2 = c1) (e1 : i1 + i2 = k1) (p2 : c1 + a3 = c) (e2 : k1 + i3 = k)
+                      (q1 : a2 + a3 = d1) (f1 : i2 + i3 = l1) (q2 : a1 + d1 = c) (f2 : i1 + l1 = k)
+                      (u : Eg.{u} (W.{u} P R) a1 i1) (v : Eg.{u} (W.{u} P R) a2 i2) (t : Eg.{u} (W.{u} P R) a3 i3)
+  : mulA.{u} P R c1 a3 k1 i3 p2 e2 (mulA.{u} P R a1 a2 i1 i2 p1 e1 u v) t = mulA.{u} P R a1 d1 i1 l1 q2 f2 u (mulA.{u} P R a2 a3 i2 i3 q1 f1 v t)
+  => \case quad.{u} P R a1 i1, quad.{u} P R a2 i2, quad.{u} P R a3 i3 \with {
+    | byRight z, _, _ =>
+      pmap (\lam w => mulA.{u} P R c1 a3 k1 i3 p2 e2 (mulA.{u} P R a1 a2 i1 i2 p1 e1 w v) t) (z u)
+      *> pmap (\lam w => mulA.{u} P R c1 a3 k1 i3 p2 e2 w t) ((mulA-zl.{u} P R a1 a2 i1 i2 p1 e1))
+      *> (mulA-zl.{u} P R c1 a3 k1 i3 p2 e2)
+      *> inv (pmap (\lam w => mulA.{u} P R a1 d1 i1 l1 q2 f2 w (mulA.{u} P R a2 a3 i2 i3 q1 f1 v t)) (z u) *> (mulA-zl.{u} P R a1 d1 i1 l1 q2 f2))
+    | _, byRight z, _ =>
+      pmap (\lam w => mulA.{u} P R c1 a3 k1 i3 p2 e2 (mulA.{u} P R a1 a2 i1 i2 p1 e1 u w) t) (z v)
+      *> pmap (\lam w => mulA.{u} P R c1 a3 k1 i3 p2 e2 w t) ((mulA-zr.{u} P R a1 a2 i1 i2 p1 e1))
+      *> (mulA-zl.{u} P R c1 a3 k1 i3 p2 e2)
+      *> inv (pmap (\lam w => mulA.{u} P R a1 d1 i1 l1 q2 f2 u (mulA.{u} P R a2 a3 i2 i3 q1 f1 w t)) (z v)
+              *> pmap (\lam w => mulA.{u} P R a1 d1 i1 l1 q2 f2 u w) ((mulA-zl.{u} P R a2 a3 i2 i3 q1 f1))
+              *> (mulA-zr.{u} P R a1 d1 i1 l1 q2 f2))
+    | _, _, byRight z =>
+      pmap (\lam w => mulA.{u} P R c1 a3 k1 i3 p2 e2 (mulA.{u} P R a1 a2 i1 i2 p1 e1 u v) w) (z t)
+      *> (mulA-zr.{u} P R c1 a3 k1 i3 p2 e2)
+      *> inv (pmap (\lam w => mulA.{u} P R a1 d1 i1 l1 q2 f2 u (mulA.{u} P R a2 a3 i2 i3 q1 f1 v w)) (z t)
+              *> pmap (\lam w => mulA.{u} P R a1 d1 i1 l1 q2 f2 u w) ((mulA-zr.{u} P R a2 a3 i2 i3 q1 f1))
+              *> (mulA-zr.{u} P R a1 d1 i1 l1 q2 f2))
+    | byLeft (q, p, ea1, ei1), byLeft (q', p', ea2, ei2), byLeft (q'', p'', ea3, ei3) =>
+      trivE2-assoc.{u} T q q' q'' p p' p'' ea1 ea2 ea3 ei1 ei2 ei3 p1 e1 p2 e2 q1 f1 q2 f2 u v t
+  }
+
+-- | Graded commutativity of the $E_2$-product at all bidegrees, with the sign of the total degrees, closures X4.4.
+\lemma mulA-comm.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0)
+                     {a a' c i j k : Int} (pc : a + a' = c) (pc' : a' + a = c) (e : i + j = k) (e' : j + i = k)
+                     (u : Eg.{u} (W.{u} P R) a i) (v : Eg.{u} (W.{u} P R) a' j)
+  : mulA.{u} P R a a' i j pc e u v = sign (odd i and odd j) (Eg.{u} (W.{u} P R) c k) (mulA.{u} P R a' a j i pc' e' v u)
+  => \case quad.{u} P R a i, quad.{u} P R a' j \with {
+    | byRight z, _ =>
+      pmap (\lam w => mulA.{u} P R a a' i j pc e w v) (z u) *> (mulA-zl.{u} P R a a' i j pc e)
+      *> inv (pmap (\lam w => sign (odd i and odd j) (Eg.{u} (W.{u} P R) c k) (mulA.{u} P R a' a j i pc' e' v w)) (z u)
+              *> pmap (sign (odd i and odd j) (Eg.{u} (W.{u} P R) c k)) ((mulA-zr.{u} P R a' a j i pc' e'))
+              *> AddGroupHom.func-zro {sign (odd i and odd j) (Eg.{u} (W.{u} P R) c k)})
+    | _, byRight z =>
+      pmap (\lam w => mulA.{u} P R a a' i j pc e u w) (z v) *> (mulA-zr.{u} P R a a' i j pc e)
+      *> inv (pmap (\lam w => sign (odd i and odd j) (Eg.{u} (W.{u} P R) c k) (mulA.{u} P R a' a j i pc' e' w u)) (z v)
+              *> pmap (sign (odd i and odd j) (Eg.{u} (W.{u} P R) c k)) ((mulA-zl.{u} P R a' a j i pc' e'))
+              *> AddGroupHom.func-zro {sign (odd i and odd j) (Eg.{u} (W.{u} P R) c k)})
+    | byLeft (q, p, ea, ei), byLeft (q', p', ea', ej) =>
+      trivE2-comm.{u} T q q' p p' ea ea' pc pc' e e' ei ej u v
+      *> pmap (\lam s => sign s (Eg.{u} (W.{u} P R) c k) (mulA.{u} P R a' a j i pc' e' v u)) (pmap2 (and) (tot-odd ei) (tot-odd ej))
+  }
+  \where {
+    \lemma tot-odd {i : Int} {q p : Nat} (ei : i + neg q = pos p) : odd (pos (p Nat.+ q)) = odd i
+      => pmap odd (inv (inv zro-right *> pmap (i +) (inv (negative-left {IntRing} {pos q})) *> inv +-assoc *> pmap (`+ pos q) ei))
+  }
+
+-- | The column class of $1 \in H^0(F_0;R)$ is a right unit for the $E_2$-product, closures X4.4.
+\lemma mulA-unit.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {a i : Int}
+                     (pc : a + neg 0 = a) (e : i + pos (0 Nat.+ 0) = i) (u : Eg.{u} (W.{u} P R) a i)
+  : mulA.{u} P R a (neg 0) i (pos (0 Nat.+ 0)) {a} {i} pc e u (column.{u} T (cup.one R F0)) = u
+  => \case quad.{u} P R a i \with {
+    | byRight z => pmap (\lam w => mulA.{u} P R a (neg 0) i (pos (0 Nat.+ 0)) {a} {i} pc e w (column.{u} T (cup.one R F0))) (z u)
+                   *> (mulA-zl.{u} P R a (neg 0) i (pos (0 Nat.+ 0)) {a} {i} pc e) *> inv (z u)
+    | byLeft (q, p, ea, ei) => trivE2.atA-inj.{u} T q ea p ei (psi T pc e u q p ea ei)
+  }
+  \where {
+    \open trivE2-comm (fib-k, deg-k)
+
+    \lemma psi.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {a i : Int}
+                   (pc : a + neg 0 = a) (e : i + pos (0 Nat.+ 0) = i) (u : Eg.{u} (W.{u} P R) a i) (q p : Nat) (ea : a = neg q) (ei : i + neg q = pos p)
+      : trivE2.atA.{u} T q ea p ei (mulA.{u} P R a (neg 0) i (pos (0 Nat.+ 0)) {a} {i} pc e u (column.{u} T (cup.one R F0))) = trivE2.atA.{u} T q ea p ei u
+      => pmap2 (\lam r s => trivE2.atA.{u} T q r p s (mulA.{u} P R a (neg 0) i (pos (0 Nat.+ 0)) {a} {i} pc e u (column.{u} T (cup.one R F0))))
+               (prop-pi {a = neg q} {ea} {fib-k ea idp pc}) (prop-pi {i + neg q = pos p} {ei} {deg-k e ei (SerreSpectrum.E2-deg 0 0)})
+         *> trivE2-mulA.{u} T q 0 p 0 ea idp (fib-k ea idp pc) pc e ei (SerreSpectrum.E2-deg 0 0) (deg-k e ei (SerreSpectrum.E2-deg 0 0)) u (column.{u} T (cup.one R F0))
+         *> pmap (\lam s => sign s (CoHom.{u} p B (CoHom.{u} q F0 R))
+                              (cup (cup (Pairing.mul R) q 0 F0) p 0 B (trivE2.atA.{u} T q ea p ei u)
+                                   (trivE2.atA.{u} T 0 idp 0 (SerreSpectrum.E2-deg 0 0) (column.{u} T (cup.one R F0)))))
+                 (and-false (odd (neg q)))
+         *> pmap (cup (cup (Pairing.mul R) q 0 F0) p 0 B (trivE2.atA.{u} T q ea p ei u)) (column.triv.{u} T (cup.one R F0))
+         *> bottom-column.cup-zero-right (cup (Pairing.mul R) q 0 F0) p (cup.one R F0) (trivE2.atA.{u} T q ea p ei u)
+         *> pmap (\lam (h : AddGroupHom (CoHom q F0 R) (CoHom q F0 R)) => mapCoef p B h (trivE2.atA.{u} T q ea p ei u))
+                 (exts \lam w => cup.ide-right q w : Pairing.right (cup (Pairing.mul R) q 0 F0) (cup.one R F0) = AddGroupHom.id)
+         *> mapCoef-id p (trivE2.atA.{u} T q ea p ei u)
+  }
+
+-- | The column class of $1$ is a left unit, by `mulA-comm` (its total degree is $0$).
+\lemma mulA-unit-left.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {a i : Int}
+                          (pc : neg 0 + a = a) (e : pos (0 Nat.+ 0) + i = i) (u : Eg.{u} (W.{u} P R) a i)
+  : mulA.{u} P R (neg 0) a (pos (0 Nat.+ 0)) i {a} {i} pc e (column.{u} T (cup.one R F0)) u = u
+  => mulA-comm.{u} T pc zro-right e zro-right (column.{u} T (cup.one R F0)) u *> mulA-unit.{u} T zro-right zro-right u
+
+-- | For connected $F_0$ the bottom row is $E_2^{p,0} \cong H^p(B;R)$, closures X4.4.
+\func bottomIso.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (c : isNConnectedType 1 F0) (p : Nat)
+  => oIso (trivE2.{u} T p 0) (Iso.reverse {coefIso.{u} p B (constant.iso.{u} F0 c R)})
+
+-- | Products of bottom-row classes are bottom-row classes of cup products, closures X4.4.
+\lemma bottom-mul.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (p p' : Nat) (b : CoHom p B R) (b' : CoHom p' B R)
+  : Iso.f {trivE2.at.{u} T (0 Nat.+ 0) (pos ((p Nat.+ 0) Nat.+ (p' Nat.+ 0))) (p Nat.+ p') (SerreSpectrum.E2-deg (p Nat.+ p') 0)}
+          (mulA.{u} P R (neg 0) (neg 0) (pos (p Nat.+ 0)) (pos (p' Nat.+ 0)) {neg (0 Nat.+ 0)} {pos ((p Nat.+ 0) Nat.+ (p' Nat.+ 0))} (la 0 0) idp
+                (bottom.{u} T b) (bottom.{u} T b'))
+    = mapCoef (p Nat.+ p') B (constant.{u} F0 R) (cup (Pairing.mul R) p p' B b b')
+  => trivE2-mul.{u} T 0 0 (pos (p Nat.+ 0)) (pos (p' Nat.+ 0)) (pos ((p Nat.+ 0) Nat.+ (p' Nat.+ 0))) idp p p'
+                    (SerreSpectrum.E2-deg p 0) (SerreSpectrum.E2-deg p' 0) (SerreSpectrum.E2-deg (p Nat.+ p') 0) (bottom.{u} T b) (bottom.{u} T b')
+     *> pmap2 (cup (cup (Pairing.mul R) 0 0 F0) p p' B) (bottom.triv.{u} T b) (bottom.triv.{u} T b')
+     *> inv (cup.coefficients (Pairing.mul R) (cup (Pairing.mul R) 0 0 F0) (constant.{u} F0 R) (constant.{u} F0 R) (constant.{u} F0 R) (\lam _ _ => idp) p p' b b')

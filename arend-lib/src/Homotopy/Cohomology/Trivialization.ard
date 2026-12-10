@@ -1,0 +1,186 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat
+\import Algebra.Group.GroupHom
+\import Algebra.Group.Pairing
+\import Algebra.Monoid
+\import Algebra.Ring
+\import Arith.Nat
+\import Category (Iso, oIso)
+\import Equiv
+\import Homotopy.Cohomology
+\import Homotopy.Cohomology.Cup (cup)
+\import Homotopy.Cohomology.DegreeZero
+\import Homotopy.Cohomology.Functor
+\import Homotopy.Connectivity
+\import Homotopy.EilenbergMacLane.Algebra (K-add)
+\import Homotopy.HomotopyGroup.Connectivity (pi-vanishes-below)
+\import Homotopy.HomotopyGroup.FundamentalGroupoid
+\import Logic
+\import Logic.Unique (Contr, isContr=>isProp)
+\import Paths
+\import Paths.Meta
+\import Set
+
+-- | The unique class of paths from the basepoint of a simply connected type.
+\func pathClass.{u} {C : \Type u} (c0 : C) (sc : isNConnectedType 2 C) (c : C) : c0 =0 c
+  => Contr.center {pathContr c0 sc c}
+  \where {
+    \lemma pathContr.{u} {C : \Type u} (c0 : C) (sc : isNConnectedType 2 C) (c : C) : Contr (c0 =0 c)
+      => Contr.Contr_QEquiv pi-vanishes-below.trunc1-Trunc0-equiv (propExt.dir (nconnected-iff-trunc-contr 1 (c0 = c)) (nconnected-path {1} sc c0 c))
+
+    \lemma unique.{u} {C : \Type u} (c0 : C) (sc : isNConnectedType 2 C) {c : C} (p : c0 =0 c) : pathClass c0 sc c = p
+      => isContr=>isProp (pathContr c0 sc c) _ _
+  }
+
+\lemma transport0-op0 {X : \Type} (E : X -> \Set) (z : \Pi (x : X) -> E x) {x y : X} (p : x =0 y) : transport0 E p (z x) = z y \elim p
+  | in0 p => pmapd {X} {\lam x => E x} z p
+
+\lemma transport0-op1 {X : \Type} (A E : X -> \Set) (m : \Pi (x : X) -> A x -> E x) {x y : X} (p : x =0 y) (a : A x)
+  : transport0 E p (m x a) = m y (transport0 A p a) \elim p
+  | in0 p => op A E m p a
+  \where
+    \lemma op {X : \Type} (A E : X -> \Set) (m : \Pi (x : X) -> A x -> E x) {x y : X} (p : x = y) (a : A x)
+      : transport E p (m x a) = m y (transport A p a) \elim p
+      | idp => idp
+
+\lemma transport0-op2 {X : \Type} (A D E : X -> \Set) (m : \Pi (x : X) -> A x -> D x -> E x) {x y : X} (p : x =0 y) (a : A x) (d : D x)
+  : transport0 E p (m x a d) = m y (transport0 A p a) (transport0 D p d) \elim p
+  | in0 p => op A D E m p a d
+  \where
+    \lemma op {X : \Type} (A D E : X -> \Set) (m : \Pi (x : X) -> A x -> D x -> E x) {x y : X} (p : x = y) (a : A x) (d : D x)
+      : transport E p (m x a d) = m y (transport A p a) (transport D p d) \elim p
+      | idp => idp
+
+\func transportHom.{u} {X : \Type u} (D : X -> AbGroup.{u}) {x y : X} (p : x =0 y) : AddGroupHom (D x) (D y) \cowith
+  | func => transport0 (\lam x => D x) p
+  | func-+ => transport0-op2 (\lam x => D x) (\lam x => D x) (\lam x => D x) (\lam x a b => a + b) p _ _
+  \where
+    \func iso.{u} {X : \Type u} (D : X -> AbGroup.{u}) {x y : X} (p : x =0 y) : Iso {AbGroupCat.{u}} (transportHom D p) \cowith
+      | hinv => transportHom D (inv0 p)
+      | hinv_f => exts \lam d => inv (transport0_*>0 (\lam x => D x) p (inv0 p) d) *> pmap (\lam q => transport0 (\lam x => D x) q d) (*>0_inv0 p)
+      | f_hinv => exts \lam d => inv (transport0_*>0 (\lam x => D x) (inv0 p) p d) *> pmap (\lam q => transport0 (\lam x => D x) q d) (inv0_*>0 p)
+
+-- | Fibre cohomology of a family over a simply connected type, transported from the basepoint, closures R.5.2.
+\func fibreTriv.{u} {C : \Type u} {c0 : C} (sc : isNConnectedType 2 C) (F : C -> \Type u) (A : AbGroup.{u}) (q : Nat) (c : C)
+  : AddGroupHom (CoHom q (F c0) A) (CoHom q (F c) A)
+  => transportHom (\lam c => CoHom q (F c) A) (pathClass c0 sc c)
+  \where {
+    \func iso.{u} {C : \Type u} {c0 : C} (sc : isNConnectedType 2 C) (F : C -> \Type u) (A : AbGroup.{u}) (q : Nat) (c : C)
+      : Iso {AbGroupCat.{u}} (fibreTriv sc F A q c)
+      => transportHom.iso (\lam c => CoHom q (F c) A) (pathClass c0 sc c)
+
+    \lemma base.{u} {C : \Type u} {c0 : C} (sc : isNConnectedType 2 C) (F : C -> \Type u) (A : AbGroup.{u}) (q : Nat) (x : CoHom q (F c0) A)
+      : fibreTriv sc F A q c0 x = x
+      => pmap (\lam p => transport0 (\lam c => CoHom q (F c) A) p x) (pathClass.unique c0 sc idp0)
+
+    \lemma at-path.{u} {C : \Type u} {c0 : C} (sc : isNConnectedType 2 C) (F : C -> \Type u) (A : AbGroup.{u}) (q : Nat) {c : C} (g : c0 = c)
+                       (x : CoHom q (F c0) A)
+      : fibreTriv sc F A q c x = pullback q (transport F (inv g)) x
+      => pmap (\lam p => transport0 (\lam c => CoHom q (F c) A) p x) (pathClass.unique c0 sc (in0 g)) *> transport-pull F A q g x
+
+    \lemma transport-pull.{u} {C : \Type u} (F : C -> \Type u) (A : AbGroup.{u}) (q : Nat) {c c' : C} (g : c = c') (x : CoHom q (F c) A)
+      : transport (\lam c => CoHom q (F c) A) g x = pullback q (transport F (inv g)) x \elim g, x
+      | idp, in0 _ => idp
+
+    \lemma cup.{u} {C : \Type u} {c0 : C} (sc : isNConnectedType 2 C) (F : C -> \Type u) {A A' A'' : AbGroup.{u}} (m : Pairing A A' A'') (q q' : Nat) (c : C)
+                   (v : CoHom q (F c0) A) (w : CoHom q' (F c0) A')
+      : fibreTriv sc F A'' (q Nat.+ q') c (Homotopy.Cohomology.Cup.cup m q q' (F c0) v w)
+        = Homotopy.Cohomology.Cup.cup m q q' (F c) (fibreTriv sc F A q c v) (fibreTriv sc F A' q' c w)
+      => transport0-op2 (\lam c => CoHom q (F c) A) (\lam c => CoHom q' (F c) A') (\lam c => CoHom (q Nat.+ q') (F c) A'')
+                        (\lam c => Homotopy.Cohomology.Cup.cup m q q' (F c)) (pathClass c0 sc c) v w
+
+    \lemma one.{u} {C : \Type u} {c0 : C} (sc : isNConnectedType 2 C) (F : C -> \Type u) (R : Ring.{u}) (c : C)
+      : fibreTriv sc F R 0 c (Homotopy.Cohomology.Cup.cup.one R (F c0)) = Homotopy.Cohomology.Cup.cup.one R (F c)
+      => transport0-op0 (\lam c => CoHom 0 (F c) R) (\lam c => Homotopy.Cohomology.Cup.cup.one R (F c)) (pathClass c0 sc c)
+
+    -- | Fibre maps $\psi_{c'} : F'_{c'} \to F_{k(c')}$ over $k : C' \to C$ give $\psi_{c'}^* t_{k(c')} = t'_{c'} v$ with $v = \psi_{c'_0}^* t_{k(c'_0)}$.
+    \lemma map.{u} {C C' : \Type u} {c0 : C} {c0' : C'} (sc : isNConnectedType 2 C) (sc' : isNConnectedType 2 C') (F : C -> \Type u) (F' : C' -> \Type u)
+                   (A : AbGroup.{u}) (q : Nat) (k : C' -> C) (psi : \Pi (c' : C') -> F' c' -> F (k c')) (c' : C') (x : CoHom q (F c0) A)
+      : pullback q (psi c') (fibreTriv sc F A q (k c') x) = fibreTriv sc' F' A q c' (pullback q (psi c0') (fibreTriv sc F A q (k c0') x))
+      => inv (transport0-op0 (\lam c => CoHom q (F' c) A) (\lam c => pullback q (psi c) (fibreTriv sc F A q (k c) x)) (pathClass c0' sc' c'))
+  }
+
+-- | A multiplicative trivialization of the fibre cohomology $b \mapsto H^*(P_b;R)$ by $H^*(F_0;R)$.
+\record Trivialization.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (F0 : \Type u)
+  | triv (q : Nat) (b : B) : AddGroupHom (CoHom q F0 R) (CoHom q (P b) R)
+  | trivIso (q : Nat) (b : B) : Iso {AbGroupCat.{u}} (triv q b)
+  | triv-cup (q q' : Nat) (b : B) (v : CoHom q F0 R) (w : CoHom q' F0 R)
+    : triv (q Nat.+ q') b (cup (Pairing.mul R) q q' F0 v w) = cup (Pairing.mul R) q q' (P b) (triv q b v) (triv q' b w)
+  | triv-one (b : B) : triv 0 b (cup.one R F0) = cup.one R (P b)
+  \where {
+    -- | The trivialization of a family $P_b \simeq F_{h(b)}$ classified over a simply connected $(C, c_0)$.
+    \func classified.{u} {C B : \Type u} {c0 : C} (sc : isNConnectedType 2 C) (F : C -> \Type u) (R : CRing.{u}) (h : B -> C) {P : B -> \Type u}
+                         (e : \Pi (b : B) -> QEquiv {P b} {F (h b)})
+      : Trivialization P R (F c0) \cowith
+      | triv q b => pullback q (e b) AddGroupHom.∘ fibreTriv sc F R q (h b)
+      | trivIso q b => oIso (fibreTriv.iso sc F R q (h b)) (pullbackIso q (e b))
+      | triv-cup q q' b v w => pmap (pullback (q Nat.+ q') (e b)) (fibreTriv.cup sc F (Pairing.mul R) q q' (h b) v w)
+                               *> cup.pullback (Pairing.mul R) q q' (e b) _ _
+      | triv-one b => pmap (pullback 0 (e b)) (fibreTriv.one sc F R (h b))
+      \where {
+        -- | Pulling back along $g : B' \to B$ with compatible fibre equivalences: $\phi_{b'}^* t_{g(b')} = t'_{b'}$.
+        \lemma pull-square.{u} {C B B' : \Type u} {c0 : C} (sc : isNConnectedType 2 C) (F : C -> \Type u) (R : CRing.{u}) (h : B -> C) {P : B -> \Type u}
+                               (e : \Pi (b : B) -> QEquiv {P b} {F (h b)}) (g : B' -> B) {P' : B' -> \Type u} (e' : \Pi (b' : B') -> QEquiv {P' b'} {F (h (g b'))})
+                               (phi : \Pi (b' : B') -> P' b' -> P (g b')) (compat : \Pi (b' : B') (y : P' b') -> e (g b') (phi b' y) = e' b' y)
+                               (q : Nat) (b' : B') (x : CoHom q (F c0) R)
+          : pullback q (phi b') (triv {classified sc F R h e} q (g b') x) = triv {classified sc F R (\lam b' => h (g b')) e'} q b' x
+          => base.comp q _ *> pmap (\lam (k : AddGroupHom (CoHom q (F (h (g b'))) R) (CoHom q (P' b') R)) => k (fibreTriv sc F R q (h (g b')) x))
+                                   (pullback.homotopy q (compat b'))
+
+        -- | A map of classified families over $k : C' \to C$ with $k \circ h' = h \circ g$: $\phi_{b'}^* t_{q,g(b')} = t'_{q,b'} v_q$,
+        --   with $v_q = \psi_{c'_0}^* t_{q,k(c'_0)}$.
+        \lemma map-square.{u} {C C' B B' : \Type u} {c0 : C} {c0' : C'} (sc : isNConnectedType 2 C) (sc' : isNConnectedType 2 C') (F : C -> \Type u)
+                              (F' : C' -> \Type u) (R : CRing.{u}) (h : B -> C) (h' : B' -> C') {P : B -> \Type u} {P' : B' -> \Type u}
+                              (e : \Pi (b : B) -> QEquiv {P b} {F (h b)}) (e' : \Pi (b' : B') -> QEquiv {P' b'} {F' (h' b')})
+                              (k : C' -> C) (psi : \Pi (c' : C') -> F' c' -> F (k c')) (g : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (g b'))
+                              (hk : \Pi (b' : B') -> k (h' b') = h (g b'))
+                              (compat : \Pi (b' : B') (y : P' b') -> e (g b') (phi b' y) = transport F (hk b') (psi (h' b') (e' b' y)))
+                              (q : Nat) (b' : B') (x : CoHom q (F c0) R)
+          : pullback q (phi b') (triv {classified sc F R h e} q (g b') x)
+            = triv {classified sc' F' R h' e'} q b' (pullback q (psi c0') (fibreTriv sc F R q (k c0') x))
+          => at sc sc' F F' R q k psi (h' b') (hk b') (e (g b')) (e' b') (phi b') (compat b') x
+          \where
+            \lemma at.{u} {C C' : \Type u} {c0 : C} {c0' : C'} (sc : isNConnectedType 2 C) (sc' : isNConnectedType 2 C') (F : C -> \Type u) (F' : C' -> \Type u)
+                          (R : CRing.{u}) (q : Nat) (k : C' -> C) (psi : \Pi (c' : C') -> F' c' -> F (k c')) (c' : C') {c : C} (hk : k c' = c)
+                          {X Y : \Type u} (eX : X -> F c) (eY : Y -> F' c') (f : Y -> X) (compat : \Pi (y : Y) -> eX (f y) = transport F hk (psi c' (eY y)))
+                          (x : CoHom q (F c0) R)
+              : pullback q f (pullback q eX (fibreTriv sc F R q c x))
+                = pullback q eY (fibreTriv sc' F' R q c' (pullback q (psi c0') (fibreTriv sc F R q (k c0') x))) \elim c, hk
+              | _, idp => base.comp q _
+                          *> pmap (\lam (m : AddGroupHom (CoHom q (F (k c')) R) (CoHom q Y R)) => m (fibreTriv sc F R q (k c') x)) (pullback.homotopy q compat)
+                          *> inv (base.comp q _)
+                          *> pmap (pullback q eY) (fibreTriv.map sc sc' F F' R q k psi c' x)
+
+        -- | On a fibre over $b_0$ with $h(b_0) = c_0$ the trivialization is pullback along $P_{b_0} \simeq F_{c_0}$.
+        \lemma base.{u} {C B : \Type u} {c0 : C} (sc : isNConnectedType 2 C) (F : C -> \Type u) (R : CRing.{u}) (h : B -> C) {P : B -> \Type u}
+                        (e : \Pi (b : B) -> QEquiv {P b} {F (h b)}) {b0 : B} (ph : h b0 = c0) (q : Nat) (x : CoHom q (F c0) R)
+          : triv {classified sc F R h e} q b0 x = pullback q (\lam y => transport F ph (e b0 y)) x
+          => pmap (pullback q (e b0)) (fibreTriv.at-path sc F R q (inv ph) x *> pmap (\lam g => pullback q (transport F g) x) (inv_inv ph)) *> comp q x
+          \where
+            \lemma comp.{v} {A : AbGroup.{v}} (q : Nat) {X Y Z : \Type v} {f : X -> Y} {g : Y -> Z} (x : CoHom q Z A)
+              : pullback q f (pullback q g x) = pullback q (\lam y => g (f y)) x \elim x
+              | in0 _ => idp
+      }
+  }
+
+-- | Constant classes of degree $0$, for an arbitrary type.
+\func constant.{u} (X : \Type u) (A : AbGroup.{u}) : AddGroupHom A (CoHom 0 X A) \cowith
+  | func a => in0 (\lam _ => a)
+  | func-+ {a} {b} => pmap in0 (ext \lam _ => inv (K-add.degree-zero a b))
+  \where {
+    -- | For a connected type, $A \cong H^0(X;A)$ by constants.
+    \func iso.{u} (X : \Type u) (c : isNConnectedType 1 X) (A : AbGroup.{u}) : Iso {AbGroupCat.{u}} (constant X A)
+      => AbGroupCat.isoOfEquiv (constant X A) (\new QEquiv {
+        | ret d => degreeZero.toFunctions-map d (Contr.center {pi0 X c})
+        | ret_f a => eval-const (Contr.center {pi0 X c})
+        | f_sec d => \case \elim d \with {
+          | in0 f => pmap in0 (ext \lam x => pmap (degreeZero.toFunctions-map (in0 f)) (isContr=>isProp (pi0 X c) _ (in0 x)))
+        }
+      })
+
+    \lemma pi0.{u} (X : \Type u) (c : isNConnectedType 1 X) : Contr (Trunc0 X)
+      => Contr.Contr_QEquiv pi-vanishes-below.trunc1-Trunc0-equiv (propExt.dir (nconnected-iff-trunc-contr 1 X) c)
+
+    \lemma eval-const.{u} {X : \Type u} {A : AbGroup.{u}} {a : A} (t : Trunc0 X) : degreeZero.toFunctions-map (in0 (\lam (_ : X) => a)) t = a \elim t
+      | in0 _ => idp
+  }

@@ -1,0 +1,255 @@
+\import Algebra.Group
+\import Algebra.Group.FreeAbelian (ZFree)
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom
+\import Algebra.Group.Product (PiAbGroup)
+\import Algebra.Pointed (AddPointed)
+\import Data.Bool
+\import Category (Iso)
+\import Equiv
+\import Homotopy.Connectivity (isNConnectedType, nconnected1-path)
+\import Logic
+\import Algebra.Group.Pairing
+\import Algebra.Module.BilinearMap
+\import Algebra.Module
+\import Algebra.Monoid
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Coefficients (mapCoef)
+\import Homotopy.Cohomology.Cup (cup)
+\import Homotopy.Cohomology.Functor (pullback \as coPull)
+\import Homotopy.EilenbergMacLane.Algebra (K-add, deloopAdd)
+\import Homotopy.EilenbergMacLane.Cup (K-cup)
+\import Homotopy.EilenbergMacLane.Definition (K)
+\import Homotopy.EilenbergMacLane.Functor (KMap)
+\import Homotopy.EilenbergMacLane.Mapping (KMap_+, KMap_zro)
+\import Homotopy.Spectrum.Composite (windowBoundary)
+\import Homotopy.Spectrum.SerreE2Alg (Ec-assoc)
+\import Homotopy.Spectrum.SerreLeibnizClass (pi0-add, sec-add)
+\import Homotopy.Pointed
+\import Homotopy.Smash (Smash)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.EMFamily (Ec)
+\import Homotopy.Spectrum.EilenbergMacLane
+\import Homotopy.Spectrum.Pairing (signNeg)
+\import Homotopy.Spectrum.PairingAdditive (cohMul)
+\import Homotopy.Spectrum.PairingDescent
+\import Homotopy.Spectrum.Section
+\import Paths
+\import Paths.Meta
+\import Set
+
+\open ZFree (intModule)
+
+-- | The cup product with local coefficients along a fibrewise pairing, closures X4.1.
+\func locCup.{u} {B : \Type u} {L M N : B -> AbGroup.{u}} (m : \Pi (b : B) -> Pairing (L b) (M b) (N b)) (i j n : Int) (e : i + j = n)
+  : BilinearMap (intModule (SpCoHom.{u} (EMSpectrum.{u} L) i)) (intModule (SpCoHom.{u} (EMSpectrum.{u} M) j)) (intModule (SpCoHom.{u} (EMSpectrum.{u} N) n))
+  => cohMul.{u} {B} {EMSpectrum.{u} L} {EMSpectrum.{u} M} {EMSpectrum.{u} N} (\lam b => Ec (m b))
+       (\lam b i j n e => Ec.left0 (m b) i j n e (pairing.eL e))
+       (\lam b i j n e => inv (pmap (signNeg (EMSpectrum.deloop (N b) n) (odd i)) (Ec.right0 (m b) i j n e (pairing.eR e))
+                               *> signNeg.twice (EMSpectrum.deloop (N b) n) (odd i) (Ec (m b) i j n e))) i j n e
+  \where {
+    \lemma eval.{u} {B : \Type u} {L M N : B -> AbGroup.{u}} (m : \Pi (b : B) -> Pairing (L b) (M b) (N b)) (i j n : Int) (e : i + j = n)
+                    (s : \Pi (b : B) -> EMLevel (L b) i) (t : \Pi (b : B) -> EMLevel (M b) j)
+      : locCup m i j n e (in0 s) (in0 t) = in0 (\lam b => (Ec (m b) i j n e).1 ((Smash.proj {EMLevel (L b) i} {EMLevel (M b) j}).1 (s b, t b)))
+      => idp
+
+    \lemma eval-pos.{u} {B : \Type u} {L M N : B -> AbGroup.{u}} (m : \Pi (b : B) -> Pairing (L b) (M b) (N b)) (p q : Nat)
+                        (s : \Pi (b : B) -> K (L b) p) (t : \Pi (b : B) -> K (M b) q)
+      : locCup m (pos p) (pos q) (pos (p Nat.+ q)) idp (in0 s) (in0 t) = in0 (\lam b => ((K-cup (m b) p q).1 (s b)).1 (t b))
+      => idp
+
+    \lemma natural.{u} {B : \Type u} {L M N L' M' N' : B -> AbGroup.{u}} (m : \Pi (b : B) -> Pairing (L b) (M b) (N b)) (m' : \Pi (b : B) -> Pairing (L' b) (M' b) (N' b))
+                       (u : \Pi (b : B) -> AddGroupHom (L b) (L' b)) (v : \Pi (b : B) -> AddGroupHom (M b) (M' b)) (w : \Pi (b : B) -> AddGroupHom (N b) (N' b))
+                       (h : \Pi (b : B) (l : L b) (x : M b) -> w b (m b l x) = m' b (u b l) (v b x)) (i j n : Int) (e : i + j = n)
+                       (x : SpCoHom.{u} (EMSpectrum.{u} L) i) (y : SpCoHom.{u} (EMSpectrum.{u} M) j)
+      : SpCoHom.map.{u} {B} {EMSpectrum.{u} N} {EMSpectrum.{u} N'} (EMSpectrum.map.{u} w) n (locCup m i j n e x y)
+        = locCup m' i j n e (SpCoHom.map.{u} {B} {EMSpectrum.{u} L} {EMSpectrum.{u} L'} (EMSpectrum.map.{u} u) i x)
+                            (SpCoHom.map.{u} {B} {EMSpectrum.{u} M} {EMSpectrum.{u} M'} (EMSpectrum.map.{u} v) j y) \elim x, y
+      | in0 s, in0 t => pmap in0 (Sec.ext \lam b => Ec-natural (m b) (m' b) (u b) (v b) (w b) (h b) i j n e (s b) (t b))
+
+    \lemma pull.{u} {B' B : \Type u} (g : B' -> B) {L M N : B -> AbGroup.{u}} (m : \Pi (b : B) -> Pairing (L b) (M b) (N b)) (i j n : Int) (e : i + j = n)
+                    (x : SpCoHom.{u} (EMSpectrum.{u} L) i) (y : SpCoHom.{u} (EMSpectrum.{u} M) j)
+      : SpCoHom.pullback.{u} g (EMSpectrum.{u} N) n (locCup m i j n e x y)
+        = locCup {B'} {\lam b' => L (g b')} {\lam b' => M (g b')} {\lam b' => N (g b')} (\lam b' => m (g b')) i j n e
+                 (SpCoHom.pullback.{u} g (EMSpectrum.{u} L) i x) (SpCoHom.pullback.{u} g (EMSpectrum.{u} M) j y) \elim x, y
+      | in0 s, in0 t => idp
+
+    \lemma const.{u} {B : \Type u} {A A' A'' : AbGroup.{u}} (m : Pairing A A' A'') (p q : Nat) (a : CoHom p B A) (c : CoHom q B A')
+      : EMSpectrum.toSp A'' (p Nat.+ q) (cup m p q B a c)
+        = locCup {B} {\lam _ => A} {\lam _ => A'} {\lam _ => A''} (\lam _ => m) (pos p) (pos q) (pos (p Nat.+ q)) idp (EMSpectrum.toSp A p a) (EMSpectrum.toSp A' q c) \elim a, c
+      | in0 _, in0 _ => idp
+
+    \lemma assoc.{u} {B : \Type u} {L1 L2 L3 L12 L23 N : B -> AbGroup.{u}}
+                     (m1 : \Pi (b : B) -> Pairing (L1 b) (L2 b) (L12 b)) (m2 : \Pi (b : B) -> Pairing (L12 b) (L3 b) (N b))
+                     (n1 : \Pi (b : B) -> Pairing (L2 b) (L3 b) (L23 b)) (n2 : \Pi (b : B) -> Pairing (L1 b) (L23 b) (N b))
+                     (h : \Pi (b : B) (a : L1 b) (c : L2 b) (d : L3 b) -> m2 b (m1 b a c) d = n2 b a (n1 b c d))
+                     (i j k ij jk n : Int) (e1 : i + j = ij) (e2 : ij + k = n) (e3 : j + k = jk) (e4 : i + jk = n)
+                     (x : SpCoHom.{u} (EMSpectrum.{u} L1) i) (y : SpCoHom.{u} (EMSpectrum.{u} L2) j) (z : SpCoHom.{u} (EMSpectrum.{u} L3) k)
+      : locCup m2 ij k n e2 (locCup m1 i j ij e1 x y) z = locCup n2 i jk n e4 x (locCup n1 j k jk e3 y z) \elim x, y, z
+      | in0 s, in0 t, in0 r => pmap in0 (Sec.ext \lam b => Ec-assoc (m1 b) (m2 b) (n1 b) (n2 b) (h b) i j k ij jk n e1 e2 e3 e4 (s b) (t b) (r b))
+
+    -- | A degree-zero section $v$ on the right acts by $l \mapsto \beta_b(l,v_b)$, closures X4.1.
+    \lemma zero-right.{u} {B : \Type u} {L M N : B -> AbGroup.{u}} (m : \Pi (b : B) -> Pairing (L b) (M b) (N b)) (p : Nat) (v : \Pi (b : B) -> M b)
+                          (x : SpCoHom.{u} (EMSpectrum.{u} L) (pos p))
+      : locCup m (pos p) (pos 0) (pos p) idp x (in0 v)
+        = SpCoHom.map.{u} {B} {EMSpectrum.{u} L} {EMSpectrum.{u} N} (EMSpectrum.map.{u} (\lam b => Pairing.right (m b) (v b))) (pos p) x \elim x
+      | in0 s => pmap in0 (Sec.ext \lam b => ->*.happly (K-cup.flip-zero (m b) (v b) p) (s b))
+
+    \lemma zero-left.{u} {B : \Type u} {L M N : B -> AbGroup.{u}} (m : \Pi (b : B) -> Pairing (L b) (M b) (N b)) (p : Nat) (v : \Pi (b : B) -> L b)
+                         (y : SpCoHom.{u} (EMSpectrum.{u} M) (pos p))
+      : locCup m (pos 0) (pos p) (pos p) idp (in0 v) y
+        = SpCoHom.map.{u} {B} {EMSpectrum.{u} M} {EMSpectrum.{u} N} (EMSpectrum.map.{u} (\lam b => Pairing.left (m b) (v b))) (pos p) y \elim y
+      | in0 _ => idp
+
+    \lemma ide-right.{u} {B : \Type u} {L M : B -> AbGroup.{u}} (m : \Pi (b : B) -> Pairing (L b) (M b) (L b)) (p : Nat) (v : \Pi (b : B) -> M b)
+                         (h : \Pi (b : B) (l : L b) -> m b l (v b) = l) (x : SpCoHom.{u} (EMSpectrum.{u} L) (pos p))
+      : locCup m (pos p) (pos 0) (pos p) idp x (in0 v) = x
+      => zero-right m p v x *> locMap-id (\lam b => Pairing.right (m b) (v b)) h (pos p) x
+
+    \lemma ide-left.{u} {B : \Type u} {L M : B -> AbGroup.{u}} (m : \Pi (b : B) -> Pairing (L b) (M b) (M b)) (p : Nat) (v : \Pi (b : B) -> L b)
+                        (h : \Pi (b : B) (l : M b) -> m b (v b) l = l) (y : SpCoHom.{u} (EMSpectrum.{u} M) (pos p))
+      : locCup m (pos 0) (pos p) (pos p) idp (in0 v) y = y
+      => zero-left m p v y *> locMap-id (\lam b => Pairing.left (m b) (v b)) h (pos p) y
+
+    \lemma *c-left.{u} {R : Ring.{u}} {B : \Type u} {L M N : B -> LModule.{u} R} (m : \Pi (b : B) -> Pairing (L b) (M b) (N b))
+                       (hl : \Pi (b : B) (r : R) (l : L b) (x : M b) -> m b (r *c l) x = r *c m b l x) (r : R) (i j n : Int) (e : i + j = n)
+                       (x : locModule L i) (y : SpCoHom.{u} (EMSpectrum.{u} (\lam b => M b)) j)
+      : locCup {B} {\lam b => L b} {\lam b => M b} {\lam b => N b} m i j n e ((*c) {locModule L i} r x) y
+        = (*c) {locModule N n} r (locCup {B} {\lam b => L b} {\lam b => M b} {\lam b => N b} m i j n e x y)
+      => pmap (locCup {B} {\lam b => L b} {\lam b => M b} {\lam b => N b} m i j n e ((*c) {locModule L i} r x)) (inv (locMap-id (\lam b => AddGroupHom.id) (\lam _ _ => idp) j y))
+         *> inv (natural m m (locModule.scal L r) (\lam b => AddGroupHom.id) (locModule.scal N r) (\lam b l x => inv (hl b r l x)) i j n e x y)
+
+    \lemma *c-right.{u} {R : Ring.{u}} {B : \Type u} {L M N : B -> LModule.{u} R} (m : \Pi (b : B) -> Pairing (L b) (M b) (N b))
+                        (hr : \Pi (b : B) (r : R) (l : L b) (x : M b) -> m b l (r *c x) = r *c m b l x) (r : R) (i j n : Int) (e : i + j = n)
+                        (x : SpCoHom.{u} (EMSpectrum.{u} (\lam b => L b)) i) (y : locModule M j)
+      : locCup {B} {\lam b => L b} {\lam b => M b} {\lam b => N b} m i j n e x ((*c) {locModule M j} r y)
+        = (*c) {locModule N n} r (locCup {B} {\lam b => L b} {\lam b => M b} {\lam b => N b} m i j n e x y)
+      => pmap (locCup {B} {\lam b => L b} {\lam b => M b} {\lam b => N b} m i j n e __ ((*c) {locModule M j} r y)) (inv (locMap-id (\lam b => AddGroupHom.id) (\lam _ _ => idp) i x))
+         *> inv (natural m m (\lam b => AddGroupHom.id) (locModule.scal M r) (locModule.scal N r) (\lam b l x => inv (hr b r l x)) i j n e x y)
+  }
+
+-- | $H^0(B;L) \cong \prod_{b : B} L_b$.
+\func locDegreeZero.{u} {B : \Type u} (L : B -> AbGroup.{u}) : Iso {AbGroupCat.{u}} (sections L)
+  => AbGroupCat.isoOfEquiv (sections L) (\new QEquiv {
+    | ret => in0
+    | ret_f => in0-remove
+    | f_sec _ => idp
+  })
+  \where {
+    \func sections.{u} {B : \Type u} (L : B -> AbGroup.{u}) : AddGroupHom (SpCoHom.{u} (EMSpectrum.{u} L) (pos 0)) (PiAbGroup L) \cowith
+      | func => Trunc0.remove'
+      | func-+ {x} {y} => \case \elim x, \elim y \with {
+        | in0 s, in0 t => pmap Trunc0.remove' (sec-add-eval (EMSpectrum.{u} L) (pos 0) s t) *> ext \lam b => K-add.degree-zero (s b) (t b)
+      }
+
+    \lemma in0-remove.{u} {B : \Type u} {L : B -> AbGroup.{u}} (x : SpCoHom.{u} (EMSpectrum.{u} L) (pos 0)) : in0 (Trunc0.remove' x) = x \elim x
+      | in0 _ => idp
+
+    -- | Over a connected base a degree-zero class is determined by its value at one point.
+    \lemma eval-inj.{u} {B : \Type u} {L : B -> AbGroup.{u}} (c : isNConnectedType 1 B) (b0 : B) {x y : SpCoHom.{u} (EMSpectrum.{u} L) (pos 0)}
+                        (h : sections L x b0 = sections L y b0) : x = y
+      => inv (in0-remove x) *> pmap in0 (ext \lam b => \case nconnected1-path c b0 b \with {
+        | inP g => transport (\lam b => sections L x b = sections L y b) g h
+      }) *> in0-remove y
+
+    -- | The value of a section at a point is invariant under the monodromy.
+    \lemma eval-invariant.{u} {B : \Type u} {L : B -> AbGroup.{u}} (x : SpCoHom.{u} (EMSpectrum.{u} L) (pos 0)) {b0 : B} (l : b0 = b0)
+      : transport (\lam b => L b) l (sections L x b0) = sections L x b0
+      => pmapd (sections L x) l
+  }
+
+-- | A fibrewise $R$-linear map of coefficient systems induces an $R$-linear map.
+\lemma locMap-linear.{u} {R : Ring.{u}} {B : \Type u} {L M : B -> LModule.{u} R} (u : \Pi (b : B) -> AddGroupHom (L b) (M b))
+                        (h : \Pi (b : B) (r : R) (l : L b) -> u b (r *c l) = r *c u b l) (r : R) (d : Int) (x : locModule L d)
+  : SpCoHom.map.{u} {B} {EMSpectrum.{u} (\lam b => L b)} {EMSpectrum.{u} (\lam b => M b)} (EMSpectrum.map.{u} u) d ((*c) {locModule L d} r x)
+    = (*c) {locModule M d} r (SpCoHom.map.{u} {B} {EMSpectrum.{u} (\lam b => L b)} {EMSpectrum.{u} (\lam b => M b)} (EMSpectrum.map.{u} u) d x)
+  => locMap-comp (locModule.scal L r) u (\lam b => u b AddGroupHom.∘ locModule.scal L r b) (\lam _ _ => idp) d x
+     *> inv (locMap-comp u (locModule.scal M r) (\lam b => u b AddGroupHom.∘ locModule.scal L r b) (\lam b l => inv (h b r l)) d x)
+
+\lemma locMap-id.{u} {B : \Type u} {L : B -> AbGroup.{u}} (u : \Pi (b : B) -> AddGroupHom (L b) (L b)) (h : \Pi (b : B) (x : L b) -> u b x = x)
+                    (d : Int) (y : SpCoHom.{u} (EMSpectrum.{u} L) d)
+  : SpCoHom.map.{u} {B} {EMSpectrum.{u} L} {EMSpectrum.{u} L} (EMSpectrum.map.{u} u) d y = y \elim y
+  | in0 s => pmap in0 (Sec.ext \lam b => pmap (\lam (k : AddGroupHom (L b) (L b)) => (EMSpectrum.levelMap k d).1 (s b)) (exts (h b))
+                                         *> EMSpectrum.levelMap-id (L b) d (s b))
+
+\lemma locMap-comp.{u} {B : \Type u} {L M N : B -> AbGroup.{u}} (u : \Pi (b : B) -> AddGroupHom (L b) (M b)) (v : \Pi (b : B) -> AddGroupHom (M b) (N b))
+                      (w : \Pi (b : B) -> AddGroupHom (L b) (N b)) (h : \Pi (b : B) (x : L b) -> v b (u b x) = w b x) (d : Int) (y : SpCoHom.{u} (EMSpectrum.{u} L) d)
+  : SpCoHom.map.{u} {B} {EMSpectrum.{u} M} {EMSpectrum.{u} N} (EMSpectrum.map.{u} v) d (SpCoHom.map.{u} {B} {EMSpectrum.{u} L} {EMSpectrum.{u} M} (EMSpectrum.map.{u} u) d y)
+    = SpCoHom.map.{u} {B} {EMSpectrum.{u} L} {EMSpectrum.{u} N} (EMSpectrum.map.{u} w) d y \elim y
+  | in0 s => pmap in0 (Sec.ext \lam b => EMSpectrum.levelMap-sq (u b) (w b) AddGroupHom.id (v b) (h b) d (s b)
+                                         *> pmap (EMSpectrum.levelMap (w b) d).1 (EMSpectrum.levelMap-id (L b) d (s b)))
+
+\lemma coHomIso-pull.{u} {B' B : \Type u} (g : B' -> B) (A : AbGroup.{u}) (n : Nat) (c : CoHom n B A)
+  : EMSpectrum.toSp A n (coPull n g c) = SpCoHom.pullback.{u} g (EMSpectrum.{u} {B} (\lam _ => A)) (pos n) (EMSpectrum.toSp A n c) \elim c
+  | in0 _ => idp
+
+\lemma coHomIso-coef.{u} {B : \Type u} {A A' : AbGroup.{u}} (f : AddGroupHom A A') (n : Nat) (c : CoHom n B A)
+  : EMSpectrum.toSp A' n (mapCoef n B f c)
+    = SpCoHom.map.{u} {B} {EMSpectrum.{u} (\lam _ => A)} {EMSpectrum.{u} (\lam _ => A')} (EMSpectrum.map.{u} (\lam _ => f)) (pos n) (EMSpectrum.toSp A n c) \elim c
+  | in0 _ => idp
+
+\lemma mapCoef-add.{u} (n : Nat) (X : \Type u) {A B : AbGroup.{u}} (chi phi psi : AddGroupHom A B) (e : \Pi (a : A) -> chi a = phi a + psi a) (c : CoHom n X A)
+  : mapCoef n X chi c = (+) {CoHom n X B} (mapCoef n X phi c) (mapCoef n X psi c) \elim c
+  | in0 f => pmap in0 (ext \lam x => ->*.happly (KMap_+ n (AddGroupHom.toGroupHom chi) (AddGroupHom.toGroupHom phi) (AddGroupHom.toGroupHom psi) e) (f x))
+
+\lemma mapCoef-zero.{u} (n : Nat) (X : \Type u) {A B : AbGroup.{u}} (c : CoHom n X A) : mapCoef n X (AddGroupHom.zero {A} {B}) c = AddPointed.zro {CoHom n X B} \elim c
+  | in0 f => pmap in0 (ext \lam x => ->*.happly (KMap_zro n (AddGroupHom.toGroupHom (AddGroupHom.zero {A} {B})) (\lam _ => idp)) (f x))
+
+\lemma mapCoef-id.{u} (n : Nat) {X : \Type u} {A : AbGroup.{u}} (c : CoHom n X A) : mapCoef n X AddGroupHom.id c = c
+  => pmap (\lam (k : AddGroupHom (CoHom n X A) (CoHom n X A)) => k c) (mapCoef.id n X)
+
+\lemma mapCoef-sign.{u} (s : Bool) (n : Nat) (X : \Type u) {A : AbGroup.{u}} (c : CoHom n X A)
+  : mapCoef n X (windowBoundary.sign s A) c = windowBoundary.sign s (CoHom n X A) c \elim s
+  | false => mapCoef-id n c
+  | true => AddMonoid.negative-unique {CoHom n X A} c
+              (inv (pmap (_ +) (mapCoef-id n c)) *> inv (mapCoef-add n X AddGroupHom.zero AddGroupHom.negate AddGroupHom.id (\lam _ => inv negative-left) c)
+               *> mapCoef-zero n X c)
+              negative-right
+
+-- | Addition of section classes is fibrewise addition along the deloopings.
+\lemma sec-add-eval.{u} {B : \Type u} (T : Spectrum.{u} B) (d : Int) (s t : \Pi (b : B) -> T.level d b)
+  : (+) {SpCoHom.{u} T d} (in0 s) (in0 t) = in0 (\lam b => deloopAdd (T.deloop d b) (s b) (t b))
+  => pmap in0 (pi0-add (SecSpectrum.{u} T) d () s t *> sec-add T d s t)
+
+-- | Cohomology with coefficients in a family of $R$-modules is an $R$-module.
+\func locModule.{u} {R : Ring.{u}} {B : \Type u} (L : B -> LModule.{u} R) (d : Int) : LModule.{u} R \cowith
+  | AbGroup => SpCoHom.{u} (EMSpectrum.{u} (\lam b => L b)) d
+  | *c r x => SpCoHom.map.{u} {B} {EMSpectrum.{u} (\lam b => L b)} {EMSpectrum.{u} (\lam b => L b)} (EMSpectrum.map.{u} (scal L r)) d x
+  | *c-assoc {r} {r'} {x} => inv (locMap-comp (scal L r') (scal L r) (scal L (r * r')) (\lam b _ => inv (LModule.*c-assoc {L b})) d x)
+  | *c-ldistr => AddGroupHom.func-+ {SpCoHom.map.{u} {B} {EMSpectrum.{u} (\lam b => L b)} {EMSpectrum.{u} (\lam b => L b)} (EMSpectrum.map.{u} (scal L _)) d}
+  | *c-rdistr {r} {s} {x} => scal-add L r s d x
+  | ide_*c {x} => locMap-id (scal L R.ide)(\lam b _ => LModule.ide_*c {L b}) d x
+  \where {
+    \func scal.{u} {R : Ring.{u}} {B : \Type u} (L : B -> LModule.{u} R) (r : R) (b : B) : AddGroupHom (L b) (L b)
+      => Pairing.left (Pairing.action (L b)) r
+
+    \lemma scal-add.{u} {R : Ring.{u}} {B : \Type u} (L : B -> LModule.{u} R) (r s : R) (d : Int) (x : SpCoHom.{u} (EMSpectrum.{u} (\lam b => L b)) d)
+      : SpCoHom.map.{u} {B} {EMSpectrum.{u} (\lam b => L b)} {EMSpectrum.{u} (\lam b => L b)} (EMSpectrum.map.{u} (scal L (r + s))) d x
+        = (+) {SpCoHom.{u} (EMSpectrum.{u} (\lam b => L b)) d}
+              (SpCoHom.map.{u} {B} {EMSpectrum.{u} (\lam b => L b)} {EMSpectrum.{u} (\lam b => L b)} (EMSpectrum.map.{u} (scal L r)) d x)
+          (SpCoHom.map.{u} {B} {EMSpectrum.{u} (\lam b => L b)} {EMSpectrum.{u} (\lam b => L b)} (EMSpectrum.map.{u} (scal L s)) d x) \elim x
+      | in0 f => pmap in0 (Sec.ext \lam b => levelMap-add (scal L (r + s) b) (scal L r b) (scal L s b) (\lam _ => LModule.*c-rdistr {L b}) d (f b))
+                 *> inv (sec-add-eval (EMSpectrum.{u} (\lam b => L b)) d _ _)
+  }
+
+\func levelMap-add.{u} {G H : AbGroup.{u}} (chi phi psi : AddGroupHom G H) (e : \Pi (g : G) -> chi g = phi g + psi g) (d : Int) (t : EMLevel G d)
+  : (EMSpectrum.levelMap chi d).1 t = deloopAdd (EMSpectrum.deloop H d) ((EMSpectrum.levelMap phi d).1 t) ((EMSpectrum.levelMap psi d).1 t) \elim d
+  | pos n => ->*.happly (KMap_+ n (EMSpectrum.cHom chi) (EMSpectrum.cHom phi) (EMSpectrum.cHom psi) e) t
+  | neg (suc _) => idp
+
+\func Ec-natural.{u} {A B C A' B' C' : AbGroup.{u}} (m : Pairing A B C) (m' : Pairing A' B' C')
+                     (f : AddGroupHom A A') (g : AddGroupHom B B') (h : AddGroupHom C C') (e : \Pi (a : A) (b : B) -> h (m a b) = m' (f a) (g b))
+                     (x y z : Int) (ez : x + y = z) (a : EMLevel A x) (b : EMLevel B y)
+  : (EMSpectrum.levelMap h z).1 ((Ec m x y z ez).1 ((Smash.proj {EMLevel A x} {EMLevel B y}).1 (a, b)))
+    = (Ec m' x y z ez).1 ((Smash.proj {EMLevel A' x} {EMLevel B' y}).1 ((EMSpectrum.levelMap f x).1 a, (EMSpectrum.levelMap g y).1 b)) \elim x, y
+  | pos p, pos q => main p q z ez a b
+  | pos p, neg (suc q) => (EMSpectrum.levelMap h z).2
+  | neg (suc p), y => (EMSpectrum.levelMap h z).2
+  \where
+    \func main (p q : Nat) (z : Int) (ez : pos (p Nat.+ q) = z) (a : K A p) (b : K B q)
+      : (EMSpectrum.levelMap h z).1 ((Ec m (pos p) (pos q) z ez).1 ((Smash.proj {K A p} {K B q}).1 (a, b)))
+        = (Ec m' (pos p) (pos q) z ez).1 ((Smash.proj {K A' p} {K B' q}).1 ((KMap p (EMSpectrum.cHom f)).1 a, (KMap q (EMSpectrum.cHom g)).1 b)) \elim z, ez
+      | _, idp => ->*.happly (->*.happly (K-cup.natural m m' f g h e p q) a) b

@@ -1,0 +1,268 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom
+\import Algebra.Group.Pairing
+\import Algebra.Module.ExactCouple
+\import Algebra.Monoid
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Category (Iso, Precat, oIso)
+\import Data.Bool
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Coefficients (mapCoef)
+\import Homotopy.Cohomology.Cup (cup)
+\import Homotopy.Cohomology.Functor (pullback \as coPull)
+\import Homotopy.Cohomology.Trivialization
+\import Homotopy.Connectivity (isNConnectedType)
+\import Homotopy.EilenbergMacLane.Cup (K-cup)
+\import Homotopy.Pointed
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Composite (windowBoundary)
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.EilenbergMacLane
+\import Homotopy.Spectrum.Pairing (serreCup)
+\import Homotopy.Spectrum.Section
+\import Homotopy.Spectrum.Serre
+\import Homotopy.Spectrum.SerreBottom (and-false, la)
+\import Homotopy.Spectrum.SerreE2Iso (ret, sec)
+\import Homotopy.Spectrum.SerreLocal
+\import Homotopy.Spectrum.Lacunary (serre-lacunary)
+\import Homotopy.Spectrum.SerrePage (Rows)
+\import Homotopy.Spectrum.SerreWindowLeibniz (mulA)
+\import Homotopy.Spectrum.Window (Window)
+\import Logic
+\import Paths
+\import Paths.Meta
+\import Set
+
+\open serreCup (W)
+\open towerCouple (Eg)
+
+-- | Naturality of `trivE2` for a map of fibrations over $h : B' \to B$, given $\phi_{b'}^* t_{q,h(b')} = t'_{q,b'} v_q$:
+--   $\Psi'(f^* x) = (v_q)_* h^* \Psi(x)$.
+\lemma trivE2-natural.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0' F0 : \Type u}
+                          (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (T : Trivialization.{u} P R F0) (T' : Trivialization.{u} P' R F0')
+                          (q : Nat) (v : AddGroupHom (CoHom q F0 R) (CoHom q F0' R))
+                          (sq : \Pi (b' : B') (x : CoHom q F0 R) -> coPull q (phi b') (T.triv q (h b') x) = T'.triv q b' (v x))
+                          (p : Nat) (c : SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 (neg q))) (pos (p Nat.+ q)))
+  : Iso.f {trivE2.{u} T' p q} (CoupleMap.g {SerreSpectrum.fibMap.{u} h phi R} (neg q, pos (p Nat.+ q)) c)
+    = mapCoef p B' v (coPull p h (Iso.f {trivE2.{u} T p q} c))
+  => step1.{u} h phi T T' q v sq p c
+     *> {_} {_} {Iso.hinv {trivE2.tc.{u} T' q (pos p)}
+                   (SpCoHom.map.{u} {B'} {EMSpectrum.{u} (\lam b' => CoHom q (P (h b')) R)} {EMSpectrum.{u} (\lam b' => CoHom q (P' b') R)}
+                                    (EMSpectrum.map.{u} {B'} {\lam b' => CoHom q (P (h b')) R} {\lam b' => CoHom q (P' b') R} (\lam b' => coPull q (phi b'))) (pos p)
+                                    (SpCoHom.pullback.{u} h (EMSpectrum.{u} (\lam b => CoHom q (P b) R)) (pos p)
+                                      (Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (SpCoHom.{u} (EMSpectrum.{u} (\lam b => CoHom q (P b) R))) (SerreSpectrum.E2-deg p q))}
+                                             (Iso.f {SerreSpectrum.E1.{u} P R q (pos (p Nat.+ q))} c))))}
+     step2.{u} h phi T T' q v sq p c
+  \where {
+
+    \lemma step1.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0' F0 : \Type u}
+                     (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (T : Trivialization.{u} P R F0) (T' : Trivialization.{u} P' R F0')
+                     (q : Nat) (v : AddGroupHom (CoHom q F0 R) (CoHom q F0' R))
+                     (sq : \Pi (b' : B') (x : CoHom q F0 R) -> coPull q (phi b') (T.triv q (h b') x) = T'.triv q b' (v x))
+                     (p : Nat) (c : SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 (neg q))) (pos (p Nat.+ q)))
+      : Iso.f {trivE2.{u} T' p q} (CoupleMap.g {SerreSpectrum.fibMap.{u} h phi R} (neg q, pos (p Nat.+ q)) c)
+        = Iso.hinv {trivE2.tc.{u} T' q (pos p)}
+            (SpCoHom.map.{u} {B'} {EMSpectrum.{u} (\lam b' => CoHom q (P (h b')) R)} {EMSpectrum.{u} (\lam b' => CoHom q (P' b') R)}
+                             (EMSpectrum.map.{u} {B'} {\lam b' => CoHom q (P (h b')) R} {\lam b' => CoHom q (P' b') R} (\lam b' => coPull q (phi b'))) (pos p)
+                             (SpCoHom.pullback.{u} h (EMSpectrum.{u} (\lam b => CoHom q (P b) R)) (pos p)
+                               (Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (SpCoHom.{u} (EMSpectrum.{u} (\lam b => CoHom q (P b) R))) (SerreSpectrum.E2-deg p q))}
+                                      (Iso.f {SerreSpectrum.E1.{u} P R q (pos (p Nat.+ q))} c))))
+      => pmap (Iso.hinv {trivE2.tc.{u} T' q (pos p)}) (nat-at.{u} h phi R p q c)
+
+    \lemma step2.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0' F0 : \Type u}
+                     (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (T : Trivialization.{u} P R F0) (T' : Trivialization.{u} P' R F0')
+                     (q : Nat) (v : AddGroupHom (CoHom q F0 R) (CoHom q F0' R))
+                     (sq : \Pi (b' : B') (x : CoHom q F0 R) -> coPull q (phi b') (T.triv q (h b') x) = T'.triv q b' (v x))
+                     (p : Nat) (c : SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 (neg q))) (pos (p Nat.+ q)))
+      : Iso.hinv {trivE2.tc.{u} T' q (pos p)}
+          (SpCoHom.map.{u} {B'} {EMSpectrum.{u} (\lam b' => CoHom q (P (h b')) R)} {EMSpectrum.{u} (\lam b' => CoHom q (P' b') R)}
+                           (EMSpectrum.map.{u} {B'} {\lam b' => CoHom q (P (h b')) R} {\lam b' => CoHom q (P' b') R} (\lam b' => coPull q (phi b'))) (pos p)
+                           (SpCoHom.pullback.{u} h (EMSpectrum.{u} (\lam b => CoHom q (P b) R)) (pos p)
+                             (Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (SpCoHom.{u} (EMSpectrum.{u} (\lam b => CoHom q (P b) R))) (SerreSpectrum.E2-deg p q))}
+                                    (Iso.f {SerreSpectrum.E1.{u} P R q (pos (p Nat.+ q))} c))))
+        = mapCoef p B' v (coPull p h (Iso.f {trivE2.{u} T p q} c))
+      => pmap (\lam z => Iso.hinv {trivE2.tc.{u} T' q (pos p)}
+                          (SpCoHom.map.{u} {B'} {EMSpectrum.{u} (\lam b' => CoHom q (P (h b')) R)} {EMSpectrum.{u} (\lam b' => CoHom q (P' b') R)}
+                                           (EMSpectrum.map.{u} {B'} {\lam b' => CoHom q (P (h b')) R} {\lam b' => CoHom q (P' b') R} (\lam b' => coPull q (phi b'))) (pos p)
+                                           (SpCoHom.pullback.{u} h (EMSpectrum.{u} (\lam b => CoHom q (P b) R)) (pos p) z)))
+             (inv (sec.{u} (trivE2.tc.{u} T q (pos p))
+                           (Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (SpCoHom.{u} (EMSpectrum.{u} (\lam b => CoHom q (P b) R))) (SerreSpectrum.E2-deg p q))}
+                                  (Iso.f {SerreSpectrum.E1.{u} P R q (pos (p Nat.+ q))} c))))
+     *> core.{u} h phi T T' q v sq p
+                 (Iso.hinv {trivE2.tc.{u} T q (pos p)}
+                           (Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (SpCoHom.{u} (EMSpectrum.{u} (\lam b => CoHom q (P b) R))) (SerreSpectrum.E2-deg p q))}
+                                  (Iso.f {SerreSpectrum.E1.{u} P R q (pos (p Nat.+ q))} c)))
+
+    -- | `SerreSpectrum.E2-natural` with $E_2$ spelled as in `trivE2`.
+    \lemma nat-at.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (R : CRing.{u})
+                      (p q : Nat) (c : SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 (neg q))) (pos (p Nat.+ q)))
+      : Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (SpCoHom.{u} (EMSpectrum.{u} (\lam b' => CoHom q (P' b') R))) (SerreSpectrum.E2-deg p q))}
+              (Iso.f {SerreSpectrum.E1.{u} P' R q (pos (p Nat.+ q))} (CoupleMap.g {SerreSpectrum.fibMap.{u} h phi R} (neg q, pos (p Nat.+ q)) c))
+        = SpCoHom.map.{u} {B'} {EMSpectrum.{u} (\lam b' => CoHom q (P (h b')) R)} {EMSpectrum.{u} (\lam b' => CoHom q (P' b') R)}
+                      (EMSpectrum.map.{u} {B'} {\lam b' => CoHom q (P (h b')) R} {\lam b' => CoHom q (P' b') R} (\lam b' => coPull q (phi b'))) (pos p)
+                      (SpCoHom.pullback.{u} h (EMSpectrum.{u} (\lam b => CoHom q (P b) R)) (pos p)
+                        (Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (SpCoHom.{u} (EMSpectrum.{u} (\lam b => CoHom q (P b) R))) (SerreSpectrum.E2-deg p q))}
+                               (Iso.f {SerreSpectrum.E1.{u} P R q (pos (p Nat.+ q))} c)))
+      => nat1.{u} h phi R p q c
+         *> {_} {_} {Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (SpCoHom.{u} (EMSpectrum.{u} (\lam b' => CoHom q (P' b') R))) (SerreSpectrum.E2-deg p q))}
+                           (SpCoHom.map.{u} {B'} {EMSpectrum.{u} (\lam b' => CoHom q (P (h b')) R)} {EMSpectrum.{u} (\lam b' => CoHom q (P' b') R)}
+                                            (EMSpectrum.map.{u} {B'} {\lam b' => CoHom q (P (h b')) R} {\lam b' => CoHom q (P' b') R} (\lam b' => coPull q (phi b'))) (pos (p Nat.+ q) + neg q)
+                                            (SpCoHom.pullback.{u} h (EMSpectrum.{u} (\lam b => CoHom q (P b) R)) (pos (p Nat.+ q) + neg q)
+                                                                  (Iso.f {SerreSpectrum.E1.{u} P R q (pos (p Nat.+ q))} c)))}
+         deg.{u} h phi R q (SerreSpectrum.E2-deg p q) (Iso.f {SerreSpectrum.E1.{u} P R q (pos (p Nat.+ q))} c)
+
+    \lemma nat1.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (R : CRing.{u})
+                    (p q : Nat) (c : SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 (neg q))) (pos (p Nat.+ q)))
+      : Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (SpCoHom.{u} (EMSpectrum.{u} (\lam b' => CoHom q (P' b') R))) (SerreSpectrum.E2-deg p q))}
+              (Iso.f {SerreSpectrum.E1.{u} P' R q (pos (p Nat.+ q))} (CoupleMap.g {SerreSpectrum.fibMap.{u} h phi R} (neg q, pos (p Nat.+ q)) c))
+        = Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (SpCoHom.{u} (EMSpectrum.{u} (\lam b' => CoHom q (P' b') R))) (SerreSpectrum.E2-deg p q))}
+                (SpCoHom.map.{u} {B'} {EMSpectrum.{u} (\lam b' => CoHom q (P (h b')) R)} {EMSpectrum.{u} (\lam b' => CoHom q (P' b') R)}
+                                 (EMSpectrum.map.{u} {B'} {\lam b' => CoHom q (P (h b')) R} {\lam b' => CoHom q (P' b') R} (\lam b' => coPull q (phi b'))) (pos (p Nat.+ q) + neg q)
+                                 (SpCoHom.pullback.{u} h (EMSpectrum.{u} (\lam b => CoHom q (P b) R)) (pos (p Nat.+ q) + neg q)
+                                                       (Iso.f {SerreSpectrum.E1.{u} P R q (pos (p Nat.+ q))} c)))
+      => pmap (Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (SpCoHom.{u} (EMSpectrum.{u} (\lam b' => CoHom q (P' b') R))) (SerreSpectrum.E2-deg p q))})
+              (SerreSpectrum.E1-natural.{u} h phi R q (pos (p Nat.+ q)) c)
+
+    -- | The degree cast commutes with $(\phi^*)_* h^*$, over a variable class.
+    \lemma deg.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (R : CRing.{u})
+                   (q : Nat) {x y : Int} (e : x = y) (z : SpCoHom.{u} (EMSpectrum.{u} (\lam b => CoHom q (P b) R)) x)
+      : Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (SpCoHom.{u} (EMSpectrum.{u} (\lam b' => CoHom q (P' b') R))) e)}
+              (SpCoHom.map.{u} {B'} {EMSpectrum.{u} (\lam b' => CoHom q (P (h b')) R)} {EMSpectrum.{u} (\lam b' => CoHom q (P' b') R)}
+                               (EMSpectrum.map.{u} {B'} {\lam b' => CoHom q (P (h b')) R} {\lam b' => CoHom q (P' b') R} (\lam b' => coPull q (phi b'))) x
+                               (SpCoHom.pullback.{u} h (EMSpectrum.{u} (\lam b => CoHom q (P b) R)) x z))
+        = SpCoHom.map.{u} {B'} {EMSpectrum.{u} (\lam b' => CoHom q (P (h b')) R)} {EMSpectrum.{u} (\lam b' => CoHom q (P' b') R)}
+                          (EMSpectrum.map.{u} {B'} {\lam b' => CoHom q (P (h b')) R} {\lam b' => CoHom q (P' b') R} (\lam b' => coPull q (phi b'))) y
+                          (SpCoHom.pullback.{u} h (EMSpectrum.{u} (\lam b => CoHom q (P b) R)) y
+                            (Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (SpCoHom.{u} (EMSpectrum.{u} (\lam b => CoHom q (P b) R))) e)} z)) \elim y, e
+      | _, idp => idp
+
+    \lemma core.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0' F0 : \Type u}
+                    (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (T : Trivialization.{u} P R F0) (T' : Trivialization.{u} P' R F0')
+                    (q : Nat) (v : AddGroupHom (CoHom q F0 R) (CoHom q F0' R))
+                    (sq : \Pi (b' : B') (x : CoHom q F0 R) -> coPull q (phi b') (T.triv q (h b') x) = T'.triv q b' (v x))
+                    (p : Nat) (X : SpCoHom.{u} (EMSpectrum.{u} {B} (\lam _ => CoHom q F0 R)) (pos p))
+      : Iso.hinv {trivE2.tc.{u} T' q (pos p)}
+          (SpCoHom.map.{u} {B'} {EMSpectrum.{u} (\lam b' => CoHom q (P (h b')) R)} {EMSpectrum.{u} (\lam b' => CoHom q (P' b') R)}
+                           (EMSpectrum.map.{u} {B'} {\lam b' => CoHom q (P (h b')) R} {\lam b' => CoHom q (P' b') R} (\lam b' => coPull q (phi b'))) (pos p)
+                           (SpCoHom.pullback.{u} h (EMSpectrum.{u} (\lam b => CoHom q (P b) R)) (pos p) (Iso.f {trivE2.tc.{u} T q (pos p)} X)))
+        = mapCoef p B' v (coPull p h X) \elim X
+      | in0 s => pmap (Iso.hinv {trivE2.tc.{u} T' q (pos p)})
+                      (pmap in0 (Sec.ext \lam b' => EMSpectrum.levelMap-sq (T.triv q (h b')) (T'.triv q b') v (coPull q (phi b')) (sq b') (pos p) (s (h b'))))
+                 *> ret.{u} (trivE2.tc.{u} T' q (pos p)) (in0 (\lam b' => (EMSpectrum.levelMap v (pos p)).1 (s (h b'))))
+  }
+-- | The column class of $v \in H^q(F_0;R)$.
+\func column.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {q : Nat} (v : CoHom q F0 R)
+  => Iso.hinv {trivE2.{u} T 0 q} (in0 (\lam _ => v))
+  \where {
+    \lemma triv.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {q : Nat} (v : CoHom q F0 R)
+      : Iso.f {trivE2.{u} T 0 q} (column.{u} T v) = in0 (\lam _ => v)
+      => sec.{u} (trivE2.{u} T 0 q) (in0 (\lam _ => v))
+
+    -- | Under $E_2^{0,q} = H^0(B; b \mapsto H^q(P_b;R))$ the column class of $v$ is the section $b \mapsto t_{q,b}(v)$.
+    \lemma eval.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {q : Nat} (v : CoHom q F0 R)
+      : Iso.f {SerreSpectrum.E2.{u} P R 0 q} (column.{u} T v) = in0 (\lam b => T.triv q b v)
+      => gen.{u} (SerreSpectrum.E1.{u} P R q (pos (0 Nat.+ q))) (Precat.idtoiso {AbGroupCat.{u}} (pmap (SpCoHom.{u} (EMSpectrum.{u} (\lam b => CoHom q (P b) R))) (SerreSpectrum.E2-deg 0 q)))
+             (trivE2.tc.{u} T q (pos 0)) (EMSpectrum.coHomIso.{u} {B} (CoHom q F0 R) 0) (in0 (\lam _ => v))
+
+    \lemma gen.{u} {X Y Y' Z V : AbGroup.{u}} (I0 : Iso {AbGroupCat.{u}} {X} {Y}) (Ic : Iso {AbGroupCat.{u}} {Y} {Y'}) (I2 : Iso {AbGroupCat.{u}} {Z} {Y'})
+                   (I3 : Iso {AbGroupCat.{u}} {V} {Z}) (w : V)
+      : Iso.f {Ic} (Iso.f {I0} (Iso.hinv {oIso (oIso (oIso I0 Ic) (Iso.reverse {I2})) (Iso.reverse {I3})} w)) = Iso.f {I2} (Iso.f {I3} w)
+      => pmap (Iso.f {Ic}) (sec.{u} I0 (Iso.hinv {Ic} (Iso.f {I2} (Iso.f {I3} w)))) *> sec.{u} Ic (Iso.f {I2} (Iso.f {I3} w))
+
+    -- | For a connected base, $E_2^{0,q} \cong H^q(F_0;R)$.
+    \func iso.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (c : isNConnectedType 1 B) (q : Nat)
+      => oIso (trivE2.{u} T 0 q) (Iso.reverse {constant.iso B c (CoHom q F0 R)})
+
+    \func pw (q : Nat) (k : Nat) : Nat \elim k
+      | 0 => q
+      | suc k => q Nat.+ pw q k
+
+    -- | The $(k+1)$-st power of a class in $E_2^{0,q}$.
+    \func power.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) {q : Nat} (x : Eg.{u} (W.{u} P R) (neg q) (pos q)) (k : Nat)
+      : Eg.{u} (W.{u} P R) (neg (pw q k)) (pos (pw q k)) \elim k
+      | 0 => x
+      | suc k => mulA.{u} P R (neg q) (neg (pw q k)) (pos q) (pos (pw q k)) {neg (pw q (suc k))} {pos (pw q (suc k))} (la q (pw q k)) idp x (power.{u} P R x k)
+
+    \func fpower.{u} {R : CRing.{u}} {F0 : \Type u} {q : Nat} (v : CoHom q F0 R) (k : Nat) : CoHom (pw q k) F0 R \elim k
+      | 0 => v
+      | suc k => cup (Pairing.mul R) q (pw q k) F0 v (fpower.{u} v k)
+
+    -- | In column $0$ the product of classes with constant images $v$, $w$ has constant image $v \smile w$.
+    \lemma const-mul.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {q q' : Nat}
+                         (x : Eg.{u} (W.{u} P R) (neg q) (pos q)) (y : Eg.{u} (W.{u} P R) (neg q') (pos q')) (v : CoHom q F0 R) (w : CoHom q' F0 R)
+                         (hx : Iso.f {trivE2.at.{u} T q (pos q) 0 (SerreSpectrum.E2-deg 0 q)} x = in0 (\lam _ => v))
+                         (hy : Iso.f {trivE2.at.{u} T q' (pos q') 0 (SerreSpectrum.E2-deg 0 q')} y = in0 (\lam _ => w))
+      : Iso.f {trivE2.at.{u} T (q Nat.+ q') (pos (q Nat.+ q')) 0 (SerreSpectrum.E2-deg 0 (q Nat.+ q'))}
+              (mulA.{u} P R (neg q) (neg q') (pos q) (pos q') {neg (q Nat.+ q')} {pos (q Nat.+ q')} (la q q') idp x y)
+        = in0 (\lam _ => cup (Pairing.mul R) q q' F0 v w)
+      => trivE2-mul.{u} T q q' (pos q) (pos q') (pos (q Nat.+ q')) idp 0 0
+                        (SerreSpectrum.E2-deg 0 q) (SerreSpectrum.E2-deg 0 q') (SerreSpectrum.E2-deg 0 (q Nat.+ q')) x y
+         *> pmap (\lam s => windowBoundary.sign s (CoHom.{u} (0 Nat.+ 0) B (CoHom.{u} (q Nat.+ q') F0 R))
+                              (cup (cup (Pairing.mul R) q q' F0) 0 0 B (Iso.f {trivE2.at.{u} T q (pos q) 0 (SerreSpectrum.E2-deg 0 q)} x)
+                                                                       (Iso.f {trivE2.at.{u} T q' (pos q') 0 (SerreSpectrum.E2-deg 0 q')} y)))
+                 (and-false (odd (neg q)))
+         *> pmap2 (cup (cup (Pairing.mul R) q q' F0) 0 0 B) hx hy
+
+    \lemma const-mul-at.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {q q' Q : Nat}
+                            (eQ : q Nat.+ q' = Q) (pc : neg q + neg q' = neg Q) (pe : pos q + pos q' = pos Q)
+                            (x : Eg.{u} (W.{u} P R) (neg q) (pos q)) (y : Eg.{u} (W.{u} P R) (neg q') (pos q')) (v : CoHom q F0 R) (w : CoHom q' F0 R)
+                            (hx : Iso.f {trivE2.at.{u} T q (pos q) 0 (SerreSpectrum.E2-deg 0 q)} x = in0 (\lam _ => v))
+                            (hy : Iso.f {trivE2.at.{u} T q' (pos q') 0 (SerreSpectrum.E2-deg 0 q')} y = in0 (\lam _ => w))
+      : Iso.f {trivE2.at.{u} T Q (pos Q) 0 (SerreSpectrum.E2-deg 0 Q)} (mulA.{u} P R (neg q) (neg q') (pos q) (pos q') {neg Q} {pos Q} pc pe x y)
+        = in0 (\lam _ => transport (\lam M => CoHom M F0 R) eQ (cup (Pairing.mul R) q q' F0 v w)) \elim Q, eQ
+      | _, idp => pmap2 (\lam a b => Iso.f {trivE2.at.{u} T (q Nat.+ q') (pos (q Nat.+ q')) 0 (SerreSpectrum.E2-deg 0 (q Nat.+ q'))}
+                                       (mulA.{u} P R (neg q) (neg q') (pos q) (pos q') {neg (q Nat.+ q')} {pos (q Nat.+ q')} a b x y))
+                        (prop-pi {neg q + neg q' = neg (q Nat.+ q')} {pc} {la q q'}) (prop-pi {pos q + pos q' = pos (q Nat.+ q')} {pe} {idp})
+                  *> const-mul.{u} T x y v w hx hy
+
+    -- | Powers of a class whose image is the constant $v$ are the constants of the fibre cup powers of $v$.
+    \lemma power-eval.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {q : Nat}
+                          (x : Eg.{u} (W.{u} P R) (neg q) (pos q)) (v : CoHom q F0 R)
+                          (hx : Iso.f {trivE2.at.{u} T q (pos q) 0 (SerreSpectrum.E2-deg 0 q)} x = in0 (\lam _ => v)) (k : Nat)
+      : Iso.f {trivE2.at.{u} T (pw q k) (pos (pw q k)) 0 (SerreSpectrum.E2-deg 0 (pw q k))} (power.{u} P R x k) = in0 (\lam _ => fpower.{u} v k) \elim k
+      | 0 => power-base.{u} T {q} {pw q 0} idp x v hx
+      | suc k => power-step.{u} T x v hx k (power-eval.{u} T x v hx k)
+
+    \lemma power-base.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {q Q : Nat} (eQ : q = Q)
+                          (x : Eg.{u} (W.{u} P R) (neg q) (pos q)) (v : CoHom q F0 R)
+                          (hx : Iso.f {trivE2.at.{u} T q (pos q) 0 (SerreSpectrum.E2-deg 0 q)} x = in0 (\lam _ => v))
+      : Iso.f {trivE2.at.{u} T Q (pos Q) 0 (SerreSpectrum.E2-deg 0 Q)} (transport (\lam M => Eg.{u} (W.{u} P R) (neg M) (pos M)) eQ x)
+        = in0 (\lam _ => transport (\lam M => CoHom M F0 R) eQ v) \elim Q, eQ
+      | _, idp => hx
+
+    \lemma power-step.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {q : Nat}
+                          (x : Eg.{u} (W.{u} P R) (neg q) (pos q)) (v : CoHom q F0 R)
+                          (hx : Iso.f {trivE2.at.{u} T q (pos q) 0 (SerreSpectrum.E2-deg 0 q)} x = in0 (\lam _ => v)) (k : Nat)
+                          (ih : Iso.f {trivE2.at.{u} T (pw q k) (pos (pw q k)) 0 (SerreSpectrum.E2-deg 0 (pw q k))} (power.{u} P R x k) = in0 (\lam _ => fpower.{u} v k))
+      : Iso.f {trivE2.at.{u} T (pw q (suc k)) (pos (pw q (suc k))) 0 (SerreSpectrum.E2-deg 0 (pw q (suc k)))} (power.{u} P R x (suc k))
+        = in0 (\lam _ => fpower.{u} v (suc k))
+      => const-mul-at.{u} T {q} {pw q k} {pw q (suc k)} idp (la q (pw q k)) idp x (power.{u} P R x k) v (fpower.{u} v k) hx ih
+  }
+
+-- | The bottom-row class of $\beta \in H^p(B;R)$, through the constants $R \to H^0(F_0;R)$.
+\func bottom.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {p : Nat} (b : CoHom p B R)
+  => Iso.hinv {trivE2.{u} T p 0} (mapCoef p B (constant F0 R) b)
+  \where
+    \lemma triv.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {p : Nat} (b : CoHom p B R)
+      : Iso.f {trivE2.{u} T p 0} (bottom.{u} T b) = mapCoef p B (constant F0 R) b
+      => sec.{u} (trivE2.{u} T p 0) (mapCoef p B (constant F0 R) b)
+
+-- | The product of a bottom-row class and a column class, closures X4.2: $\Psi(\beta \cdot v) = (r \mapsto r v)_* \beta$.
+--   The indices are spelled as produced by `trivE2` and `trivE2-mul`; they reduce to $p$, $q$.
+\lemma bottom-column.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (p q : Nat) (b : CoHom p B R) (v : CoHom q F0 R)
+  : Iso.f {trivE2.at.{u} T (0 Nat.+ q) (pos (p Nat.+ q)) (p Nat.+ 0) (SerreSpectrum.E2-deg p q)}
+          (mulA.{u} P R (neg 0) (neg q) (pos (p Nat.+ 0)) (pos (0 Nat.+ q)) {neg (0 Nat.+ q)} {pos (p Nat.+ q)} (la 0 q) idp (bottom.{u} T b) (column.{u} T v))
+    = mapCoef p B (Pairing.right (cup (Pairing.mul R) 0 q F0) v AddGroupHom.∘ constant F0 R) b
+  => trivE2-mul.{u} T 0 q (pos (p Nat.+ 0)) (pos (0 Nat.+ q)) (pos (p Nat.+ q)) idp p 0 (SerreSpectrum.E2-deg p 0) (SerreSpectrum.E2-deg 0 q) (SerreSpectrum.E2-deg p q)
+                    (bottom.{u} T b) (column.{u} T v)
+     *> pmap2 (cup (cup (Pairing.mul R) 0 q F0) p 0 B) (bottom.triv.{u} T b) (column.triv.{u} T v)
+     *> cup-zero-right.{u} (cup (Pairing.mul R) 0 q F0) p v (mapCoef p B (constant F0 R) b)
+     *> inv (pmap (\lam (k : AddGroupHom (CoHom p B R) (CoHom p B (CoHom q F0 R))) => k b)
+                  (mapCoef.comp p B (Pairing.right (cup (Pairing.mul R) 0 q F0) v) (constant F0 R)))
+  \where
+    \lemma cup-zero-right.{u} {X : \Type u} {A A' A'' : AbGroup.{u}} (m : Pairing A A' A'') (p : Nat) (w : A') (a : CoHom p X A)
+      : cup m p 0 X a (in0 (\lam _ => w)) = mapCoef p X (Pairing.right m w) a \elim a
+      | in0 f => pmap in0 (ext \lam x => ->*.happly (K-cup.flip-zero m w p) (f x))
