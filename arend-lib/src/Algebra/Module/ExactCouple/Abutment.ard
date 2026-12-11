@@ -1,0 +1,194 @@
+\import Algebra.Group
+\import Algebra.Group.Cokernel
+\import Algebra.Group.Filtration
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Group.SubGroup
+\import Algebra.Module
+\import Algebra.Module.Differential (GradedMap)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Collapse
+\import Algebra.Module.ExactCouple.Convergence
+\import Algebra.Module.ExactCouple.Cumulative
+\import Algebra.Module.Filtration
+\import Algebra.Module.LinearMap
+\import Algebra.Module.ModuleIso
+\import Algebra.Module.SubLModule
+\import Algebra.Monoid
+\import Algebra.Pointed
+\import Algebra.Ring
+\import Arith.Nat
+\import Category (Iso)
+\import Equiv (QEquiv)
+\import Function (IsInj, IsSurj)
+\import Logic
+\import Logic.Meta
+\import Order.StrictOrder
+\import Paths
+\import Paths.Meta
+\import Relation.Equivalence
+\open GradedMap (pre)
+\open AddMonoid (*n)
+
+-- | The tower filtration of $D(x_0)$ pulled back along $A : M \to D(x_0)$.
+\func pullFilt.{u} (C : ExactCouple.{u}) (x0 : C.G) {M : AbGroup.{u}} (A : AddGroupHom M (C.D x0)) : Filtration M \cowith
+  | F k => SubAddGroup.preimage A (Filtration.F {filtration.{u} C x0} k)
+  | F-suc => iter.image-dec.{u} C _
+  \where {
+    \lemma bottom.{u} (C : ExactCouple.{u}) (x0 : C.G) {M : AbGroup.{u}} (A : AddGroupHom M (C.D x0)) (u : M)
+      : Filtration.F {pullFilt.{u} C x0 A} 0 u
+      => filtration.bottom.{u} C x0 (A u)
+
+    \lemma top.{u} (C : ExactCouple.{u}) (x0 : C.G) {M : AbGroup.{u}} (A : AddGroupHom M (C.D x0)) (inj : IsInj A) {N : Nat}
+                   (h : \Pi (t : C.D (x0 - N *n C.di)) -> t = 0) {u : M} (f : Filtration.F {pullFilt.{u} C x0 A} N u) : u = 0
+      => inj (filtration.top.{u} C h f *> inv A.func-zro)
+  }
+
+-- | $F^k M / F^{k+1} M \to E_\infty$, an isomorphism for $A$ bijective and $x_0$ stable (`iso`).
+\func pullGr.{u} (C : ExactCouple.{u}) (x0 : C.G) {M : AbGroup.{u}} (A : AddGroupHom M (C.D x0)) (k : Nat)
+  : AddGroupHom (Filtration.gr {pullFilt.{u} C x0 A} k) (Einf.{u} C (idp {C.G} {x0 - k *n C.di + C.dj})) \cowith
+  | func g => convergence.{u} C x0 k (grA.{u} C x0 A k g)
+  | func-+ => pmap (convergence.{u} C x0 k) (grA.{u} C x0 A k).func-+ *> (convergence.{u} C x0 k).func-+
+  \where {
+    \func grA.{u} (C : ExactCouple.{u}) (x0 : C.G) {M : AbGroup.{u}} (A : AddGroupHom M (C.D x0)) (k : Nat)
+      : AddGroupHom (Filtration.gr {pullFilt.{u} C x0 A} k) (Filtration.gr {filtration.{u} C x0} k)
+      => Filtration.map {M} {C.D x0} {pullFilt.{u} C x0 A} {filtration.{u} C x0} A (\lam c => c) k
+
+    \lemma eval.{u} (C : ExactCouple.{u}) (x0 : C.G) {M : AbGroup.{u}} (A : AddGroupHom M (C.D x0)) (k : Nat)
+                    (u : M) (hu : Filtration.F {pullFilt.{u} C x0 A} k u) {t : C.D (x0 - k *n C.di)} (e : iter.{u} C k (pre x0 (k *n C.di)) t = A u)
+      : pullGr.{u} C x0 A k (in~ (u, hu)) = in~ (C.j idp t, C.kj-zero idp idp t)
+      => convergence.eval {C} {x0} {k} (A u, hu) e
+
+    \lemma gr-zero.{u} (C : ExactCouple.{u}) (x0 : C.G) {M : AbGroup.{u}} (A : AddGroupHom M (C.D x0)) (k : Nat)
+                       (g : Filtration.gr {pullFilt.{u} C x0 A} k) (h : grA.{u} C x0 A k g = AddPointed.zro {Filtration.gr {filtration.{u} C x0} k})
+      : g = AddPointed.zro {Filtration.gr {pullFilt.{u} C x0 A} k} \elim g
+      | in~ z => (AbQuotient.proj-zero {IAbGroup (Filtration.F {pullFilt.{u} C x0 A} k)} {Filtration.Next {pullFilt.{u} C x0 A} k}).2
+                   ((AbQuotient.proj-zero {IAbGroup (Filtration.F {filtration.{u} C x0} k)} {Filtration.Next {filtration.{u} C x0} k}).1 h)
+
+    \lemma inj.{u} (C : ExactCouple.{u}) (x0 : C.G) {M : AbGroup.{u}} (A : AddGroupHom M (C.D x0)) (k : Nat) (s : LeftStable.{u} C x0)
+      : IsInj (pullGr.{u} C x0 A k)
+      => (AddKernel-trivial-char {pullGr.{u} C x0 A k}).1 \lam {g} th =>
+           gr-zero.{u} C x0 A k g (convergence.inj {C} {x0} {k} s (th *> inv (convergence.{u} C x0 k).func-zro))
+
+    \lemma lift.{u} (C : ExactCouple.{u}) (x0 : C.G) {M : AbGroup.{u}} (A : AddGroupHom M (C.D x0)) (k : Nat) (e : QEquiv A)
+                    (g : Filtration.gr {filtration.{u} C x0} k)
+      : ∃ (g' : Filtration.gr {pullFilt.{u} C x0 A} k) (grA.{u} C x0 A k g' = g) \elim g
+      | in~ z => inP (in~ (e.ret z.1, transportInv (Filtration.F {filtration.{u} C x0} k) (e.f_ret z.1) z.2), pmap in~ (ext (e.f_ret z.1)))
+
+    \lemma surj.{u} (C : ExactCouple.{u}) (x0 : C.G) {M : AbGroup.{u}} (A : AddGroupHom M (C.D x0)) (k : Nat) (e : QEquiv A)
+      : IsSurj (pullGr.{u} C x0 A k)
+      => \lam v => \case convergence.surj {C} {x0} {k} v \with {
+        | inP (g, gv) => \case lift.{u} C x0 A k e g \with {
+          | inP (g', eg) => inP (g', pmap (convergence.{u} C x0 k) eg *> gv)
+        }
+      }
+
+    \func iso.{u} (C : ExactCouple.{u}) (x0 : C.G) {M : AbGroup.{u}} (A : AddGroupHom M (C.D x0)) (k : Nat) (e : QEquiv A) (s : LeftStable.{u} C x0)
+      : Iso {AbGroupCat.{u}} (pullGr.{u} C x0 A k)
+      => AbGroupCat.isoOfEquiv (pullGr.{u} C x0 A k) (QEquiv.fromInjSurj (inj.{u} C x0 A k s) (surj.{u} C x0 A k e))
+  }
+
+-- | A map compatible with the abutments preserves the pulled-back filtrations.
+\lemma pullFilt-map.{u} {C : ExactCouple.{u}} {C' : ExactCouple.{u} C.R C.G C.di C.dj C.dk} (F : CoupleMap.{u} C C') (x0 : C.G)
+                        {M M' : AbGroup.{u}} (A : AddGroupHom M (C.D x0)) (A' : AddGroupHom M' (C'.D x0)) (phi : AddGroupHom M M')
+                        (sq : \Pi (u : M) -> A' (phi u) = F.f x0 (A u)) {k : Nat} {u : M} (h : Filtration.F {pullFilt.{u} C x0 A} k u)
+  : Filtration.F {pullFilt.{u} C' x0 A'} k (phi u)
+  => transportInv (iter.image.{u} C' k x0) (sq u) (grMap.image-map.{u} {C} {C'} F k h)
+
+-- | ... and commutes with the graded isomorphisms of `pullGr`.
+\lemma pullGr-natural.{u} {C : ExactCouple.{u}} {C' : ExactCouple.{u} C.R C.G C.di C.dj C.dk} (F : CoupleMap.{u} C C') (x0 : C.G)
+                          {M M' : AbGroup.{u}} (A : AddGroupHom M (C.D x0)) (A' : AddGroupHom M' (C'.D x0)) (phi : AddGroupHom M M')
+                          (sq : \Pi (u : M) -> A' (phi u) = F.f x0 (A u)) (k : Nat) (g : Filtration.gr {pullFilt.{u} C x0 A} k)
+  : pullGr.{u} C' x0 A' k (Filtration.map {M} {M'} {pullFilt.{u} C x0 A} {pullFilt.{u} C' x0 A'} phi (\lam c => pullFilt-map.{u} {C} {C'} F x0 A A' phi sq c) k g)
+    = infMap {C} {C'} F idp (pullGr.{u} C x0 A k g) \elim g
+  | in~ z => pmap (convergence.{u} C' x0 k) (gr-eq.{u} (sq z.1) _ _) *> convergence-natural {C} {C'} F x0 k (in~ (A z.1, z.2))
+  \where
+    \lemma gr-eq.{u} {C : ExactCouple.{u}} {x0 : C.G} {k : Nat} {t t' : C.D x0} (e : t = t')
+                     (h : Filtration.F {filtration.{u} C x0} k t) (h' : Filtration.F {filtration.{u} C x0} k t')
+      : in~ (t, h) = {Filtration.gr {filtration.{u} C x0} k} in~ (t', h') \elim e
+      | idp => pmap {Filtration.F {filtration.{u} C x0} k t} {Filtration.gr {filtration.{u} C x0} k} (\lam c => in~ (t, c)) prop-pi
+
+-- | $E_\infty$ depends only on the position $y$.
+\func einfMove.{u} (C : ExactCouple.{u}) {w y y' : C.G} (q : w + C.dj = y) (e : y = y')
+  : ModuleIso {C.R} {Einf.{u} C q} {Einf.{u} C (pre y' C.dj)} \elim y', e
+  | _, idp => aux.{u} C (GradedMap.source q) q
+  \where
+    \func aux.{u} (C : ExactCouple.{u}) {w y : C.G} (s : w = y - C.dj) (q : w + C.dj = y)
+      : ModuleIso {C.R} {Einf.{u} C q} {Einf.{u} C (pre y C.dj)} \elim w, s
+      | _, idp => transport (\lam q' => ModuleIso {C.R} {Einf.{u} C q} {Einf.{u} C q'}) (prop-pi {_} {q} {pre y C.dj})
+                            (\new ModuleIso LinearMap.id LinearMap.id (\lam _ => idp) (\lam _ => idp))
+
+\lemma iso-zero {R : Ring} {U V : LModule R} (e : ModuleIso {R} {U} {V}) (h : \Pi (u : U) -> u = 0) (v : V) : v = 0
+  => inv (e.f_finv v) *> pmap e.f (h _) *> e.f.func-zro
+
+-- | $E_\infty = 0$ at position $y$.
+\func InfVanish.{u} (C : ExactCouple.{u}) (y : C.G) : \Prop
+  => \Pi (v : Einf.{u} C (pre y C.dj)) -> v = 0
+
+\lemma stage-vanish.{u} (C : ExactCouple.{u}) (x0 : C.G) (k : Nat) {y : C.G} (e : x0 - k *n C.di + C.dj = y) (h : InfVanish.{u} C y)
+                        (v : Einf.{u} C (idp {C.G} {x0 - k *n C.di + C.dj})) : v = 0
+  => iso-zero {C.R} {Einf.{u} C (pre y C.dj)} {Einf.{u} C (idp {C.G} {x0 - k *n C.di + C.dj})} (ModuleIso.reverse {einfMove.{u} C {x0 - k *n C.di} idp e}) h v
+
+\lemma vanish-stage.{u} (C : ExactCouple.{u}) (x0 : C.G) (k : Nat) {y : C.G} (e : x0 - k *n C.di + C.dj = y)
+                        (h : \Pi (v : Einf.{u} C (idp {C.G} {x0 - k *n C.di + C.dj})) -> v = 0) : InfVanish.{u} C y
+  => iso-zero {C.R} {Einf.{u} C (idp {C.G} {x0 - k *n C.di + C.dj})} {Einf.{u} C (pre y C.dj)} (einfMove.{u} C {x0 - k *n C.di} idp e) h
+
+-- | If $M = 0$, every $E_\infty$ in the stable abutment vanishes.
+\lemma pull-inf-zero.{u} (C : ExactCouple.{u}) (x0 : C.G) {M : AbGroup.{u}} (A : AddGroupHom M (C.D x0)) (e : QEquiv A)
+                         (h : \Pi (u : M) -> u = 0) (k : Nat) (v : Einf.{u} C (idp {C.G} {x0 - k *n C.di + C.dj})) : v = 0
+  => stable-zero.{u} C x0 k (\lam t => inv (e.f_ret t) *> pmap A (h _) *> A.func-zro) v
+
+-- | If every $E_\infty$ of total degree $x_0$ below $N$ vanishes, so does $M$.
+\lemma pull-zero.{u} (C : ExactCouple.{u}) (x0 : C.G) {M : AbGroup.{u}} (A : AddGroupHom M (C.D x0)) (inj : IsInj A) (N : Nat)
+                     (s : LeftStable.{u} C x0) (top : \Pi (t : C.D (x0 - N *n C.di)) -> t = 0)
+                     (h : \Pi (k : Nat) -> k < N -> \Pi (v : Einf.{u} C (idp {C.G} {x0 - k *n C.di + C.dj})) -> v = 0) (u : M) : u = 0
+  => inj (abutment-zero.{u} C x0 N s top h (A u) *> inv A.func-zro)
+
+-- | If only $E_\infty$ at stage $k$ can be nonzero, $M \cong E_\infty$ there.
+\func pullCollapse.{u} (C : ExactCouple.{u}) (x0 : C.G) {M : AbGroup.{u}} (A : AddGroupHom M (C.D x0)) (e : QEquiv A) {N k : Nat} (k<N : k < N)
+                       (s : LeftStable.{u} C x0) (top : \Pi (t : C.D (x0 - N *n C.di)) -> t = 0)
+                       (z : \Pi (j : Nat) -> j < N -> j /= k -> \Pi (v : Einf.{u} C (idp {C.G} {x0 - j *n C.di + C.dj})) -> v = 0)
+  : Iso {AbGroupCat.{u}} {M} {Einf.{u} C (idp {C.G} {x0 - k *n C.di + C.dj})}
+  => AbGroupCat.isoOfEquiv (fwd.{u} C x0 A e k<N s top z)
+       (QEquiv.fromInjSurj {_} {_} {fwd.{u} C x0 A e k<N s top z}
+         (\lam p => QEquiv.isInj {e} (ModuleIso.isInj {collapse.iso.{u} {C} {x0} {N} {k} {k<N} {top} {gz.{u} C x0 s z} s} p))
+         (\lam v => TruncP.map (ModuleIso.isSurj {collapse.iso.{u} {C} {x0} {N} {k} {k<N} {top} {gz.{u} C x0 s z} s} v)
+                               \lam (t, tv) => (e.ret t, pmap (collapse.{u} C x0 k<N top (gz.{u} C x0 s z)) (e.f_ret t) *> tv)))
+  \where {
+    \func fwd.{u} (C : ExactCouple.{u}) (x0 : C.G) {M : AbGroup.{u}} (A : AddGroupHom M (C.D x0)) (e : QEquiv A) {N k : Nat} (k<N : k < N)
+                  (s : LeftStable.{u} C x0) (top : \Pi (t : C.D (x0 - N *n C.di)) -> t = 0)
+                  (z : \Pi (j : Nat) -> j < N -> j /= k -> \Pi (v : Einf.{u} C (idp {C.G} {x0 - j *n C.di + C.dj})) -> v = 0)
+      : AddGroupHom M (Einf.{u} C (idp {C.G} {x0 - k *n C.di + C.dj})) \cowith
+      | func u => collapse.{u} C x0 k<N top (gz.{u} C x0 s z) (A u)
+      | func-+ => pmap (collapse.{u} C x0 k<N top (gz.{u} C x0 s z)) A.func-+ *> (collapse.{u} C x0 k<N top (gz.{u} C x0 s z)).func-+
+
+    -- | The same isomorphism, onto $E_\infty$ at the position $y$.
+    \func at.{u} (C : ExactCouple.{u}) (x0 : C.G) {M : AbGroup.{u}} (A : AddGroupHom M (C.D x0)) (e : QEquiv A) {N k : Nat} (k<N : k < N)
+                 (s : LeftStable.{u} C x0) (top : \Pi (t : C.D (x0 - N *n C.di)) -> t = 0)
+                 (z : \Pi (j : Nat) -> j < N -> j /= k -> \Pi (v : Einf.{u} C (idp {C.G} {x0 - j *n C.di + C.dj})) -> v = 0)
+                 {y : C.G} (ey : x0 - k *n C.di + C.dj = y)
+      : Iso {AbGroupCat.{u}} {M} {Einf.{u} C (pre y C.dj)}
+      => AbGroupCat.isoOfEquiv (fwdAt.{u} C x0 A e k<N s top z ey)
+           (QEquiv.fromInjSurj {_} {_} {fwdAt.{u} C x0 A e k<N s top z ey}
+             (\lam p => QEquiv.isInj {AbGroupCat.equivOfIso (pullCollapse.{u} C x0 A e k<N s top z)}
+                          (ModuleIso.isInj {einfMove.{u} C {x0 - k *n C.di} idp ey} p))
+             (\lam v => inP (Iso.hinv {pullCollapse.{u} C x0 A e k<N s top z} (ModuleIso.finv {einfMove.{u} C {x0 - k *n C.di} idp ey} v),
+                             pmap (ModuleIso.f {einfMove.{u} C {x0 - k *n C.di} idp ey})
+                                  (QEquiv.f_sec {AbGroupCat.equivOfIso (pullCollapse.{u} C x0 A e k<N s top z)} _)
+                             *> ModuleIso.f_finv {einfMove.{u} C {x0 - k *n C.di} idp ey} v)))
+
+    \func fwdAt.{u} (C : ExactCouple.{u}) (x0 : C.G) {M : AbGroup.{u}} (A : AddGroupHom M (C.D x0)) (e : QEquiv A) {N k : Nat} (k<N : k < N)
+                    (s : LeftStable.{u} C x0) (top : \Pi (t : C.D (x0 - N *n C.di)) -> t = 0)
+                    (z : \Pi (j : Nat) -> j < N -> j /= k -> \Pi (v : Einf.{u} C (idp {C.G} {x0 - j *n C.di + C.dj})) -> v = 0)
+                    {y : C.G} (ey : x0 - k *n C.di + C.dj = y)
+      : AddGroupHom M (Einf.{u} C (pre y C.dj)) \cowith
+      | func u => ModuleIso.f {einfMove.{u} C {x0 - k *n C.di} idp ey} (fwd.{u} C x0 A e k<N s top z u)
+      | func-+ => pmap (ModuleIso.f {einfMove.{u} C {x0 - k *n C.di} idp ey}) (fwd.{u} C x0 A e k<N s top z).func-+
+                  *> (ModuleIso.f {einfMove.{u} C {x0 - k *n C.di} idp ey}).func-+
+
+    \lemma gz.{u} (C : ExactCouple.{u}) (x0 : C.G) {N k : Nat} (s : LeftStable.{u} C x0)
+                  (z : \Pi (j : Nat) -> j < N -> j /= k -> \Pi (v : Einf.{u} C (idp {C.G} {x0 - j *n C.di + C.dj})) -> v = 0)
+                  (j : Nat) (j<N : j < N) (jk : j /= k) (q : Filtration.gr {filtration.{u} C x0} j)
+      : q = AddPointed.zro {Filtration.gr {filtration.{u} C x0} j}
+      => convergence.inj {C} {x0} {j} s (z j j<N jk _ *> inv (convergence.{u} C x0 j).func-zro)
+  }

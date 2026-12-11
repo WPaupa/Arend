@@ -1,0 +1,178 @@
+\import Algebra.Group
+\import Algebra.Module.Differential (DiffModule, DiffPairing)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Cumulative
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Monoid
+\import Algebra.Ring
+\import Arith.Int
+\import Data.Bool
+\import Homotopy.Cohomology.Trivialization
+\import Homotopy.Spectrum.Composite (windowBoundary)
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.Pairing (serreCup)
+\import Homotopy.Spectrum.SerreBottom (and-false)
+\import Homotopy.Spectrum.SerreLocalPage (page-comm, trivPage-mul)
+\import Homotopy.Spectrum.SerrePage
+\import Algebra.Module.ExactCouple.Product (WindowLeibniz)
+\import Paths
+\import Logic
+\import Algebra.Group.Pairing
+\import Algebra.Meta
+\import Algebra.Module.ExactCouple.Collapse (Lacunary)
+\import Algebra.Module.ModuleIso
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Cup (cup)
+\import Homotopy.Spectrum.SerreLocal (trivE2)
+\import Homotopy.Spectrum.SerreLocalE2 (bottom-column, column)
+\import Homotopy.Cohomology.Coefficients (mapCoef)
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Set (in0)
+\import Homotopy.Spectrum.Section (SpCoHom)
+\import Homotopy.Spectrum.Serre (SerreSpectrum)
+\import Homotopy.Spectrum.Window (Window)
+\open power-leibniz (idx, pw)
+\open lpw-eval (ex, ei)
+\open serreCup (W)
+
+-- | Powers built by multiplying by $a$ on the left, as in S1's `column.power`.
+\func lpw.{u} {R : Ring.{u}} {G : AbGroup.{u}} {deg : G} {X : DiffModule.{u} G deg R} (D : DiffPairing.{u} X X X) {x : G} (a : X.D x) (j : Nat)
+  : X.D (idx x j) \elim j
+  | 0 => a
+  | suc j => D.mul (lq x j) a (lpw D a j)
+  \where
+    \lemma lq {G : AbGroup} (x : G) (j : Nat) : x + idx x j = idx x (suc j)
+      => +-comm
+
+-- | Induction along left powers.
+\lemma lpw-ind.{u} {R : Ring.{u}} {G : AbGroup.{u}} {deg : G} {X : DiffModule.{u} G deg R} (D : DiffPairing.{u} X X X) {x : G} (a : X.D x)
+                   {C : Nat -> \Set} (Phi : \Pi (j : Nat) -> X.D (idx x j) -> C j) (c : \Pi (j : Nat) -> C j) (h0 : Phi 0 a = c 0)
+                   (hs : \Pi (j : Nat) (w : X.D (idx x j)) -> Phi j w = c j -> Phi (suc j) (D.mul (lpw.lq x j) a w) = c (suc j)) (j : Nat)
+  : Phi j (lpw D a j) = c j \elim j
+  | 0 => h0
+  | suc j => hs j (lpw D a j) (lpw-ind D a Phi c h0 hs j)
+
+-- | H5's right powers `pw` agree with left powers when $a$ commutes with every class.
+\lemma pw-lpw.{u} {R : Ring.{u}} {G : AbGroup.{u}} {deg : G} {X : DiffModule.{u} G deg R} (D : DiffPairing.{u} X X X) {x : G} (a : X.D x)
+                  (comm : \Pi {y z : G} (p : y + x = z) (p' : x + y = z) (u : X.D y) -> D.mul p u a = D.mul p' a u) (j : Nat)
+  : pw D a j = lpw D a j \elim j
+  | 0 => idp
+  | suc j => comm idp (lpw.lq x j) (pw D a j) *> pmap (D.mul (lpw.lq x j) a) (pw-lpw D a comm j)
+
+-- | On `serrePage`, a class of even total degree commutes with every class.
+\lemma page-even-comm.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (n0 : Nat) (rows : Rows.{u} P R n0)
+                          {x : Bi IntRing} (a : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n0} x) (ev : odd x.2 = false)
+  : \Pi {y z : Bi IntRing} (p : (+) {Bi IntRing} y x = z) (p' : (+) {Bi IntRing} x y = z) (u : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n0} y)
+      -> DiffPairing.mul {serrePage.{u} P R n0 rows} p u a = DiffPairing.mul {serrePage.{u} P R n0 rows} p' a u
+  => \lam {y} {z} p p' u => page-comm.{u} T n0 rows p p' u a
+     *> pmap (\lam s => windowBoundary.sign (odd y.2 and s) (Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n0} z)
+                                            (DiffPairing.mul {serrePage.{u} P R n0 rows} p' a u)) ev
+     *> pmap (\lam s => windowBoundary.sign s (Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n0} z) (DiffPairing.mul {serrePage.{u} P R n0 rows} p' a u))
+             (and-false (odd y.2))
+
+-- | If a column-$0$ page class has constant image $v$ under Ψ, its left powers have the constant images of the fibre cup powers of $v$.
+\lemma lpw-eval.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (n0 : Nat) (rows : Rows.{u} P R n0)
+                    {q : Nat} (a : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n0} (neg q, pos q)) (v : CoHom.{u} q F0 R)
+                    (hx : trivE2.atA.{u} T {(idx {Bi IntRing} (neg q, pos q) 0).1} (column.pw q 0) (ex q 0) {(idx {Bi IntRing} (neg q, pos q) 0).2} 0 (ei q 0)
+                                         (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) (idx {Bi IntRing} (neg q, pos q) 0)} a)
+                          = in0 (\lam _ => column.fpower.{u} v 0))
+                    (j : Nat)
+  : trivE2.atA.{u} T {(idx {Bi IntRing} (neg q, pos q) j).1} (column.pw q j) (ex q j) {(idx {Bi IntRing} (neg q, pos q) j).2} 0 (ei q j)
+                   (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) (idx {Bi IntRing} (neg q, pos q) j)} (lpw (serrePage.{u} P R n0 rows) a j))
+    = in0 (\lam _ => column.fpower.{u} v j)
+  => lpw-ind.{u} {IntRing} {Bi IntRing} {_} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) n0} (serrePage.{u} P R n0 rows) {(neg q, pos q)} a
+       {\lam j => CoHom.{u} 0 B (CoHom.{u} (column.pw q j) F0 R)}
+       (\lam (j : Nat) (w : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n0} (idx {Bi IntRing} (neg q, pos q) j)) => trivE2.atA.{u} T {(idx {Bi IntRing} (neg q, pos q) j).1} (column.pw q j) (ex q j) {(idx {Bi IntRing} (neg q, pos q) j).2} 0 (ei q j)
+                                   (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) (idx {Bi IntRing} (neg q, pos q) j)} w))
+       (\lam j => in0 (\lam _ => column.fpower.{u} v j)) hx
+       (\lam (j : Nat) (w : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n0} (idx {Bi IntRing} (neg q, pos q) j)) hw => deg-bridge.{u} T q j v {(idx {Bi IntRing} (neg q, pos q) (suc j)).1} {(idx {Bi IntRing} (neg q, pos q) (suc j)).2} (ex q (suc j)) (ei q (suc j))
+                         (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) (idx {Bi IntRing} (neg q, pos q) (suc j))}
+                                      (DiffPairing.mul {serrePage.{u} P R n0 rows} (lpw.lq {Bi IntRing} (neg q, pos q) j) a w))
+                         (step-raw.{u} T n0 rows a v hx j w hw)) j
+  \where {
+    -- | Moves the fibre degree from $\mathrm{pw}\,q\,0 + \mathrm{pw}\,q\,j$ to $\mathrm{pw}\,q\,(j+1)$ without unfolding Ψ.
+    \lemma deg-bridge.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (q j : Nat) (v : CoHom.{u} q F0 R) {a jj : Int}
+                          (e1 : a = neg (column.pw q (suc j))) (f1 : jj + neg (column.pw q (suc j)) = pos 0)
+                          (X : SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 a)) jj)
+                          (h : trivE2.atA.{u} T {a} (column.pw q 0 Nat.+ column.pw q j) e1 {jj} (0 Nat.+ 0) f1 X
+                               = cup (cup (Pairing.mul R) (column.pw q 0) (column.pw q j) F0) 0 0 B (in0 (\lam _ => column.fpower.{u} v 0)) (in0 (\lam _ => column.fpower.{u} v j)))
+      : trivE2.atA.{u} T {a} (column.pw q (suc j)) e1 {jj} 0 f1 X = in0 (\lam _ => column.fpower.{u} v (suc j))
+      => trivE2.atA-move.{u} T {a} {column.pw q 0 Nat.+ column.pw q j} {column.pw q (suc j)} idp e1 e1 {jj} {0 Nat.+ 0} {0} idp f1 f1 X
+         *> pmap (\lam z => CoHom.cast {0 Nat.+ 0} {0} {B} {CoHom.{u} (column.pw q (suc j)) F0 R} idp
+                              (mapCoef (0 Nat.+ 0) B (CoHom.cast {column.pw q 0 Nat.+ column.pw q j} {column.pw q (suc j)} {F0} {R} idp) z)) h
+
+    \lemma step-raw.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (n0 : Nat) (rows : Rows.{u} P R n0)
+                    {q : Nat} (a : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n0} (neg q, pos q)) (v : CoHom.{u} q F0 R)
+                    (hx : trivE2.atA.{u} T {(idx {Bi IntRing} (neg q, pos q) 0).1} (column.pw q 0) (ex q 0) {(idx {Bi IntRing} (neg q, pos q) 0).2} 0 (ei q 0)
+                                         (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) (idx {Bi IntRing} (neg q, pos q) 0)} a)
+                          = in0 (\lam _ => column.fpower.{u} v 0))
+                    (j : Nat) (w : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n0} (idx {Bi IntRing} (neg q, pos q) j))
+                    (hw : trivE2.atA.{u} T {(idx {Bi IntRing} (neg q, pos q) j).1} (column.pw q j) (ex q j) {(idx {Bi IntRing} (neg q, pos q) j).2} 0 (ei q j)
+                                         (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) (idx {Bi IntRing} (neg q, pos q) j)} w)
+                          = in0 (\lam _ => column.fpower.{u} v j))
+      : trivE2.atA.{u} T {(idx {Bi IntRing} (neg q, pos q) (suc j)).1} (column.pw q 0 Nat.+ column.pw q j) (ex q (suc j)) {(idx {Bi IntRing} (neg q, pos q) (suc j)).2}
+                       (0 Nat.+ 0) (ei q (suc j))
+                       (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) (idx {Bi IntRing} (neg q, pos q) (suc j))}
+                                    (DiffPairing.mul {serrePage.{u} P R n0 rows} (lpw.lq {Bi IntRing} (neg q, pos q) j) a w))
+        = cup (cup (Pairing.mul R) (column.pw q 0) (column.pw q j) F0) 0 0 B (in0 (\lam _ => column.fpower.{u} v 0)) (in0 (\lam _ => column.fpower.{u} v j))
+      => trivPage-mul.{u} T n0 rows {idx {Bi IntRing} (neg q, pos q) 0} {idx {Bi IntRing} (neg q, pos q) j} {idx {Bi IntRing} (neg q, pos q) (suc j)}
+                          (lpw.lq {Bi IntRing} (neg q, pos q) j) (column.pw q 0) (column.pw q j) 0 0 (ex q 0) (ex q j) (ex q (suc j)) (ei q 0) (ei q j) (ei q (suc j)) a w
+         *> pmap (\lam s => windowBoundary.sign s (CoHom.{u} (0 Nat.+ 0) B (CoHom.{u} (column.pw q 0 Nat.+ column.pw q j) F0 R))
+                              (cup (cup (Pairing.mul R) (column.pw q 0) (column.pw q j) F0) 0 0 B
+                                   (trivE2.atA.{u} T {(idx {Bi IntRing} (neg q, pos q) 0).1} (column.pw q 0) (ex q 0) {(idx {Bi IntRing} (neg q, pos q) 0).2} 0 (ei q 0)
+                                                   (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) (idx {Bi IntRing} (neg q, pos q) 0)} a))
+                                   (trivE2.atA.{u} T {(idx {Bi IntRing} (neg q, pos q) j).1} (column.pw q j) (ex q j) {(idx {Bi IntRing} (neg q, pos q) j).2} 0 (ei q j)
+                                                   (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) (idx {Bi IntRing} (neg q, pos q) j)} w))))
+                 (and-false (odd (neg (column.pw q 0))))
+         *> pmap2 (cup (cup (Pairing.mul R) (column.pw q 0) (column.pw q j) F0) 0 0 B) hx hw
+
+    \lemma ex (q j : Nat) : (idx {Bi IntRing} (neg q, pos q) j).1 = neg (column.pw q j) \elim j
+      | 0 => idp
+      | suc j => pmap (`+ neg q) (ex q j) *> (equation.cRing : negative (pos (column.pw q j)) + negative (pos q) = negative (pos q + pos (column.pw q j)))
+
+    \lemma ex2 (q j : Nat) : (idx {Bi IntRing} (neg q, pos q) j).2 = pos (column.pw q j) \elim j
+      | 0 => idp
+      | suc j => pmap (`+ pos q) (ex2 q j) *> (equation.cRing : pos (column.pw q j) + pos q = pos q + pos (column.pw q j))
+
+    \lemma ei (q j : Nat) : (idx {Bi IntRing} (neg q, pos q) j).2 + neg (column.pw q j) = pos 0
+      => pmap (`+ neg (column.pw q j)) (ex2 q j) *> negative-right {IntRing} {pos (column.pw q j)}
+  }
+
+-- | H5's `dpow` at $j+1$ is $d(a)$ times the power $a^{j+1}$ of `pw`, by associativity.
+\lemma dpow-pw.{u} {R : Ring.{u}} {G : AbGroup.{u}} {deg : G} {X : DiffModule.{u} G deg R} (D : DiffPairing.{u} X X X) {x : G} (a : X.D x)
+                   (assoc : power-leibniz-ac.Assoc D) (j : Nat)
+  : power-leibniz-ac.dpow D a (suc j) = D.mul (dq x deg j) (X.d idp a) (pw D a j) \elim j
+  | 0 => pmap (\lam (r : x + deg + x = idx x 1 + deg) => D.mul r (X.d idp a) a) prop-pi
+  | suc j => pmap (D.mul (power-leibniz.q1 x deg (suc j)) __ a) (dpow-pw D a assoc j)
+             *> assoc (dq x deg j) (power-leibniz.q1 x deg (suc j)) idp (dq x deg (suc j)) (X.d idp a) (pw D a j) a
+  \where
+    \lemma dq {G : AbGroup} (x deg : G) (j : Nat) : x + deg + idx x j = idx x (suc j) + deg
+      => equation.abGroup
+
+-- | A bottom-row page class with image $\mathrm{const}_*\beta$ times a class with constant image $v^{j+1}$ (e.g. `lpw-eval`)
+--   has image $(r \mapsto r\, v^{j+1})_*\beta$.
+\lemma bottom-lpw-eval.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (n0 : Nat) (rows : Rows.{u} P R n0)
+                           {q p0 : Nat} {y z : Bi IntRing} (ey1 : y.1 = neg 0) (ey2 : y.2 + neg 0 = pos p0) (j : Nat)
+                           (pz : (+) {Bi IntRing} y (idx {Bi IntRing} (neg q, pos q) j) = z) (ez1 : z.1 = neg (0 Nat.+ column.pw q j))
+                           (ez2 : z.2 + neg (0 Nat.+ column.pw q j) = pos (p0 Nat.+ 0))
+                           (u : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n0} y) (b : CoHom.{u} p0 B R)
+                           (hu : trivE2.atA.{u} T {y.1} 0 ey1 {y.2} p0 ey2 (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) y} u) = mapCoef p0 B (constant F0 R) b)
+                           (w : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n0} (idx {Bi IntRing} (neg q, pos q) j)) (v : CoHom.{u} q F0 R)
+                           (hw : trivE2.atA.{u} T {(idx {Bi IntRing} (neg q, pos q) j).1} (column.pw q j) (ex q j) {(idx {Bi IntRing} (neg q, pos q) j).2} 0 (ei q j)
+                                                (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) (idx {Bi IntRing} (neg q, pos q) j)} w)
+                                 = in0 (\lam _ => column.fpower.{u} v j))
+  : trivE2.atA.{u} T {z.1} (0 Nat.+ column.pw q j) ez1 {z.2} (p0 Nat.+ 0) ez2
+                   (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) z} (DiffPairing.mul {serrePage.{u} P R n0 rows} pz u w))
+    = mapCoef p0 B (Pairing.right (cup (Pairing.mul R) 0 (column.pw q j) F0) (column.fpower.{u} v j) AddGroupHom.∘ constant F0 R) b
+  => trivPage-mul.{u} T n0 rows pz 0 (column.pw q j) p0 0 ey1 (ex q j) ez1 ey2 (ei q j) ez2 u w
+     *> pmap2 (cup (cup (Pairing.mul R) 0 (column.pw q j) F0) p0 0 B) hu hw
+     *> bottom-column.cup-zero-right.{u} (cup (Pairing.mul R) 0 (column.pw q j) F0) p0 (column.fpower.{u} v j) (mapCoef p0 B (constant F0 R) b)
+     *> inv (pmap (\lam (k : AddGroupHom (CoHom.{u} p0 B R) (CoHom.{u} p0 B (CoHom.{u} (0 Nat.+ column.pw q j) F0 R))) => k b)
+                  (mapCoef.comp p0 B (Pairing.right (cup (Pairing.mul R) 0 (column.pw q j) F0) (column.fpower.{u} v j)) (constant F0 R)))
+
+-- | On `serrePage`, the powers of `serre-power` are the left powers of an even class.
+\lemma serre-pw-lpw.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (n0 : Nat) (rows : Rows.{u} P R n0)
+                        {x : Bi IntRing} (a : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n0} x) (ev : odd x.2 = false) (j : Nat)
+  : pw (serrePage.{u} P R n0 rows) a j = lpw (serrePage.{u} P R n0 rows) a j
+  => pw-lpw.{u} {IntRing} {Bi IntRing} {_} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) n0} (serrePage.{u} P R n0 rows) {x} a
+            (page-even-comm.{u} T n0 rows a ev) j

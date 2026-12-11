@@ -1,0 +1,31 @@
+\import Algebra.Group
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Module
+\import Algebra.Module.LinearMap
+\import Algebra.Monoid
+\import Algebra.QModule
+\import Arith.Int
+\import Arith.Rat
+\import Paths
+\open AddMonoid (*n)
+\open AddGroup (*i)
+\open LModule (*c_negative-left, *c_negative-right)
+
+-- | An integer acts on a $\mathbb Q$-module through its multiples.
+\lemma intRat_*c {M : LModule RatField} (x : Int) (a : M) : (x : Rat) *c a = x *i a \elim x
+  | pos n => M.natCoef_*c
+  | neg n => *c_negative-left {M} {RatField.natCoef n} {a} *> inv *c_negative-right *> M.natCoef_*c
+
+-- | $\operatorname{denom}(q) \cdot (q a) = \operatorname{nom}(q) \cdot a$.
+\lemma denom_*c {M : LModule RatField} (q : Rat) (a : M) : ratDenom q *n (q *c a) = ratNom q *i a
+  => inv M.natCoef_*c *> inv *c-assoc *> pmap (`*c a) (rat*denom-left {q}) *> intRat_*c (ratNom q) a
+
+-- | An additive map between $\mathbb Q$-modules is $\mathbb Q$-linear.
+\lemma rat-linear {M N : LModule RatField} (f : AddGroupHom M N) (q : Rat) (a : M) : f (q *c a) = q *c f a
+  => TorsionFreeGroup.noTorsion-div {QModule.fromRatModule N} ratDenom/=0
+       (inv f.func-*n *> pmap f (denom_*c q a) *> f.func-*i *> inv (denom_*c q (f a)))
+
+-- | The linear map of an additive map between $\mathbb Q$-modules.
+\func ratLinear {M N : LModule RatField} (f : AddGroupHom M N) : LinearMap M N \cowith
+  | AddGroupHom => f
+  | func-*c => rat-linear f _ _

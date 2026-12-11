@@ -1,0 +1,32 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Cumulative
+\import Algebra.Module.ExactCouple.Detection
+\import Arith.Int
+\import Arith.Nat
+\import Category (Iso)
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Functor (pullback \as coPull)
+\import Homotopy.Spectrum.EilenbergMacLane
+\import Homotopy.Spectrum.Section
+\import Homotopy.Spectrum.Serre
+\import Homotopy.Spectrum.SerreIndex
+\import Order.StrictOrder
+\import Paths
+\import Relation.Equivalence
+
+-- | On a position where `serreAt` applies, a map of fibrations acts by $x \mapsto (\phi^*)_*\, h^* x$.
+\lemma serreAt-natural.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (G : AbGroup.{u})
+                           (N p q : Nat)
+                           (hout : \Pi (n : Nat) -> n < N -> Out.{u} (SerreSpectrum.couple.{u} P G) n (neg q, pos (p Nat.+ q)))
+                           (hin : \Pi (n : Nat) -> n < N -> In.{u} (SerreSpectrum.couple.{u} P G) n (neg q, pos (p Nat.+ q)))
+                           (hout' : \Pi (n : Nat) -> n < N -> Out.{u} (SerreSpectrum.couple.{u} P' G) n (neg q, pos (p Nat.+ q)))
+                           (hin' : \Pi (n : Nat) -> n < N -> In.{u} (SerreSpectrum.couple.{u} P' G) n (neg q, pos (p Nat.+ q)))
+                           (e : Couple.E {cumulative.{u} (SerreSpectrum.couple.{u} P G) N} (neg q, pos (p Nat.+ q)))
+  : Iso.f {serreAt.{u} P' G N p q hout' hin'}
+          (CoupleMap.g {cumulativeMap.{u} {SerreSpectrum.couple.{u} P G} {SerreSpectrum.couple.{u} P' G} (SerreSpectrum.fibMap.{u} h phi G) N} (neg q, pos (p Nat.+ q)) e)
+    = SpCoHom.map.{u} {B'} {EMSpectrum.{u} {B'} (\lam b' => CoHom q (P (h b')) G)} {EMSpectrum.{u} {B'} (\lam b' => CoHom q (P' b') G)}
+                  (EMSpectrum.map.{u} {B'} {\lam b' => CoHom q (P (h b')) G} {\lam b' => CoHom q (P' b') G} (\lam b' => coPull q (phi b'))) (pos p)
+                  (SpCoHom.pullback.{u} h (EMSpectrum.{u} {B} (\lam b => CoHom q (P b) G)) (pos p) (Iso.f {serreAt.{u} P G N p q hout hin} e)) \elim e
+  | in~ x => SerreSpectrum.E2-natural.{u} h phi G p q x.1

@@ -1,0 +1,187 @@
+\import Algebra.Group
+\import Algebra.Group.Filtration
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Meta
+\import Algebra.Module
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Abutment
+\import Algebra.Module.ExactCouple.Convergence
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Module.ModuleIso
+\import Algebra.Monoid
+\import Algebra.Pointed (AddPointed)
+\import Arith.Int
+\import Arith.Nat
+\import Category (Iso)
+\import Equiv (QEquiv)
+\import Function (IsInj)
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Functor (pullback \as coPull, pullbackIso)
+\import Equiv.Sigma (totalFib)
+\import Homotopy.Fibration (Fib)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Cover
+\import Homotopy.Spectrum.EilenbergMacLane
+\import Homotopy.Spectrum.Section
+\import Set (in0)
+\import Homotopy.Fibration (Total)
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.Serre
+\import Logic
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Order.StrictOrder
+\import Paths
+\import Paths.Meta
+\open AddMonoid (*n)
+
+-- | $A_m : H^m(\operatorname{Total} P; G) \to D^{-m,m}$, the abutment isomorphism.
+\func serreAbut.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (m : Nat)
+  : AddGroupHom (CoHom.{u} m (Total P) G) (Couple.D {SerreSpectrum.couple.{u} P G} (neg m, pos m)) \cowith
+  | func u => Iso.f {SerreSpectrum.abutment.{u} P G m} u
+  | func-+ => AddGroupHom.func-+ {Iso.f {SerreSpectrum.abutment.{u} P G m}}
+  \where {
+    \func equiv.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (m : Nat) : QEquiv (serreAbut.{u} P G m) \cowith
+      | ret t => Iso.hinv {SerreSpectrum.abutment.{u} P G m} t
+      | ret_f => QEquiv.ret_f {AbGroupCat.equivOfIso (SerreSpectrum.abutment.{u} P G m)}
+      | f_sec => QEquiv.f_sec {AbGroupCat.equivOfIso (SerreSpectrum.abutment.{u} P G m)}
+
+    \lemma inj.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (m : Nat) : IsInj (serreAbut.{u} P G m)
+      => QEquiv.isInj {equiv.{u} P G m}
+
+    \lemma stab.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (m : Nat) : LeftStable.{u} (SerreSpectrum.couple.{u} P G) (neg m, pos m)
+      => towerCouple.stable.{u} (SerreSpectrum.{u} P G) {neg m} {pos m} (SerreSpectrum.anchor-low m)
+
+    -- | Stage $k$ of total degree $k+q$ sits at the Serre position $(k,q)$.
+    \lemma pos-eq.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (k q m : Nat) (e : k Nat.+ q = m)
+      : (+) {Couple.G {SerreSpectrum.couple.{u} P G}}
+            ((-) {Couple.G {SerreSpectrum.couple.{u} P G}} (neg m, pos m) ((*n) {Couple.G {SerreSpectrum.couple.{u} P G}} k (Couple.di {SerreSpectrum.couple.{u} P G})))
+            (Couple.dj {SerreSpectrum.couple.{u} P G})
+        = (neg q, pos (k Nat.+ q)) \elim m, e
+      | _, idp => pmap (\lam t => (+) {Bi IntRing} ((-) {Bi IntRing} (neg (k Nat.+ q), pos (k Nat.+ q)) t) (0, 0)) (Bi.ndi k)
+                  *> ext ((equation.cRing : negative (pos k + pos q) - negative (pos k) + 0 = negative (pos q)), equation.cRing)
+
+    \lemma sub (k m : Nat) (k<m : k < suc m) : k Nat.+ (m -' k) = m
+      => <=_exists (<_suc_<= k<m)
+  }
+
+-- | For a map $\pi : E \to B$, the abutment of the family of fibres, read on $H^m(E;G)$ through $e \mapsto (\pi e, (e, \mathrm{idp}))$ (`totalFib`);
+--   `pullFilt`, `pullGr`, `pull-zero` and `pullCollapse` apply to it with `fibAbut.equiv` and `serreAbut.stab`.
+\func fibAbut.{u} {E B : \Type u} (pi : E -> B) (G : AbGroup.{u}) (m : Nat)
+  : AddGroupHom (CoHom.{u} m E G) (Couple.D {SerreSpectrum.couple.{u} (Fib pi) G} (neg m, pos m)) \cowith
+  | func c => serreAbut.{u} (Fib pi) G m (coPull m (QEquiv.ret {totalFib pi}) c)
+  | func-+ => pmap (serreAbut.{u} (Fib pi) G m) (AddGroupHom.func-+ {coPull m {Total (Fib pi)} {E} {G} (QEquiv.ret {totalFib pi})})
+              *> AddGroupHom.func-+ {serreAbut.{u} (Fib pi) G m}
+  \where
+    \func equiv.{u} {E B : \Type u} (pi : E -> B) (G : AbGroup.{u}) (m : Nat) : QEquiv (fibAbut.{u} pi G m) \cowith
+      | ret t => coPull m (totalFib pi) (QEquiv.ret {serreAbut.equiv.{u} (Fib pi) G m} t)
+      | ret_f c => pmap (coPull m (totalFib pi)) (QEquiv.ret_f {serreAbut.equiv.{u} (Fib pi) G m} _)
+                   *> QEquiv.f_sec {AbGroupCat.equivOfIso (pullbackIso m {E} {Total (Fib pi)} {G} (totalFib pi))} c
+      | f_sec t => pmap (serreAbut.{u} (Fib pi) G m) (QEquiv.ret_f {AbGroupCat.equivOfIso (pullbackIso m {E} {Total (Fib pi)} {G} (totalFib pi))} _)
+                   *> QEquiv.f_sec {serreAbut.equiv.{u} (Fib pi) G m} t
+
+-- | $F^p H^m$: the tower filtration pulled back along $A_m$; $F^0 = H^m$ (`pullFilt.bottom`), $F^{m+1} = 0$ (`top`).
+\func serreFilt.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (m : Nat) : Filtration (CoHom.{u} m (Total P) G)
+  => pullFilt.{u} (SerreSpectrum.couple.{u} P G) (neg m, pos m) (serreAbut.{u} P G m)
+  \where
+    \lemma top.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (m : Nat) {u : CoHom.{u} m (Total P) G}
+                   (h : Filtration.F {serreFilt.{u} P G m} (suc m) u) : u = AddPointed.zro {CoHom.{u} m (Total P) G}
+      => pullFilt.top.{u} (SerreSpectrum.couple.{u} P G) (neg m, pos m) (serreAbut.{u} P G m) (serreAbut.inj.{u} P G m) {suc m}
+                          (\lam t => SerreSpectrum.top.{u} P G m t) h
+
+-- | $F^p H^m / F^{p+1} H^m \cong E_\infty$, sending the class of $u$ to $j(t)$ for a witness $t$ (`pullGr.eval`).
+\func serreGr.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (m p : Nat)
+  => pullGr.iso.{u} (SerreSpectrum.couple.{u} P G) (neg m, pos m) (serreAbut.{u} P G m) p (serreAbut.equiv.{u} P G m) (serreAbut.stab.{u} P G m)
+
+-- | $H^{p+q} = 0$ forces $E_\infty^{p,q} = 0$.
+\lemma serre-inf-zero.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (p q : Nat)
+                          (h : \Pi (u : CoHom.{u} (p Nat.+ q) (Total P) G) -> u = AddPointed.zro {CoHom.{u} (p Nat.+ q) (Total P) G})
+  : InfVanish.{u} (SerreSpectrum.couple.{u} P G) (neg q, pos (p Nat.+ q))
+  => vanish-stage.{u} (SerreSpectrum.couple.{u} P G) (neg (p Nat.+ q), pos (p Nat.+ q)) p (serreAbut.pos-eq.{u} P G p q (p Nat.+ q) idp)
+       (pull-inf-zero.{u} (SerreSpectrum.couple.{u} P G) (neg (p Nat.+ q), pos (p Nat.+ q)) (serreAbut.{u} P G (p Nat.+ q))
+                          (serreAbut.equiv.{u} P G (p Nat.+ q)) h p)
+
+-- | If every $E_\infty^{k,m-k}$ vanishes, so does $H^m$.
+\lemma serre-abut-zero.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (m : Nat)
+                           (h : \Pi (k q : Nat) -> k Nat.+ q = m -> InfVanish.{u} (SerreSpectrum.couple.{u} P G) (neg q, pos (k Nat.+ q)))
+                           (u : CoHom.{u} m (Total P) G) : u = AddPointed.zro {CoHom.{u} m (Total P) G}
+  => pull-zero.{u} (SerreSpectrum.couple.{u} P G) (neg m, pos m) (serreAbut.{u} P G m) (serreAbut.inj.{u} P G m) (suc m) (serreAbut.stab.{u} P G m)
+                   (\lam t => SerreSpectrum.top.{u} P G m t)
+                   (\lam k k<m => stage-vanish.{u} (SerreSpectrum.couple.{u} P G) (neg m, pos m) k
+                                    (serreAbut.pos-eq.{u} P G k (m -' k) m (serreAbut.sub k m k<m)) (h k (m -' k) (serreAbut.sub k m k<m))) u
+
+-- | If $E_\infty^{p,q}$ is the only possibly nonzero piece of total degree $p+q$, then $H^{p+q} \cong E_\infty^{p,q}$.
+\func serreCollapse.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (p q : Nat)
+                        (z : \Pi (k q' : Nat) -> k Nat.+ q' = p Nat.+ q -> k /= p -> InfVanish.{u} (SerreSpectrum.couple.{u} P G) (neg q', pos (k Nat.+ q')))
+  => pullCollapse.at.{u} (SerreSpectrum.couple.{u} P G) (neg (p Nat.+ q), pos (p Nat.+ q)) (serreAbut.{u} P G (p Nat.+ q)) (serreAbut.equiv.{u} P G (p Nat.+ q))
+                         {suc (p Nat.+ q)} {p} (linarith : p < suc (p Nat.+ q)) (serreAbut.stab.{u} P G (p Nat.+ q)) (\lam t => SerreSpectrum.top.{u} P G (p Nat.+ q) t)
+                         (\lam k k<m kp => stage-vanish.{u} (SerreSpectrum.couple.{u} P G) (neg (p Nat.+ q), pos (p Nat.+ q)) k
+                                             (serreAbut.pos-eq.{u} P G k (p Nat.+ q -' k) (p Nat.+ q) (serreAbut.sub k (p Nat.+ q) k<m))
+                                             (z k (p Nat.+ q -' k) (serreAbut.sub k (p Nat.+ q) k<m) kp))
+                         (serreAbut.pos-eq.{u} P G p q (p Nat.+ q) idp)
+
+-- | The total map $\widetilde h(b',y') = (h(b'), \phi_{b'}(y'))$ of a map of fibrations.
+\func totalMap {B' B : \Type} {P' : B' -> \Type} {P : B -> \Type} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (t : Total P') : Total P
+  => (h t.1, phi t.1 t.2)
+
+-- | Naturality of the abutment: $A'_m(\widetilde h^* u) = F.f(A_m u)$ for $F = $ `fibMap`.
+\lemma serreAbut-natural.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (G : AbGroup.{u})
+                             (m : Nat) (u : CoHom.{u} m (Total P) G)
+  : serreAbut.{u} P' G m (coPull m (totalMap h phi) u) = CoupleMap.f {SerreSpectrum.fibMap.{u} h phi G} (neg m, pos m) (serreAbut.{u} P G m u)
+  => QEquiv.isInj {AbGroupCat.equivOfIso (towerCouple.abutment.{u} (SerreSpectrum.{u} P' G) {neg m} {pos m} (SerreSpectrum.anchor-low m))}
+       (QEquiv.f_sec {AbGroupCat.equivOfIso (towerCouple.abutment.{u} (SerreSpectrum.{u} P' G) {neg m} {pos m} (SerreSpectrum.anchor-low m))} _
+        *> inv (fib-step.{u} h phi G m u)
+        *> inv (cover-square.{u} h (SerreSpectrum.{u} P G) (SerreSpectrum.{u} P' G) (SerreSpectrum.fibre.{u} {B'} {B} {P'} {P} h phi G) (neg m) (pos m) (serreAbut.{u} P G m u)
+                *> pmap (\lam w => SpCoHom.map.{u} {B'} {Spectrum.pull.{u} h (SerreSpectrum.{u} P G)} {SerreSpectrum.{u} P' G} (SerreSpectrum.fibre.{u} {B'} {B} {P'} {P} h phi G) (pos m)
+                                     (SpCoHom.pullback.{u} h (SerreSpectrum.{u} P G) (pos m) w))
+                        (QEquiv.f_sec {AbGroupCat.equivOfIso (towerCouple.abutment.{u} (SerreSpectrum.{u} P G) {neg m} {pos m} (SerreSpectrum.anchor-low m))} _)))
+  \where {
+    \lemma fib-step.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (G : AbGroup.{u})
+                        (m : Nat) (u : CoHom.{u} m (Total P) G)
+      : SpCoHom.map.{u} {B'} {Spectrum.pull.{u} h (SerreSpectrum.{u} P G)} {SerreSpectrum.{u} P' G} (SerreSpectrum.fibre.{u} {B'} {B} {P'} {P} h phi G) (pos m)
+                        (SpCoHom.pullback.{u} h (SerreSpectrum.{u} P G) (pos m) (Iso.f {EMSpectrum.serreIso.{u} P G m} u))
+        = Iso.f {EMSpectrum.serreIso.{u} P' G m} (coPull m (totalMap h phi) u) \elim u
+      | in0 c => idp
+
+    \lemma cover-square.{u} {B' B : \Type u} (h : B' -> B) (X : Spectrum.{u} B) (X' : Spectrum.{u} B') (v : SpMap.{u} (Spectrum.pull.{u} h X) X') (a n : Int)
+                            (t : SpCoHom.{u} (SpCover.{u} X a) n)
+      : SpCoHom.map.{u} {B'} {SpCover.{u} X' a} {X'} (SpCover.proj.{u} X' a) n
+          (SpCoHom.map.{u} {B'} {SpCover.{u} (Spectrum.pull.{u} h X) a} {SpCover.{u} X' a} (SpCover.map.{u} {B'} {Spectrum.pull.{u} h X} {X'} v a) n (SpCoHom.pullback.{u} h (SpCover.{u} X a) n t))
+        = SpCoHom.map.{u} {B'} {Spectrum.pull.{u} h X} {X'} v n (SpCoHom.pullback.{u} h X n (SpCoHom.map.{u} {B} {SpCover.{u} X a} {X} (SpCover.proj.{u} X a) n t))
+      => pmap (\lam (k : AddGroupHom (SpCoHom.{u} (SpCover.{u} (Spectrum.pull.{u} h X) a) n) (SpCoHom.{u} X' n)) => k (SpCoHom.pullback.{u} h (SpCover.{u} X a) n t))
+              (inv (SpCoHom.map-comp.{u} {B'} {SpCover.{u} (Spectrum.pull.{u} h X) a} {SpCover.{u} X' a} {X'} (SpCover.proj.{u} X' a) (SpCover.map.{u} {B'} {Spectrum.pull.{u} h X} {X'} v a) n)
+               *> pmap (\lam (F : SpMap.{u} (SpCover.{u} (Spectrum.pull.{u} h X) a) X') => SpCoHom.map.{u} {B'} {SpCover.{u} (Spectrum.pull.{u} h X) a} {X'} F n)
+                       (SpCover.proj-natural.{u} {B'} {Spectrum.pull.{u} h X} {X'} v a)
+               *> SpCoHom.map-comp.{u} {B'} {SpCover.{u} (Spectrum.pull.{u} h X) a} {Spectrum.pull.{u} h X} {X'} v (SpCover.proj.{u} (Spectrum.pull.{u} h X) a) n)
+         *> pmap (SpCoHom.map.{u} {B'} {Spectrum.pull.{u} h X} {X'} v n)
+                 (pmap (\lam (F : SpMap.{u} (SpCover.{u} (Spectrum.pull.{u} h X) a) (Spectrum.pull.{u} h X))
+                          => SpCoHom.map.{u} {B'} {SpCover.{u} (Spectrum.pull.{u} h X) a} {Spectrum.pull.{u} h X} F n (SpCoHom.pullback.{u} h (SpCover.{u} X a) n t))
+                       (inv (SpCover.proj-pull.{u} h X a))
+                  *> inv (pmap (\lam (k : AddGroupHom (SpCoHom.{u} (SpCover.{u} X a) n) (SpCoHom.{u} (Spectrum.pull.{u} h X) n)) => k t)
+                               (SpCoHom.pullback-map.{u} {B'} {B} h {SpCover.{u} X a} {X} (SpCover.proj.{u} X a) n)))
+  }
+
+-- | The fibre map of a square $\pi \circ g = h \circ \pi'$: $(e', \gamma) \mapsto (g(e'), H(e') \cdot \mathrm{ap}_h \gamma)$.
+\func fibreMap {E' E B' B : \Type} {pi' : E' -> B'} {pi : E -> B} (h : B' -> B) (g : E' -> E) (H : \Pi (e' : E') -> pi (g e') = h (pi' e'))
+               (b' : B') (x : Fib pi' b') : Fib pi (h b')
+  => (g x.1, H x.1 *> pmap h x.2)
+
+-- | For a square of maps the abutment map of `fibMap` is $g^*$ on $H^m(E;G)$.
+\lemma fibAbut-natural.{u} {E' E B' B : \Type u} {pi' : E' -> B'} {pi : E -> B} (h : B' -> B) (g : E' -> E) (H : \Pi (e' : E') -> pi (g e') = h (pi' e'))
+                           (G : AbGroup.{u}) (m : Nat) (c : CoHom.{u} m E G)
+  : fibAbut.{u} pi' G m (coPull m g c) = CoupleMap.f {SerreSpectrum.fibMap.{u} h (fibreMap h g H) G} (neg m, pos m) (fibAbut.{u} pi G m c)
+  => pmap (serreAbut.{u} (Fib pi') G m) (pull-eq.{u} h g H G m c) *> serreAbut-natural.{u} h (fibreMap h g H) G m (coPull m (QEquiv.ret {totalFib pi}) c)
+  \where
+    \lemma pull-eq.{u} {E' E B' B : \Type u} {pi' : E' -> B'} {pi : E -> B} (h : B' -> B) (g : E' -> E) (H : \Pi (e' : E') -> pi (g e') = h (pi' e'))
+                       (G : AbGroup.{u}) (m : Nat) (c : CoHom.{u} m E G)
+      : coPull m {Total (Fib pi')} {E'} {G} (QEquiv.ret {totalFib pi'}) (coPull m {E'} {E} {G} g c)
+        = coPull m {Total (Fib pi')} {Total (Fib pi)} {G} (totalMap h (fibreMap h g H)) (coPull m {Total (Fib pi)} {E} {G} (QEquiv.ret {totalFib pi}) c) \elim c
+      | in0 f => idp
+
+-- | $\widetilde h^*$ preserves the Serre filtration; on graded pieces it is `infMap` of `fibMap` (`pullGr-natural` with `serreAbut-natural`).
+\lemma serreFilt-natural.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (G : AbGroup.{u})
+                             (m : Nat) {k : Nat} {u : CoHom.{u} m (Total P) G} (hu : Filtration.F {serreFilt.{u} P G m} k u)
+  : Filtration.F {serreFilt.{u} P' G m} k (coPull m (totalMap h phi) u)
+  => pullFilt-map.{u} {SerreSpectrum.couple.{u} P G} {SerreSpectrum.couple.{u} P' G} (SerreSpectrum.fibMap.{u} h phi G) (neg m, pos m)
+                      (serreAbut.{u} P G m) (serreAbut.{u} P' G m) (coPull m (totalMap h phi)) (serreAbut-natural.{u} h phi G m) hu

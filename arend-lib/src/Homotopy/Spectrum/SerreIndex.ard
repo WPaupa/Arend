@@ -1,0 +1,227 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Meta
+\import Algebra.Module
+\import Algebra.Module.Differential (DiffModule, GradedMap)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Collapse
+\import Algebra.Module.ExactCouple.Convergence
+\import Algebra.Module.ExactCouple.Cumulative
+\import Algebra.Module.ExactCouple.Detection
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Module.LinearMap
+\import Algebra.Module.ModuleIso
+\import Algebra.Module.Quotient
+\import Algebra.Module.SubLModule
+\import Algebra.Monoid
+\import Algebra.Monoid.MonoidHom (AddMonoidHom)
+\import Algebra.Ordered
+\import Algebra.Pointed
+\import Arith.Int
+\import Arith.Nat
+\import Category (Iso)
+\import Data.Or
+\import Equiv (QEquiv)
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.HLevel
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.EilenbergMacLane
+\import Homotopy.Spectrum.Lacunary (serre-lacunary)
+\import Homotopy.Spectrum.Section
+\import Homotopy.Spectrum.Serre
+\import Logic
+\import Logic.Unique (isContr=>isProp)
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Order.StrictOrder
+\import Paths
+\import Paths.Meta
+\import Relation.Equivalence
+\open GradedMap (pre)
+\open ExactCouple (jdeg)
+\open AddMonoid (*n)
+
+-- | The tower position $(-q, p+q)$ of the Serre bidegree $(p,q)$.
+\func sIdx (p q : Int) : Bi IntRing => (negative q, p + q)
+
+-- | $d_{k+2}$ goes from $(p,q)$ to $(p+k+2, q-k-1)$.
+\lemma d-index (k : Nat) {p q p' q' : Int} (e1 : p + pos k + 2 = p') (e2 : q = q' + pos k + 1)
+  : (+) {Bi IntRing} (sIdx p q) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) k)) = sIdx p' q'
+  => ext (pmap (\lam t => negative q + (1 + t)) (serre-lacunary.jdeg1 k) *> rewrite e2 equation.cRing,
+          pmap (\lam t => p + q + (1 + t)) (jdeg2 k) *> rewrite (inv e1, e2) equation.cRing)
+  \where
+    \lemma jdeg2 (k : Nat) : (jdeg {Bi IntRing} (neg 1, 0) (0, 0) k).2 = 0 \elim k
+      | 0 => idp
+      | suc k => pmap (\lam t => t - 0) (jdeg2 k)
+
+\lemma src-index (k : Nat) {p q p' q' : Int} (e1 : p' + pos k + 2 = p) (e2 : q' = q + pos k + 1)
+  : (-) {Bi IntRing} (sIdx p q) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) k)) = sIdx p' q'
+  => ext (pmap (\lam t => negative q - (1 + t)) (serre-lacunary.jdeg1 k) *> rewrite e2 equation.cRing,
+          pmap (\lam t => p + q - (1 + t)) (d-index.jdeg2 k) *> rewrite (inv e1, e2) equation.cRing)
+
+-- | Outside the first quadrant every page vanishes.
+\lemma support.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (k : Nat) {p q : Int} (h : (p < 0) || (q < 0))
+  : Vanish.{u} (Couple.E {cumulative.{u} (SerreSpectrum.couple.{u} P G) k} (sIdx p q))
+  => \lam e => page-zero.{u} (SerreSpectrum.couple.{u} P G) k (layer-zero.{u} P G h) e
+  \where {
+    \lemma layer-zero.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) {p q : Int} (h : (p < 0) || (q < 0))
+      : serre-lacunary.VanE P G (sIdx p q) \elim p, q
+      | pos p, neg (suc k) => serre-lacunary.high.{u} P G (pos p + neg (suc k)) (pos<=pos (suc<=suc zero<=_))
+      | neg (suc j), neg (suc k) => serre-lacunary.high.{u} P G (neg (suc j) + neg (suc k)) (pos<=pos (suc<=suc zero<=_))
+      | neg (suc k), pos Q => serre-lacunary.iso-zero (SerreSpectrum.E1.{u} P G Q (neg (suc k) + pos Q))
+                                (em-neg {B} (\lam b => CoHom Q (P b) G) {neg (suc k) + pos Q + neg Q} {k}
+                                        (+-assoc {IntRing} {neg (suc k)} {pos Q} {neg Q} *> pmap (neg (suc k) +) (negative-right {IntRing} {pos Q}) *> zro-right))
+      | pos p, pos Q => \case h \with {
+        | byLeft l => absurd (linarith : Empty)
+        | byRight l => absurd (linarith : Empty)
+      }
+
+    \lemma em-neg.{u} {B : \Type u} (L : B -> AbGroup.{u}) {x : Int} {k : Nat} (e : x = neg (suc k)) (c : SpCoHom.{u} (EMSpectrum.{u} L) x)
+      : c = AddPointed.zro {SpCoHom.{u} (EMSpectrum.{u} L) x} \elim x, e
+      | _, idp => isContr=>isProp (EMSpectrum.negative-contr L k) _ _
+  }
+
+-- | $d_{k+2}$ vanishes on $(p,q)$ when its target row $q-k-1$ is negative.
+\lemma out-auto.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (k : Nat) {p q : Int} {y : Bi IntRing} (ey : sIdx p q = y) (h : q <= pos k)
+  : Out.{u} (SerreSpectrum.couple.{u} P G) k y
+  => transport (Out.{u} (SerreSpectrum.couple.{u} P G) k) ey
+       (out-zero.{u} {SerreSpectrum.couple.{u} P G} k {sIdx p q} {sIdx (p + pos k + 2) (q - pos k - 1)}
+                     (d-index k {p} {q} {p + pos k + 2} {q - pos k - 1} idp equation.cRing)
+                     (support.{u} P G k {p + pos k + 2} {q - pos k - 1} (byRight (linarith : q - pos k - 1 < 0))))
+
+-- | $d_{k+2}$ into $(p,q)$ vanishes when its source column $p-k-2$ is negative.
+\lemma in-auto.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (k : Nat) {p q : Int} {y : Bi IntRing} (ey : sIdx p q = y) (h : p <= pos k + 1)
+  : In.{u} (SerreSpectrum.couple.{u} P G) k y
+  => transport (In.{u} (SerreSpectrum.couple.{u} P G) k) ey
+       (in-zero.{u} {SerreSpectrum.couple.{u} P G} k {sIdx p q} {sIdx (p - pos k - 2) (q + pos k + 1)}
+                    (src-index k {p} {q} {p - pos k - 2} {q + pos k + 1} equation.cRing idp)
+                    (support.{u} P G k {p - pos k - 2} {q + pos k + 1} (byLeft (linarith : p - pos k - 2 < 0))))
+
+-- | The tower stage below $(a,m)$ at depth $r$ vanishes once $a + r \ge 0$.
+\lemma serre-top.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (m : Nat) (a : Int) (r : Nat) (h1 : 0 <= a + pos r)
+                     (t : Couple.D {SerreSpectrum.couple.{u} P G} ((-) {Bi IntRing} ((+) {Bi IntRing} (a, pos m) (1, 1)) ((*n) {Bi IntRing} r (neg 1, 0))))
+  : t = AddPointed.zro {Couple.D {SerreSpectrum.couple.{u} P G} ((-) {Bi IntRing} ((+) {Bi IntRing} (a, pos m) (1, 1)) ((*n) {Bi IntRing} r (neg 1, 0)))}
+  => towerCouple.top-zero.{u} (SerreSpectrum.{u} P G) ((-) {Bi IntRing} ((+) {Bi IntRing} (a, pos m) (1, 1)) ((*n) {Bi IntRing} r (neg 1, 0)))
+       (\lam b => transport2 (\lam (k : Int) (j : Nat) => (SerreSpectrum.{u} P G).level k b ofHLevel_-1+ j) (inv (SerreSpectrum.late-2 m a r)) idp
+                    (HLevel_-1_<= _ _ (transport (\lam z => suc (suc m) <= toNat z) (inv (pmap2 (+) (SerreSpectrum.late-2 m a r) (SerreSpectrum.late-1 m a r)))
+                                                 (toNat.monotone (linarith : pos (suc (suc m)) <= pos (suc m) + (a + 1 + pos r))))
+                                  (EMSpectrum.serre-level.{u} P G (suc m) b))) t
+
+-- | The tower is stable below $(a,m)$ at depth $r$ once $m + a \le r$.
+\lemma serre-stable.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (m : Nat) (a : Int) (r : Nat) (h2 : pos m + a <= pos r)
+  : LeftStable.{u} (SerreSpectrum.couple.{u} P G)
+      ((+) {Couple.G {SerreSpectrum.couple.{u} P G}} ((-) {Couple.G {SerreSpectrum.couple.{u} P G}} (a, pos m) (Couple.dj {SerreSpectrum.couple.{u} P G}))
+                                                    ((*n) {Couple.G {SerreSpectrum.couple.{u} P G}} r (Couple.di {SerreSpectrum.couple.{u} P G})))
+  => transport (LeftStable.{u} (SerreSpectrum.couple.{u} P G))
+               (SerreSpectrum.late-3 m a r : (a + neg r, pos m) = {Bi IntRing}
+                 (+) {Couple.G {SerreSpectrum.couple.{u} P G}} ((-) {Couple.G {SerreSpectrum.couple.{u} P G}} (a, pos m) (Couple.dj {SerreSpectrum.couple.{u} P G}))
+                                                              ((*n) {Couple.G {SerreSpectrum.couple.{u} P G}} r (Couple.di {SerreSpectrum.couple.{u} P G})))
+               (towerCouple.stable.{u} (SerreSpectrum.{u} P G) (linarith : pos m + (a + neg r) <= 0))
+
+-- | $E_{K+2}^{p,q} \cong E_\infty^{p,q}$ for $K \ge p, q$, keeping representatives (`eval`).
+\func serreInf.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (p q K : Nat) (hq : q <= K) (hp : p <= K)
+  => late.{u} (SerreSpectrum.couple.{u} P G) K (neg q, pos (p Nat.+ q))
+       (serre-top.{u} P G (p Nat.+ q) (neg q) K (q-le hq)) (serre-stable.{u} P G (p Nat.+ q) (neg q) K (p-le p q hp))
+  \where {
+    \lemma q-le {q K : Nat} (hq : q <= K) : 0 <= neg q + pos K
+      => transport (`<= neg q + pos K) (negative-left {IntRing} {pos q}) (<=_+ (<=-refl {_} {neg q}) (pos<=pos hq))
+
+    \lemma p-le (p q : Nat) {K : Nat} (hp : p <= K) : pos (p Nat.+ q) + neg q <= pos K
+      => transportInv (`<= pos K) (SerreSpectrum.E2-deg p q) (pos<=pos hp)
+
+    \lemma eval.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (p q K : Nat) (hq : q <= K) (hp : p <= K)
+                    (x : IModule (cumulative.Z.{u} (SerreSpectrum.couple.{u} P G) K (neg q, pos (p Nat.+ q))))
+                    (c : Zinf.{u} (SerreSpectrum.couple.{u} P G) (neg q, pos (p Nat.+ q)) x.1)
+      : ModuleIso.f {serreInf.{u} P G p q K hq hp} (in~ x) = in~ (x.1, c)
+      => pmap in~ (ext idp)
+  }
+
+-- | $Z_\infty^{p,q} = E_2^{p,q}$ iff $d_r$ vanishes on $E_r^{p,q}$ for $2 \le r \le q+1$, reference II.2.2(5).
+\lemma cycles-detect.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (p q : Nat)
+  : ZFull.{u} (SerreSpectrum.couple.{u} P G) (neg q, pos (p Nat.+ q))
+    <-> (\Pi (n : Nat) -> n < q -> Out.{u} (SerreSpectrum.couple.{u} P G) n (neg q, pos (p Nat.+ q)))
+  => (\lam h n _ => out-of-inf.{u} (SerreSpectrum.couple.{u} P G) h n, back.{u} P G p q)
+  \where
+    \lemma back.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (p q : Nat)
+                    (h : \Pi (n : Nat) -> n < q -> Out.{u} (SerreSpectrum.couple.{u} P G) n (neg q, pos (p Nat.+ q)))
+      : ZFull.{u} (SerreSpectrum.couple.{u} P G) (neg q, pos (p Nat.+ q))
+      => \lam x => (Z-inf-iff.{u} (SerreSpectrum.couple.{u} P G) q {(neg q, pos (p Nat.+ q))} (serre-top.{u} P G (p Nat.+ q) (neg q) q (serreInf.q-le <=-refl)) {x}).1
+                     (cycles-full.{u} (SerreSpectrum.couple.{u} P G) q {(neg q, pos (p Nat.+ q))} h x)
+
+-- | $B_\infty^{p,q} = 0$ iff no $d_r$ hits $E_r^{p,q}$ for $2 \le r \le p$, reference II.2.2(5).
+\lemma boundaries-detect.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (p q : Nat)
+  : BVanish.{u} (SerreSpectrum.couple.{u} P G) (neg q, pos (p Nat.+ q))
+    <-> (\Pi (n : Nat) -> suc n < p -> In.{u} (SerreSpectrum.couple.{u} P G) n (neg q, pos (p Nat.+ q)))
+  => (\lam h n _ => in-of-inf.{u} (SerreSpectrum.couple.{u} P G) h n, back.{u} P G p q)
+  \where {
+    \lemma back.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (p q : Nat)
+                    (h : \Pi (n : Nat) -> suc n < p -> In.{u} (SerreSpectrum.couple.{u} P G) n (neg q, pos (p Nat.+ q)))
+      : BVanish.{u} (SerreSpectrum.couple.{u} P G) (neg q, pos (p Nat.+ q))
+      => \lam x b => boundaries-vanish.{u} (SerreSpectrum.couple.{u} P G) p {(neg q, pos (p Nat.+ q))} (all.{u} P G p q h)
+                       {(x.1, cumulative.Z-zero.{u} (SerreSpectrum.couple.{u} P G) p x.2)}
+                       ((B-inf-iff.{u} (SerreSpectrum.couple.{u} P G) p {(neg q, pos (p Nat.+ q))} (serre-stable.{u} P G (p Nat.+ q) (neg q) p (serreInf.p-le p q <=-refl)) {x}).1 b)
+
+    \lemma all.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (p q : Nat)
+                   (h : \Pi (n : Nat) -> suc n < p -> In.{u} (SerreSpectrum.couple.{u} P G) n (neg q, pos (p Nat.+ q)))
+                   (n : Nat) (n<p : n < p) : In.{u} (SerreSpectrum.couple.{u} P G) n (neg q, pos (p Nat.+ q))
+      => \case LinearOrder.dec<_<= (suc n) p \with {
+        | inl l => h n l
+        | inr l => in-auto.{u} P G n {pos p} {pos q} {(neg q, pos (p Nat.+ q))} idp (pos<=pos l)
+      }
+  }
+
+-- | Row $0$ emits nothing: every class there is a permanent cycle.
+\lemma row-cycles.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (p : Nat)
+  : ZFull.{u} (SerreSpectrum.couple.{u} P G) (neg 0, pos (p Nat.+ 0))
+  => cycles-detect.back.{u} P G p 0 (\lam n l => \case l \with {})
+
+-- | Column $0$ receives nothing: every permanent boundary there is zero.
+\lemma column-boundaries.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (q : Nat)
+  : BVanish.{u} (SerreSpectrum.couple.{u} P G) (neg q, pos (0 Nat.+ q))
+  => boundaries-detect.back.{u} P G 0 q (\lam n l => \case l \with {})
+
+-- | $E_{N+2}^{p,q} \cong H^p(B; \mathcal H^q(F;G))$ when no $d_r$ with $r < N+2$ leaves or hits $(p,q)$.
+\func serreAt.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (N p q : Nat)
+                  (hout : \Pi (n : Nat) -> n < N -> Out.{u} (SerreSpectrum.couple.{u} P G) n (neg q, pos (p Nat.+ q)))
+                  (hin : \Pi (n : Nat) -> n < N -> In.{u} (SerreSpectrum.couple.{u} P G) n (neg q, pos (p Nat.+ q)))
+  : Iso {AbGroupCat.{u}} {Couple.E {cumulative.{u} (SerreSpectrum.couple.{u} P G) N} (neg q, pos (p Nat.+ q))}
+                         {SpCoHom.{u} (EMSpectrum.{u} {B} (\lam b => CoHom q (P b) G)) (pos p)}
+  => AbGroupCat.isoOfEquiv (fwd.{u} P G N p q hout hin) (\new QEquiv {
+       | ret c => ModuleIso.finv {pageAt.{u} (SerreSpectrum.couple.{u} P G) N {(neg q, pos (p Nat.+ q))} hout hin} (Iso.hinv {SerreSpectrum.E2.{u} P G p q} c)
+       | ret_f e => pmap (ModuleIso.finv {pageAt.{u} (SerreSpectrum.couple.{u} P G) N {(neg q, pos (p Nat.+ q))} hout hin})
+                         (QEquiv.ret_f {AbGroupCat.equivOfIso (SerreSpectrum.E2.{u} P G p q)} (ModuleIso.f {pageAt.{u} (SerreSpectrum.couple.{u} P G) N {(neg q, pos (p Nat.+ q))} hout hin} e))
+                    *> ModuleIso.finv_f {pageAt.{u} (SerreSpectrum.couple.{u} P G) N {(neg q, pos (p Nat.+ q))} hout hin} e
+       | f_sec c => pmap (Iso.f {SerreSpectrum.E2.{u} P G p q})
+                         (ModuleIso.f_finv {pageAt.{u} (SerreSpectrum.couple.{u} P G) N {(neg q, pos (p Nat.+ q))} hout hin} (Iso.hinv {SerreSpectrum.E2.{u} P G p q} c))
+                    *> QEquiv.f_sec {AbGroupCat.equivOfIso (SerreSpectrum.E2.{u} P G p q)} c
+     })
+  \where {
+    \func fwd.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (N p q : Nat)
+                  (hout : \Pi (n : Nat) -> n < N -> Out.{u} (SerreSpectrum.couple.{u} P G) n (neg q, pos (p Nat.+ q)))
+                  (hin : \Pi (n : Nat) -> n < N -> In.{u} (SerreSpectrum.couple.{u} P G) n (neg q, pos (p Nat.+ q)))
+      : AddGroupHom (Couple.E {cumulative.{u} (SerreSpectrum.couple.{u} P G) N} (neg q, pos (p Nat.+ q)))
+                    (SpCoHom.{u} (EMSpectrum.{u} {B} (\lam b => CoHom q (P b) G)) (pos p)) \cowith
+      | func e => Iso.f {SerreSpectrum.E2.{u} P G p q} (ModuleIso.f {pageAt.{u} (SerreSpectrum.couple.{u} P G) N {(neg q, pos (p Nat.+ q))} hout hin} e)
+      | func-+ => pmap (Iso.f {SerreSpectrum.E2.{u} P G p q}) (ModuleIso.f {pageAt.{u} (SerreSpectrum.couple.{u} P G) N {(neg q, pos (p Nat.+ q))} hout hin}).func-+
+                  *> AddGroupHom.func-+ {Iso.f {SerreSpectrum.E2.{u} P G p q}}
+
+    \lemma eval.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (N p q : Nat)
+                    (hout : \Pi (n : Nat) -> n < N -> Out.{u} (SerreSpectrum.couple.{u} P G) n (neg q, pos (p Nat.+ q)))
+                    (hin : \Pi (n : Nat) -> n < N -> In.{u} (SerreSpectrum.couple.{u} P G) n (neg q, pos (p Nat.+ q)))
+                    (x : IModule (cumulative.Z.{u} (SerreSpectrum.couple.{u} P G) N (neg q, pos (p Nat.+ q))))
+      : Iso.f {serreAt.{u} P G N p q hout hin} (in~ x) = Iso.f {SerreSpectrum.E2.{u} P G p q} x.1
+      => idp
+
+    \lemma inv-eval.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (N p q : Nat)
+                        (hout : \Pi (n : Nat) -> n < N -> Out.{u} (SerreSpectrum.couple.{u} P G) n (neg q, pos (p Nat.+ q)))
+                        (hin : \Pi (n : Nat) -> n < N -> In.{u} (SerreSpectrum.couple.{u} P G) n (neg q, pos (p Nat.+ q)))
+                        (c : SpCoHom.{u} (EMSpectrum.{u} {B} (\lam b => CoHom q (P b) G)) (pos p))
+                        (z : cumulative.Z.{u} (SerreSpectrum.couple.{u} P G) N (neg q, pos (p Nat.+ q)) (Iso.hinv {SerreSpectrum.E2.{u} P G p q} c))
+      : Iso.hinv {serreAt.{u} P G N p q hout hin} c = in~ (Iso.hinv {SerreSpectrum.E2.{u} P G p q} c, z)
+      => pmap in~ (ext idp)
+  }
+
+-- | The public $E_2^{p,q}$ (cumulative page $0$) is $H^p(B; \mathcal H^q(F;G))$; a class goes to its single-layer representative.
+\func serreE2.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (p q : Nat)
+  => serreAt.{u} P G 0 p q (\lam n l => \case l \with {}) (\lam n l => \case l \with {})

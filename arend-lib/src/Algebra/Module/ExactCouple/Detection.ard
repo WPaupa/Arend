@@ -1,0 +1,153 @@
+\import Algebra.Group
+\import Algebra.Group.Cokernel
+\import Algebra.Group.GradedComplex (ComplexMap)
+\import Algebra.Meta
+\import Algebra.Module
+\import Algebra.Module.BilinearMap
+\import Algebra.Module.Differential (DiffModule, DiffPairing, GradedMap)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Collapse
+\import Algebra.Module.ExactCouple.Convergence
+\import Algebra.Module.ExactCouple.Cumulative
+\import Algebra.Module.ExactCouple.Product (LayerPairing, PageClosure)
+\import Algebra.Module.LinearMap
+\import Algebra.Module.ModuleIso
+\import Algebra.Module.Quotient
+\import Algebra.Module.SubLModule
+\import Algebra.Monoid
+\import Algebra.Monoid.MonoidHom (AddMonoidHom)
+\import Algebra.Pointed
+\import Algebra.Ring
+\import Arith.Nat
+\import Logic
+\import Order.StrictOrder
+\import Paths
+\import Paths.Meta
+\import Relation.Equivalence
+\open GradedMap (pre)
+\open ExactCouple (jdeg)
+\open AddMonoid (*n)
+
+\lemma B-suc.{u} (C : ExactCouple.{u}) (n : Nat) {y : C.G} {x : IModule (cumulative.Z C (suc n) y)}
+                 (b : cumulative.B C n y (x.1, cumulative.Z-dec C n x.2)) : cumulative.B C (suc n) y x
+  => \case cumulative.B-elim C n (pre y C.dj) b \with {
+    | inP (v, iv, jv) => transport (cumulative.B C (suc n) y) (ext jv)
+                                   (cumulative.B-intro C (suc n) (pre y C.dj) idp (iter.zero-up C 1 n idp idp iv))
+  }
+
+-- | A position that vanishes on a page vanishes on the next page.
+\lemma page-zero-suc.{u} (C : ExactCouple.{u}) (n : Nat) {y : C.G} (h : Vanish.{u} (Couple.E {cumulative.{u} C n} y))
+  : Vanish.{u} (Couple.E {cumulative.{u} C (suc n)} y)
+  => \lam e => \case \elim e \with {
+    | in~ x => (AbQuotient.proj-zero {_} {cumulative.B.{u} C (suc n) y}).2
+        (B-suc.{u} C n ((AbQuotient.proj-zero {_} {cumulative.B.{u} C n y}).1 (h (in~ (x.1, cumulative.Z-dec.{u} C n x.2)))))
+  }
+
+\lemma page-zero-up.{u} (C : ExactCouple.{u}) (n m : Nat) {y : C.G} (h : Vanish.{u} (Couple.E {cumulative.{u} C n} y))
+  : Vanish.{u} (Couple.E {cumulative.{u} C (m Nat.+ n)} y) \elim m
+  | 0 => h
+  | suc m => page-zero-suc.{u} C (m Nat.+ n) (page-zero-up.{u} C n m h)
+
+-- | $d_n$ vanishes on position $y$.
+\func Out.{u} (C : ExactCouple.{u}) (n : Nat) (y : C.G) : \Prop
+  => \Pi (e : Couple.E {cumulative.{u} C n} y) -> DiffModule.d {nextPage.Xc.{u} C n (cumulative-exact.{u} C n)} idp e = 0
+
+-- | $d_n$ into position $y$ vanishes.
+\func In.{u} (C : ExactCouple.{u}) (n : Nat) (y : C.G) : \Prop
+  => \Pi (e : Couple.E {cumulative.{u} C n} (y - (C.dk + jdeg C.di C.dj n)))
+       -> DiffModule.d {nextPage.Xc.{u} C n (cumulative-exact.{u} C n)} (pre y (C.dk + jdeg C.di C.dj n)) e = 0
+
+-- | A position all of whose elements vanish.
+\func Vanish.{u} {R : Ring.{u}} (M : LModule.{u} R) : \Prop
+  => \Pi (e : M) -> e = 0
+
+\lemma out-zero.{u} {C : ExactCouple.{u}} (n : Nat) {y z : C.G} (r : y + (C.dk + jdeg C.di C.dj n) = z)
+                   (h : Vanish.{u} (Couple.E {cumulative.{u} C n} z)) : Out.{u} C n y \elim z, r
+  | _, idp => \lam _ => h _
+
+\lemma in-zero.{u} {C : ExactCouple.{u}} (n : Nat) {y w : C.G} (r : y - (C.dk + jdeg C.di C.dj n) = w)
+                  (h : Vanish.{u} (Couple.E {cumulative.{u} C n} w)) : In.{u} C n y \elim w, r
+  | _, idp => \lam e => pmap (DiffModule.d {nextPage.Xc.{u} C n (cumulative-exact.{u} C n)} (pre y (C.dk + jdeg C.di C.dj n))) (h e)
+                       *> (DiffModule.d {nextPage.Xc.{u} C n (cumulative-exact.{u} C n)} (pre y (C.dk + jdeg C.di C.dj n))).func-zro
+
+-- | A cycle of the next page is a new boundary iff its class is a boundary of $d_n$.
+\lemma boundary-iff.{u} (C : ExactCouple.{u}) (n : Nat) {y : C.G} (x : IModule (cumulative.Z C (suc n) y))
+  : cumulative.B C (suc n) y x
+      <-> DiffModule.LIsBoundary {nextPage.Xc C n (cumulative-exact C n)} y
+            (in~ (x.1, cumulative.Z-dec C n x.2), (nextPage.kernel-criterion C n (cumulative-exact C n) (x.1, cumulative.Z-dec C n x.2)).2 x.2)
+  => (nextPage.boundary-up C n (cumulative-exact C n) x, nextPage.boundary-down C n (cumulative-exact C n) x)
+
+-- | At a position where $d_n$ vanishes on it and into it for $n < N$, page $N$ is the single layer.
+\func pageAt.{u} (C : ExactCouple.{u}) (N : Nat) {y : C.G}
+                 (hout : \Pi (n : Nat) -> n < N -> Out C n y) (hin : \Pi (n : Nat) -> n < N -> In C n y)
+  : ModuleIso {C.R} {Couple.E {cumulative C N} y} {C.E y} \cowith
+  | f => QuotientLModule.desc {C.R} {IModule (cumulative.Z C N y)} {C.E y} {cumulative.B C N y} (IModule.embed {cumulative.Z C N y})
+                              (\lam b => boundaries-vanish C N hin b)
+  | finv => LinearMap.compose {C.R} {C.E y} {IModule (cumulative.Z C N y)} {Couple.E {cumulative C N} y} (QuotientLModule.proj (cumulative.B C N y))
+                              (IModule.corestrict {cumulative.Z C N y} LinearMap.id (cycles-full C N hout))
+  | finv_f e => \case \elim e \with {
+    | in~ x => pmap in~ (ext idp)
+  }
+  | f_finv _ => idp
+
+-- | Page maps commute with $d_n$.
+\lemma page-d.{u} {C : ExactCouple.{u}} {C' : ExactCouple.{u} C.R C.G C.di C.dj C.dk} (F : CoupleMap.{u} C C') (n : Nat) {y z : C.G}
+                  (p : y + (C.dk + jdeg C.di C.dj n) = z) (e : Couple.E {cumulative.{u} C n} y)
+  : CoupleMap.g {cumulativeMap.{u} {C} {C'} F n} z (DiffModule.d {nextPage.Xc.{u} C n (cumulative-exact.{u} C n)} p e)
+    = DiffModule.d {nextPage.Xc.{u} C' n (cumulative-exact.{u} C' n)} p (CoupleMap.g {cumulativeMap.{u} {C} {C'} F n} y e) \elim z, p
+  | _, idp => inv (ComplexMap.commOut {CoupleMap.complexMap.{u} {cumulative.level.{u} C n (cumulative-exact.{u} C n)} {cumulative.level.{u} C' n (cumulative-exact.{u} C' n)}
+                                                                (cumulativeMap.{u} {C} {C'} F n)} y e)
+
+-- | The single-position isomorphism of `pageAt` is natural: both sides forget the cycle witness.
+\lemma pageAt-natural.{u} {C : ExactCouple.{u}} {C' : ExactCouple.{u} C.R C.G C.di C.dj C.dk} (F : CoupleMap.{u} C C') (N : Nat) {y : C.G}
+                          (hout : \Pi (n : Nat) -> n < N -> Out.{u} C n y) (hin : \Pi (n : Nat) -> n < N -> In.{u} C n y)
+                          (hout' : \Pi (n : Nat) -> n < N -> Out.{u} C' n y) (hin' : \Pi (n : Nat) -> n < N -> In.{u} C' n y)
+                          (e : Couple.E {cumulative.{u} C N} y)
+  : ModuleIso.f {pageAt.{u} C' N {y} hout' hin'} (CoupleMap.g {cumulativeMap.{u} {C} {C'} F N} y e) = F.g y (ModuleIso.f {pageAt.{u} C N {y} hout hin} e) \elim e
+  | in~ x => idp
+
+-- | Through `pageAt` a page product is the single-layer product of the representatives.
+\lemma pageAt-mul.{u} {X : ExactCouple.{u}} {Y Z : ExactCouple.{u} X.R X.G X.di X.dj X.dk} {P : LayerPairing.{u} X Y Z} {N : Nat} (c : PageClosure.{u} P N)
+                      {x y z : X.G} (p : x + y = z)
+                      (hX : \Pi (n : Nat) -> n < N -> Out.{u} X n x) (iX : \Pi (n : Nat) -> n < N -> In.{u} X n x)
+                      (hY : \Pi (n : Nat) -> n < N -> Out.{u} Y n y) (iY : \Pi (n : Nat) -> n < N -> In.{u} Y n y)
+                      (hZ : \Pi (n : Nat) -> n < N -> Out.{u} Z n z) (iZ : \Pi (n : Nat) -> n < N -> In.{u} Z n z)
+                      (a : Couple.E {cumulative.{u} X N} x) (b : Couple.E {cumulative.{u} Y N} y)
+  : ModuleIso.f {pageAt.{u} Z N {z} hZ iZ} (c.page p a b) = P.mul p (ModuleIso.f {pageAt.{u} X N {x} hX iX} a) (ModuleIso.f {pageAt.{u} Y N {y} hY iY} b) \elim a, b
+  | in~ a, in~ b => idp
+
+-- | If $d a = 0$ then $d(ab) = \pm\, a\, d b$; with `out-auto` this applies to row-$0$ classes on a Serre page.
+\lemma leibniz-closed.{u} {R : Ring.{u}} {G : AbGroup.{u}} {deg : G} {X Y Z : DiffModule.{u} G deg R} (D : DiffPairing.{u} X Y Z)
+                          {x y z x' y' z' : G} (p : x + y = z) (q : z + deg = z') (r1 : x + deg = x') (q1 : x' + y = z') (r2 : y + deg = y') (q2 : x + y' = z')
+                          (a : X.D x) (b : Y.D y) (da : X.d r1 a = 0)
+  : Z.d q (D.mul p a b) = D.sgn x *c D.mul q2 a (Y.d r2 b)
+  => D.leibniz p q r1 q1 r2 q2 a b *> pmap (`+ _) (pmap (D.mul q1 __ b) da *> BilinearMap.zro-left (D.mul q1)) *> zro-left
+
+-- | Below a vanishing stage, cycles of page $K$ are the permanent cycles.
+\lemma Z-inf-iff.{u} (C : ExactCouple.{u}) (K : Nat) {y : C.G} (hz : \Pi (t : C.D (y + C.dk - K *n C.di)) -> t = 0) {x : C.E y}
+  : cumulative.Z C K y x <-> Zinf C y x
+  => (late.Z-inf {C} {K} {y} {hz} , cumulative.Z-zero C K)
+
+-- | $Z_\infty = E_1$ at $y$.
+\func ZFull.{u} (C : ExactCouple.{u}) (y : C.G) : \Prop
+  => \Pi (x : C.E y) -> Zinf.{u} C y x
+
+-- | $B_\infty = 0$ at $y$.
+\func BVanish.{u} (C : ExactCouple.{u}) (y : C.G) : \Prop
+  => \Pi (x : IModule (Zinf.{u} C y)) -> Binf.{u} C (pre y C.dj) x -> x.1 = 0
+
+-- | Permanent cycles leave every page through a vanishing differential.
+\lemma out-of-inf.{u} (C : ExactCouple.{u}) {y : C.G} (h : ZFull.{u} C y) (n : Nat) : Out.{u} C n y
+  => outgoing-vanish.{u} C (suc n) (\lam x => cumulative.Z-zero.{u} C (suc n) (h x)) n id<suc
+
+-- | If no permanent boundary is nonzero, no differential hits the position.
+\lemma in-of-inf.{u} (C : ExactCouple.{u}) {y : C.G} (h : BVanish.{u} C y) (n : Nat)
+  : In.{u} C n y
+  => incoming-vanish.{u} C (suc n) (\lam x b => \case cumulative.B-elim.{u} C (suc n) (pre y C.dj) b \with {
+    | inP (v, iv, jv) => h (x.1, pmap (C.k idp) (inv jv) *> C.kj-zero (pre y C.dj) idp v) (inP (suc n, v, iv, jv))
+  }) n id<suc
+
+-- | Over a stable position, boundaries of page $K$ are the permanent boundaries.
+\lemma B-inf-iff.{u} (C : ExactCouple.{u}) (K : Nat) {y : C.G} (hb : LeftStable C (y - C.dj + K *n C.di)) {x : IModule (Zinf C y)}
+  : Binf C (pre y C.dj) x <-> cumulative.B C K y (x.1, cumulative.Z-zero C K x.2)
+  => (late.inf-B {C} {K} {y} {hb}, \lam b => TruncP.map (cumulative.B-elim C K (pre y C.dj) b) \lam (v, iv, jv) => (K, v, iv, jv))
