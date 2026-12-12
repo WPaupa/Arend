@@ -1,0 +1,275 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Meta
+\import Algebra.Module.Differential (GradedMap)
+\import Algebra.Module.ExactCouple (Couple)
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Monoid
+\import Category (Iso, Precat)
+\import Homotopy.Cohomology.Functor (pullback \as coPull)
+\import Homotopy.Fibration (Total)
+\import Homotopy.Spectrum.Couple (towerCouple)
+\import Homotopy.Spectrum.SerreAbutment (serreAbut)
+\import Homotopy.Spectrum.SerreEdge (rowEdge)
+\import Homotopy.Spectrum.Window (Window)
+\import Arith.Int
+\import Arith.Nat
+\import Equiv
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Trivialization (constant)
+\import Homotopy.Connectivity
+\import Homotopy.EilenbergMacLane.Definition (K, K-connected)
+\import Homotopy.EilenbergMacLane.Loop (K-loopUnit)
+\import Homotopy.EilenbergMacLane.Mapping (K-ext)
+\import Homotopy.ConnectedCover (Cover)
+\import Homotopy.Spectrum.SerreBottom (cover-inj, cover-sec, recC)
+\import Homotopy.Spectrum.SerreFibreEdge (anchor-rep, column-edge-fibre, rec-lift, step-j)
+\import Homotopy.Spectrum.SerreRecog (rec-bottom)
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping (loopExt)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Cover
+\import Homotopy.Spectrum.EilenbergMacLane
+\import Homotopy.Spectrum.Layer
+\import Homotopy.Spectrum.Section
+\import Homotopy.Spectrum.Serre (SerreSpectrum)
+\import Homotopy.Spectrum.Triangle (SpCof)
+\import Logic (prop-pi)
+\import Order.PartialOrder
+\import Paths
+\import Paths.Meta
+\import Set (in0)
+\open ->* (∘*)
+\open EMSpectrum.recognize (emCast)
+\open GradedMap (pre)
+\open AddMonoid (*n)
+\open PointedEquiv (∘~)
+
+-- | The constant sections $Y \to (P \to Y)$.
+\func constSp.{u} {B : \Type u} (P : B -> \Type u) (Y : Spectrum.{u} B) : SpMap.{u} Y (FibSpectrum.{u} P Y) \cowith
+  | map n b => (\lam x _ => x, idp)
+  | square n b => loopExt {Y.level n b} {Sec {P b} (\lam _ => Y.level (isuc n) b)} \lam _ => inv (idp_*> _)
+
+-- | $\Sigma^0 X \to X$.
+\func unshift0.{u} {B : \Type u} (X : Spectrum.{u} B) : SpMap.{u} (Spectrum.shift 0 X) X \cowith
+  | map n b => (Spectrum.cast X (zr n) b).map
+  | square n b => cast-sq.{u} X b (zr n) (isuc_+ n 0) (zr (isuc n))
+  \where {
+    \lemma zr (n : Int) : n + 0 = n => zro-right
+
+    \func cast-sq.{u} {B : \Type u} (X : Spectrum.{u} B) (b : B) {x y : Int} (q : x = y) {x' : Int} (r : isuc x = x') (s : x' = isuc y)
+      : (X.deloop y b).map ∘* (Spectrum.cast X q b).map
+        = Loop-Func (Spectrum.cast X s b).map ∘* (loopEquiv (Spectrum.cast X r b) ∘~ X.deloop x b).map \elim y, q, x', r
+      | _, idp, _, idp => loopExt {X.level x b} {X.level (isuc x) b} {(X.deloop x b).map ∘* (Spectrum.cast X idp b).map}
+                                  {Loop-Func (Spectrum.cast X idp b).map ∘* (loopEquiv (Spectrum.cast X idp b) ∘~ X.deloop x b).map}
+                                  (\lam t => inv (->*.happly (Loop-Func-id {X.level (isuc x) b}) _ *> ->*.happly (Loop-Func-id {X.level (isuc x) b}) _))
+                          *> pmap (\lam (s' : isuc x = isuc x) => Loop-Func (Spectrum.cast X s' b).map ∘* (loopEquiv (Spectrum.cast X idp b) ∘~ X.deloop x b).map)
+                                  (prop-pi {isuc x = isuc x} {idp} {s})
+  }
+
+-- | $\Sigma^0 H G$ is $0$-connective.
+\lemma em-conn.{u} {B : \Type u} (G : AbGroup.{u}) : SpCover.Conn.{u} (Spectrum.shift 0 (EMSpectrum.{u} {B} (\lam _ => G))) 0
+  => \lam n b => aux.{u} G n
+  \where
+    \lemma aux.{u} (G : AbGroup.{u}) (n : Int) : isNConnectedType (toNat (n + 0)) (EMLevel G (n + 0)) \elim n
+      | pos 0 => inhabited=>nconnected0 (Pointed.base {EMLevel G (pos 0)})
+      | pos (suc k) => K-connected {AbGroup.toCGroup G} k
+      | neg (suc k) => inhabited=>nconnected0 (Pointed.base {EMLevel G (neg (suc k))})
+
+-- | The constant map $\Sigma^0 H G \to W$ and its lift to $T_0 W$.
+\func constW.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u})
+  : SpMap.{u} (Spectrum.shift 0 (EMSpectrum.{u} {B} (\lam _ => G))) (SerreSpectrum.{u} P G)
+  => SpMap.comp.{u} {B} {Spectrum.shift 0 (EMSpectrum.{u} {B} (\lam _ => G))} {Spectrum.shift 0 (SerreSpectrum.{u} P G)} {SerreSpectrum.{u} P G}
+                    (unshift0.{u} (SerreSpectrum.{u} P G))
+                    (SpMap.shift.{u} 0 {EMSpectrum.{u} {B} (\lam _ => G)} {SerreSpectrum.{u} P G} (constSp.{u} P (EMSpectrum.{u} {B} (\lam _ => G))))
+
+\func liftW.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u})
+  : SpMap.{u} (Spectrum.shift 0 (EMSpectrum.{u} {B} (\lam _ => G))) (SpCover.{u} (SerreSpectrum.{u} P G) (neg 0))
+  => SpCover.lift.{u} {B} {SerreSpectrum.{u} P G} {neg 0} {Spectrum.shift 0 (EMSpectrum.{u} {B} (\lam _ => G))} (em-conn.{u} G) (constW.{u} P G)
+
+-- | The two maps $\Sigma^0 H G \to \mathrm{Layer}_0 W$ to compare: $j$ of the lift, and recognition after $\eta : G \to H^0(F_b;G)$.
+\func jLift.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u})
+  : SpMap.{u} (Spectrum.shift 0 (EMSpectrum.{u} {B} (\lam _ => G))) (Layer.{u} (SerreSpectrum.{u} P G) (neg 0))
+  => SpMap.comp.{u} {B} {Spectrum.shift 0 (EMSpectrum.{u} {B} (\lam _ => G))} {SpCover.{u} (SerreSpectrum.{u} P G) (neg 0)} {Layer.{u} (SerreSpectrum.{u} P G) (neg 0)}
+                    (SpCof.proj {B} {SpCover.{u} (SerreSpectrum.{u} P G) (isuc (neg 0))} {SpCover.{u} (SerreSpectrum.{u} P G) (neg 0)} (SpCover.step.{u} (SerreSpectrum.{u} P G) (neg 0)))
+                    (liftW.{u} P G)
+
+\func recEta.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u})
+  : SpMap.{u} (Spectrum.shift 0 (EMSpectrum.{u} {B} (\lam _ => G))) (Layer.{u} (SerreSpectrum.{u} P G) (neg 0))
+  => SpMap.comp.{u} {B} {Spectrum.shift 0 (EMSpectrum.{u} {B} (\lam _ => G))} {Spectrum.shift 0 (EMSpectrum.{u} (Layer.coeff.{u} (SerreSpectrum.{u} P G) (neg 0)))}
+                    {Layer.{u} (SerreSpectrum.{u} P G) (neg 0)}
+                    (Layer.recognize.{u} (SerreSpectrum.{u} P G) (neg 0))
+                    (SpMap.comp.{u} {B} {Spectrum.shift 0 (EMSpectrum.{u} {B} (\lam _ => G))} {Spectrum.shift 0 (EMSpectrum.{u} {B} (\lam b => CoHom.{u} 0 (P b) G))}
+                                    {Spectrum.shift 0 (EMSpectrum.{u} (Layer.coeff.{u} (SerreSpectrum.{u} P G) (neg 0)))}
+                                    (SpMap.shift.{u} 0 {EMSpectrum.{u} {B} (\lam b => CoHom.{u} 0 (P b) G)} {EMSpectrum.{u} (Layer.coeff.{u} (SerreSpectrum.{u} P G) (neg 0))}
+                                                     (EMSpectrum.map.{u} {B} {\lam b => CoHom.{u} 0 (P b) G} {Layer.coeff.{u} (SerreSpectrum.{u} P G) (neg 0)} (SerreSpectrum.coeff.{u} P G 0)))
+                                    (SpMap.shift.{u} 0 {EMSpectrum.{u} {B} (\lam _ => G)} {EMSpectrum.{u} {B} (\lam b => CoHom.{u} 0 (P b) G)}
+                                                     (EMSpectrum.map.{u} {B} {\lam _ => G} {\lam b => CoHom.{u} 0 (P b) G} (\lam b => constant.{u} (P b) G))))
+
+-- | $j \circ \widetilde c$ and recognition after $\eta$ agree in every degree $n \ge 0$: in degree $0$ by `rec-lift`, then by `K-ext`.
+\func jLift-rec.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) (b : B)
+  : (jLift.{u} P G).map (pos n) b = (recEta.{u} P G).map (pos n) b \elim n
+  | 0 => ->*.ext {EMLevel G (pos 0)} {(Layer.{u} (SerreSpectrum.{u} P G) (neg 0)).level (pos 0) b} {(jLift.{u} P G).map (pos 0) b} {(recEta.{u} P G).map (pos 0) b}
+                 (\lam x => pmap (Layer.j.{u} (SerreSpectrum.{u} P G) (neg 0) (pos 0) b).1
+                                 (cover-inj {pos 0 + ipred 0} (recC.cidx 0) ((SerreSpectrum.{u} P G).level (pos 0) b)
+                                            {((liftW.{u} P G).map (pos 0) b).1 x} {(cover-sec.{u} (recC.cidx 0) ((SerreSpectrum.{u} P G).level (pos 0) b) (\lam _ => x)).1}
+                                            (base-proj.{u} P G b x))
+                            *> inv (rec-lift.{u} P G 0 b (\lam _ => x) idp))
+                 (rec-bottom.layer-set.{u} (SerreSpectrum.{u} P G) 0 b idp _ _ _ _)
+  | suc q => K-ext q {(Layer.{u} (SerreSpectrum.{u} P G) (neg 0)).level (pos (suc q)) b} (SpCover.layer-level.{u} (SerreSpectrum.{u} P G) (neg 0) (pos (suc q)) (suc q) idp b)
+                   ((jLift.{u} P G).map (pos (suc q)) b) ((recEta.{u} P G).map (pos (suc q)) b)
+                   (\lam x => loop-agree {EMLevel G (pos q)} {EMLevel G (pos (suc q))} ((Spectrum.shift 0 (EMSpectrum.{u} {B} (\lam _ => G))).deloop (pos q) b)
+                                         {Loop ((Layer.{u} (SerreSpectrum.{u} P G) (neg 0)).level (pos (suc q)) b)}
+                                         (Loop-Func {EMLevel G (pos (suc q))} {(Layer.{u} (SerreSpectrum.{u} P G) (neg 0)).level (pos (suc q)) b} ((jLift.{u} P G).map (pos (suc q)) b)).1
+                                         (Loop-Func {EMLevel G (pos (suc q))} {(Layer.{u} (SerreSpectrum.{u} P G) (neg 0)).level (pos (suc q)) b} ((recEta.{u} P G).map (pos (suc q)) b)).1
+                                         (\lam t => inv (->*.happly {EMLevel G (pos q)} {Loop ((Layer.{u} (SerreSpectrum.{u} P G) (neg 0)).level (pos (suc q)) b)} ((jLift.{u} P G).square (pos q) b) t)
+                                                    *> pmap ((Layer.{u} (SerreSpectrum.{u} P G) (neg 0)).deloop (pos q) b).map.1
+                                                            (->*.happly {EMLevel G (pos q)} {(Layer.{u} (SerreSpectrum.{u} P G) (neg 0)).level (pos q) b} (jLift-rec.{u} P G q b) t)
+                                                    *> ->*.happly {EMLevel G (pos q)} {Loop ((Layer.{u} (SerreSpectrum.{u} P G) (neg 0)).level (pos (suc q)) b)} ((recEta.{u} P G).square (pos q) b) t)
+                                         ((K-loopUnit q).1 x))
+  \where {
+    -- | The lift in degree $0$ projects to the constant section.
+    \lemma base-proj.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (b : B) (x : EMLevel G (pos 0))
+      : (Cover.proj (pos 0 + ipred 0) ((SerreSpectrum.{u} P G).level (pos 0) b)).1 (((liftW.{u} P G).map (pos 0) b).1 x)
+        = (Cover.proj (pos 0 + ipred 0) ((SerreSpectrum.{u} P G).level (pos 0) b)).1 (cover-sec.{u} (recC.cidx 0) ((SerreSpectrum.{u} P G).level (pos 0) b) (\lam _ => x)).1
+      => ->*.happly {EMLevel G (pos 0)} {(SerreSpectrum.{u} P G).level (pos 0) b}
+                    (pmap (\lam (F : SpMap.{u} (Spectrum.shift 0 (EMSpectrum.{u} {B} (\lam _ => G))) (SerreSpectrum.{u} P G)) => F.map (pos 0) b)
+                          (SpCover.lift.proj.{u} {B} {SerreSpectrum.{u} P G} {neg 0} {Spectrum.shift 0 (EMSpectrum.{u} {B} (\lam _ => G))} (em-conn.{u} G) (constW.{u} P G))) x
+         *> cast-loop.{u} (SerreSpectrum.{u} P G) (unshift0.zr (pos 0)) b (\lam _ => x)
+         *> inv (cover-sec.{u} (recC.cidx 0) ((SerreSpectrum.{u} P G).level (pos 0) b) (\lam _ => x)).2
+
+    \func loop-agree {A Y : Pointed} (e : PointedEquiv A (Loop Y)) {Z : \Type} (g g' : Loop Y -> Z) (h : \Pi (t : A) -> g (e.map.1 t) = g' (e.map.1 t)) (l : Loop Y)
+      : g l = g' l
+      => inv (pmap g (QEquiv.f_sec {IsEquiv.toQEquiv e.map-isEquiv} l)) *> h (QEquiv.ret {IsEquiv.toQEquiv e.map-isEquiv} l)
+         *> pmap g' (QEquiv.f_sec {IsEquiv.toQEquiv e.map-isEquiv} l)
+  }
+
+-- | Casting a level along a loop of indices is the identity.
+\func cast-loop.{u} {B : \Type u} (X : Spectrum.{u} B) {m : Int} (q : m = m) (b : B) (t : X.level m b) : (Spectrum.cast X q b).map.1 t = t
+  => pmap (\lam (q' : m = m) => (Spectrum.cast X q' b).map.1 t) (prop-pi {m = m} {q} {idp})
+
+-- | The row edge after $\eta_* : H^n(B;G) \to H^n(B; b \mapsto H^0(F_b;G))$ is $\pi^*$; reference II.2.3(c)(i).
+\lemma row-edge-base.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) (u : CoHom.{u} n B G)
+  : rowEdge.{u} P G n (Iso.hinv {SerreSpectrum.E2.{u} P G n 0} (eta.{u} P G n u)) = coPull n {Total P} {B} {G} (\lam t => t.1) u \elim u
+  | in0 z => serreAbut.inj.{u} P G n
+      (rowEdge.eval.{u} P G n {Iso.hinv {SerreSpectrum.E2.{u} P G n 0} (eta.{u} P G n (in0 z))} {tAt.{u} P G n z (row-idx.{u} P G n)} (row-jt.{u} P G n z)
+       *> towerCouple.iter-eq.{u} (SerreSpectrum.{u} P G) n (pre-n.{u} P G n) (le-n.{u} P G n) (deg-n.{u} P G n) (tAt.{u} P G n z (row-idx.{u} P G n))
+       *> row-iter.{u} P G n z (row-idx.{u} P G n) (le-n.{u} P G n) (deg-n.{u} P G n))
+  \where {
+    \func eta.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) (u : CoHom.{u} n B G)
+      : SpCoHom.{u} (EMSpectrum.{u} {B} (\lam b => CoHom.{u} 0 (P b) G)) (pos n)
+      => SpCoHom.map.{u} {B} {EMSpectrum.{u} {B} (\lam _ => G)} {EMSpectrum.{u} {B} (\lam b => CoHom.{u} 0 (P b) G)}
+                         (EMSpectrum.map.{u} {B} {\lam _ => G} {\lam b => CoHom.{u} 0 (P b) G} (\lam b => constant.{u} (P b) G)) (pos n) (EMSpectrum.toSp.{u} {B} G n u)
+
+    \func pre-n.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat)
+      => pre {Couple.G {SerreSpectrum.couple.{u} P G}} (neg n, pos n) ((*n) {Couple.G {SerreSpectrum.couple.{u} P G}} n (Couple.di {SerreSpectrum.couple.{u} P G}))
+
+    \lemma le-n.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat)
+      => towerCouple.le-iter n {(-) {Couple.G {SerreSpectrum.couple.{u} P G}} (neg n, pos n) ((*n) {Couple.G {SerreSpectrum.couple.{u} P G}} n (Couple.di {SerreSpectrum.couple.{u} P G}))}
+                             {(neg n, pos n)} (pre-n.{u} P G n)
+
+    \lemma deg-n.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat)
+      => towerCouple.deg-iter n {(-) {Couple.G {SerreSpectrum.couple.{u} P G}} (neg n, pos n) ((*n) {Couple.G {SerreSpectrum.couple.{u} P G}} n (Couple.di {SerreSpectrum.couple.{u} P G}))}
+                              {(neg n, pos n)} (pre-n.{u} P G n)
+
+    \lemma row-idx.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat)
+      : (-) {Couple.G {SerreSpectrum.couple.{u} P G}} (neg n, pos n) ((*n) {Couple.G {SerreSpectrum.couple.{u} P G}} n (Couple.di {SerreSpectrum.couple.{u} P G})) = (neg 0, pos n)
+      => pmap ((-) {Bi IntRing} (neg n, pos n)) (Bi.ndi n) *> ext ((equation.cRing : negative (pos n) - negative (pos n) = pos 0), equation.cRing)
+
+    -- | The class of $\widetilde c \circ z$ in $D^{0,n}$.
+    \func tAt.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) (z : B -> K G n) {x : Bi IntRing} (ex : x = (neg 0, pos n))
+      : Couple.D {SerreSpectrum.couple.{u} P G} x \elim x, ex
+      | _, idp => in0 (\lam b => ((liftW.{u} P G).map (pos n) b).1 (z b))
+
+    \lemma row-jt.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) (z : B -> K G n)
+      : Couple.j {SerreSpectrum.couple.{u} P G}
+                 {(-) {Couple.G {SerreSpectrum.couple.{u} P G}} (neg n, pos n) ((*n) {Couple.G {SerreSpectrum.couple.{u} P G}} n (Couple.di {SerreSpectrum.couple.{u} P G}))}
+                 {(neg 0, pos (n Nat.+ 0))} (serreAbut.pos-eq.{u} P G n 0 n idp) (tAt.{u} P G n z (row-idx.{u} P G n))
+        = Iso.hinv {SerreSpectrum.E2.{u} P G n 0} (eta.{u} P G n (in0 z))
+      => inv (QEquiv.ret_f {AbGroupCat.equivOfIso (SerreSpectrum.E2.{u} P G n 0)}
+                           (Couple.j {SerreSpectrum.couple.{u} P G}
+                                     {(-) {Couple.G {SerreSpectrum.couple.{u} P G}} (neg n, pos n) ((*n) {Couple.G {SerreSpectrum.couple.{u} P G}} n (Couple.di {SerreSpectrum.couple.{u} P G}))}
+                                     {(neg 0, pos (n Nat.+ 0))} (serreAbut.pos-eq.{u} P G n 0 n idp) (tAt.{u} P G n z (row-idx.{u} P G n))))
+         *> pmap (Iso.hinv {SerreSpectrum.E2.{u} P G n 0})
+                 (pmap (Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (SpCoHom.{u} (EMSpectrum.{u} {B} (\lam b => CoHom.{u} 0 (P b) G))) (SerreSpectrum.E2-deg n 0))})
+                       (row-j.{u} P G n z (row-idx.{u} P G n) (serreAbut.pos-eq.{u} P G n 0 n idp))
+                  *> column-edge-fibre.cast-sec.{u} (\lam b => CoHom.{u} 0 (P b) G) (SerreSpectrum.E2-deg n 0)
+                                                    (\lam b => (EMSpectrum.levelMap.{u} (constant.{u} (P b) G) (pos n)).1 (z b)))
+
+    \lemma row-j.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) (z : B -> K G n) {x : Bi IntRing} (ex : x = (neg 0, pos n))
+                     (pe : (+) {Couple.G {SerreSpectrum.couple.{u} P G}} x (Couple.dj {SerreSpectrum.couple.{u} P G}) = (neg 0, pos (n Nat.+ 0)))
+      : Iso.f {SerreSpectrum.E1.{u} P G 0 (pos (n Nat.+ 0))} (Couple.j {SerreSpectrum.couple.{u} P G} {x} {(neg 0, pos (n Nat.+ 0))} pe (tAt.{u} P G n z ex))
+        = in0 (\lam b => (emCast (CoHom.{u} 0 (P b) G) (inv (SerreSpectrum.E2-deg n 0))).1 ((EMSpectrum.levelMap.{u} (constant.{u} (P b) G) (pos n)).1 (z b))) \elim x, ex
+      | _, idp => row-gen.{u} P G n z (towerCouple.s-j pe) (towerCouple.deg-j pe) (SerreSpectrum.E2-deg n 0)
+
+    \lemma row-gen.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) (z : B -> K G n) (s : neg 0 = neg 0) {j : Int} (e : pos n = j) (e1 : j + neg 0 = pos n)
+      : Iso.f {SerreSpectrum.E1.{u} P G 0 j} (towerCouple.jG.{u} (SerreSpectrum.{u} P G) {neg 0} {neg 0} s {pos n} {j} e (in0 (\lam b => ((liftW.{u} P G).map (pos n) b).1 (z b))))
+        = in0 (\lam b => (emCast (CoHom.{u} 0 (P b) G) (inv e1)).1 ((EMSpectrum.levelMap.{u} (constant.{u} (P b) G) (pos n)).1 (z b))) \elim j, e
+      | _, idp => pmap (\lam (s' : neg 0 = neg 0) => Iso.f {SerreSpectrum.E1.{u} P G 0 (pos n)}
+                                                           (towerCouple.jG.{u} (SerreSpectrum.{u} P G) {neg 0} {neg 0} s' {pos n} {pos n} idp (in0 (\lam b => ((liftW.{u} P G).map (pos n) b).1 (z b)))))
+                       (prop-pi {neg 0 = neg 0} {s} {idp})
+                  *> row-layer.{u} P G n z e1
+
+    \lemma row-iter.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) (z : B -> K G n) {x : Bi IntRing} (ex : x = (neg 0, pos n))
+                        (le : neg n <= x.1) (e : x.2 = pos n)
+      : towerCouple.iG.{u} (SerreSpectrum.{u} P G) le e (tAt.{u} P G n z ex) = serreAbut.{u} P G n (in0 (\lam t => z t.1)) \elim x, ex
+      | _, idp => pmap (\lam (e' : pos n = pos n) => towerCouple.iG.{u} (SerreSpectrum.{u} P G) le e' (in0 (\lam b => ((liftW.{u} P G).map (pos n) b).1 (z b))))
+                       (prop-pi {pos n = pos n} {e} {idp})
+                  *> row-anchor.{u} P G n z le
+  }
+
+-- | For connected fibres $\eta_*$ is an isomorphism, so the row edge is $\pi^*$ up to isomorphism.
+\func eta-iso.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (cf : \Pi (b : B) -> isNConnectedType 1 (P b)) (n : Nat)
+  : Iso {AbGroupCat.{u}} (SpCoHom.map.{u} {B} {EMSpectrum.{u} {B} (\lam _ => G)} {EMSpectrum.{u} {B} (\lam b => CoHom.{u} 0 (P b) G)}
+                                         (EMSpectrum.map.{u} {B} {\lam _ => G} {\lam b => CoHom.{u} 0 (P b) G} (\lam b => constant.{u} (P b) G)) (pos n))
+  => EMSpectrum.coeffIso.{u} {B} {\lam _ => G} {\lam b => CoHom.{u} 0 (P b) G} (\lam b => constant.{u} (P b) G) (\lam b => constant.iso.{u} (P b) (cf b) G) (pos n)
+
+-- | $E_1$ of $j \circ \widetilde c$ on $z$ is the section $b \mapsto \eta_b \circ z_b$.
+\lemma row-layer.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) (z : B -> K G n) (e1 : pos n + neg 0 = pos n)
+  : Iso.f {SerreSpectrum.E1.{u} P G 0 (pos n)} (Window.j.{u} (SerreSpectrum.{u} P G) (towerCouple.le1 (neg 0)) (pos n) (in0 (\lam b => ((liftW.{u} P G).map (pos n) b).1 (z b))))
+    = in0 (\lam b => (emCast (CoHom.{u} 0 (P b) G) (inv e1)).1 ((EMSpectrum.levelMap.{u} (constant.{u} (P b) G) (pos n)).1 (z b)))
+  => pmap (\lam y => Iso.hinv {coeffI0.{u} P G n} (Iso.f {shiftI0.{u} P G n} (Iso.hinv {recI0.{u} P G n} y)))
+          (step-j.{u} (SerreSpectrum.{u} P G) (neg 0) (pos n) (towerCouple.stepPath (neg 0)) (in0 (\lam b => ((liftW.{u} P G).map (pos n) b).1 (z b)))
+           *> pmap in0 (Sec.ext \lam b => ->*.happly {EMLevel G (pos n)} {(Layer.{u} (SerreSpectrum.{u} P G) (neg 0)).level (pos n) b} (jLift-rec.{u} P G n b) (z b)))
+     *> pmap (\lam y => Iso.hinv {coeffI0.{u} P G n} (Iso.f {shiftI0.{u} P G n} y))
+             (QEquiv.ret_f {AbGroupCat.equivOfIso (recI0.{u} P G n)}
+                           (Iso.hinv {shiftI0.{u} P G n} (Iso.f {coeffI0.{u} P G n} (in0 (\lam b => (EMSpectrum.levelMap.{u} (constant.{u} (P b) G) (pos n)).1 (z b))))))
+     *> pmap (Iso.hinv {coeffI0.{u} P G n}) (QEquiv.f_sec {AbGroupCat.equivOfIso (shiftI0.{u} P G n)} _)
+     *> QEquiv.ret_f {AbGroupCat.equivOfIso (coeffI0.{u} P G n)} _
+     *> pmap (\lam (e : pos n + neg 0 = pos n) => in0 (\lam b => (emCast (CoHom.{u} 0 (P b) G) (inv e)).1 ((EMSpectrum.levelMap.{u} (constant.{u} (P b) G) (pos n)).1 (z b))))
+             (prop-pi {pos n + neg 0 = pos n} {idp} {e1})
+  \where {
+    \func recI0.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat)
+      => SpCoHom.mapIso.{u} {B} {Spectrum.shift (neg 0) (EMSpectrum.{u} (Layer.coeff.{u} (SerreSpectrum.{u} P G) (neg 0)))} {Layer.{u} (SerreSpectrum.{u} P G) (neg 0)}
+                            (Layer.recognize.{u} (SerreSpectrum.{u} P G) (neg 0)) (Layer.isEquiv.{u} (SerreSpectrum.{u} P G) (neg 0)) (pos n)
+
+    \func shiftI0.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat)
+      => SpCoHom.shiftIso.{u} (neg 0) (EMSpectrum.{u} (Layer.coeff.{u} (SerreSpectrum.{u} P G) (neg 0))) (pos n)
+
+    \func coeffI0.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat)
+      => EMSpectrum.coeffIso.{u} {B} {\lam b => CoHom.{u} 0 (P b) G} {Layer.coeff.{u} (SerreSpectrum.{u} P G) (neg 0)} (SerreSpectrum.coeff.{u} P G 0) (SerreSpectrum.coeffE.{u} P G 0) (pos n + neg 0)
+  }
+
+-- | $i \circ \widetilde c$ on $z$ is the abutment of $\pi^*[z]$.
+\lemma row-anchor.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) (z : B -> K G n) (le : neg n <= neg 0)
+  : Window.i.{u} (SerreSpectrum.{u} P G) le (pos n) (in0 (\lam b => ((liftW.{u} P G).map (pos n) b).1 (z b))) = serreAbut.{u} P G n (in0 (\lam t => z t.1))
+  => pmap in0 (Sec.ext \lam b => cover-inj.{u} {pos n + ipred (neg n)} (recC.cidx n) ((SerreSpectrum.{u} P G).level (pos n) b)
+                                              {((SpCover.trans.{u} (SerreSpectrum.{u} P G) le).map (pos n) b).1 (((liftW.{u} P G).map (pos n) b).1 (z b))}
+                                              {(cover-sec.{u} (recC.cidx n) ((SerreSpectrum.{u} P G).level (pos n) b) (\lam _ => z b)).1}
+                                              (lift-proj.{u} P G n le b (z b) *> inv (cover-sec.{u} (recC.cidx n) ((SerreSpectrum.{u} P G).level (pos n) b) (\lam _ => z b)).2))
+     *> inv (anchor-rep.{u} P G n (\lam t => z t.1))
+
+-- | Projecting $\widetilde c$, moved down the tower, gives the constant map.
+\func lift-proj.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) {a : Int} (le : a <= neg 0) (b : B) (x : EMLevel G (pos n))
+  : (Cover.proj (pos n + ipred a) ((SerreSpectrum.{u} P G).level (pos n) b)).1
+      (((SpCover.trans.{u} (SerreSpectrum.{u} P G) le).map (pos n) b).1 (((liftW.{u} P G).map (pos n) b).1 x))
+    = (\lam _ => x)
+  => ->*.happly {(SpCover.{u} (SerreSpectrum.{u} P G) (neg 0)).level (pos n) b} {(SerreSpectrum.{u} P G).level (pos n) b}
+                (pmap (\lam (F : SpMap.{u} (SpCover.{u} (SerreSpectrum.{u} P G) (neg 0)) (SerreSpectrum.{u} P G)) => F.map (pos n) b)
+                      (SpCover.trans.proj.{u} (SerreSpectrum.{u} P G) le)) (((liftW.{u} P G).map (pos n) b).1 x)
+     *> ->*.happly {EMLevel G (pos n)} {(SerreSpectrum.{u} P G).level (pos n) b}
+                   (pmap (\lam (F : SpMap.{u} (Spectrum.shift 0 (EMSpectrum.{u} {B} (\lam _ => G))) (SerreSpectrum.{u} P G)) => F.map (pos n) b)
+                         (SpCover.lift.proj.{u} {B} {SerreSpectrum.{u} P G} {neg 0} {Spectrum.shift 0 (EMSpectrum.{u} {B} (\lam _ => G))} (em-conn.{u} G) (constW.{u} P G))) x
+     *> cast-loop.{u} (SerreSpectrum.{u} P G) (unshift0.zr (pos n)) b (\lam _ => x)

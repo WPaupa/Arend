@@ -1,0 +1,127 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom
+\import Algebra.Monoid
+\import Algebra.Pointed (AddPointed)
+\import Arith.Int
+\import Arith.Nat
+\import Category (Iso)
+\import Equiv
+\import Homotopy.Cohomology
+\import Homotopy.Cohomology.Coefficients (mapCoef)
+\import Homotopy.Cohomology.Reduced (forget, forgetIso)
+\import Homotopy.Connectivity
+\import Homotopy.EilenbergMacLane.Definition
+\import Homotopy.EilenbergMacLane.Functor
+\import Homotopy.EilenbergMacLane.HomotopyGroups
+\import Homotopy.EilenbergMacLane.Mapping (KMap_+)
+\import Homotopy.EilenbergMacLane.Representability
+\import Homotopy.HomotopyGroup
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping (funPath)
+\import Logic
+\import Logic.Unique
+\import Order.StrictOrder
+\import Paths
+\import Paths.Meta
+\import Set
+
+\open ->* (∘*)
+\open AddGroup (*i)
+
+-- | $H^{t+1}(X;A) = 0$ for a $(t+1)$-connected pointed $X$.
+\lemma conn-zero.{u} (X : Pointed.{u}) (A : AbGroup.{u}) {t : Nat} (c : isNConnectedType (suc (suc t)) X) (u : CoHom.{u} (suc t) X A)
+  : u = AddPointed.zro {CoHom.{u} (suc t) X A}
+  => inv (QEquiv.f_sec {AbGroupCat.equivOfIso (forgetIso.{u} t X A)} u)
+     *> pmap (forget.{u} (suc t) X A) (red-zero.{u} (nconnected-pointed-contr.{u} {suc (suc t)} {X} {K.{u} A (suc t)} c (K-level.{u} (suc t))) _)
+     *> AddGroupHom.func-zro {forget.{u} (suc t) X A}
+  \where
+    \lemma red-zero.{u} {n : Nat} {X : Pointed.{u}} {A : AbGroup.{u}} (h : Contr (X ->* K.{u} A n)) (r : RedCoHom.{u} n X A)
+      : r = AddPointed.zro {RedCoHom.{u} n X A} \elim r
+      | in0 F => pmap in0 (isContr=>isProp h F RedCocycle.zero)
+
+-- | $H^{t+1}(K(G,j);A) = 0$ for $t+1 < j$, by connectivity of $K(G,j)$; the proof reference, Theorem I.13.1.
+\lemma K-low-zero.{u} {G : CGroup.{u}} (A : AbGroup.{u}) {t j : Nat} (t<j : suc t < j) (c : CoHom.{u} (suc t) (K.{u} G j) A)
+  : c = AddPointed.zro {CoHom.{u} (suc t) (K.{u} G j) A} \elim j
+  | 0 => \case t<j \with {}
+  | suc j => conn-zero.{u} (K.{u} G (suc j)) A (nconnected-mono.{u} {suc (suc t)} {suc j} (suc_<_<= t<j) (K-connected.{u} j)) c
+
+-- | $a \mapsto [K(k \mapsto k a, j)] : A \to H^j(K(\mathbb Z,j);A)$; the fundamental class is its value at $1$.
+\func fundClass.{u} {A : AbGroup.{u}} (j : Nat) : AddGroupHom A (CoHom.{u} j (K.{u} (AbGroup.toCGroup IntRing) j) A) \cowith
+  | func a => in0 (\lam x => (Km.{u} j a).1 x)
+  | func-+ {a} {b} => pmap in0 (funPath \lam x => ->*.happly (KMap_+.{u} {AbGroup.toCGroup IntRing} {AbGroup.toCGroup A} j (AddGroupHom.toGroupHom (intHom (a + b)))
+                                                                     (AddGroupHom.toGroupHom (intHom a)) (AddGroupHom.toGroupHom (intHom b)) (\lam k => AbGroup.*i-ldistr)) x)
+  \where {
+    \func intHom {A : AbGroup} (a : A) : AddGroupHom IntRing A \cowith
+      | func k => k *i a
+      | func-+ => AddGroup.*i-rdistr
+
+    \func Km.{u} {A : AbGroup.{u}} (j : Nat) (a : A) : K.{u} (AbGroup.toCGroup IntRing) j ->* K.{u} A j
+      => KMap.{u} {AbGroup.toCGroup IntRing} {AbGroup.toCGroup A} j (AddGroupHom.toGroupHom (intHom a))
+
+    \lemma one {A : AbGroup} (a : A) : intHom a (pos 1) = a
+      => zro-left
+
+    -- | Natural in the coefficients.
+    \lemma natural.{u} {A A' : AbGroup.{u}} (j : Nat) (h : AddGroupHom A A') (a : A)
+      : mapCoef j (K.{u} (AbGroup.toCGroup IntRing) j) h (fundClass.{u} j a) = fundClass.{u} j (h a)
+      => pmap in0 (funPath \lam x => inv (->*.happly (KMap.comp.{u} {AbGroup.toCGroup IntRing} {AbGroup.toCGroup A} {AbGroup.toCGroup A'} j
+                                                                   (AddGroupHom.toGroupHom h) (AddGroupHom.toGroupHom (intHom a))) x)
+                                     *> pmap (\lam (g : GroupHom (AbGroup.toCGroup IntRing) (AbGroup.toCGroup A')) => (KMap.{u} j g).1 x)
+                                             (exts \lam k => AddGroupHom.func-*i {h} {k} {a}))
+  }
+
+-- | $A \cong H^{n+1}(K(\mathbb Z,n+1);A)$ by `fundClass`, from representability, the proof reference, Theorem I.2.3.
+\func fundIso.{u} (A : AbGroup.{u}) (n : Nat) : Iso {AbGroupCat.{u}} (fundClass.{u} {A} (suc n))
+  => AbGroupCat.isoOfEquiv (fundClass.{u} {A} (suc n)) (\new QEquiv {
+       | ret c => coord.{u} A n (Iso.hinv {forgetIso.{u} n (K.{u} (AbGroup.toCGroup IntRing) (suc n)) A} c)
+       | ret_f a => pmap (coord.{u} A n) (QEquiv.ret_f {AbGroupCat.equivOfIso (forgetIso.{u} n (K.{u} (AbGroup.toCGroup IntRing) (suc n)) A)}
+                                                       (in0 (fundClass.Km.{u} (suc n) a)))
+                    *> ev-fund.{u} A n a
+       | f_sec c => fund-coord.{u} A n (Iso.hinv {forgetIso.{u} n (K.{u} (AbGroup.toCGroup IntRing) (suc n)) A} c)
+                    *> QEquiv.f_sec {AbGroupCat.equivOfIso (forgetIso.{u} n (K.{u} (AbGroup.toCGroup IntRing) (suc n)) A)} c
+     })
+  \where {
+    \func piK.{u} (A : AbGroup.{u}) (n : Nat) => IsEquiv.toQEquiv (PiGroup_K.hom-isEquiv.{u} {AbGroup.toCGroup A} n)
+
+    \func ev.{u} (A : AbGroup.{u}) (n : Nat) (F : K.{u} (AbGroup.toCGroup IntRing) (suc n) ->* K.{u} A (suc n)) : A
+      => QEquiv.ret {piK.{u} A n} (K-classifier.{u} {AbGroup.toCGroup IntRing} n {K.{u} A (suc n)} F (pos 1))
+
+    \func coord.{u} (A : AbGroup.{u}) (n : Nat) (r : RedCoHom.{u} (suc n) (K.{u} (AbGroup.toCGroup IntRing) (suc n)) A) : A \elim r
+      | in0 F => ev.{u} A n F
+
+    \lemma classify.{u} (A : AbGroup.{u}) (n : Nat) (b : A)
+      : K-classifier.{u} {AbGroup.toCGroup IntRing} n {K.{u} A (suc n)} (fundClass.Km.{u} (suc n) b) (pos 1) = PiGroup_K.hom.{u} {AbGroup.toCGroup A} n b
+      => pmap (\lam (h : GroupHom (AbGroup.toCGroup IntRing) (PiGroup.{u} n (K.{u} (AbGroup.toCGroup A) (suc n)))) => h (pos 1))
+              (PiGroup_K-natural.{u} {AbGroup.toCGroup IntRing} {AbGroup.toCGroup A} n (AddGroupHom.toGroupHom (fundClass.intHom b)))
+         *> pmap (PiGroup_K.hom.{u} {AbGroup.toCGroup A} n) (fundClass.one b)
+
+    \lemma ev-fund.{u} (A : AbGroup.{u}) (n : Nat) (a : A) : ev.{u} A n (fundClass.Km.{u} (suc n) a) = a
+      => pmap (QEquiv.ret {piK.{u} A n}) (classify.{u} A n a) *> QEquiv.ret_f {piK.{u} A n} a
+
+    \func rep.{u} (A : AbGroup.{u}) (n : Nat) (F : K.{u} (AbGroup.toCGroup IntRing) (suc n) ->* K.{u} A (suc n))
+      : F = fundClass.Km.{u} (suc n) (ev.{u} A n F)
+      => K-classifier.inj.{u} {AbGroup.toCGroup IntRing} n {K.{u} A (suc n)} (K-level.{u} (suc n)) {F} {fundClass.Km.{u} (suc n) (ev.{u} A n F)}
+           (int-ext {_} {K-classifier.{u} {AbGroup.toCGroup IntRing} n {K.{u} A (suc n)} F}
+                    {K-classifier.{u} {AbGroup.toCGroup IntRing} n {K.{u} A (suc n)} (fundClass.Km.{u} (suc n) (ev.{u} A n F))}
+                    (inv (QEquiv.f_sec {piK.{u} A n} (K-classifier.{u} {AbGroup.toCGroup IntRing} n {K.{u} A (suc n)} F (pos 1)))
+                     *> inv (classify.{u} A n (ev.{u} A n F))))
+
+    \lemma fund-coord.{u} (A : AbGroup.{u}) (n : Nat) (r : RedCoHom.{u} (suc n) (K.{u} (AbGroup.toCGroup IntRing) (suc n)) A)
+      : fundClass.{u} (suc n) (coord.{u} A n r) = forget.{u} (suc n) (K.{u} (AbGroup.toCGroup IntRing) (suc n)) A r \elim r
+      | in0 F => pmap (\lam (G : K.{u} (AbGroup.toCGroup IntRing) (suc n) ->* K.{u} A (suc n)) => forget.{u} (suc n) (K.{u} (AbGroup.toCGroup IntRing) (suc n)) A (in0 G))
+                      (inv (rep.{u} A n F))
+
+    -- | A homomorphism out of $\mathbb Z$ is determined by its value at $1$.
+    \lemma int-ext {H : Group} {g g' : GroupHom (AbGroup.toCGroup IntRing) H} (e : g (pos 1) = g' (pos 1)) : g = g'
+      => exts (at e)
+      \where {
+        \lemma pos-at {H : Group} {g g' : GroupHom (AbGroup.toCGroup IntRing) H} (e : g (pos 1) = g' (pos 1)) (n : Nat) : g (pos n) = g' (pos n) \elim n
+          | 0 => g.func-ide *> inv g'.func-ide
+          | suc n => g.func-* {pos n} {pos 1} *> pmap2 (Group.* {H}) (pos-at e n) e *> inv (g'.func-* {pos n} {pos 1})
+
+        \lemma at {H : Group} {g g' : GroupHom (AbGroup.toCGroup IntRing) H} (e : g (pos 1) = g' (pos 1)) (k : Int) : g k = g' k \elim k
+          | pos n => pos-at e n
+          | neg (suc n) => g.func-inverse {pos (suc n)} *> pmap (Group.inverse {H}) (pos-at e (suc n)) *> inv (g'.func-inverse {pos (suc n)})
+      }
+  }

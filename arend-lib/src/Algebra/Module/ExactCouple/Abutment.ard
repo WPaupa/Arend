@@ -10,6 +10,7 @@
 \import Algebra.Module.ExactCouple.Collapse
 \import Algebra.Module.ExactCouple.Convergence
 \import Algebra.Module.ExactCouple.Cumulative
+\import Algebra.Module.ExactCouple.Detection (ZFull)
 \import Algebra.Module.Filtration
 \import Algebra.Module.LinearMap
 \import Algebra.Module.ModuleIso
@@ -138,6 +139,25 @@
                          (h : \Pi (u : M) -> u = 0) (k : Nat) (v : Einf.{u} C (idp {C.G} {x0 - k *n C.di + C.dj})) : v = 0
   => stable-zero.{u} C x0 k (\lam t => inv (e.f_ret t) *> pmap A (h _) *> A.func-zro) v
 
+-- | $E_\infty = 0$ at a stable position forces $F^k/F^{k+1} = 0$ ...
+\lemma pull-gr-zero.{u} (C : ExactCouple.{u}) (x0 : C.G) {M : AbGroup.{u}} (A : AddGroupHom M (C.D x0)) (k : Nat) (s : LeftStable.{u} C x0)
+                        {y : C.G} (e : x0 - k *n C.di + C.dj = y) (h : InfVanish.{u} C y) (g : Filtration.gr {pullFilt.{u} C x0 A} k)
+  : g = AddPointed.zro {Filtration.gr {pullFilt.{u} C x0 A} k}
+  => pullGr.inj.{u} C x0 A k s (stage-vanish.{u} C x0 k e h (pullGr.{u} C x0 A k g) *> inv (pullGr.{u} C x0 A k).func-zro)
+
+-- | ... and conversely for $A$ bijective.
+\lemma pull-inf-gr.{u} (C : ExactCouple.{u}) (x0 : C.G) {M : AbGroup.{u}} (A : AddGroupHom M (C.D x0)) (k : Nat) (e : QEquiv A)
+                       (z : \Pi (g : Filtration.gr {pullFilt.{u} C x0 A} k) -> g = AddPointed.zro {Filtration.gr {pullFilt.{u} C x0 A} k}) (v : Einf.{u} C (idp {C.G} {x0 - k *n C.di + C.dj})) : v = 0
+  => \case pullGr.surj.{u} C x0 A k e v \with {
+    | inP (g, gv) => inv gv *> pmap (pullGr.{u} C x0 A k) (z g) *> (pullGr.{u} C x0 A k).func-zro
+  }
+
+-- | $E_1 = 0$ forces $E_\infty = 0$.
+\lemma inf-vanish-E.{u} {C : ExactCouple.{u}} {y : C.G} (h : \Pi (x : C.E y) -> x = 0) : InfVanish.{u} C y
+  => \lam v => \case \elim v \with {
+    | in~ x => (AbQuotient.proj-zero {_} {Binf.{u} C (pre y C.dj)}).2 (inP (0, 0, (iter.{u} C 0 idp).func-zro, (C.j (pre y C.dj)).func-zro *> inv (h x.1)))
+  }
+
 -- | If every $E_\infty$ of total degree $x_0$ below $N$ vanishes, so does $M$.
 \lemma pull-zero.{u} (C : ExactCouple.{u}) (x0 : C.G) {M : AbGroup.{u}} (A : AddGroupHom M (C.D x0)) (inj : IsInj A) (N : Nat)
                      (s : LeftStable.{u} C x0) (top : \Pi (t : C.D (x0 - N *n C.di)) -> t = 0)
@@ -191,4 +211,35 @@
                   (j : Nat) (j<N : j < N) (jk : j /= k) (q : Filtration.gr {filtration.{u} C x0} j)
       : q = AddPointed.zro {Filtration.gr {filtration.{u} C x0} j}
       => convergence.inj {C} {x0} {j} s (z j j<N jk _ *> inv (convergence.{u} C x0 j).func-zro)
+  }
+
+-- | $B_\infty$ depends only on the position $y$.
+\lemma binf-move.{u} (C : ExactCouple.{u}) {w w' y : C.G} (q : w + C.dj = y) (q' : w' + C.dj = y) {x : IModule (Zinf.{u} C y)}
+                     (b : Binf.{u} C q x) : Binf.{u} C q' x
+  => aux.{u} C (GradedMap.source q *> inv (GradedMap.source q')) q q' b
+  \where
+    \lemma aux.{u} (C : ExactCouple.{u}) {w w' y : C.G} (s : w = w') (q : w + C.dj = y) (q' : w' + C.dj = y) {x : IModule (Zinf.{u} C y)}
+                   (b : Binf.{u} C q x) : Binf.{u} C q' x \elim w', s
+      | _, idp => transport (\lam (r : w + C.dj = y) => Binf.{u} C r x) (prop-pi {_} {q} {q'}) b
+
+-- | The row edge $E_1(y) \to D(x_0)$ at $y = x_0 - k\,d_i + d_j$, where every class is a permanent cycle.
+\func rowAt.{u} (C : ExactCouple.{u}) (x0 : C.G) (k : Nat) {y : C.G} (s : x0 - k *n C.di + C.dj = y) (hk : ZFull.{u} C y)
+                (top : \Pi (t : C.D (x0 - suc k *n C.di)) -> t = 0) : LinearMap (C.E y) (C.D x0) \elim y, s
+  | _, idp => row-edge.{u} C x0 k (\lam e => hk e) top
+  \where {
+    \lemma eval.{u} (C : ExactCouple.{u}) (x0 : C.G) (k : Nat) {y : C.G} (s : x0 - k *n C.di + C.dj = y) (hk : ZFull.{u} C y)
+                    (top : \Pi (t : C.D (x0 - suc k *n C.di)) -> t = 0) {e : C.E y} {t : C.D (x0 - k *n C.di)} (jt : C.j s t = e)
+      : rowAt.{u} C x0 k s hk top e = iter.{u} C k (pre x0 (k *n C.di)) t \elim y, s
+      | _, idp => row-edge.eval.{u} {C} {x0} {k} {\lam e => hk e} {top} jt
+
+    \lemma kernel.{u} (C : ExactCouple.{u}) (x0 : C.G) (k : Nat) {y : C.G} (s : x0 - k *n C.di + C.dj = y) (hk : ZFull.{u} C y)
+                      (top : \Pi (t : C.D (x0 - suc k *n C.di)) -> t = 0) (st : LeftStable.{u} C x0) (e : C.E y)
+      : rowAt.{u} C x0 k s hk top e = 0 <-> Binf.{u} C (pre y C.dj) (e, hk e) \elim y, s
+      | _, idp => <->trans (row-edge.kernel.{u} {C} {x0} {k} {\lam e => hk e} {top} st e)
+                           (binf-move.{u} C idp (pre _ C.dj) {e, hk e}, binf-move.{u} C (pre _ C.dj) idp {e, hk e})
+
+    \lemma image.{u} (C : ExactCouple.{u}) (x0 : C.G) (k : Nat) {y : C.G} (s : x0 - k *n C.di + C.dj = y) (hk : ZFull.{u} C y)
+                     (top : \Pi (t : C.D (x0 - suc k *n C.di)) -> t = 0) (t : C.D x0)
+      : (∃ (e : C.E y) (rowAt.{u} C x0 k s hk top e = t)) <-> Filtration.F {filtration.{u} C x0} k t \elim y, s
+      | _, idp => row-edge.image.{u} {C} {x0} {k} {\lam e => hk e} {top} t
   }

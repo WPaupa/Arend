@@ -1,0 +1,114 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Arith.Int
+\import Arith.Nat
+\import Category (Iso, Precat)
+\import Homotopy.Pointed
+\import Homotopy.Spectrum.Window (Window)
+\import Algebra.Monoid
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Equiv (QEquiv)
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.EilenbergMacLane.Definition (K)
+\import Equiv.Sigma (totalFib)
+\import Homotopy.Cohomology.Functor (pullback \as coPull)
+\import Homotopy.Fibration (Fib, Total)
+\import Homotopy.Spectrum.SerreEdge (columnEdge)
+\import Logic (prop-pi)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Cover
+\import Homotopy.Spectrum.EilenbergMacLane
+\import Homotopy.Spectrum.Layer
+\import Homotopy.Spectrum.SerreRecog (rec-bottom)
+\import Homotopy.Spectrum.Couple (towerCouple)
+\import Homotopy.Spectrum.Section
+\import Homotopy.Spectrum.Serre (SerreSpectrum)
+\import Homotopy.Spectrum.SerreAbutment (serreAbut)
+\import Homotopy.Spectrum.SerreBottom (cover-sec, recC)
+\import Paths
+\import Set (in0)
+\open EMSpectrum.recognize (emCast)
+
+-- | The column edge, read in $E_2^{0,n} \cong H^0(B; b \mapsto H^n(F_b;G))$, is the section $b \mapsto i_b^* u$; reference II.2.3(c)(ii).
+\lemma column-edge-fibre.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) (u : CoHom.{u} n (Total P) G)
+  : Iso.f {SerreSpectrum.E2.{u} P G 0 n} (columnEdge.{u} P G n u)
+    = in0 (\lam b => coPull n {P b} {Total P} {G} (\lam y => (b, y)) u) \elim u
+  | in0 c => pmap (Iso.f {SerreSpectrum.E2.{u} P G 0 n}) (pmap (columnEdge.jc.{u} P G n) (anchor-rep.{u} P G n c))
+             *> pmap (Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (SpCoHom.{u} (EMSpectrum.{u} {B} (\lam b => CoHom.{u} n (P b) G))) (SerreSpectrum.E2-deg 0 n))})
+                     (column-gen.{u} P G n c (towerCouple.s-j (columnEdge.idx.{u} P G n)) (towerCouple.deg-j (columnEdge.idx.{u} P G n)) (SerreSpectrum.E2-deg 0 n))
+             *> cast-sec.{u} (\lam b => CoHom.{u} n (P b) G) (SerreSpectrum.E2-deg 0 n) (\lam b => in0 (\lam y => c (b, y)))
+  \where {
+    \lemma column-gen.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) (c : Total P -> K G n) {j : Int} (s : neg n = neg n) (e : pos n = j) (e1 : j + neg n = pos 0)
+      : Iso.f {SerreSpectrum.E1.{u} P G n j} (towerCouple.jG.{u} (SerreSpectrum.{u} P G) s e (in0 (anchorLift.{u} P G n c)))
+        = in0 (\lam b => (emCast (CoHom.{u} n (P b) G) (inv e1)).1 (in0 (\lam y => c (b, y)))) \elim j, e
+      | _, idp => pmap (\lam s' => Iso.f {SerreSpectrum.E1.{u} P G n (pos n)} (towerCouple.jG.{u} (SerreSpectrum.{u} P G) s' idp (in0 (anchorLift.{u} P G n c))))
+                       (prop-pi {neg n = neg n} {s} {idp})
+                  *> layer-eval.{u} P G n c e1
+
+    \lemma cast-sec.{u} {B : \Type u} (L : B -> AbGroup.{u}) {x y : Int} (q : x = y) (t : \Pi (b : B) -> EMLevel (L b) y)
+      : Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (SpCoHom.{u} (EMSpectrum.{u} L)) q)} (in0 (\lam b => (emCast (L b) (inv q)).1 (t b))) = in0 t \elim y, q
+      | _, idp => idp
+  }
+
+-- | For a map $\pi : E \to B$: the column edge of the fibre family on $u$ is the section $b \mapsto u|_{\operatorname{Fib}_\pi b}$, via $(e,\gamma) \mapsto e$.
+\lemma column-edge-map.{u} {E B : \Type u} (pi : E -> B) (G : AbGroup.{u}) (n : Nat) (u : CoHom.{u} n E G)
+  : Iso.f {SerreSpectrum.E2.{u} (Fib pi) G 0 n} (columnEdge.{u} (Fib pi) G n (coPull n {Total (Fib pi)} {E} {G} (QEquiv.ret {totalFib pi}) u))
+    = in0 (\lam b => coPull n {Fib pi b} {E} {G} (\lam w => w.1) u) \elim u
+  | in0 c => column-edge-fibre.{u} (Fib pi) G n (in0 (\lam t => c t.2.1))
+
+-- | The canonical lift of the curried cocycle $c_b$ to the anchor cover.
+\func anchorLift.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) (c : Total P -> K G n) (b : B)
+  : (SpCover.{u} (SerreSpectrum.{u} P G) (neg n)).level (pos n) b
+  => (cover-sec.{u} (recC.cidx n) ((SerreSpectrum.{u} P G).level (pos n) b) (\lam y => c (b, y))).1
+
+-- | The abutment of $[c]$ is the section of the canonical lifts.
+\lemma anchor-rep.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) (c : Total P -> K G n)
+  : serreAbut.{u} P G n (in0 c) = in0 (anchorLift.{u} P G n c)
+  => pmap (Iso.hinv {towerCouple.abutment.{u} (SerreSpectrum.{u} P G) {neg n} {pos n} (SerreSpectrum.anchor-low n)})
+          (inv (pmap in0 (Sec.ext \lam b => (cover-sec.{u} (recC.cidx n) ((SerreSpectrum.{u} P G).level (pos n) b) (\lam y => c (b, y))).2)))
+     *> QEquiv.ret_f {AbGroupCat.equivOfIso (towerCouple.abutment.{u} (SerreSpectrum.{u} P G) {neg n} {pos n} (SerreSpectrum.anchor-low n))}
+                     (in0 (anchorLift.{u} P G n c))
+
+-- | Recognition sends the fibre coefficient $[f]$ to $j$ of the canonical lift of $f$.
+\lemma rec-lift.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) (b : B) (f : (SerreSpectrum.{u} P G).level (pos n) b) (e0 : pos n + neg n = pos 0)
+  : ((Layer.recognize.{u} (SerreSpectrum.{u} P G) (neg n)).map (pos n) b).1
+      ((emCast (Layer.coeff.{u} (SerreSpectrum.{u} P G) (neg n) b) (inv e0)).1 (SerreSpectrum.coeff.{u} P G n b (in0 f)))
+    = (Layer.j.{u} (SerreSpectrum.{u} P G) (neg n) (pos n) b).1 (cover-sec.{u} (recC.cidx n) ((SerreSpectrum.{u} P G).level (pos n) b) f).1
+  => rec-bottom.{u} (SerreSpectrum.{u} P G) n b (SerreSpectrum.coeff.{u} P G n b (in0 f)) (cover-sec.{u} (recC.cidx n) ((SerreSpectrum.{u} P G).level (pos n) b) f).1 e0
+       (inv (pmap in0 (Spectrum.Pi0.double-square {B} {SpCover.{u} (SerreSpectrum.{u} P G) (neg n)} {SerreSpectrum.{u} P G} (SpCover.proj.{u} (SerreSpectrum.{u} P G) (neg n)) (pos n) b
+                                                  (cover-sec.{u} (recC.cidx n) ((SerreSpectrum.{u} P G).level (pos n) b) f).1))
+        *> pmap (\lam z => in0 ((Spectrum.double (SerreSpectrum.{u} P G) (pos n) b).map.1 z)) (cover-sec.{u} (recC.cidx n) ((SerreSpectrum.{u} P G).level (pos n) b) f).2)
+
+-- | $E_1$ of $j$ of the anchor section is the section $b \mapsto [c_b]$.
+\lemma layer-eval.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) (c : Total P -> K G n) (e0 : pos n + neg n = pos 0)
+  : Iso.f {SerreSpectrum.E1.{u} P G n (pos n)} (Window.j.{u} (SerreSpectrum.{u} P G) (towerCouple.le1 (neg n)) (pos n) (in0 (anchorLift.{u} P G n c)))
+    = in0 (\lam b => (emCast (CoHom.{u} n (P b) G) (inv e0)).1 (in0 (\lam y => c (b, y))))
+  => pmap (\lam y => Iso.hinv {coeffI.{u} P G n} (Iso.f {shiftI.{u} P G n} (Iso.hinv {recI.{u} P G n} y)))
+          (step-j.{u} (SerreSpectrum.{u} P G) (neg n) (pos n) (towerCouple.stepPath (neg n)) (in0 (anchorLift.{u} P G n c))
+           *> pmap in0 (Sec.ext \lam b => inv (rec-lift.{u} P G n b (\lam y => c (b, y)) e0)
+                                         *> pmap ((Layer.recognize.{u} (SerreSpectrum.{u} P G) (neg n)).map (pos n) b).1
+                                                 (inv (->*.happly {EMLevel (CoHom.{u} n (P b) G) (pos 0)} {EMLevel (Layer.coeff.{u} (SerreSpectrum.{u} P G) (neg n) b) (pos n + neg n)}
+                                                                  (EMSpectrum.recognize.cast-natural (SerreSpectrum.coeff.{u} P G n b) (inv e0)) (in0 (\lam y => c (b, y)))))))
+     *> pmap (\lam z => Iso.hinv {coeffI.{u} P G n} (Iso.f {shiftI.{u} P G n} z)) (QEquiv.ret_f {AbGroupCat.equivOfIso (recI.{u} P G n)}
+                                                                                                (Iso.hinv {shiftI.{u} P G n} (Iso.f {coeffI.{u} P G n} (in0 (\lam b => (emCast (CoHom.{u} n (P b) G) (inv e0)).1 (in0 (\lam y => c (b, y))))))))
+     *> pmap (Iso.hinv {coeffI.{u} P G n}) (QEquiv.f_sec {AbGroupCat.equivOfIso (shiftI.{u} P G n)} _)
+     *> QEquiv.ret_f {AbGroupCat.equivOfIso (coeffI.{u} P G n)} _
+  \where {
+    \func recI.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat)
+      => SpCoHom.mapIso.{u} {B} {Spectrum.shift (neg n) (EMSpectrum.{u} (Layer.coeff.{u} (SerreSpectrum.{u} P G) (neg n)))} {Layer.{u} (SerreSpectrum.{u} P G) (neg n)}
+                            (Layer.recognize.{u} (SerreSpectrum.{u} P G) (neg n)) (Layer.isEquiv.{u} (SerreSpectrum.{u} P G) (neg n)) (pos n)
+
+    \func shiftI.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat)
+      => SpCoHom.shiftIso.{u} (neg n) (EMSpectrum.{u} (Layer.coeff.{u} (SerreSpectrum.{u} P G) (neg n))) (pos n)
+
+    \func coeffI.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat)
+      => EMSpectrum.coeffIso.{u} {B} {\lam b => CoHom.{u} n (P b) G} {Layer.coeff.{u} (SerreSpectrum.{u} P G) (neg n)} (SerreSpectrum.coeff.{u} P G n) (SerreSpectrum.coeffE.{u} P G n) (pos n + neg n)
+  }
+
+-- | Moving $j$ along `towerCouple.stepPath`.
+\lemma step-j.{u} {B : \Type u} (X : Spectrum.{u} B) (a m : Int) {r : \Sigma (q : Int) (a <= q)} (p : ((a + 1, towerCouple.le1 a) : \Sigma (q : Int) (a <= q)) = r)
+                  (u : SpCoHom.{u} (SpCover.{u} X a) m)
+  : Iso.f {Precat.idtoiso {AbGroupCat.{u}} (pmap (\lam (r' : \Sigma (q : Int) (a <= q)) => SpCoHom.{u} (Window.{u} X r'.2) m) p)} (Window.j.{u} X (towerCouple.le1 a) m u)
+    = Window.j.{u} X r.2 m u \elim r, p
+  | _, idp => idp

@@ -1,0 +1,216 @@
+\import Algebra.Group
+\import Algebra.Group.Cokernel
+\import Algebra.Group.Filtration
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Group.SubGroup
+\import Algebra.Meta
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Abutment (InfVanish, inf-vanish-E, pull-gr-zero, pull-inf-gr, pullFilt, vanish-stage)
+\import Algebra.Module.ExactCouple.Collapse (page-zero)
+\import Algebra.Module.ExactCouple.Detection (In, Out, in-zero)
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Monoid
+\import Algebra.Pointed (AddPointed)
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Category (Iso, oIso)
+\import Equiv (QEquiv)
+\import Function (IsInj, IsSurj)
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.DegreeZero (degreeZero)
+\import Homotopy.Cohomology.Functor (pullback \as coPull)
+\import Homotopy.Cohomology.Trivialization (Trivialization, constant)
+\import Homotopy.Connectivity
+\import Homotopy.Fibration (Total)
+\import Homotopy.Spectrum.EilenbergMacLane
+\import Homotopy.Spectrum.Lacunary (serre-lacunary)
+\import Homotopy.Spectrum.Section (SpCoHom)
+\import Homotopy.Spectrum.Serre (SerreSpectrum)
+\import Homotopy.Spectrum.SerreAbutment (serreAbut, serreFilt)
+\import Homotopy.Spectrum.SerreBaseEdge (eta-iso, row-edge-base)
+\import Homotopy.Spectrum.SerreEdge (columnEdge, column-inj, column-surj, rowEdge, row-inj)
+\import Homotopy.Spectrum.SerreFibreEdge (column-edge-fibre)
+\import Homotopy.Spectrum.SerreLocal (trivE2)
+\import Logic
+\import Logic.Meta
+\import Logic.Unique (isContr=>isProp)
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Order.StrictOrder
+\import Paths
+\import Paths.Meta
+\import Relation.Equivalence
+\import Set (in0)
+\open ExactCouple (jdeg)
+
+-- | With a trivialization over a connected base, $i_{b_0}^*$ is onto iff no $d_r$, $2 \le r \le n+1$, leaves $(0,n)$; reference II.2.5.
+\lemma fibre-surj.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (b0 : B) (c : isNConnectedType 1 B) (n : Nat)
+  : (\Pi (v : CoHom.{u} n (P b0) R) -> ∃ (u : CoHom.{u} n (Total P) R) (coPull n {P b0} {Total P} {R} (\lam y => (b0, y)) u = v))
+    <-> (\Pi (k : Nat) -> k < n -> Out.{u} (SerreSpectrum.couple.{u} P R) k (neg n, pos (0 Nat.+ n)))
+  => (\lam s => (column-surj.{u} P R n).1
+                  (\lam e => TruncP.map (s (Iso.f {fibreIso.{u} T b0 c n} e))
+                                        (\lam (u, ue) => (u, QEquiv.isInj {AbGroupCat.equivOfIso (fibreIso.{u} T b0 c n)} (inv (fibre-factor.{u} T b0 c n u) *> ue)))),
+      \lam h v => TruncP.map ((column-surj.{u} P R n).2 h (Iso.hinv {fibreIso.{u} T b0 c n} v))
+                             (\lam (u, ue) => (u, fibre-factor.{u} T b0 c n u *> pmap (Iso.f {fibreIso.{u} T b0 c n}) ue
+                                                  *> QEquiv.f_sec {AbGroupCat.equivOfIso (fibreIso.{u} T b0 c n)} v)))
+
+-- | ... and injective iff $F^1 H^n(E) = 0$ (`filt-one-zero`: iff $E_\infty^{p,n-p} = 0$ for $p \ge 1$).
+\lemma fibre-inj.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (b0 : B) (c : isNConnectedType 1 B) (n : Nat)
+  : (\Pi (u : CoHom.{u} n (Total P) R) -> coPull n {P b0} {Total P} {R} (\lam y => (b0, y)) u = AddPointed.zro {CoHom.{u} n (P b0) R}
+                                         -> u = AddPointed.zro {CoHom.{u} n (Total P) R})
+    <-> (\Pi (u : CoHom.{u} n (Total P) R) -> Filtration.F {serreFilt.{u} P R n} 1 u -> u = AddPointed.zro {CoHom.{u} n (Total P) R})
+  => (\lam i => (column-inj.{u} P R n).1
+                  (\lam u z => i u (fibre-factor.{u} T b0 c n u *> pmap (Iso.f {fibreIso.{u} T b0 c n}) z *> AddGroupHom.func-zro {Iso.f {fibreIso.{u} T b0 c n}})),
+      \lam h u z => (column-inj.{u} P R n).2 h u
+                      (QEquiv.isInj {AbGroupCat.equivOfIso (fibreIso.{u} T b0 c n)}
+                                    (inv (fibre-factor.{u} T b0 c n u) *> z *> inv (AddGroupHom.func-zro {Iso.f {fibreIso.{u} T b0 c n}}))))
+
+-- | $F^1 H^n = 0$ iff $E_\infty^{p,n-p} = 0$ for $1 \le p \le n$.
+\lemma filt-one-zero.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat)
+  : (\Pi (u : CoHom.{u} n (Total P) G) -> Filtration.F {serreFilt.{u} P G n} 1 u -> u = AddPointed.zro {CoHom.{u} n (Total P) G})
+    <-> (\Pi (p q : Nat) -> suc p Nat.+ q = n -> InfVanish.{u} (SerreSpectrum.couple.{u} P G) (neg q, pos (suc p Nat.+ q)))
+  => (\lam h p q e => vanish-stage.{u} (SerreSpectrum.couple.{u} P G) (neg n, pos n) (suc p) (serreAbut.pos-eq.{u} P G (suc p) q n e)
+                        (pull-inf-gr.{u} (SerreSpectrum.couple.{u} P G) (neg n, pos n) (serreAbut.{u} P G n) (suc p) (serreAbut.equiv.{u} P G n)
+                                         (gr-zero.{u} P G n (suc p) (\lam {u} f => h u (Filtration.mono {serreFilt.{u} P G n} (suc<=suc zero<=_) f)))),
+      \lam h u f => serreFilt.top.{u} P G n (Filtration.raise {serreFilt.{u} P G n} {1} {n} {suc n} (NatSemiring.+-comm {1} {n}) (pos-van.{u} P G n h) f))
+  \where {
+    \lemma pos-van.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat)
+                       (h : \Pi (p q : Nat) -> suc p Nat.+ q = n -> InfVanish.{u} (SerreSpectrum.couple.{u} P G) (neg q, pos (suc p Nat.+ q)))
+                       (j : Nat) (l1 : 1 <= j) (jl : j < suc n) (g : Filtration.gr {serreFilt.{u} P G n} j) : g = 0 \elim j
+      | 0 => absurd (l1 NatOrder.zero<suc)
+      | suc p => gr-van.{u} P G n (suc p) jl (h p (n -' suc p) (serreAbut.sub (suc p) n jl)) g
+  }
+
+-- | With connected fibres, $\pi^*$ is injective iff no $d_r$, $2 \le r \le n$, hits $(n,0)$; reference II.2.5.
+\lemma base-inj.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (cf : \Pi (b : B) -> isNConnectedType 1 (P b)) (n : Nat)
+  : (\Pi (u : CoHom.{u} n B G) -> coPull n {Total P} {B} {G} (\lam t => t.1) u = AddPointed.zro {CoHom.{u} n (Total P) G} -> u = AddPointed.zro {CoHom.{u} n B G})
+    <-> (\Pi (k : Nat) -> suc k < n -> In.{u} (SerreSpectrum.couple.{u} P G) k (neg 0, pos (n Nat.+ 0)))
+  => (\lam i => (row-inj.{u} P G n).1
+                  (\lam e z => inv (beta-sec.{u} P G cf n e)
+                               *> pmap (\lam (u : CoHom.{u} n B G) => Iso.hinv {SerreSpectrum.E2.{u} P G n 0} (row-edge-base.eta.{u} P G n u))
+                                       (i (Iso.hinv {eta-iso.{u} P G cf n} (Iso.f {SerreSpectrum.E2.{u} P G n 0} e))
+                                          (inv (row-edge-base.{u} P G n (Iso.hinv {eta-iso.{u} P G cf n} (Iso.f {SerreSpectrum.E2.{u} P G n 0} e)))
+                                           *> pmap (rowEdge.{u} P G n) (beta-sec.{u} P G cf n e) *> z))
+                               *> beta-zro.{u} P G n),
+      \lam h u z => inv (QEquiv.ret_f {AbGroupCat.equivOfIso (eta-iso.{u} P G cf n)} u)
+                    *> pmap (Iso.hinv {eta-iso.{u} P G cf n})
+                            (inv (QEquiv.f_sec {AbGroupCat.equivOfIso (SerreSpectrum.E2.{u} P G n 0)} (row-edge-base.eta.{u} P G n u))
+                             *> pmap (Iso.f {SerreSpectrum.E2.{u} P G n 0})
+                                     ((row-inj.{u} P G n).2 h (Iso.hinv {SerreSpectrum.E2.{u} P G n 0} (row-edge-base.eta.{u} P G n u)) (row-edge-base.{u} P G n u *> z))
+                             *> AddGroupHom.func-zro {Iso.f {SerreSpectrum.E2.{u} P G n 0}})
+                    *> AddGroupHom.func-zro {Iso.hinv {eta-iso.{u} P G cf n}})
+  \where {
+    \lemma beta-sec.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (cf : \Pi (b : B) -> isNConnectedType 1 (P b)) (n : Nat)
+                        (e : Couple.E {SerreSpectrum.couple.{u} P G} (neg 0, pos (n Nat.+ 0)))
+      : Iso.hinv {SerreSpectrum.E2.{u} P G n 0} (row-edge-base.eta.{u} P G n (Iso.hinv {eta-iso.{u} P G cf n} (Iso.f {SerreSpectrum.E2.{u} P G n 0} e))) = e
+      => pmap (Iso.hinv {SerreSpectrum.E2.{u} P G n 0}) (QEquiv.f_sec {AbGroupCat.equivOfIso (eta-iso.{u} P G cf n)} (Iso.f {SerreSpectrum.E2.{u} P G n 0} e))
+         *> QEquiv.ret_f {AbGroupCat.equivOfIso (SerreSpectrum.E2.{u} P G n 0)} e
+
+    \lemma beta-zro.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat)
+      : Iso.hinv {SerreSpectrum.E2.{u} P G n 0} (row-edge-base.eta.{u} P G n (AddPointed.zro {CoHom.{u} n B G}))
+        = AddPointed.zro {Couple.E {SerreSpectrum.couple.{u} P G} (neg 0, pos (n Nat.+ 0))}
+      => pmap (\lam x => Iso.hinv {SerreSpectrum.E2.{u} P G n 0}
+                           (SpCoHom.map.{u} {B} {EMSpectrum.{u} {B} (\lam _ => G)} {EMSpectrum.{u} {B} (\lam b => CoHom.{u} 0 (P b) G)}
+                                            (EMSpectrum.map.{u} {B} {\lam _ => G} {\lam b => CoHom.{u} 0 (P b) G} (\lam b => constant.{u} (P b) G)) (pos n) x))
+              (AddGroupHom.func-zro {EMSpectrum.toSp.{u} {B} G n})
+         *> pmap (Iso.hinv {SerreSpectrum.E2.{u} P G n 0})
+                 (AddGroupHom.func-zro {SpCoHom.map.{u} {B} {EMSpectrum.{u} {B} (\lam _ => G)} {EMSpectrum.{u} {B} (\lam b => CoHom.{u} 0 (P b) G)}
+                                                        (EMSpectrum.map.{u} {B} {\lam _ => G} {\lam b => CoHom.{u} 0 (P b) G} (\lam b => constant.{u} (P b) G)) (pos n)})
+         *> AddGroupHom.func-zro {Iso.hinv {SerreSpectrum.E2.{u} P G n 0}}
+  }
+
+-- | Over a connected base with connected, acyclic distinguished fibre, $\pi^* : H^n(B;G) \cong H^n(E;G)$; reference II.2.3(c).
+\func fibre-acyclic.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) {b0 : B} (c : isNConnectedType 1 B) (cf0 : isNConnectedType 1 (P b0))
+                        (ac : \Pi (q : Nat) (x : CoHom.{u} (suc q) (P b0) G) -> x = AddPointed.zro {CoHom.{u} (suc q) (P b0) G}) (n : Nat)
+  : Iso {AbGroupCat.{u}} (coPull n {Total P} {B} {G} (\lam t => t.1))
+  => AbGroupCat.isoOfEquiv (coPull n {Total P} {B} {G} (\lam t => t.1)) (QEquiv.fromInjSurj (inj.{u} P G c cf0 ac n) (surj.{u} P G c cf0 ac n))
+  \where {
+    \lemma conn.{u} {B : \Type u} (P : B -> \Type u) {b0 : B} (c : isNConnectedType 1 B) (cf0 : isNConnectedType 1 (P b0)) (b : B) : isNConnectedType 1 (P b)
+      => \case nconnected1-path c b0 b \with {
+        | inP p => transport (\lam b' => isNConnectedType 1 (P b')) p cf0
+      }
+
+    \lemma acyc.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) {b0 : B} (c : isNConnectedType 1 B)
+                    (ac : \Pi (q : Nat) (x : CoHom.{u} (suc q) (P b0) G) -> x = AddPointed.zro {CoHom.{u} (suc q) (P b0) G}) (q : Nat)
+      : serre-lacunary.Vanish P G (suc q)
+      => \lam b => \case nconnected1-path c b0 b \with {
+        | inP p => transport (\lam b' => \Pi (x : CoHom.{u} (suc q) (P b') G) -> x = AddPointed.zro {CoHom.{u} (suc q) (P b') G}) p (ac q)
+      }
+
+    \lemma inj.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) {b0 : B} (c : isNConnectedType 1 B) (cf0 : isNConnectedType 1 (P b0))
+                   (ac : \Pi (q : Nat) (x : CoHom.{u} (suc q) (P b0) G) -> x = AddPointed.zro {CoHom.{u} (suc q) (P b0) G}) (n : Nat)
+      : IsInj (coPull n {Total P} {B} {G} (\lam t => t.1))
+      => (AddKernel-trivial-char {coPull n {Total P} {B} {G} (\lam t => t.1)}).1
+           (\lam {u} z => (base-inj.{u} P G (conn.{u} P c cf0) n).2
+                            (\lam k _ => in-zero.{u} {SerreSpectrum.couple.{u} P G} k {(neg 0, pos (n Nat.+ 0))}
+                                                 {(neg (suc k), ((-) {Bi IntRing} (neg 0, pos (n Nat.+ 0)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) k))).2)}
+                                                 (ext (pmap (\lam (t : Int) => pos 0 - (pos 1 + t)) (serre-lacunary.jdeg1 k)
+                                                       *> (equation.cRing : pos 0 - (pos 1 + pos k) = negative (pos k + pos 1)), idp))
+                                                 (page-zero.{u} (SerreSpectrum.couple.{u} P G) k (serre-lacunary.low.{u} P G (suc k) _ (acyc.{u} P G c ac k))))
+                            u z)
+
+    \lemma surj.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) {b0 : B} (c : isNConnectedType 1 B) (cf0 : isNConnectedType 1 (P b0))
+                    (ac : \Pi (q : Nat) (x : CoHom.{u} (suc q) (P b0) G) -> x = AddPointed.zro {CoHom.{u} (suc q) (P b0) G}) (n : Nat)
+      : IsSurj (coPull n {Total P} {B} {G} (\lam t => t.1))
+      => \lam u => \case (rowEdge.image.{u} P G n u).2 (top-filt.{u} P G c ac n u) \with {
+        | inP (e, eu) => inP (Iso.hinv {eta-iso.{u} P G (conn.{u} P c cf0) n} (Iso.f {SerreSpectrum.E2.{u} P G n 0} e),
+                              inv (row-edge-base.{u} P G n (Iso.hinv {eta-iso.{u} P G (conn.{u} P c cf0) n} (Iso.f {SerreSpectrum.E2.{u} P G n 0} e)))
+                              *> pmap (rowEdge.{u} P G n) (base-inj.beta-sec.{u} P G (conn.{u} P c cf0) n e) *> eu)
+      }
+
+    \lemma top-filt.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) {b0 : B} (c : isNConnectedType 1 B)
+                        (ac : \Pi (q : Nat) (x : CoHom.{u} (suc q) (P b0) G) -> x = AddPointed.zro {CoHom.{u} (suc q) (P b0) G}) (n : Nat) (u : CoHom.{u} n (Total P) G)
+      : Filtration.F {serreFilt.{u} P G n} n u
+      => Filtration.raise {serreFilt.{u} P G n} {0} {n} {n} idp
+           (\lam j _ jl g => gr-van.{u} P G n j (jl <∘ id<suc)
+                               (inf-vanish-E.{u} (serre-lacunary.low.{u} P G (n -' j) (pos (j Nat.+ (n -' j)))
+                                                                 (vpos.{u} P G c ac n j (n -' j) (serreAbut.sub j n (jl <∘ id<suc)) jl))) g)
+           (pullFilt.bottom.{u} (SerreSpectrum.couple.{u} P G) (neg n, pos n) (serreAbut.{u} P G n) u)
+
+    \lemma vpos.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) {b0 : B} (c : isNConnectedType 1 B)
+                    (ac : \Pi (q : Nat) (x : CoHom.{u} (suc q) (P b0) G) -> x = AddPointed.zro {CoHom.{u} (suc q) (P b0) G}) (n j q : Nat) (e : j Nat.+ q = n) (jl : j < n)
+      : serre-lacunary.Vanish P G q \elim q
+      | 0 => absurd (<-irreflexive (transport (`< n) e jl))
+      | suc q => acyc.{u} P G c ac q
+  }
+
+-- | The class in $F^p/F^{p+1}$ vanishes when $F^p = 0$.
+\lemma gr-zero.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n p : Nat)
+                   (h : \Pi {u : CoHom.{u} n (Total P) G} -> Filtration.F {serreFilt.{u} P G n} p u -> u = AddPointed.zro {CoHom.{u} n (Total P) G})
+                   (g : Filtration.gr {serreFilt.{u} P G n} p) : g = 0 \elim g
+  | in~ x => (AbQuotient.proj-zero {IAbGroup (Filtration.F {serreFilt.{u} P G n} p)} {Filtration.Next {serreFilt.{u} P G n} p}).2
+               (transportInv (Filtration.F {serreFilt.{u} P G n} (suc p)) (h x.2) (SubAddGroup.contains_zro {Filtration.F {serreFilt.{u} P G n} (suc p)}))
+
+-- | ... and when $E_\infty^{j,n-j} = 0$.
+\lemma gr-van.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n j : Nat) (jl : j < suc n)
+                  (iv : InfVanish.{u} (SerreSpectrum.couple.{u} P G) (neg (n -' j), pos (j Nat.+ (n -' j)))) (g : Filtration.gr {serreFilt.{u} P G n} j) : g = 0
+  => pull-gr-zero.{u} (SerreSpectrum.couple.{u} P G) (neg n, pos n) (serreAbut.{u} P G n) j (serreAbut.stab.{u} P G n)
+                      (serreAbut.pos-eq.{u} P G j (n -' j) n (serreAbut.sub j n jl)) iv g
+
+-- | Under a trivialization over a connected base, $E_2^{0,n} \cong H^n(F_{b_0})$, through which the column edge is $i_{b_0}^*$ (`fibre-factor`).
+\func fibreIso.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (b0 : B) (c : isNConnectedType 1 B) (n : Nat)
+  => oIso (oIso (trivE2.{u} T 0 n) (Iso.reverse {constant.iso.{u} B c (CoHom.{u} n F0 R)})) (Trivialization.trivIso {T} n b0)
+
+\lemma fibre-factor.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (b0 : B) (c : isNConnectedType 1 B) (n : Nat)
+                        (u : CoHom.{u} n (Total P) R)
+  : coPull n {P b0} {Total P} {R} (\lam y => (b0, y)) u = Iso.f {fibreIso.{u} T b0 c n} (columnEdge.{u} P R n u)
+  => inv (eval-gen.{u} T b0 c n (Iso.f {trivE2.{u} T 0 n} (columnEdge.{u} P R n u)) (\lam b => coPull n {P b} {Total P} {R} (\lam y => (b, y)) u)
+            (pmap (Iso.f {trivE2.tc.{u} T n (pos 0)})
+                  (QEquiv.f_sec {AbGroupCat.equivOfIso (EMSpectrum.coHomIso.{u} {B} (CoHom.{u} n F0 R) 0)}
+                                (Iso.hinv {trivE2.tc.{u} T n (pos 0)} (Iso.f {SerreSpectrum.E2.{u} P R 0 n} (columnEdge.{u} P R n u))))
+             *> QEquiv.f_sec {AbGroupCat.equivOfIso (trivE2.tc.{u} T n (pos 0))} (Iso.f {SerreSpectrum.E2.{u} P R 0 n} (columnEdge.{u} P R n u))
+             *> column-edge-fibre.{u} P R n u))
+  \where {
+    \lemma eval-gen.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (b0 : B) (c : isNConnectedType 1 B) (n : Nat)
+                        (s : CoHom.{u} 0 B (CoHom.{u} n F0 R)) (w : \Pi (b : B) -> CoHom.{u} n (P b) R)
+                        (H : Iso.f {trivE2.tc.{u} T n (pos 0)} (Iso.f {EMSpectrum.coHomIso.{u} {B} (CoHom.{u} n F0 R) 0} s) = in0 w)
+      : Trivialization.triv {T} n b0 (Iso.hinv {constant.iso.{u} B c (CoHom.{u} n F0 R)} s) = w b0 \elim s
+      | in0 f => pmap (\lam t => Trivialization.triv {T} n b0 (degreeZero.toFunctions-map (in0 f) t)) (isContr=>isProp (constant.pi0.{u} B c) _ (in0 b0))
+                 *> pmap (at0.{u} {B} {\lam b => CoHom.{u} n (P b) R} b0) H
+  }
+
+-- | Evaluation of a degree-$0$ section at $b_0$.
+\func at0.{u} {B : \Type u} {L : B -> AbGroup.{u}} (b0 : B) (t : SpCoHom.{u} (EMSpectrum.{u} L) (pos 0)) : L b0 \elim t
+  | in0 s => s b0

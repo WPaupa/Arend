@@ -1,0 +1,281 @@
+\import Algebra.Group
+\import Algebra.Group.Cokernel (AbQuotient)
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Meta
+\import Algebra.Module
+\import Algebra.Module.Differential (DiffModule)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Collapse (Lacunary, page-zero)
+\import Algebra.Module.ExactCouple.Convergence (Zinf)
+\import Algebra.Module.ExactCouple.Cumulative
+\import Algebra.Module.ExactCouple.Detection
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Module.ExactCouple.Product (PageClosure)
+\import Algebra.Module.LinearMap
+\import Algebra.Module.ModuleIso
+\import Algebra.Monoid
+\import Algebra.Pointed (AddPointed)
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Category (Iso)
+\import Equiv
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Coefficients (coefIso, mapCoef)
+\import Homotopy.Cohomology.Trivialization
+\import Homotopy.Connectivity (isNConnectedType)
+\import Homotopy.Fibration (Total)
+\import Homotopy.Spectrum.Lacunary (serre-lacunary)
+\import Homotopy.Spectrum.Serre
+\import Homotopy.Spectrum.SerreEdge
+\import Homotopy.Spectrum.SerreIndex
+\import Homotopy.Spectrum.SerreLocal (trivE2, trivVanish)
+\import Homotopy.Spectrum.SerreLocalE2 (bottom, column, trivE2-natural)
+\import Homotopy.Spectrum.SerrePage (Rows, serrePage)
+\import Set (in0)
+\import Homotopy.Spectrum.Section (SpCoHom)
+\import Homotopy.Spectrum.Window (Window)
+\import Homotopy.Cohomology.Functor (pullback \as coPull)
+\import Homotopy.Spectrum.Couple (towerCouple)
+\import Logic
+\import Logic.Meta
+\import Order.PartialOrder
+\import Order.StrictOrder
+\import Paths
+\import Paths.Meta
+\import Relation.Equivalence
+\open ExactCouple (jdeg)
+
+-- | $H^Q(F_0;R) = 0$ for $0 < Q < N+1$.
+\func FibreGap.{u} (R : CRing.{u}) (F0 : \Type u) (N : Nat) : \Prop
+  => \Pi (Q : Nat) -> 0 < Q -> Q < suc N -> \Pi (x : CoHom.{u} Q F0 R) -> x = AddPointed.zro {CoHom.{u} Q F0 R}
+
+-- | $d_{N+2}$ goes from $(0,N+1)$ to $(N+2,0)$.
+\lemma tr-index (N : Nat)
+  : (+) {Bi IntRing} (neg (suc N), pos (0 Nat.+ suc N)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))
+    = (neg 0, pos ((2 Nat.+ N) Nat.+ 0))
+  => d-index N {pos 0} {pos (suc N)} {pos (2 Nat.+ N)} {pos 0} equation.cRing equation.cRing
+
+-- | The class of $v \in H^{N+1}(F_0;R)$ in $E_{N+2}^{0,N+1}$: it survives when the fibre has no cohomology strictly between $0$ and $N+1$,
+--   the proof reference, Lemma II.2.7(1).
+\func srcClass.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (hv : FibreGap.{u} R F0 N)
+                   (v : CoHom.{u} (suc N) F0 R)
+  : Couple.E {cumulative.{u} (SerreSpectrum.couple.{u} P R) N} (neg (suc N), pos (0 Nat.+ suc N))
+  => ModuleIso.finv {srcPage.{u} T N hv} (column.{u} T v)
+  \where {
+    \func srcPage.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (hv : FibreGap.{u} R F0 N)
+      => pageAt.{u} (SerreSpectrum.couple.{u} P R) N {(neg (suc N), pos (0 Nat.+ suc N))} (src-out.{u} T N hv) (src-in.{u} P R N)
+
+    \lemma src-out.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (hv : FibreGap.{u} R F0 N)
+                       (n : Nat) (n<N : n < N) : Out.{u} (SerreSpectrum.couple.{u} P R) n (neg (suc N), pos (0 Nat.+ suc N))
+      => \let s => row-split n<N
+         \in out-row.{u} P R n {pos 0} {pos (suc N)} {s.1} {(neg (suc N), pos (0 Nat.+ suc N))} idp (pmap pos s.4)
+                         (trivVanish.{u} T s.1 (hv s.1 s.2 s.3))
+
+    \lemma src-in.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (N n : Nat) (n<N : n < N)
+      : In.{u} (SerreSpectrum.couple.{u} P R) n (neg (suc N), pos (0 Nat.+ suc N))
+      => in-auto.{u} P R n {pos 0} {pos (suc N)} {(neg (suc N), pos (0 Nat.+ suc N))} idp linarith
+
+    \lemma eval.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (hv : FibreGap.{u} R F0 N)
+                    (v : CoHom.{u} (suc N) F0 R)
+      : ModuleIso.f {srcPage.{u} T N hv} (srcClass.{u} T N hv v) = column.{u} T v
+      => ModuleIso.f_finv {srcPage.{u} T N hv} (column.{u} T v)
+  }
+
+-- | The class of $\beta \in H^p(B;R)$ in $E_{N+2}^{p,0}$: no earlier differential hits it, the proof reference, Lemma II.2.7(2).
+\func tgtClass.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (hv : FibreGap.{u} R F0 N)
+                   {p : Nat} (b : CoHom.{u} p B R)
+  : Couple.E {cumulative.{u} (SerreSpectrum.couple.{u} P R) N} (neg 0, pos (p Nat.+ 0))
+  => ModuleIso.finv {tgtPage.{u} T N hv p} (bottom.{u} T {p} b)
+  \where {
+    \func tgtPage.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (hv : FibreGap.{u} R F0 N) (p : Nat)
+      => pageAt.{u} (SerreSpectrum.couple.{u} P R) N {(neg 0, pos (p Nat.+ 0))} (tgt-out.{u} P R N p) (tgt-in.{u} T N hv p)
+
+    \lemma tgt-out.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (N p n : Nat) (n<N : n < N)
+      : Out.{u} (SerreSpectrum.couple.{u} P R) n (neg 0, pos (p Nat.+ 0))
+      => out-auto.{u} P R n {pos p} {pos 0} {(neg 0, pos (p Nat.+ 0))} idp linarith
+
+    \lemma tgt-in.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (hv : FibreGap.{u} R F0 N)
+                      (p n : Nat) (n<N : n < N) : In.{u} (SerreSpectrum.couple.{u} P R) n (neg 0, pos (p Nat.+ 0))
+      => in-row.{u} P R n {pos p} {pos 0} {suc n} {(neg 0, pos (p Nat.+ 0))} idp equation.cRing
+                    (trivVanish.{u} T (suc n) (hv (suc n) NatOrder.zero<suc (NatOrder.suc<suc n<N)))
+
+    \lemma eval.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (hv : FibreGap.{u} R F0 N)
+                    {p : Nat} (b : CoHom.{u} p B R)
+      : ModuleIso.f {tgtPage.{u} T N hv p} (tgtClass.{u} T N hv {p} b) = bottom.{u} T {p} b
+      => ModuleIso.f_finv {tgtPage.{u} T N hv p} (bottom.{u} T {p} b)
+  }
+
+-- | $d_{N+2} : E_{N+2}^{0,N+1} \to E_{N+2}^{N+2,0}$.
+\func trD.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (N : Nat)
+              (e : Couple.E {cumulative.{u} (SerreSpectrum.couple.{u} P G) N} (neg (suc N), pos (0 Nat.+ suc N)))
+  : Couple.E {cumulative.{u} (SerreSpectrum.couple.{u} P G) N} (neg 0, pos ((2 Nat.+ N) Nat.+ 0))
+  => DiffModule.d {nextPage.Xc.{u} (SerreSpectrum.couple.{u} P G) N (cumulative-exact.{u} (SerreSpectrum.couple.{u} P G) N)} (tr-index N) e
+
+-- | If $H^{N+1}(\operatorname{Total} P) = 0$, then $d_{N+2}$ is injective on $E_{N+2}^{0,N+1}$: its kernel consists of permanent cycles,
+--   which come from the abutment by the column edge.
+\lemma tr-inj.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (N : Nat)
+                  (h : \Pi (u : CoHom.{u} (suc N) (Total P) G) -> u = AddPointed.zro {CoHom.{u} (suc N) (Total P) G})
+                  (e : Couple.E {cumulative.{u} (SerreSpectrum.couple.{u} P G) N} (neg (suc N), pos (0 Nat.+ suc N)))
+                  (de : trD.{u} P G N e = AddPointed.zro {Couple.E {cumulative.{u} (SerreSpectrum.couple.{u} P G) N} (neg 0, pos ((2 Nat.+ N) Nat.+ 0))})
+  : e = AddPointed.zro {Couple.E {cumulative.{u} (SerreSpectrum.couple.{u} P G) N} (neg (suc N), pos (0 Nat.+ suc N))} \elim e
+  | in~ x => \let zx => (nextPage.kernel-criterion.{u} (SerreSpectrum.couple.{u} P G) N (cumulative-exact.{u} (SerreSpectrum.couple.{u} P G) N) x).1
+                          (cycle-move.{u} {Bi IntRing} {_} {IntRing} {nextPage.Xc.{u} (SerreSpectrum.couple.{u} P G) N (cumulative-exact.{u} (SerreSpectrum.couple.{u} P G) N)} {_} {_} (tr-index N) {in~ x} de)
+                 | zinf => (Z-inf-iff.{u} (SerreSpectrum.couple.{u} P G) (suc N) {(neg (suc N), pos (0 Nat.+ suc N))}
+                                         (serre-top.{u} P G (0 Nat.+ suc N) (neg (suc N)) (suc N) (serreInf.q-le <=-refl)) {x.1}).1 zx
+             \in (AbQuotient.proj-zero {_} {cumulative.B.{u} (SerreSpectrum.couple.{u} P G) N (neg (suc N), pos (0 Nat.+ suc N))}).2
+                   (PageClosure.B-zero (perm-zero.{u} P G N h x.1 zinf))
+  \where {
+    \lemma perm-zero.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (N : Nat)
+                         (h : \Pi (u : CoHom.{u} (suc N) (Total P) G) -> u = AddPointed.zro {CoHom.{u} (suc N) (Total P) G})
+                         (a : Couple.E {SerreSpectrum.couple.{u} P G} (neg (suc N), pos (0 Nat.+ suc N)))
+                         (z : Zinf.{u} (SerreSpectrum.couple.{u} P G) (neg (suc N), pos (0 Nat.+ suc N)) a)
+      : a = AddPointed.zro {Couple.E {SerreSpectrum.couple.{u} P G} (neg (suc N), pos (0 Nat.+ suc N))}
+      => \case (columnEdge.image.{u} P G (suc N) a).1 z \with {
+        | inP (u, ue) => inv ue *> pmap (columnEdge.{u} P G (suc N)) (h u) *> AddGroupHom.func-zro {columnEdge.{u} P G (suc N)}
+      }
+
+    \lemma cycle-move.{u} {G : AbGroup.{u}} {deg : G} {R : Ring.{u}} {X : DiffModule.{u} G deg R} {y z : G} (p : y + deg = z) {a : X.D y}
+                          (h : X.d p a = 0) : X.LIsCycle y a \elim z, p
+      | _, idp => h
+  }
+
+-- | Splitting $n < N$ into a row $Q$ with $0 < Q < N+1$ and $N+1 = Q + (n+1)$.
+\func row-split {n N : Nat} (n<N : n < N) : \Sigma (Q : Nat) (0 < Q) (Q < suc N) (suc N = Q Nat.+ suc n) \elim n, N, n<N
+  | 0, suc N, NatOrder.zero<suc => (suc N, NatOrder.zero<suc, id<suc, idp)
+  | suc n, suc N, NatOrder.suc<suc p => \let r => row-split p \in (r.1, r.2, <-transitive r.3 id<suc, pmap suc r.4)
+
+-- | $d_{k+2}$ vanishes on $(p,q)$ when the target row $Q$ of the fibre has no cohomology.
+\lemma out-row.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (k : Nat) {p q : Int} {Q : Nat} {y : Bi IntRing} (ey : sIdx p q = y)
+                   (e : q = pos Q + pos k + 1) (v : serre-lacunary.Vanish P G Q)
+  : Out.{u} (SerreSpectrum.couple.{u} P G) k y
+  => transport (Out.{u} (SerreSpectrum.couple.{u} P G) k) ey
+       (out-zero.{u} {SerreSpectrum.couple.{u} P G} k {sIdx p q} {sIdx (p + pos k + 2) (pos Q)}
+                     (d-index k {p} {q} {p + pos k + 2} {pos Q} idp e)
+                     (\lam x => page-zero.{u} (SerreSpectrum.couple.{u} P G) k (serre-lacunary.low.{u} P G Q (p + pos k + 2 + pos Q) v) x))
+
+-- | $d_{k+2}$ into $(p,q)$ vanishes when the source row $Q$ of the fibre has no cohomology.
+\lemma in-row.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (k : Nat) {p q : Int} {Q : Nat} {y : Bi IntRing} (ey : sIdx p q = y)
+                  (e : pos Q = q + pos k + 1) (v : serre-lacunary.Vanish P G Q)
+  : In.{u} (SerreSpectrum.couple.{u} P G) k y
+  => transport (In.{u} (SerreSpectrum.couple.{u} P G) k) ey
+       (in-zero.{u} {SerreSpectrum.couple.{u} P G} k {sIdx p q} {sIdx (p - pos k - 2) (pos Q)}
+                    (src-index k {p} {q} {p - pos k - 2} {pos Q} equation.cRing e)
+                    (\lam x => page-zero.{u} (SerreSpectrum.couple.{u} P G) k (serre-lacunary.low.{u} P G Q (p - pos k - 2 + pos Q) v) x))
+
+-- | The coordinate $E_{N+2}^{p,0} \to H^p(B;R)$ inverse to `tgtClass`, for a connected reference fibre.
+\func tgtCoord.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (hv : FibreGap.{u} R F0 N)
+                   (cF : isNConnectedType 1 F0) {p : Nat} (e : Couple.E {cumulative.{u} (SerreSpectrum.couple.{u} P R) N} (neg 0, pos (p Nat.+ 0)))
+  : CoHom.{u} p B R
+  => Iso.hinv {coefIso.{u} p B (constant.iso.{u} F0 cF R)} (Iso.f {trivE2.{u} T p 0} (ModuleIso.f {tgtClass.tgtPage.{u} T N hv p} e))
+  \where {
+    \lemma sec.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (hv : FibreGap.{u} R F0 N)
+                   (cF : isNConnectedType 1 F0) {p : Nat} (e : Couple.E {cumulative.{u} (SerreSpectrum.couple.{u} P R) N} (neg 0, pos (p Nat.+ 0)))
+      : tgtClass.{u} T N hv {p} (tgtCoord.{u} T N hv cF {p} e) = e
+      => pmap (\lam c => ModuleIso.finv {tgtClass.tgtPage.{u} T N hv p} (Iso.hinv {trivE2.{u} T p 0} c))
+              (QEquiv.f_sec {AbGroupCat.equivOfIso (coefIso.{u} p B (constant.iso.{u} F0 cF R))} (Iso.f {trivE2.{u} T p 0} (ModuleIso.f {tgtClass.tgtPage.{u} T N hv p} e)))
+         *> pmap (ModuleIso.finv {tgtClass.tgtPage.{u} T N hv p}) (QEquiv.ret_f {AbGroupCat.equivOfIso (trivE2.{u} T p 0)} (ModuleIso.f {tgtClass.tgtPage.{u} T N hv p} e))
+         *> ModuleIso.finv_f {tgtClass.tgtPage.{u} T N hv p} e
+
+    \lemma zro.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (hv : FibreGap.{u} R F0 N) (p : Nat)
+      : tgtClass.{u} T N hv {p} (AddPointed.zro {CoHom.{u} p B R}) = AddPointed.zro {Couple.E {cumulative.{u} (SerreSpectrum.couple.{u} P R) N} (neg 0, pos (p Nat.+ 0))}
+      => pmap (\lam c => ModuleIso.finv {tgtClass.tgtPage.{u} T N hv p} (Iso.hinv {trivE2.{u} T p 0} c)) (AddGroupHom.func-zro {mapCoef.{u} p B (constant.{u} F0 R)})
+         *> pmap (ModuleIso.finv {tgtClass.tgtPage.{u} T N hv p}) (AddGroupHom.func-zro {Iso.hinv {trivE2.{u} T p 0}})
+         *> AddGroupHom.func-zro {ModuleIso.finv {tgtClass.tgtPage.{u} T N hv p}}
+  }
+
+-- | Fibre maps commuting with the trivializations: $\phi_{b'}^* t_{q,h(b')} = t'_{q,b'}$.
+\func TrivSquare.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b'))
+                     (T : Trivialization.{u} P R F0) (T' : Trivialization.{u} P' R F0) : \Prop
+  => \Pi (q : Nat) (b' : B') (x : CoHom.{u} q F0 R) -> coPull q (phi b') (Trivialization.triv {T} q (h b') x) = Trivialization.triv {T'} q b' x
+
+-- | The transgression relation pulls back along a map of fibrations compatible with the trivializations.
+\lemma tr-natural.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b'))
+                      (T : Trivialization.{u} P R F0) (T' : Trivialization.{u} P' R F0) (sq : TrivSquare.{u} h phi T T') (N : Nat) (hv : FibreGap.{u} R F0 N)
+                      (v : CoHom.{u} (suc N) F0 R) (b : CoHom.{u} (2 Nat.+ N) B R) (hu : trD.{u} P R N (srcClass.{u} T N hv v) = tgtClass.{u} T N hv {2 Nat.+ N} b)
+  : trD.{u} P' R N (srcClass.{u} T' N hv v) = tgtClass.{u} T' N hv {2 Nat.+ N} (coPull (2 Nat.+ N) {B'} {B} {R} h b)
+  => pmap (trD.{u} P' R N) (inv (src.{u} {B'} {B} {P'} {P} {R} {F0} h phi T T' sq N hv v))
+     *> inv (page-d.{u} {SerreSpectrum.couple.{u} P R} {SerreSpectrum.couple.{u} P' R} (SerreSpectrum.fibMap.{u} {B'} {B} {P'} {P} h phi R) N (tr-index N) (srcClass.{u} T N hv v))
+     *> pmap (pageMap.{u} {B'} {B} {P'} {P} h phi R N (neg 0, pos ((2 Nat.+ N) Nat.+ 0))) hu
+     *> tgt.{u} {B'} {B} {P'} {P} {R} {F0} h phi T T' sq N hv {2 Nat.+ N} b
+  \where {
+    \func pageMap.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (R : CRing.{u}) (N : Nat)
+                      (y : Bi IntRing) (e : Couple.E {cumulative.{u} (SerreSpectrum.couple.{u} P R) N} y)
+      : Couple.E {cumulative.{u} (SerreSpectrum.couple.{u} P' R) N} y
+      => CoupleMap.g {cumulativeMap.{u} {SerreSpectrum.couple.{u} P R} {SerreSpectrum.couple.{u} P' R} (SerreSpectrum.fibMap.{u} {B'} {B} {P'} {P} h phi R) N} y e
+
+    \lemma triv.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b'))
+                    (T : Trivialization.{u} P R F0) (T' : Trivialization.{u} P' R F0) (sq : TrivSquare.{u} h phi T T') (p q : Nat)
+                    (c : SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 (neg q))) (pos (p Nat.+ q)))
+      : Iso.f {trivE2.{u} T' p q} (CoupleMap.g {SerreSpectrum.fibMap.{u} {B'} {B} {P'} {P} h phi R} (neg q, pos (p Nat.+ q)) c) = coPull p h (Iso.f {trivE2.{u} T p q} c)
+      => trivE2-natural.{u} h phi T T' q AddGroupHom.id (sq q) p c
+         *> pmap (\lam (k : AddGroupHom (CoHom.{u} p B' (CoHom.{u} q F0 R)) (CoHom.{u} p B' (CoHom.{u} q F0 R))) => k (coPull p h (Iso.f {trivE2.{u} T p q} c)))
+                 (mapCoef.id.{u} p B')
+
+    \lemma column.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b'))
+                      (T : Trivialization.{u} P R F0) (T' : Trivialization.{u} P' R F0) (sq : TrivSquare.{u} h phi T T') {q : Nat} (v : CoHom.{u} q F0 R)
+      : CoupleMap.g {SerreSpectrum.fibMap.{u} {B'} {B} {P'} {P} h phi R} (neg q, pos (0 Nat.+ q)) (Homotopy.Spectrum.SerreLocalE2.column.{u} T v) = Homotopy.Spectrum.SerreLocalE2.column.{u} T' v
+      => inv (QEquiv.ret_f {AbGroupCat.equivOfIso (trivE2.{u} T' 0 q)} _)
+         *> pmap (Iso.hinv {trivE2.{u} T' 0 q})
+                 (triv.{u} h phi T T' sq 0 q _ *> pmap (coPull 0 {B'} {B} {CoHom.{u} q F0 R} h) (Homotopy.Spectrum.SerreLocalE2.column.triv.{u} T v))
+
+    \lemma bottom.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b'))
+                      (T : Trivialization.{u} P R F0) (T' : Trivialization.{u} P' R F0) (sq : TrivSquare.{u} h phi T T') {p : Nat} (b : CoHom.{u} p B R)
+      : CoupleMap.g {SerreSpectrum.fibMap.{u} {B'} {B} {P'} {P} h phi R} (neg 0, pos (p Nat.+ 0)) (Homotopy.Spectrum.SerreLocalE2.bottom.{u} T b)
+        = Homotopy.Spectrum.SerreLocalE2.bottom.{u} T' (coPull p {B'} {B} {R} h b)
+      => inv (QEquiv.ret_f {AbGroupCat.equivOfIso (trivE2.{u} T' p 0)} _)
+         *> pmap (Iso.hinv {trivE2.{u} T' p 0})
+                 (triv.{u} h phi T T' sq p 0 _ *> pmap (coPull p {B'} {B} {CoHom.{u} 0 F0 R} h) (Homotopy.Spectrum.SerreLocalE2.bottom.triv.{u} T b)
+                  *> inv (pmap (\lam (k : AddGroupHom (CoHom.{u} p B R) (CoHom.{u} p B' (CoHom.{u} 0 F0 R))) => k b)
+                               (mapCoef.pullback.{u} p {B'} {B} h (constant.{u} F0 R))))
+
+    \lemma src.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b'))
+                   (T : Trivialization.{u} P R F0) (T' : Trivialization.{u} P' R F0) (sq : TrivSquare.{u} h phi T T') (N : Nat) (hv : FibreGap.{u} R F0 N)
+                   (v : CoHom.{u} (suc N) F0 R)
+      : pageMap.{u} {B'} {B} {P'} {P} h phi R N (neg (suc N), pos (0 Nat.+ suc N)) (srcClass.{u} T N hv v) = srcClass.{u} T' N hv v
+      => inv (ModuleIso.finv_f {srcClass.srcPage.{u} T' N hv} _)
+         *> pmap (ModuleIso.finv {srcClass.srcPage.{u} T' N hv})
+                 (pageAt-natural.{u} {SerreSpectrum.couple.{u} P R} {SerreSpectrum.couple.{u} P' R} (SerreSpectrum.fibMap.{u} {B'} {B} {P'} {P} h phi R) N
+                                     (srcClass.src-out.{u} T N hv) (srcClass.src-in.{u} P R N) (srcClass.src-out.{u} T' N hv) (srcClass.src-in.{u} P' R N)
+                                     (srcClass.{u} T N hv v)
+                  *> pmap (CoupleMap.g {SerreSpectrum.fibMap.{u} {B'} {B} {P'} {P} h phi R} (neg (suc N), pos (0 Nat.+ suc N))) (srcClass.eval.{u} T N hv v)
+                  *> column.{u} h phi T T' sq v)
+
+    \lemma tgt.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b'))
+                   (T : Trivialization.{u} P R F0) (T' : Trivialization.{u} P' R F0) (sq : TrivSquare.{u} h phi T T') (N : Nat) (hv : FibreGap.{u} R F0 N)
+                   {p : Nat} (b : CoHom.{u} p B R)
+      : pageMap.{u} {B'} {B} {P'} {P} h phi R N (neg 0, pos (p Nat.+ 0)) (tgtClass.{u} T N hv {p} b) = tgtClass.{u} T' N hv {p} (coPull p {B'} {B} {R} h b)
+      => inv (ModuleIso.finv_f {tgtClass.tgtPage.{u} T' N hv p} _)
+         *> pmap (ModuleIso.finv {tgtClass.tgtPage.{u} T' N hv p})
+                 (pageAt-natural.{u} {SerreSpectrum.couple.{u} P R} {SerreSpectrum.couple.{u} P' R} (SerreSpectrum.fibMap.{u} {B'} {B} {P'} {P} h phi R) N
+                                     (tgtClass.tgt-out.{u} P R N p) (tgtClass.tgt-in.{u} T N hv p) (tgtClass.tgt-out.{u} P' R N p) (tgtClass.tgt-in.{u} T' N hv p)
+                                     (tgtClass.{u} T N hv {p} b)
+                  *> pmap (CoupleMap.g {SerreSpectrum.fibMap.{u} {B'} {B} {P'} {P} h phi R} (neg 0, pos (p Nat.+ 0))) (tgtClass.eval.{u} T N hv {p} b)
+                  *> bottom.{u} h phi T T' sq b)
+  }
+
+-- | Under `Rows`, the reading of H5 (`Lacunary.page`, then `trivE2.atA`) of the source class is the constant section $v$.
+\lemma src-rows.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (hv : FibreGap.{u} R F0 N)
+                    (rows : Rows.{u} P R N) (v : CoHom.{u} (suc N) F0 R) (ey : pos (0 Nat.+ suc N) + neg (suc N) = pos 0)
+  : trivE2.atA.{u} T {neg (suc N)} (suc N) idp {pos (0 Nat.+ suc N)} 0 ey
+                   (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) (neg (suc N), pos (0 Nat.+ suc N))} (srcClass.{u} T N hv v))
+    = in0 (\lam _ => v)
+  => pmap (Iso.f {trivE2.at.{u} T (suc N) (pos (0 Nat.+ suc N)) 0 ey})
+          (pageAt-lacunary.{u} (serrePage.lac.{u} P R N rows) (srcClass.src-out.{u} T N hv) (srcClass.src-in.{u} P R N) (srcClass.{u} T N hv v)
+           *> srcClass.eval.{u} T N hv v)
+     *> pmap (\lam e => Iso.f {trivE2.at.{u} T (suc N) (pos (0 Nat.+ suc N)) 0 e} (column.{u} T v)) (prop-pi {pos (0 Nat.+ suc N) + neg (suc N) = pos 0} {ey} {SerreSpectrum.E2-deg 0 (suc N)})
+     *> column.triv.{u} T v
+
+-- | Under `Rows`, the reading of H5 of the target class of $b$ is $\mathrm{const}_* b$ (the `hu` input of `bottom-lpw-eval`).
+\lemma tgt-rows.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (hv : FibreGap.{u} R F0 N)
+                    (rows : Rows.{u} P R N) {p : Nat} (b : CoHom.{u} p B R) (ey : pos (p Nat.+ 0) + neg 0 = pos p)
+  : trivE2.atA.{u} T {neg 0} 0 idp {pos (p Nat.+ 0)} p ey
+                   (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) (neg 0, pos (p Nat.+ 0))} (tgtClass.{u} T N hv {p} b))
+    = mapCoef p B (constant F0 R) b
+  => pmap (Iso.f {trivE2.at.{u} T 0 (pos (p Nat.+ 0)) p ey})
+          (pageAt-lacunary.{u} (serrePage.lac.{u} P R N rows) (tgtClass.tgt-out.{u} P R N p) (tgtClass.tgt-in.{u} T N hv p) (tgtClass.{u} T N hv {p} b)
+           *> tgtClass.eval.{u} T N hv {p} b)
+     *> pmap (\lam e => Iso.f {trivE2.at.{u} T 0 (pos (p Nat.+ 0)) p e} (bottom.{u} T {p} b)) (prop-pi {pos (p Nat.+ 0) + neg 0 = pos p} {ey} {SerreSpectrum.E2-deg p 0})
+     *> bottom.triv.{u} T {p} b
+

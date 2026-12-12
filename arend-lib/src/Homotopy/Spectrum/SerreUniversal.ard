@@ -1,0 +1,168 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Module.ModuleIso
+\import Algebra.Monoid
+\import Algebra.Pointed (AddPointed)
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Category (Iso)
+\import Equiv
+\import Equiv.Sigma (rsigma)
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Functor (pullback, pullbackIso)
+\import Homotopy.Cohomology.Fundamental
+\import Homotopy.Cohomology.Trivialization
+\import Homotopy.Connectivity
+\import Homotopy.EilenbergMacLane.Definition (K, K-connected)
+\import Homotopy.EilenbergMacLane.Loop (K-loopEquiv)
+\import Homotopy.Fibration (Total)
+\import Homotopy.Pointed
+\import Homotopy.Spectrum.SerreLocal (trivE2)
+\import Homotopy.Spectrum.SerreLocalE2 (column)
+\import Homotopy.Spectrum.SerreTransgression
+\import Homotopy.Spectrum.SerrePage (Rows, serrePage)
+\import Algebra.Module.ExactCouple.Collapse (Lacunary)
+\import Homotopy.Cohomology.Coefficients (mapCoef)
+\import Order.StrictOrder
+\import Paths
+
+-- | $K(\mathbb Z,r)$; keep $r$ a variable in page types, as unfolding $K$ there does not terminate in reasonable time.
+\func KZ.{u} (r : Nat) : Pointed.{u} => K.{u} (AbGroup.toCGroup IntRing) r
+
+\func kb.{u} (r : Nat) : KZ.{u} r => Pointed.base {KZ.{u} r}
+
+-- | The path family $c \mapsto (c = *)$ over $K(\mathbb Z,r)$.
+\func pathFam.{u} (r : Nat) (c : KZ.{u} r) : \Type u => c = kb.{u} r
+
+-- | For $r = N+2$, `pathFam` is classified by the identity, with reference fibre $\Omega K(\mathbb Z,r) \simeq K(\mathbb Z,N+1)$.
+\func pathTriv.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) : Trivialization.{u} (pathFam.{u} r) R (kb.{u} r = kb.{u} r)
+  => Trivialization.classified.{u} {KZ.{u} r} {KZ.{u} r} {kb.{u} r} (sc.{u} N er) (pathFam.{u} r) R (\lam c => c) {pathFam.{u} r} (\lam c => idEquiv {pathFam.{u} r c})
+  \where {
+    \lemma sc.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) : isNConnectedType 2 (KZ.{u} r) \elim r, er
+      | _, idp => nconnected-mono.{u} {2} {suc (suc N)} (suc<=suc (suc<=suc zero<=_)) (K-connected.{u} {AbGroup.toCGroup IntRing} (suc N))
+
+    \func loopK.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) : QEquiv {kb.{u} r = kb.{u} r} {KZ.{u} (suc N)} \elim r, er
+      | _, idp => symQEquiv (PointedEquiv.toHAEquiv (K-loopEquiv.{u} {AbGroup.toCGroup IntRing} (suc N)))
+
+    \lemma fibre-conn.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) : isNConnectedType 1 (kb.{u} r = kb.{u} r)
+      => nconnected-equiv.{u} 1 (symQEquiv (loopK.{u} N er)) (nconnected-mono.{u} {1} {suc N} (suc<=suc zero<=_) (K-connected.{u} {AbGroup.toCGroup IntRing} N))
+
+    \lemma gap.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) : FibreGap.{u} R (kb.{u} r = kb.{u} r) N
+      => \lam Q q0 qN x => aux.{u} R N er Q q0 qN x
+      \where
+        \lemma aux.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) (Q : Nat) (q0 : 0 < Q) (qN : Q < suc N) (x : CoHom.{u} Q (kb.{u} r = kb.{u} r) R)
+          : x = AddPointed.zro {CoHom.{u} Q (kb.{u} r = kb.{u} r) R} \elim Q
+          | 0 => \case q0 \with {}
+          | suc t => inv (QEquiv.f_sec {AbGroupCat.equivOfIso (pullbackIso.{u} (suc t) {kb.{u} r = kb.{u} r} {KZ.{u} (suc N)} {R} (loopK.{u} N er))} x)
+                     *> pmap (pullback.{u} (suc t) {kb.{u} r = kb.{u} r} {KZ.{u} (suc N)} {R} (loopK.{u} N er)) (K-low-zero.{u} R qN _)
+                     *> AddGroupHom.func-zro {pullback.{u} (suc t) {kb.{u} r = kb.{u} r} {KZ.{u} (suc N)} {R} (loopK.{u} N er)}
+
+    \lemma total-zero.{u} (R : CRing.{u}) (N r : Nat) (u : CoHom.{u} (suc N) (Total (pathFam.{u} r)) R)
+      : u = AddPointed.zro {CoHom.{u} (suc N) (Total (pathFam.{u} r)) R}
+      => conn-zero.{u} (\new Pointed (Total (pathFam.{u} r)) (kb.{u} r, idp)) R (nconnected-contr.{u} (suc (suc N)) (rsigma (kb.{u} r))) u
+
+    -- | The fibre fundamental class, transported to $\Omega K(\mathbb Z,r)$.
+    \func fibClass.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) : CoHom.{u} (suc N) (kb.{u} r = kb.{u} r) R
+      => pullback.{u} (suc N) {kb.{u} r = kb.{u} r} {KZ.{u} (suc N)} {R} (loopK.{u} N er) (fundClass.{u} {R} (suc N) (Monoid.ide {R}))
+
+    \func fund.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) : Iso {AbGroupCat.{u}} (fundClass.{u} {R} r) \elim r, er
+      | _, idp => fundIso.{u} R (suc N)
+
+    \lemma deg (N : Nat) {r : Nat} (er : suc (suc N) = r) : 2 Nat.+ N = r
+      => NatSemiring.+-comm {2} {N} *> er
+  }
+
+-- | The transgression scalar $\lambda_{N+2}$: the coordinate of $d_{N+2}$ of the fibre fundamental class of the path fibration
+--   over $K(\mathbb Z,N+2)$ with respect to the base fundamental class.
+\func trScalar.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) : R
+  => Iso.hinv {pathTriv.fund.{u} R N er} (transport (\lam j => CoHom.{u} j (KZ.{u} r) R) (pathTriv.deg N er) (trCoord.{u} R N er))
+  \where {
+    \func trCoord.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) : CoHom.{u} (2 Nat.+ N) (KZ.{u} r) R
+      => tgtCoord.{u} (pathTriv.{u} R N er) N (pathTriv.gap.{u} R N er) (pathTriv.fibre-conn.{u} N er) {2 Nat.+ N}
+                      (trD.{u} (pathFam.{u} r) R N (srcClass.{u} (pathTriv.{u} R N er) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er)))
+
+    -- | $l$ times the base fundamental class, in degree $2+N$.
+    \func base-class.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) (l : R) : CoHom.{u} (2 Nat.+ N) (KZ.{u} r) R
+      => transport (\lam j => CoHom.{u} j (KZ.{u} r) R) (inv (pathTriv.deg N er)) (fundClass.{u} {R} r l)
+  }
+
+-- | In the path fibration over $K(\mathbb Z,N+2)$, $d_{N+2}$ sends the fibre fundamental class to $\lambda_{N+2}$ times the base fundamental class.
+\lemma tr-universal.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r)
+  : trD.{u} (pathFam.{u} r) R N (srcClass.{u} (pathTriv.{u} R N er) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er))
+    = tgtClass.{u} (pathTriv.{u} R N er) N (pathTriv.gap.{u} R N er) {2 Nat.+ N} (trScalar.base-class.{u} R N er (trScalar.{u} R N er))
+  => inv (tgtCoord.sec.{u} (pathTriv.{u} R N er) N (pathTriv.gap.{u} R N er) (pathTriv.fibre-conn.{u} N er) {2 Nat.+ N}
+                                (trD.{u} (pathFam.{u} r) R N (srcClass.{u} (pathTriv.{u} R N er) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er))))
+     *> pmap (tgtClass.{u} (pathTriv.{u} R N er) N (pathTriv.gap.{u} R N er) {2 Nat.+ N})
+             (inv (transport_inv_id (\lam j => CoHom.{u} j (KZ.{u} r) R) (pathTriv.deg N er) (trScalar.trCoord.{u} R N er))
+              *> pmap (transport (\lam j => CoHom.{u} j (KZ.{u} r) R) (inv (pathTriv.deg N er)))
+                      (inv (QEquiv.f_sec {AbGroupCat.equivOfIso (pathTriv.fund.{u} R N er)}
+                                         (transport (\lam j => CoHom.{u} j (KZ.{u} r) R) (pathTriv.deg N er) (trScalar.trCoord.{u} R N er)))))
+
+-- | $\lambda_{N+2}$ is nonzero unless $R$ is trivial.
+\lemma trScalar-nonzero.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) (h : trScalar.{u} R N er = 0) : Monoid.ide {R} = 0
+  => \let | F0 => kb.{u} r = kb.{u} r
+          | T => pathTriv.{u} R N er
+          | hv => pathTriv.gap.{u} R N er
+          | d0 : trD.{u} (pathFam.{u} r) R N (srcClass.{u} T N hv (pathTriv.fibClass.{u} R N er)) = 0
+               => tr-universal.{u} R N er
+                  *> pmap (\lam l => tgtClass.{u} T N hv {2 Nat.+ N} (trScalar.base-class.{u} R N er l)) h
+                  *> pmap (tgtClass.{u} T N hv {2 Nat.+ N})
+                          (pmap (transport (\lam j => CoHom.{u} j (KZ.{u} r) R) (inv (pathTriv.deg N er))) (AddGroupHom.func-zro {fundClass.{u} {R} r})
+                           *> cast-zro.{u} (KZ.{u} r) R (inv (pathTriv.deg N er)))
+                  *> tgtCoord.zro.{u} T N hv (2 Nat.+ N)
+          | a0 => tr-inj.{u} (pathFam.{u} r) R N (pathTriv.total-zero.{u} R N r) (srcClass.{u} T N hv (pathTriv.fibClass.{u} R N er)) d0
+          | c0 : column.{u} T (pathTriv.fibClass.{u} R N er) = 0
+               => inv (srcClass.eval.{u} T N hv (pathTriv.fibClass.{u} R N er))
+                  *> pmap (ModuleIso.f {srcClass.srcPage.{u} T N hv}) a0 *> AddGroupHom.func-zro {ModuleIso.f {srcClass.srcPage.{u} T N hv}}
+          | k0 : constant.{u} (KZ.{u} r) (CoHom.{u} (suc N) F0 R) (pathTriv.fibClass.{u} R N er) = 0
+               => inv (column.triv.{u} T (pathTriv.fibClass.{u} R N er)) *> pmap (Iso.f {trivE2.{u} T 0 (suc N)}) c0 *> AddGroupHom.func-zro {Iso.f {trivE2.{u} T 0 (suc N)}}
+          | v0 => iso-zero.{u} (constant.iso.{u} (KZ.{u} r) (nconnected-mono.{u} {1} {2} (suc<=suc zero<=_) (pathTriv.sc.{u} N er)) (CoHom.{u} (suc N) F0 R)) k0
+          | u0 => iso-zero.{u} (pullbackIso.{u} (suc N) {F0} {KZ.{u} (suc N)} {R} (pathTriv.loopK.{u} N er)) v0
+     \in iso-zero.{u} (fundIso.{u} R N) u0
+  \where {
+    \lemma iso-zero.{u} {A A' : AbGroup.{u}} {f : AddGroupHom A A'} (e : Iso {AbGroupCat.{u}} f) {x : A} (h : f x = 0) : x = 0
+      => inv (QEquiv.ret_f {AbGroupCat.equivOfIso e} x) *> pmap (Iso.hinv {e}) h *> AddGroupHom.func-zro {Iso.hinv {e}}
+
+    \lemma cast-zro.{u} (X : \Type u) (A : AbGroup.{u}) {j j' : Nat} (q : j = j')
+      : transport (\lam j => CoHom.{u} j X A) q (AddPointed.zro {CoHom.{u} j X A}) = AddPointed.zro {CoHom.{u} j' X A} \elim q
+      | idp => idp
+  }
+
+-- | The pullback of `pathFam` along $f : X \to K(\mathbb Z,r)$; its total space is the homotopy fibre of $f$.
+\func pullFam.{u} {r : Nat} {X : \Type u} (f : X -> KZ.{u} r) (x : X) : \Type u => pathFam.{u} r (f x)
+
+-- | `pullFam f` is classified by $f$.
+\func pullTriv.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r)
+  : Trivialization.{u} (pullFam.{u} f) R (kb.{u} r = kb.{u} r)
+  => Trivialization.classified.{u} {KZ.{u} r} {X} {kb.{u} r} (pathTriv.sc.{u} N er) (pathFam.{u} r) R f {pullFam.{u} f} (\lam x => idEquiv {pullFam.{u} f x})
+
+-- | The trivializations of `pathFam` and `pullFam f` are compatible.
+\lemma pull-square.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r)
+  : TrivSquare.{u} {X} {KZ.{u} r} {pullFam.{u} f} {pathFam.{u} r} {R} {kb.{u} r = kb.{u} r} f (\lam x y => y) (pathTriv.{u} R N er) (pullTriv.{u} R N er f)
+  => \lam q x t => Trivialization.classified.pull-square.{u} (pathTriv.sc.{u} N er) (pathFam.{u} r) R (\lam c => c) (\lam c => idEquiv {pathFam.{u} r c})
+                                                             f (\lam x => idEquiv {pullFam.{u} f x}) (\lam x y => y) (\lam _ _ => idp) q x t
+
+-- | Transgression in the Serre spectral sequence of the homotopy fibre of $f : X \to K(\mathbb Z,N+2)$:
+--   $d_{N+2}$ sends the fibre fundamental class to $\lambda_{N+2} f^*(\iota)$, with $\lambda_{N+2}$ from `trScalar-nonzero`; reference Lemma II.2.7.
+\lemma transgression.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r)
+  : trD.{u} (pullFam.{u} f) R N (srcClass.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er))
+    = tgtClass.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {2 Nat.+ N}
+                   (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {R} f (trScalar.base-class.{u} R N er (trScalar.{u} R N er)))
+  => tr-natural.{u} {X} {_} {pullFam.{u} f} {pathFam.{u} r} {R} {_} f (\lam x y => y) (pathTriv.{u} R N er) (pullTriv.{u} R N er f)
+                    (pull-square.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er) (trScalar.base-class.{u} R N er (trScalar.{u} R N er))
+                    (tr-universal.{u} R N er)
+
+-- | `transgression` read as in H5 under `Rows`: the image of $d_{N+2}$ of the fibre class is $\mathrm{const}_*(\lambda_{N+2} f^*\iota)$.
+\lemma transgression-rows.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r) (rows : Rows.{u} (pullFam.{u} f) R N)
+                              (ey : pos ((2 Nat.+ N) Nat.+ 0) + neg 0 = pos (2 Nat.+ N))
+  : trivE2.atA.{u} (pullTriv.{u} R N er f) {neg 0} 0 idp {pos ((2 Nat.+ N) Nat.+ 0)} (2 Nat.+ N) ey
+                   (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} (pullFam.{u} f) R N rows) (neg 0, pos ((2 Nat.+ N) Nat.+ 0))}
+                                (trD.{u} (pullFam.{u} f) R N (srcClass.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er))))
+    = mapCoef (2 Nat.+ N) X (constant.{u} (kb.{u} r = kb.{u} r) R) (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {R} f (trScalar.base-class.{u} R N er (trScalar.{u} R N er)))
+  => pmap (\lam e => trivE2.atA.{u} (pullTriv.{u} R N er f) {neg 0} 0 idp {pos ((2 Nat.+ N) Nat.+ 0)} (2 Nat.+ N) ey
+                                    (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} (pullFam.{u} f) R N rows) (neg 0, pos ((2 Nat.+ N) Nat.+ 0))} e))
+          (transgression.{u} R N er f)
+     *> tgt-rows.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) rows {2 Nat.+ N}
+                     (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {R} f (trScalar.base-class.{u} R N er (trScalar.{u} R N er))) ey

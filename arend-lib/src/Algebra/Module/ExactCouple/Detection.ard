@@ -90,6 +90,12 @@
   }
   | f_finv _ => idp
 
+-- | Under lacunarity, `Lacunary.page` and `pageAt` read a class the same way.
+\lemma pageAt-lacunary.{u} {C : ExactCouple.{u}} {N : Nat} (L : Lacunary C N) {y : C.G}
+                           (hout : \Pi (n : Nat) -> n < N -> Out C n y) (hin : \Pi (n : Nat) -> n < N -> In C n y) (e : Couple.E {cumulative C N} y)
+  : ModuleIso.f {Lacunary.page L y} e = ModuleIso.f {pageAt C N hout hin} e \elim e
+  | in~ x => idp
+
 -- | Page maps commute with $d_n$.
 \lemma page-d.{u} {C : ExactCouple.{u}} {C' : ExactCouple.{u} C.R C.G C.di C.dj C.dk} (F : CoupleMap.{u} C C') (n : Nat) {y z : C.G}
                   (p : y + (C.dk + jdeg C.di C.dj n) = z) (e : Couple.E {cumulative.{u} C n} y)

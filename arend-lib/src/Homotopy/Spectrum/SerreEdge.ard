@@ -1,0 +1,134 @@
+\import Algebra.Group
+\import Algebra.Group.Filtration
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Meta
+\import Algebra.Module
+\import Algebra.Module.Differential (GradedMap)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Abutment
+\import Algebra.Module.ExactCouple.Collapse
+\import Algebra.Module.ExactCouple.Convergence
+\import Algebra.Module.ExactCouple.Cumulative (iter)
+\import Algebra.Module.ExactCouple.Detection
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Module.LinearMap
+\import Algebra.Monoid
+\import Algebra.Pointed (AddPointed)
+\import Arith.Int
+\import Arith.Nat
+\import Category (Iso)
+\import Equiv (QEquiv)
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Fibration (Total)
+\import Homotopy.Spectrum.Serre
+\import Homotopy.Spectrum.SerreAbutment
+\import Homotopy.Spectrum.SerreIndex
+\import Logic
+\import Logic.Meta
+\import Order.StrictOrder
+\import Paths
+\import Paths.Meta
+\open GradedMap (pre)
+\open AddMonoid (*n)
+
+-- | The column edge $H^n(\operatorname{Total} P;G) \to E_1^{0,n}$: the abutment followed by $j$, reference II.2.3(c)(ii).
+\func columnEdge.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat)
+  : AddGroupHom (CoHom.{u} n (Total P) G) (Couple.E {SerreSpectrum.couple.{u} P G} (neg n, pos (0 Nat.+ n))) \cowith
+  | func u => jc.{u} P G n (serreAbut.{u} P G n u)
+  | func-+ => pmap (jc.{u} P G n) (AddGroupHom.func-+ {serreAbut.{u} P G n}) *> LinearMap.func-+ {jc.{u} P G n}
+  \where {
+    \lemma idx.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat)
+      : (+) {Couple.G {SerreSpectrum.couple.{u} P G}} (neg n, pos n) (Couple.dj {SerreSpectrum.couple.{u} P G}) = (neg n, pos (0 Nat.+ n))
+      => ext (equation.cRing, equation.cRing)
+
+    \func jc.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat)
+      => Couple.j {SerreSpectrum.couple.{u} P G} {(neg n, pos n)} {(neg n, pos (0 Nat.+ n))} (idx.{u} P G n)
+
+    -- | Its kernel is $F^1 H^n$.
+    \lemma kernel.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) (u : CoHom.{u} n (Total P) G)
+      : columnEdge.{u} P G n u = AddPointed.zro {Couple.E {SerreSpectrum.couple.{u} P G} (neg n, pos (0 Nat.+ n))}
+        <-> Filtration.F {serreFilt.{u} P G n} 1 u
+      => column-edge-kernel.{u} (SerreSpectrum.couple.{u} P G) {(neg n, pos n)} {(neg n, pos (0 Nat.+ n))} (idx.{u} P G n) (serreAbut.{u} P G n u)
+
+    -- | Its image is $Z_\infty^{0,n}$.
+    \lemma image.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) (e : Couple.E {SerreSpectrum.couple.{u} P G} (neg n, pos (0 Nat.+ n)))
+      : Zinf.{u} (SerreSpectrum.couple.{u} P G) (neg n, pos (0 Nat.+ n)) e <-> ∃ (u : CoHom.{u} n (Total P) G) (columnEdge.{u} P G n u = e)
+      => \let I => column-edge-image.{u} (SerreSpectrum.couple.{u} P G) {(neg n, pos n)} {(neg n, pos (0 Nat.+ n))} (idx.{u} P G n) e
+         \in (\lam z => TruncP.map (I.1 z) \lam (t, jt) => (QEquiv.ret {serreAbut.equiv.{u} P G n} t,
+                                                            pmap (jc.{u} P G n) (QEquiv.f_sec {serreAbut.equiv.{u} P G n} t) *> jt),
+              \lam (inP (u, ue)) => I.2 (inP (serreAbut.{u} P G n u, ue)))
+  }
+
+-- | The row edge $E_1^{n,0} \to H^n(\operatorname{Total} P;G)$, reference II.2.3(c)(i).
+\func rowEdge.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat)
+  : AddGroupHom (Couple.E {SerreSpectrum.couple.{u} P G} (neg 0, pos (n Nat.+ 0))) (CoHom.{u} n (Total P) G) \cowith
+  | func e => Iso.hinv {SerreSpectrum.abutment.{u} P G n} (raw.{u} P G n e)
+  | func-+ => pmap (Iso.hinv {SerreSpectrum.abutment.{u} P G n}) (LinearMap.func-+ {raw.{u} P G n})
+              *> AddGroupHom.func-+ {Iso.hinv {SerreSpectrum.abutment.{u} P G n}}
+  \where {
+    \func raw.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat)
+      : LinearMap (Couple.E {SerreSpectrum.couple.{u} P G} (neg 0, pos (n Nat.+ 0))) (Couple.D {SerreSpectrum.couple.{u} P G} (neg n, pos n))
+      => rowAt.{u} (SerreSpectrum.couple.{u} P G) (neg n, pos n) n (serreAbut.pos-eq.{u} P G n 0 n idp) (row-cycles.{u} P G n)
+                   (\lam t => SerreSpectrum.top.{u} P G n t)
+
+    \lemma abut.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) (e : Couple.E {SerreSpectrum.couple.{u} P G} (neg 0, pos (n Nat.+ 0)))
+      : serreAbut.{u} P G n (rowEdge.{u} P G n e) = raw.{u} P G n e
+      => QEquiv.f_sec {serreAbut.equiv.{u} P G n} (raw.{u} P G n e)
+
+    -- | On $j(t)$ the abutment of the row edge is the $n$-fold transition of $t$.
+    \lemma eval.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) {e : Couple.E {SerreSpectrum.couple.{u} P G} (neg 0, pos (n Nat.+ 0))}
+                    {t : Couple.D {SerreSpectrum.couple.{u} P G}
+                           ((-) {Couple.G {SerreSpectrum.couple.{u} P G}} (neg n, pos n) ((*n) {Couple.G {SerreSpectrum.couple.{u} P G}} n (Couple.di {SerreSpectrum.couple.{u} P G})))}
+                    (jt : Couple.j {SerreSpectrum.couple.{u} P G}
+                                   {(-) {Couple.G {SerreSpectrum.couple.{u} P G}} (neg n, pos n) ((*n) {Couple.G {SerreSpectrum.couple.{u} P G}} n (Couple.di {SerreSpectrum.couple.{u} P G}))}
+                                   {(neg 0, pos (n Nat.+ 0))} (serreAbut.pos-eq.{u} P G n 0 n idp) t = e)
+      : serreAbut.{u} P G n (rowEdge.{u} P G n e)
+        = iter.{u} (SerreSpectrum.couple.{u} P G) n (pre {Couple.G {SerreSpectrum.couple.{u} P G}} (neg n, pos n) ((*n) {Couple.G {SerreSpectrum.couple.{u} P G}} n (Couple.di {SerreSpectrum.couple.{u} P G}))) t
+      => abut.{u} P G n e
+         *> rowAt.eval.{u} (SerreSpectrum.couple.{u} P G) (neg n, pos n) n (serreAbut.pos-eq.{u} P G n 0 n idp) (row-cycles.{u} P G n)
+                           (\lam t => SerreSpectrum.top.{u} P G n t) jt
+
+    -- | Its kernel is $B_\infty^{n,0}$.
+    \lemma kernel.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) (e : Couple.E {SerreSpectrum.couple.{u} P G} (neg 0, pos (n Nat.+ 0)))
+      : rowEdge.{u} P G n e = AddPointed.zro {CoHom.{u} n (Total P) G}
+        <-> Binf.{u} (SerreSpectrum.couple.{u} P G) (pre {Couple.G {SerreSpectrum.couple.{u} P G}} (neg 0, pos (n Nat.+ 0)) (Couple.dj {SerreSpectrum.couple.{u} P G}))
+                     (e, row-cycles.{u} P G n e)
+      => <->trans (\lam z => inv (abut.{u} P G n e) *> pmap (serreAbut.{u} P G n) z *> AddGroupHom.func-zro {serreAbut.{u} P G n},
+                   \lam z => serreAbut.inj.{u} P G n (abut.{u} P G n e *> z *> inv (AddGroupHom.func-zro {serreAbut.{u} P G n})))
+                  (rowAt.kernel.{u} (SerreSpectrum.couple.{u} P G) (neg n, pos n) n (serreAbut.pos-eq.{u} P G n 0 n idp) (row-cycles.{u} P G n)
+                                    (\lam t => SerreSpectrum.top.{u} P G n t) (serreAbut.stab.{u} P G n) e)
+
+    -- | Its image is $F^n H^n$.
+    \lemma image.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat) (u : CoHom.{u} n (Total P) G)
+      : (∃ (e : Couple.E {SerreSpectrum.couple.{u} P G} (neg 0, pos (n Nat.+ 0))) (rowEdge.{u} P G n e = u)) <-> Filtration.F {serreFilt.{u} P G n} n u
+      => \let I => rowAt.image.{u} (SerreSpectrum.couple.{u} P G) (neg n, pos n) n (serreAbut.pos-eq.{u} P G n 0 n idp) (row-cycles.{u} P G n)
+                                   (\lam t => SerreSpectrum.top.{u} P G n t) (serreAbut.{u} P G n u)
+         \in (\lam (inP (e, eu)) => I.1 (inP (e, inv (abut.{u} P G n e) *> pmap (serreAbut.{u} P G n) eu)),
+              \lam f => TruncP.map (I.2 f) \lam (e, eu) => (e, serreAbut.inj.{u} P G n (abut.{u} P G n e *> eu)))
+  }
+
+-- | The column edge is onto $E_2^{0,n}$ iff no $d_r$, $2 \le r \le n+1$, leaves $(0,n)$; reference II.2.5.
+\lemma column-surj.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat)
+  : (\Pi (e : Couple.E {SerreSpectrum.couple.{u} P G} (neg n, pos (0 Nat.+ n))) -> ∃ (u : CoHom.{u} n (Total P) G) (columnEdge.{u} P G n u = e))
+    <-> (\Pi (k : Nat) -> k < n -> Out.{u} (SerreSpectrum.couple.{u} P G) k (neg n, pos (0 Nat.+ n)))
+  => (\lam s => (cycles-detect.{u} P G 0 n).1 (\lam e => (columnEdge.image.{u} P G n e).2 (s e)),
+      \lam h e => (columnEdge.image.{u} P G n e).1 ((cycles-detect.{u} P G 0 n).2 h e))
+
+-- | The column edge is injective iff $F^1 H^n = 0$.
+\lemma column-inj.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat)
+  : (\Pi (u : CoHom.{u} n (Total P) G) -> columnEdge.{u} P G n u = AddPointed.zro {Couple.E {SerreSpectrum.couple.{u} P G} (neg n, pos (0 Nat.+ n))}
+                                        -> u = AddPointed.zro {CoHom.{u} n (Total P) G})
+    <-> (\Pi (u : CoHom.{u} n (Total P) G) -> Filtration.F {serreFilt.{u} P G n} 1 u -> u = AddPointed.zro {CoHom.{u} n (Total P) G})
+  => (\lam i u f => i u ((columnEdge.kernel.{u} P G n u).2 f), \lam i u z => i u ((columnEdge.kernel.{u} P G n u).1 z))
+
+-- | The row edge is injective iff no $d_r$, $2 \le r \le n$, hits $(n,0)$; reference II.2.5.
+\lemma row-inj.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (n : Nat)
+  : (\Pi (e : Couple.E {SerreSpectrum.couple.{u} P G} (neg 0, pos (n Nat.+ 0))) -> rowEdge.{u} P G n e = AddPointed.zro {CoHom.{u} n (Total P) G}
+                                                                                 -> e = AddPointed.zro {Couple.E {SerreSpectrum.couple.{u} P G} (neg 0, pos (n Nat.+ 0))})
+    <-> (\Pi (k : Nat) -> suc k < n -> In.{u} (SerreSpectrum.couple.{u} P G) k (neg 0, pos (n Nat.+ 0)))
+  => (\lam i => (boundaries-detect.{u} P G n 0).1
+                  (\lam x b => i x.1 ((rowEdge.kernel.{u} P G n x.1).2
+                                        (transport (Binf.{u} (SerreSpectrum.couple.{u} P G)
+                                                             (pre {Couple.G {SerreSpectrum.couple.{u} P G}} (neg 0, pos (n Nat.+ 0)) (Couple.dj {SerreSpectrum.couple.{u} P G})))
+                                                   (ext idp) b))),
+      \lam h e z => (boundaries-detect.{u} P G n 0).2 h (e, row-cycles.{u} P G n e) ((rowEdge.kernel.{u} P G n e).1 z))
