@@ -485,11 +485,20 @@
 
     \lemma right.{u} {r s : Nat} {C A B : Pointed.{u}} (m : C ->* A) (cm : isNConnectedMap r m.1) (cB : isNConnectedType s B)
       : isNConnectedMap (s Nat.+ r) (Smash.map.{u} (->*.id {B}) m).1
-      => {?}
+      => transportInv (isNConnectedMap (s Nat.+ r))
+                      (path (\lam i x => (inv (pmap (Smash.map.{u} (->*.id {B}) m).1 (->*.happly (Smash.swap.invol.{u} {B} {C}) x))
+                                          *> inv (->*.happly (Smash.swap.natural.{u} m (->*.id {B})) ((Smash.swap.{u} B C).1 x))) @ i))
+                      (nconnected-map-comp-left (s Nat.+ r) (PointedEquiv.toHAEquiv (Smash.swap.equiv.{u} A B))
+                        (nconnected-map-comp-right (s Nat.+ r) (PointedEquiv.toHAEquiv (Smash.swap.equiv.{u} B C))
+                          (transport (\lam k => isNConnectedMap k (Smash.map.{u} m (->*.id {B})).1) (NatSemiring.+-comm {r} {s}) (smash-map-nconnected.{u} m cm cB))))
 
     \lemma both.{u} {n r r' s s' : Nat} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y)
                     (cf : isNConnectedMap r f.1) (cg : isNConnectedMap r' g.1) (cB : isNConnectedType s B) (cX : isNConnectedType s' X)
                     (p : n <= r Nat.+ s) (q : n <= s' Nat.+ r')
       : isNConnectedMap n (Smash.map.{u} f g).1
-      => {?}
+      => transportInv (isNConnectedMap n)
+                      (path (\lam i x => (inv (pmap (\lam (b : B ->* Y) => (Smash.map.{u} f b).1 x) (->*.compose-id g))
+                                          *> ->*.happly (Smash.map.comp.{u} f (->*.id {X}) (->*.id {B}) g) x) @ i))
+                      (nconnected-map-comp {n} {Smash.{u} A B} {Smash.{u} X B} {Smash.{u} X Y} {(Smash.map.{u} f (->*.id {B})).1} {(Smash.map.{u} (->*.id {X}) g).1}
+                                           (nconnected-map-mono p (smash-map-nconnected.{u} f cf cB)) (nconnected-map-mono q (right.{u} g cg cX)))
   }

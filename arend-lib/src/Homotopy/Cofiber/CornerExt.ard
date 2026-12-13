@@ -1,0 +1,70 @@
+\import Equiv
+\import Homotopy.Cofiber.Corner (cornerQuotient)
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping (loopExt, mapLoop*)
+\import Homotopy.Pushout \hiding (PushoutPointed)
+\import Logic
+\import Logic.Unique
+\import Paths
+
+\open ->* (∘*)
+\open PushoutData (ppglue)
+
+-- | Pointed maps out of the pushout of $i_1, i_2$ are determined by their restrictions to the two legs
+--   when the pointed maps out of the apex are contractible.
+\func pushout-ext.{u} {P0 P1 P2 : Pointed.{u}} {Z : Pointed} (i1 : P0 ->* P1) (i2 : P0 ->* P2) (c : Contr (P0 ->* Z))
+                      {F G : cornerQuotient.total.{u} i1 i2 ->* Z} (pl : F ∘* inl.{u} i1 i2 = G ∘* inl.{u} i1 i2) (pr : F ∘* inr.{u} i1 i2 = G ∘* inr.{u} i1 i2)
+  : F = G
+  => ->*.ext (PushoutData.homotopy {_} {_} {_} {_} {_} {_} {F.1} {G.1} (->*.happly pl) (->*.happly pr)
+               (htpy-contr c {\lam p => F.1 (pinl (i1.1 p))} {\lam p => G.1 (pinr (i2.1 p))}
+                           (pmap (\lam y => G.1 (pinr y)) i2.2 *> pmap G.1 (inr.{u} i1 i2).2 *> G.2) _ _
+                           (base-coh F.1 G.1 pinl pinr (->*.happly pl) (->*.happly pr) i1.2 i2.2 (ppglue base) F.2 G.2
+                                     (->*.happly-base pl) (->*.happly-base pr))))
+             (pmap (_ *>) (inv (idp_*> G.2)) *> ->*.happly-base pl *> idp_*> F.2)
+  \where {
+    \func inl.{u} {P0 P1 P2 : Pointed.{u}} (i1 : P0 ->* P1) (i2 : P0 ->* P2) : P1 ->* cornerQuotient.total.{u} i1 i2
+      => (pinl, idp)
+
+    \func inr.{u} {P0 P1 P2 : Pointed.{u}} (i1 : P0 ->* P1) (i2 : P0 ->* P2) : P2 ->* cornerQuotient.total.{u} i1 i2
+      => (pinr, inv (pmap pinr i2.2) *> inv (ppglue base) *> pmap pinl i1.2)
+
+    \func null.{u} {P0 P1 P2 : Pointed.{u}} {T : Pointed} {i1 : P0 ->* P1} {i2 : P0 ->* P2} {j : cornerQuotient.total.{u} i1 i2 ->* T}
+                   (c : Contr (P0 ->* Loop T)) (N1 N2 : j = ->*.zero (cornerQuotient.total.{u} i1 i2) T)
+                   (hl : \Pi (x : P1) -> ->*.happly N1 (pinl x) = ->*.happly N2 (pinl x))
+                   (hr : \Pi (y : P2) -> ->*.happly N1 (pinr y) = ->*.happly N2 (pinr y))
+      : N1 = N2
+      => cancel N1 N2 (pmap mapLoop*.fromHom
+                            (pushout-ext.{u} i1 i2 c {mapLoop*.toHom (inv N1 *> N2)} { ->*.zero (cornerQuotient.total.{u} i1 i2) (Loop T)}
+                                             (loopExt (\lam x => diff N1 N2 (hl x))) (loopExt (\lam y => diff N1 N2 (hr y)))))
+      \where {
+        \func diff {X T : Pointed} {j : X ->* T} (N1 N2 : j = ->*.zero X T) {w : X} (e : ->*.happly N1 w = ->*.happly N2 w)
+          : ->*.happly (inv N1 *> N2) w = idp
+          => pmap_*>-comm (\lam (k : X ->* T) => k.1 w) (inv N1) N2
+             *> pmap2 (*>) (pmap_inv-comm (\lam (k : X ->* T) => k.1 w) N1) (inv e) *> inv_*> (->*.happly N1 w)
+
+        \func cancel {A : \Type} {a b : A} (p q : a = b) (e : inv p *> q = idp) : p = q \elim b, p
+          | _, idp => inv (inv (idp_*> q) *> e)
+      }
+
+    \func htpy-contr {X Z : Pointed} (c : Contr (X ->* Z)) {a b : X -> Z} (b2 : b base = base) (u v : \Pi (x : X) -> a x = b x)
+                     (e : u base = v base) (x : X) : u x = v x
+      => pmap (\lam (s : (a, u base *> b2) = {X ->* Z} (b, b2)) => ->*.happly s x)
+              (isContr=>isProp (isProp=>PathContr (X ->* Z) (isContr=>isProp c) (a, u base *> b2) (b, b2))
+                               (->*.ext u idp) (->*.ext v (pmap (`*> b2) (inv e))))
+
+    \func base-coh {Y Y' W Z : \Type} (F G : W -> Z) (L : Y -> W) (R : Y' -> W) (hl : \Pi (y : Y) -> F (L y) = G (L y))
+                   (hr : \Pi (y : Y') -> F (R y) = G (R y)) {y0 y1 : Y} (al : y0 = y1) {y0' y1' : Y'} (be : y0' = y1') (gl : L y0 = R y0')
+                   {z0 : Z} (F2 : F (L y1) = z0) (G2 : G (L y1) = z0) (bl : hl y1 *> (idp *> G2) = idp *> F2)
+                   (br : hr y1' *> (pmap G (inv (pmap R be) *> inv gl *> pmap L al) *> G2) = pmap F (inv (pmap R be) *> inv gl *> pmap L al) *> F2)
+      : hl y0 *> pmap G gl = pmap F gl *> hr y0' \elim al, be
+      | idp, idp => raw F G gl F2 G2 (hl y0) (hr y0') bl br
+
+    \func raw {W Z : \Type} (F G : W -> Z) {a b : W} (gl : a = b) {z0 : Z} (F2 : F a = z0) (G2 : G a = z0) (h1 : F a = G a) (h2 : F b = G b)
+              (bl : h1 *> (idp *> G2) = idp *> F2) (br : h2 *> (pmap G (idp *> inv gl) *> G2) = pmap F (idp *> inv gl) *> F2)
+      : h1 *> pmap G gl = pmap F gl *> h2 \elim gl
+      | idp => cancelR (idp *> G2) (bl *> inv br) *> inv (idp_*> h2)
+
+    \func cancelR {T : \Type} {x y z : T} {p q : x = y} (r : y = z) (s : p *> r = q *> r) : p = q \elim r
+      | idp => s
+  }

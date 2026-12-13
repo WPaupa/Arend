@@ -13,7 +13,6 @@
 \import Homotopy.Loop
 \import Homotopy.Pointed
 \import Homotopy.Smash (Smash)
-\import Homotopy.Smash.PushoutLeft (pushoutLeft)
 \import Homotopy.Spectrum
 \import Homotopy.Spectrum.Cover
 \import Homotopy.Spectrum.EMFamily (descL-signNeg, signNeg-xor)
@@ -364,16 +363,6 @@
                              (serreWin.{u} P R b le1 le2 lc h1 h2 (suc N) M (pairing.up (lowI pi)) (lowI pj))
                              (serreWin.{u} P R b le1 le2 lc h1 h2 N (suc M) (lowI pi) (pairing.up (lowI pj)))
                              (irr lcd) hd (bndI pi) (bndI pj)
-                             (pushoutLeft.main.{u} {Cover.{u} (CoverSquare.cA {SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))})
-                                                                (CoverSquare.X0 {SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))})}
-                                                   {Cover.{u} (CoverSquare.cX {SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))})
-                                                                (CoverSquare.X0 {SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))})}
-                                                   {Cover.{u} (CoverSquare.cB {SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))})
-                                                                (CoverSquare.Y0 {SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))})}
-                                                   {Cover.{u} (CoverSquare.cY {SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))})
-                                                                (CoverSquare.Y0 {SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))})}
-                                                   (CoverSquare.f {SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))})
-                                                   (CoverSquare.g {SerreWindows.square.{u} (serreWin.{u} P R b le1 le2 lc h1 h2 N M (lowI pi) (lowI pj))}))
 
     \func hatC.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) {p q p' q' c : Int}
                   (le1 : p <= q) (le2 : p' <= q') (lc : p + p' <= c) (h1 : c <= p + q') (h2 : c <= q + p') {d : Int} (lcd : c <= d) (hd : d <= q + q')

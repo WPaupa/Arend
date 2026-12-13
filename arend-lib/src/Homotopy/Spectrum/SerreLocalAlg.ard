@@ -335,21 +335,26 @@
   => \case quad.{u} P R a i \with {
     | byRight z => pmap (\lam w => mulA.{u} P R a (neg 0) i (pos (0 Nat.+ 0)) {a} {i} pc e w (column.{u} T (cup.one R F0))) (z u)
                    *> (mulA-zl.{u} P R a (neg 0) i (pos (0 Nat.+ 0)) {a} {i} pc e) *> inv (z u)
-    | byLeft (q, p, ea, ei) => trivE2.atA-inj.{u} T q ea p ei (psi T pc e u q p ea ei)
+    | byLeft (q, p, ea, ei) => trivE2.atA-inj.{u} T q ea p ei (psi.{u} T pc e u q p ea ei)
   }
   \where {
-    \open trivE2-comm (fib-k, deg-k)
+    \lemma reindex.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {a i : Int} {n m q p : Nat}
+                       (hn : n = q) (hm : m = p) (ea : a = neg n) (ei : i + neg n = pos m) (ea' : a = neg q) (ei' : i + neg q = pos p)
+                       (x : Eg.{u} (W.{u} P R) a i)
+      : transport (\lam (w : \Sigma Nat Nat) => CoHom.{u} w.2 B (CoHom.{u} w.1 F0 R)) (pmap2 (\lam k l => (k, l)) hn hm) (trivE2.atA.{u} T n ea m ei x)
+        = trivE2.atA.{u} T q ea' p ei' x \elim q, p, hn, hm
+      | _, _, idp, idp => pmap2 (\lam r s => trivE2.atA.{u} T n r m s x) (prop-pi {a = neg n} {ea} {ea'}) (prop-pi {i + neg n = pos m} {ei} {ei'})
 
     \lemma psi.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {a i : Int}
                    (pc : a + neg 0 = a) (e : i + pos (0 Nat.+ 0) = i) (u : Eg.{u} (W.{u} P R) a i) (q p : Nat) (ea : a = neg q) (ei : i + neg q = pos p)
       : trivE2.atA.{u} T q ea p ei (mulA.{u} P R a (neg 0) i (pos (0 Nat.+ 0)) {a} {i} pc e u (column.{u} T (cup.one R F0))) = trivE2.atA.{u} T q ea p ei u
-      => pmap2 (\lam r s => trivE2.atA.{u} T q r p s (mulA.{u} P R a (neg 0) i (pos (0 Nat.+ 0)) {a} {i} pc e u (column.{u} T (cup.one R F0))))
-               (prop-pi {a = neg q} {ea} {fib-k ea idp pc}) (prop-pi {i + neg q = pos p} {ei} {deg-k e ei (SerreSpectrum.E2-deg 0 0)})
-         *> trivE2-mulA.{u} T q 0 p 0 ea idp (fib-k ea idp pc) pc e ei (SerreSpectrum.E2-deg 0 0) (deg-k e ei (SerreSpectrum.E2-deg 0 0)) u (column.{u} T (cup.one R F0))
-         *> pmap (\lam s => sign s (CoHom.{u} p B (CoHom.{u} q F0 R))
+      => reindex.{u} T {a} {i} {q} {p} {q Nat.+ 0} {p Nat.+ 0} idp idp ea ei ea ei
+                     (mulA.{u} P R a (neg 0) i (pos (0 Nat.+ 0)) {a} {i} pc e u (column.{u} T (cup.one R F0)))
+         *> trivE2-mulA.{u} T q 0 p 0 {a} {neg 0} {a} {i} {pos (0 Nat.+ 0)} {i} ea idp ea pc e ei (SerreSpectrum.E2-deg 0 0) ei u (column.{u} T (cup.one R F0))
+         *> pmap (\lam s => sign s (CoHom.{u} (p Nat.+ 0) B (CoHom.{u} (q Nat.+ 0) F0 R))
                               (cup (cup (Pairing.mul R) q 0 F0) p 0 B (trivE2.atA.{u} T q ea p ei u)
-                                   (trivE2.atA.{u} T 0 idp 0 (SerreSpectrum.E2-deg 0 0) (column.{u} T (cup.one R F0)))))
-                 (and-false (odd (neg q)))
+                                   (trivE2.atA.{u} T {neg 0} 0 idp {pos (0 Nat.+ 0)} 0 (SerreSpectrum.E2-deg 0 0) (column.{u} T (cup.one R F0)))))
+                 {odd (neg q) and odd (pos 0)} {false} (and-false (odd (neg q)))
          *> pmap (cup (cup (Pairing.mul R) q 0 F0) p 0 B (trivE2.atA.{u} T q ea p ei u)) (column.triv.{u} T (cup.one R F0))
          *> bottom-column.cup-zero-right (cup (Pairing.mul R) q 0 F0) p (cup.one R F0) (trivE2.atA.{u} T q ea p ei u)
          *> pmap (\lam (h : AddGroupHom (CoHom q F0 R) (CoHom q F0 R)) => mapCoef p B h (trivE2.atA.{u} T q ea p ei u))

@@ -16,7 +16,6 @@
 \import Homotopy.Loop
 \import Homotopy.Pointed
 \import Homotopy.Smash (Smash)
-\import Homotopy.Smash.PushoutLeft (pushoutLeft)
 \import Homotopy.Spectrum
 \import Homotopy.Spectrum.Comparison
 \import Homotopy.Spectrum.CoverLeibniz
@@ -49,11 +48,6 @@
                        (D : SerreWindows.{u} P R N M b p q p' q' c) (D1 : SerreWindows.{u} P R (suc N) M b p q p' q' c)
                        (D2 : SerreWindows.{u} P R N (suc M) b p q p' q' c) {d : Int} (lcd : c <= d) (hd : d <= q + q')
                        (bN : q' - p' + 1 <= pos N + p) (bM : q - p + 1 <= pos M + p')
-                       (mn : pushoutLeft.Main.{u} {Cover.{u} (CoverSquare.cA {SerreWindows.square.{u} D}) (CoverSquare.X0 {SerreWindows.square.{u} D})}
-                                                  {Cover.{u} (CoverSquare.cX {SerreWindows.square.{u} D}) (CoverSquare.X0 {SerreWindows.square.{u} D})}
-                                                  {Cover.{u} (CoverSquare.cB {SerreWindows.square.{u} D}) (CoverSquare.Y0 {SerreWindows.square.{u} D})}
-                                                  {Cover.{u} (CoverSquare.cY {SerreWindows.square.{u} D}) (CoverSquare.Y0 {SerreWindows.square.{u} D})}
-                                                  (CoverSquare.f {SerreWindows.square.{u} D}) (CoverSquare.g {SerreWindows.square.{u} D}))
   => cover-leibniz.{u} (SerreWindows.square.{u} D) (serreCorner.{u} D lcd hd)
        {Ul.{u} D} {Vl.{u} D} {Tl.{u} D (pos (N Nat.+ M))} {Cv.{u} P R c (suc (N Nat.+ M)) b} {Td.{u} P R b lcd (N Nat.+ M)}
        {Td.{u} P R b lcd (suc (N Nat.+ M))} {Td.{u} P R b lcd (suc (suc (N Nat.+ M)))} {Cv.{u} P R q (suc N) b} {Cv.{u} P R q' (suc M) b}
@@ -71,7 +65,7 @@
        (puppe.{u} {B} {SpCover.{u} (W.{u} P R) q} {SpCover.{u} (W.{u} P R) p} (SpCover.trans.{u} (W.{u} P R) D.le1) (pos N) b)
        (puppe.{u} {B} {SpCover.{u} (W.{u} P R) q'} {SpCover.{u} (W.{u} P R) p'} (SpCover.trans.{u} (W.{u} P R) D.le2) (pos M) b)
        (wprodL-left.{u} D D1 lcd hd) (wprodR-right.{u} D D2 lcd hd) (wprodL.counit.{u} D lcd hd) (wprodR.counit.{u} D lcd hd)
-       (sqJ.{u} {B} {P} {R} {b} lcd (N Nat.+ M)) (cAB.{u} D lcd hd) (eqL.{u} D lcd hd bN) (eqR.{u} D lcd hd bM) mn
+       (sqJ.{u} {B} {P} {R} {b} lcd (N Nat.+ M)) (cAB.{u} D lcd hd) (eqL.{u} D lcd hd bN) (eqR.{u} D lcd hd bM)
   \where {
     \func dS.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (b : B) (a : Int) (n : Nat)
       : PointedEquiv (Cv.{u} P R a n b) (Loop (Cv.{u} P R a (suc n) b))
