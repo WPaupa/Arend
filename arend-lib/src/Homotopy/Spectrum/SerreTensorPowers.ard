@@ -1,0 +1,168 @@
+\import Algebra.Group
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Group.Pairing
+\import Algebra.Meta
+\import Algebra.Module
+\import Algebra.Module.Differential (DiffModule, DiffPairing)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Collapse (Lacunary, page-zero)
+\import Algebra.Module.ExactCouple.Cumulative
+\import Algebra.Module.ExactCouple.Detection (Out, leibniz-closed, out-zero)
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Module.ExactCouple.Product (WindowLeibniz)
+\import Algebra.Module.ModuleIso
+\import Algebra.Module.TensorProduct
+\import Algebra.Monoid
+\import Algebra.Pointed (AddPointed)
+\import Algebra.Ring
+\import Algebra.Semiring (natCoef)
+\import Arith.Int
+\import Arith.Nat
+\import Data.Bool
+\import Data.Or
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Coefficients (mapCoef)
+\import Homotopy.Cohomology.Cup (cup)
+\import Homotopy.Cohomology.Functor (pullback \as coPull)
+\import Homotopy.Cohomology.Fundamental (fundClass)
+\import Homotopy.Cohomology.Tensor
+\import Homotopy.Cohomology.Trivialization
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.Pairing (serreCup)
+\import Homotopy.Spectrum.SerreIndex (d-index, sIdx, support)
+\import Homotopy.Spectrum.SerreLocal (trivE2)
+\import Homotopy.Spectrum.SerreLocalE2 (column)
+\import Homotopy.Spectrum.SerrePage (Rows, power-leibniz, power-leibniz-ac, serrePage)
+\import Homotopy.Spectrum.SerrePower (page-assoc, serre-power)
+\import Homotopy.Spectrum.SerrePowers (bottom-lpw-eval, dpow-pw, lpw, lpw-eval, serre-pw-lpw)
+\import Homotopy.Spectrum.SerreTransgression (FibreGap, src-rows, srcClass, trD)
+\import Homotopy.Spectrum.SerreUniversal (KZ, kb, pathTriv, pullFam, pullTriv, transgression-rows, trScalar)
+\import Homotopy.Spectrum.SerreWindowLeibniz (sgnI)
+\import Logic
+\import Order.StrictOrder
+\import Paths
+\import Set (in0)
+
+\open serreCup (W)
+\open power-leibniz (idx, pw)
+\open lpw-eval (ex, ei)
+
+-- | S3's source class has coordinates $1_B \otimes v$.
+\lemma src-tensor.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (hv : FibreGap.{u} R F0 N)
+                      (rows : Rows.{u} P R N) (v : CoHom.{u} (suc N) F0 R) (ey : pos (0 Nat.+ suc N) + neg (suc N) = pos 0)
+  : trivE2.atA.{u} T {neg (suc N)} (suc N) idp {pos (0 Nat.+ suc N)} 0 ey
+                   (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) (neg (suc N), pos (0 Nat.+ suc N))} (srcClass.{u} T N hv v))
+    = tensorCoefMap.{u} 0 B (CoHomModule.{u} (suc N) F0 (RingLModule R))
+        (tensor {R} {CoHomModule.{u} 0 B (RingLModule R)} {CoHomModule.{u} (suc N) F0 (RingLModule R)} (cup.one R B) v)
+  => src-rows.{u} T N hv rows v ey *> tensorCoef-column.{u} (suc N) {B} {F0} v
+
+-- | The transgression of the fibre class of a pulled-back path fibration has coordinates $\beta \otimes 1_F$, $\beta = f^*(\lambda_r \iota)$.
+\lemma transgression-tensor.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r) (rows : Rows.{u} (pullFam.{u} f) R N)
+                                (ey : pos ((2 Nat.+ N) Nat.+ 0) + neg 0 = pos (2 Nat.+ N))
+  : trivE2.atA.{u} (pullTriv.{u} R N er f) {neg 0} 0 idp {pos ((2 Nat.+ N) Nat.+ 0)} (2 Nat.+ N) ey
+                   (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} (pullFam.{u} f) R N rows) (neg 0, pos ((2 Nat.+ N) Nat.+ 0))}
+                                (trD.{u} (pullFam.{u} f) R N (srcClass.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er))))
+    = tensorCoefMap.{u} (2 Nat.+ N) X (CoHomModule.{u} 0 (kb.{u} r = kb.{u} r) (RingLModule R))
+        (tensor {R} {CoHomModule.{u} (2 Nat.+ N) X (RingLModule R)} {CoHomModule.{u} 0 (kb.{u} r = kb.{u} r) (RingLModule R)}
+                (coPull (2 Nat.+ N) f (trScalar.base-class.{u} R N er (trScalar.{u} R N er))) (cup.one R (kb.{u} r = kb.{u} r)))
+  => transgression-rows.{u} R N er f rows ey *> tensorCoef-bottom.{u} (2 Nat.+ N) {X} {kb.{u} r = kb.{u} r} _
+
+-- | $f^*(l\,\iota) = l\, f^*\iota$ for the base fundamental class $\iota$ in degree $2+N$.
+\lemma base-class-scalar.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r) (l : R)
+  : coPull (2 Nat.+ N) f (trScalar.base-class.{u} R N er l)
+    = (*c) {CoHomModule.{u} (2 Nat.+ N) X (RingLModule R)} l (coPull (2 Nat.+ N) f (trScalar.base-class.{u} R N er (Monoid.ide {R})))
+  => pmap (coPull (2 Nat.+ N) f)
+          (pmap (transport (\lam j => CoHom.{u} j (KZ.{u} r) R) (inv (pathTriv.deg N er)))
+                (pmap (fundClass.{u} {R} r) (inv (ide-right {R} {l}))
+                 *> inv (fundClass.natural.{u} r (Pairing.left (Pairing.action (RingLModule R)) l) (Monoid.ide {R})))
+           *> cast-map (Pairing.left (Pairing.action (RingLModule R)) l) (inv (pathTriv.deg N er)) (fundClass.{u} {R} r (Monoid.ide {R})))
+     *> CoHomModule.pull-map (2 Nat.+ N) f (Pairing.left (Pairing.action (RingLModule R)) l) (trScalar.base-class.{u} R N er (Monoid.ide {R}))
+  \where
+    \lemma cast-map.{v} {X : \Type v} {A B : AbGroup.{v}} (g : AddGroupHom A B) {j j' : Nat} (e : j = j') (c : CoHom j X A)
+      : transport (\lam k => CoHom.{v} k X B) e (mapCoef j X g c) = mapCoef j' X g (transport (\lam k => CoHom.{v} k X A) e c) \elim j', e
+      | _, idp => idp
+
+-- | A bottom-row class with coordinates $b \otimes 1_F$ times a class with coordinates $1_B \otimes v^{j+1}$ has coordinates $b \otimes v^{j+1}$.
+\lemma bottom-lpw-tensor.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (n0 : Nat) (rows : Rows.{u} P R n0)
+                             {q p0 : Nat} {y z : Bi IntRing} (ey1 : y.1 = neg 0) (ey2 : y.2 + neg 0 = pos p0) (j : Nat)
+                             (pz : (+) {Bi IntRing} y (idx {Bi IntRing} (neg q, pos q) j) = z) (ez1 : z.1 = neg (0 Nat.+ column.pw q j))
+                             (ez2 : z.2 + neg (0 Nat.+ column.pw q j) = pos (p0 Nat.+ 0))
+                             (u : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n0} y) (b : CoHom.{u} p0 B R)
+                             (hu : trivE2.atA.{u} T {y.1} 0 ey1 {y.2} p0 ey2 (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) y} u) = mapCoef p0 B (constant F0 R) b)
+                             (w : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n0} (idx {Bi IntRing} (neg q, pos q) j)) (v : CoHom.{u} q F0 R)
+                             (hw : trivE2.atA.{u} T {(idx {Bi IntRing} (neg q, pos q) j).1} (column.pw q j) (ex q j) {(idx {Bi IntRing} (neg q, pos q) j).2} 0 (ei q j)
+                                                  (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) (idx {Bi IntRing} (neg q, pos q) j)} w)
+                                   = in0 (\lam _ => column.fpower.{u} v j))
+  : trivE2.atA.{u} T {z.1} (0 Nat.+ column.pw q j) ez1 {z.2} (p0 Nat.+ 0) ez2
+                   (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) z} (DiffPairing.mul {serrePage.{u} P R n0 rows} pz u w))
+    = tensorCoefMap.{u} p0 B (CoHomModule.{u} (column.pw q j) F0 (RingLModule R))
+        (tensor {R} {CoHomModule.{u} p0 B (RingLModule R)} {CoHomModule.{u} (column.pw q j) F0 (RingLModule R)} b (column.fpower.{u} v j))
+  => bottom-lpw-eval.{u} T n0 rows ey1 ey2 j pz ez1 ez2 u b hu w v hw
+     *> inv (pmap (\lam (k : AddGroupHom R (CoHom.{u} (column.pw q j) F0 R)) => mapCoef p0 B k b) (eta-const.{u} (column.pw q j) (column.fpower.{u} v j)))
+     *> inv (tensorCoefMap.eval {R} {p0} {B} {CoHomModule.{u} (column.pw q j) F0 (RingLModule R)} b (column.fpower.{u} v j))
+
+-- | Row-$0$ classes are $d$-closed on every page; `out-auto` for the spelling `W` of the Serre spectrum.
+\lemma bottom-closed.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n0 : Nat) {p0 : Nat} {x : Bi IntRing} (ex : sIdx (pos p0) (pos 0) = x)
+  : Out.{u} (towerCouple.{u} (W.{u} P R)) n0 x \elim x, ex
+  | _, idp => out-zero.{u} {towerCouple.{u} (W.{u} P R)} n0 {sIdx (pos p0) (pos 0)} {sIdx (pos p0 + pos n0 + 2) (pos 0 - pos n0 - 1)}
+                (d-index n0 {pos p0} {pos 0} {pos p0 + pos n0 + 2} {pos 0 - pos n0 - 1} idp equation.cRing)
+                (\lam e => page-zero.{u} (towerCouple.{u} (W.{u} P R)) n0 {sIdx (pos p0 + pos n0 + 2) (pos 0 - pos n0 - 1)}
+                             (\lam t => support.layer-zero.{u} P R {pos p0 + pos n0 + 2} {pos 0 - pos n0 - 1} (byRight (linarith : pos 0 - pos n0 - 1 < 0)) t) e)
+  \where
+    \lemma closed.{v} (C : ExactCouple.{v}) (n : Nat) {x : C.G} (o : Out.{v} C n x) {x' : C.G}
+                      (r : x + DiffModule.deg {WindowLeibniz.Xc.{v} C n} = x') (a : DiffModule.D {WindowLeibniz.Xc.{v} C n} x)
+      : DiffModule.d {WindowLeibniz.Xc.{v} C n} r a = AddPointed.zro {DiffModule.D {WindowLeibniz.Xc.{v} C n} x'} \elim x', r
+      | _, idp => o a
+
+-- | Leibniz rule with a row-$0$ left factor $b$: $d(b c) = (-1)^{|b|} b\, d c$, the sign of H5.
+\lemma bottom-leibniz.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n0 : Nat) (rows : Rows.{u} P R n0) {p0 : Nat} {x : Bi IntRing}
+                          (ex : sIdx (pos p0) (pos 0) = x)
+  : Signed {IntRing} {Bi IntRing} {_} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) n0} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) n0}
+           {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) n0} (serrePage.{u} P R n0 rows) x
+  => \lam p q r1 q1 r2 q2 a c => leibniz-closed.{u} {IntRing} {Bi IntRing} {_} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) n0}
+                                   {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) n0} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) n0}
+                                   (serrePage.{u} P R n0 rows) p q r1 q1 r2 q2 a c
+                                   (bottom-closed.closed.{u} (towerCouple.{u} (W.{u} P R)) n0 (bottom-closed.{u} P R n0 ex) r1 a)
+  \where
+    \func Signed.{v} {R : Ring.{v}} {G : AbGroup.{v}} {deg : G} {X Y Z : DiffModule.{v} G deg R} (D : DiffPairing.{v} X Y Z) (x : G) : \Prop
+      => \Pi {y z x' y' z' : G} (p : x + y = z) (q : z + deg = z') (r1 : x + deg = x') (q1 : x' + y = z') (r2 : y + deg = y') (q2 : x + y' = z')
+           (a : X.D x) (b : Y.D y) -> Z.d q (D.mul p a b) = D.sgn x *c D.mul q2 a (Y.d r2 b)
+
+-- | The odd case: $d(b c) = - b\, d c$ for a row-$0$ class $b$ of odd total degree.
+\lemma bottom-leibniz-odd.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (n0 : Nat) (rows : Rows.{u} P R n0) {p0 : Nat} {x : Bi IntRing}
+                              (ex : sIdx (pos p0) (pos 0) = x) (od : odd x.2 = true)
+  : Neg {IntRing} {Bi IntRing} {_} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) n0} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) n0}
+        {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) n0} (serrePage.{u} P R n0 rows) x
+  => neg-gen.{u} {IntRing} {Bi IntRing} {_} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) n0} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) n0}
+                 {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) n0} (serrePage.{u} P R n0 rows) {x} (bottom-leibniz.{u} P R n0 rows ex) (pmap sgnI od)
+  \where {
+    \func Neg.{v} {R : Ring.{v}} {G : AbGroup.{v}} {deg : G} {X Y Z : DiffModule.{v} G deg R} (D : DiffPairing.{v} X Y Z) (x : G) : \Prop
+      => \Pi {y z x' y' z' : G} (p : x + y = z) (q : z + deg = z') (r1 : x + deg = x') (q1 : x' + y = z') (r2 : y + deg = y') (q2 : x + y' = z')
+           (a : X.D x) (b : Y.D y) -> Z.d q (D.mul p a b) = negative (D.mul q2 a (Y.d r2 b))
+
+    \lemma neg-gen.{v} {R : Ring.{v}} {G : AbGroup.{v}} {deg : G} {X Y Z : DiffModule.{v} G deg R} (D : DiffPairing.{v} X Y Z) {x : G}
+                       (h : bottom-leibniz.Signed D x) (s : D.sgn x = negative R.ide) : Neg D x
+      => \lam p q r1 q1 r2 q2 a b => h p q r1 q1 r2 q2 a b *> pmap (`*c _) s *> LModule.*c_negative-left *> pmap negative LModule.ide_*c
+  }
+
+-- | `serre-power` in left powers: for $n$ odd and $a \in E_{n+2}^{0,n+1}$, $d(a^{j+2}) = (j+2)\, d(a)\, a^{j+1}$.
+\lemma power-d.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (n : Nat) (rows : Rows.{u} P R n)
+                   (hn : odd (pos n) = true) (a : DiffModule.D {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) n} (neg (suc n), pos (suc n))) (j : Nat)
+  : PowerD (serrePage.{u} P R n rows) a j
+  => gen.{u} (serrePage.{u} P R n rows) a (page-assoc.{u} P R n rows) (serre-pw-lpw.{u} T n rows a (serre-power.pow-even n hn 0)) (serre-power.{u} P R n rows hn a) j
+  \where {
+    \func PowerD.{v} {R : Ring.{v}} {G : AbGroup.{v}} {deg : G} {X : DiffModule.{v} G deg R} (D : DiffPairing.{v} X X X) {x : G} (a : X.D x) (j : Nat) : \Prop
+      => \Pi {y : G} (e : x + deg = y) (p' : y + idx x j = idx x (suc j) + deg)
+           -> X.d idp (lpw D a (suc j)) = natCoef (suc (suc j)) *c D.mul p' (X.d e a) (lpw D a j)
+
+    \lemma gen.{v} {R : Ring.{v}} {G : AbGroup.{v}} {deg : G} {X : DiffModule.{v} G deg R} (D : DiffPairing.{v} X X X) {x : G} (a : X.D x)
+                   (assoc : power-leibniz-ac.Assoc D) (pl : \Pi (j : Nat) -> pw D a j = lpw D a j) (f : \Pi (j : Nat) -> serre-power.Formula D a j) (j : Nat)
+      : PowerD D a j
+      => \lam e p' => pmap (X.d idp) (inv (pl (suc j))) *> f (suc j)
+           *> pmap (natCoef (suc (suc j)) *c) (dpow-pw D a assoc j *> pmap (D.mul (dpow-pw.dq x deg j) (X.d idp a)) (pl j) *> move D a e (lpw D a j) p')
+
+    \lemma move.{v} {R : Ring.{v}} {G : AbGroup.{v}} {deg : G} {X : DiffModule.{v} G deg R} (D : DiffPairing.{v} X X X) {x : G} (a : X.D x)
+                    {y : G} (e : x + deg = y) {w w' : G} (c : X.D w) {q : x + deg + w = w'} (q' : y + w = w')
+      : D.mul q (X.d idp a) c = D.mul q' (X.d e a) c \elim y, e
+      | _, idp => pmap (\lam (r : x + deg + w = w') => D.mul r (X.d idp a) c) (prop-pi {x + deg + w = w'} {q} {q'})
+  }

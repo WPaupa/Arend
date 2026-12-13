@@ -1,0 +1,346 @@
+\import Algebra.Group
+\import Algebra.Group.GroupHom
+\import Algebra.Group.Pairing
+\import Algebra.Module
+\import Algebra.Module.BilinearMap
+\import Algebra.Module.LinearMap
+\import Algebra.Module.ModuleIso
+\import Algebra.Module.TensorProduct
+\import Algebra.Monoid
+\import Algebra.Monoid.MonoidHom
+\import Algebra.Pointed
+\import Algebra.Ring
+\import Category (Iso)
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Coefficients (mapCoef)
+\import Homotopy.Cohomology.Cup (action-constant, cup)
+\import Homotopy.Cohomology.Functor (pullback \as coPull)
+\import Homotopy.Cohomology.Trivialization (constant)
+\import Homotopy.Spectrum.EilenbergMacLane
+\import Homotopy.Spectrum.LocalCoefficients (locModule, coHomIso-coef, mapCoef-add, mapCoef-id, mapCoef-zero)
+\import Logic
+\import Logic.Meta
+\import Paths
+\import Paths.Meta
+\import Set (in0)
+
+\open AddMonoid (BigSum)
+
+-- | Cohomology with coefficients in an $R$-module $V$ is an $R$-module, $a z = (m_a)_* z$.
+\func CoHomModule.{u} {R : Ring.{u}} (n : Nat) (X : \Type u) (V : LModule.{u} R) : LModule.{u} R \cowith
+  | AbGroup => CoHom n X V
+  | *c a z => mapCoef n X (Pairing.left (Pairing.action V) a) z
+  | *c-assoc {r} {r'} {z} => inv (comp n X (Pairing.left (Pairing.action V) r') (Pairing.left (Pairing.action V) r)
+                                         (Pairing.left (Pairing.action V) (r * r')) (\lam _ => inv V.*c-assoc) z)
+  | *c-ldistr {r} => AddGroupHom.func-+ {mapCoef n X (Pairing.left (Pairing.action V) r)}
+  | *c-rdistr {r} {s} {z} => mapCoef-add n X (Pairing.left (Pairing.action V) (r + s)) (Pairing.left (Pairing.action V) r) (Pairing.left (Pairing.action V) s)
+                                         (\lam _ => V.*c-rdistr) z
+  | ide_*c {z} => mapExt n X {V} {V} {Pairing.left (Pairing.action V) R.ide} {AddGroupHom.id} (\lam _ => V.ide_*c) z *> mapCoef-id n z
+  \where {
+    \lemma mapExt.{v} (n : Nat) (X : \Type v) {A B : AbGroup.{v}} {f g : AddGroupHom A B} (e : \Pi (a : A) -> f a = g a) (c : CoHom n X A)
+      : mapCoef n X f c = mapCoef n X g c
+      => pmap (\lam (k : AddGroupHom A B) => mapCoef n X k c) (exts e)
+
+    \lemma comp.{v} (n : Nat) (X : \Type v) {A B C : AbGroup.{v}} (f : AddGroupHom A B) (g : AddGroupHom B C) (h : AddGroupHom A C)
+                    (e : \Pi (a : A) -> g (f a) = h a) (c : CoHom n X A)
+      : mapCoef n X g (mapCoef n X f c) = mapCoef n X h c
+      => inv (pmap (\lam (k : AddGroupHom (CoHom n X A) (CoHom n X C)) => k c) (mapCoef.comp n X g f)) *> mapExt n X {A} {C} {g AddGroupHom.∘ f} {h} e c
+
+    \lemma pull-map.{v} (n : Nat) {X Y : \Type v} {A B : AbGroup.{v}} (s : X -> Y) (f : AddGroupHom A B) (c : CoHom n Y A)
+      : coPull n s (mapCoef n Y f c) = mapCoef n X f (coPull n s c)
+      => inv (pmap (\lam (k : AddGroupHom (CoHom n Y A) (CoHom n X B)) => k c) (mapCoef.pullback n s f))
+
+    -- | An $R$-linear coefficient map induces an $R$-linear map.
+    \func map.{v} {R : Ring.{v}} (n : Nat) (X : \Type v) {V W : LModule.{v} R} (u : LinearMap V W)
+      : LinearMap (CoHomModule.{v} n X V) (CoHomModule.{v} n X W) \cowith
+      | func => mapCoef n X u
+      | func-+ => AddGroupHom.func-+ {mapCoef n X u}
+      | func-*c {r} {z} => comp n X (Pairing.left (Pairing.action V) r) u (u AddGroupHom.∘ Pairing.left (Pairing.action V) r) (\lam _ => idp) z
+                           *> inv (comp n X u (Pairing.left (Pairing.action W) r) (u AddGroupHom.∘ Pairing.left (Pairing.action V) r) (\lam _ => inv u.func-*c) z)
+
+    \func pull.{v} {R : Ring.{v}} (n : Nat) {X Y : \Type v} (V : LModule.{v} R) (s : X -> Y)
+      : LinearMap (CoHomModule.{v} n Y V) (CoHomModule.{v} n X V) \cowith
+      | func => coPull n s
+      | func-+ => AddGroupHom.func-+ {coPull n {X} {Y} {V} s}
+      | func-*c {r} {z} => pull-map n s (Pairing.left (Pairing.action V) r) z
+
+    -- | Coefficient change is additive in the coefficient map.
+    \lemma map-BigSum.{v} (n : Nat) (X : \Type v) {A B : AbGroup.{v}} {m : Nat} (u : Fin m -> AddGroupHom A B) (chi : AddGroupHom A B)
+                          (e : \Pi (a : A) -> chi a = BigSum {B} (\lam (i : Fin m) => u i a)) (c : CoHom n X A)
+      : mapCoef n X chi c = BigSum {CoHom n X B} (\lam (i : Fin m) => mapCoef n X (u i) c) \elim m
+      | 0 => mapExt n X {A} {B} {chi} {AddGroupHom.zero} e c *> mapCoef-zero n X c
+      | suc m => mapCoef-add n X chi (u 0) (rest u) e c *> pmap ((+) {CoHom n X B} (mapCoef n X (u 0) c)) (map-BigSum n X (\lam i => u (suc i)) (rest u) (\lam _ => idp) c)
+      \where
+        \func rest.{w} {A B : AbGroup.{w}} {m : Nat} (u : Fin (suc m) -> AddGroupHom A B) : AddGroupHom A B \cowith
+          | func a => BigSum {B} (\lam (i : Fin m) => u (suc i) a)
+          | func-+ {a} {a'} => pmap (BigSum {B}) (exts \lam (i : Fin m) => AddGroupHom.func-+ {u (suc i)})
+                               *> AbMonoid.BigSum_+ {B} {m} {\lam (i : Fin m) => u (suc i) a} {\lam (i : Fin m) => u (suc i) a'}
+
+    -- | Coefficients with only the zero element give only the zero class.
+    \lemma trivial.{v} (n : Nat) (X : \Type v) {A : AbGroup.{v}} (h : \Pi (a : A) -> a = 0) (c : CoHom n X A) : c = AddPointed.zro {CoHom n X A}
+      => inv (mapCoef-id n c) *> mapExt n X {A} {A} {AddGroupHom.id} {AddGroupHom.zero} h c *> mapCoef-zero n X c
+
+    -- | The module structure agrees with the one of local-coefficient cohomology.
+    \lemma toSp_*c.{v} {R : Ring.{v}} (n : Nat) (X : \Type v) (V : LModule.{v} R) (r : R) (z : CoHom n X V)
+      : EMSpectrum.toSp V n ((*c) {CoHomModule.{v} n X V} r z) = (*c) {locModule.{v} {R} {X} (\lam _ => V) (pos n)} r (EMSpectrum.toSp V n z)
+      => coHomIso-coef (Pairing.left (Pairing.action V) r) n z
+  }
+
+-- | The coefficient comparison $H^n(X;R) \otimes_R V \to H^n(X;V)$, $x \otimes v \mapsto (t \mapsto t v)_* x$.
+\func tensorCoefMap.{u} {R : CRing.{u}} (n : Nat) (X : \Type u) (V : LModule.{u} R)
+  : LinearMap (TensorProductModule (CoHomModule.{u} n X (RingLModule R)) V) (CoHomModule.{u} n X V)
+  => tensorLift {R} {CoHomModule.{u} n X (RingLModule R)} {V} {CoHomModule.{u} n X V} (pairing n X V)
+  \where {
+    \func eta.{v} {R : Ring.{v}} (V : LModule.{v} R) (v : V) : AddGroupHom R V
+      => Pairing.right (Pairing.action V) v
+
+    \func pairing.{v} {R : CRing.{v}} (n : Nat) (X : \Type v) (V : LModule.{v} R)
+      : BilinearMap (CoHomModule.{v} n X (RingLModule R)) V (CoHomModule.{v} n X V) \cowith
+      | func x v => mapCoef n X (eta V v) x
+      | linear-left {v} => CoHomModule.map n X (\new LinearMap {
+        | AddGroupHom => eta V v
+        | func-*c => V.*c-assoc
+      })
+      | linear-right {x} => \new LinearMap {
+        | func-+ {v} {w} => mapCoef-add n X (eta V (v + w)) (eta V v) (eta V w) (\lam _ => V.*c-ldistr) x
+        | func-*c {r} {v} => inv (CoHomModule.comp n X (eta V v) (Pairing.left (Pairing.action V) r) (eta V (r *c v))
+                                                    (\lam t => inv V.*c-assoc *> pmap (`*c v) R.*-comm *> V.*c-assoc) x)
+      }
+
+    \lemma eval.{v} {R : CRing.{v}} {n : Nat} {X : \Type v} {V : LModule.{v} R} (x : CoHom n X R) (v : V)
+      : tensorCoefMap n X V (tensor {R} {CoHomModule.{v} n X (RingLModule R)} {V} x v) = mapCoef n X (eta V v) x
+      => tensorLift_tensor {R} {CoHomModule.{v} n X (RingLModule R)} {V} {CoHomModule.{v} n X V} {pairing n X V} {x} {v}
+
+    -- | $u_* h^* \Phi(x \otimes v) = \Phi(h^* x \otimes u(v))$.
+    \lemma natural.{v} {R : CRing.{v}} (n : Nat) {X Y : \Type v} {V W : LModule.{v} R} (h : X -> Y) (u : LinearMap V W) (x : CoHom n Y R) (v : V)
+      : mapCoef n X u (coPull n h (tensorCoefMap n Y V (tensor {R} {CoHomModule.{v} n Y (RingLModule R)} {V} x v)))
+        = tensorCoefMap n X W (tensor {R} {CoHomModule.{v} n X (RingLModule R)} {W} (coPull n h x) (u v))
+      => pmap (\lam z => mapCoef n X u (coPull n h z)) (eval x v)
+         *> pmap (mapCoef n X u) (CoHomModule.pull-map n h (eta V v) x)
+         *> CoHomModule.comp n X (eta V v) u (eta W (u v)) (\lam _ => u.func-*c) (coPull n h x)
+         *> inv (eval (coPull n h x) (u v))
+
+    -- | The coefficient cup of pure tensors, for an $R$-bilinear coefficient pairing; the sign is $+1$.
+    \lemma cup.{v} {R : CRing.{v}} {V W U : LModule.{v} R} (mu : Pairing V W U)
+                   (hl : \Pi (a : R) (v : V) (w : W) -> mu (a *c v) w = a *c mu v w) (hr : \Pi (a : R) (v : V) (w : W) -> mu v (a *c w) = a *c mu v w)
+                   (p q : Nat) {X : \Type v} (x : CoHom p X R) (v : V) (y : CoHom q X R) (w : W)
+      : Homotopy.Cohomology.Cup.cup mu p q X (tensorCoefMap p X V (tensor {R} {CoHomModule.{v} p X (RingLModule R)} {V} x v))
+                                              (tensorCoefMap q X W (tensor {R} {CoHomModule.{v} q X (RingLModule R)} {W} y w))
+        = tensorCoefMap (p Nat.+ q) X U (tensor {R} {CoHomModule.{v} (p Nat.+ q) X (RingLModule R)} {U} (Homotopy.Cohomology.Cup.cup (Pairing.mul R) p q X x y) (mu v w))
+      => pmap2 (Homotopy.Cohomology.Cup.cup mu p q X) (eval x v) (eval y w)
+         *> inv (Homotopy.Cohomology.Cup.cup.coefficients (Pairing.mul R) mu (eta V v) (eta W w) (eta U (mu v w))
+                   (\lam a b => U.*c-assoc *> inv (pmap (a *c) (hr b v w)) *> inv (hl a v (b *c w))) p q x y)
+         *> inv (eval _ (mu v w))
+  }
+
+-- | For a finite free $V$ the coefficient comparison is an isomorphism.
+\lemma tensorCoefIso.{u} {R : CRing.{u}} (n : Nat) (X : \Type u) {V : LModule.{u} R} (fb : ∃ (l : Array V) (V.IsBasis l))
+  : ModuleIso {R} {TensorProductModule (CoHomModule.{u} n X (RingLModule R)) V} {CoHomModule.{u} n X V} (tensorCoefMap n X V)
+  => \case fb \with {
+    | inP (l, lb) => basisIso n X lb
+  }
+  \where {
+    \open tensorCoefMap (eta, eval)
+
+    \func coord.{v} {R : Ring.{v}} {V : LModule.{v} R} {l : Array V} (lb : V.IsBasis l) (j : Fin l.len) : LinearMap V (RingLModule R) \cowith
+      | func x => V.basis-split lb x j
+      | func-+ {x} {y} => V.basis-split-unique lb (\lam j => V.basis-split lb x j + V.basis-split lb y j)
+          (pmap2 (+) V.basis-split-char (V.basis-split-char {_} {lb}) *> inv (V.BigSum_+ {_} {\lam j => V.basis-split lb x j *c l j})
+            *> pmap BigSum (exts \lam j => inv V.*c-rdistr)) j
+      | func-*c {r} {x} => V.basis-split-unique lb (\lam j => r * V.basis-split lb x j)
+          (pmap (r *c) (V.basis-split-char {_} {lb}) *> V.*c_BigSum-ldistr *> pmap BigSum (exts \lam j => inv V.*c-assoc)) j
+
+    \func inverse.{v} {R : CRing.{v}} (n : Nat) (X : \Type v) {V : LModule.{v} R} {l : Array V} (lb : V.IsBasis l)
+      : LinearMap (CoHomModule.{v} n X V) (TensorProductModule (CoHomModule.{v} n X (RingLModule R)) V)
+      => linearMap_BigSum {R} {CoHomModule.{v} n X V} {TensorProductModule (CoHomModule.{v} n X (RingLModule R)) V}
+           (\lam (i : Fin l.len) => LinearMap.compose {R} {CoHomModule.{v} n X V} {CoHomModule.{v} n X (RingLModule R)} {TensorProductModule (CoHomModule.{v} n X (RingLModule R)) V}
+                                      (tensor-linear-left {R} {CoHomModule.{v} n X (RingLModule R)} {V} {l i}) (CoHomModule.map n X (coord lb i)))
+
+    \func basisIso.{v} {R : CRing.{v}} (n : Nat) (X : \Type v) {V : LModule.{v} R} {l : Array V} (lb : V.IsBasis l)
+      : ModuleIso {R} {TensorProductModule (CoHomModule.{v} n X (RingLModule R)) V} {CoHomModule.{v} n X V} (tensorCoefMap n X V) \cowith
+      | finv => inverse n X lb
+      | finv_f t => tensorLift-unique {R} {CoHomModule.{v} n X (RingLModule R)} {V} {TensorProductModule (CoHomModule.{v} n X (RingLModule R)) V}
+                      (LinearMap.compose {R} {TensorProductModule (CoHomModule.{v} n X (RingLModule R)) V} {CoHomModule.{v} n X V}
+                                         {TensorProductModule (CoHomModule.{v} n X (RingLModule R)) V} (inverse n X lb) (tensorCoefMap n X V))
+                      LinearMap.id (inv-gen n X lb)
+      | f_finv z => AddMonoidHom.func-BigSum {tensorCoefMap n X V}
+                    *> pmap (BigSum {CoHom n X V}) (exts \lam (i : Fin l.len) => eval (mapCoef n X (coord lb i) z) (l i)
+                                                   *> CoHomModule.comp n X (coord lb i) (eta V (l i)) (eta V (l i) AddGroupHom.∘ coord lb i) (\lam _ => idp) z)
+                    *> inv (CoHomModule.map-BigSum n X (\lam (i : Fin l.len) => eta V (l i) AddGroupHom.∘ coord lb i) AddGroupHom.id
+                                                   (\lam a => V.basis-split-char {l} {lb} {a}) z)
+                    *> mapCoef-id n z
+      \where
+        \lemma inv-gen.{w} {R : CRing.{w}} (n : Nat) (X : \Type w) {V : LModule.{w} R} {l : Array V} (lb : V.IsBasis l) (x : CoHom n X R) (v : V)
+          : inverse n X lb (tensorCoefMap n X V (tensor {R} {CoHomModule.{w} n X (RingLModule R)} {V} x v)) = tensor {R} {CoHomModule.{w} n X (RingLModule R)} {V} x v
+          => pmap (inverse n X lb) (eval x v)
+             *> pmap (BigSum {TensorProductModule (CoHomModule.{w} n X (RingLModule R)) V})
+                     (exts \lam (i : Fin l.len) => pmap (tensor {R} {CoHomModule.{w} n X (RingLModule R)} {V} __ (l i))
+                                                        (CoHomModule.comp n X (eta V v) (coord lb i) (Pairing.left (Pairing.action (RingLModule R)) (coord lb i v))
+                                                                          (\lam t => (coord lb i).func-*c *> R.*-comm) x)
+                                                  *> inv (tensor_*c-right {R} {CoHomModule.{w} n X (RingLModule R)} {V} {coord lb i v} {x} {l i}))
+             *> inv (AddMonoidHom.func-BigSum {tensor-linear-right {R} {CoHomModule.{w} n X (RingLModule R)} {V} {x}} {\lam (i : Fin l.len) => coord lb i v *c l i})
+             *> pmap (tensor {R} {CoHomModule.{w} n X (RingLModule R)} {V} x) (inv (V.basis-split-char {l} {lb} {v}))
+  }
+
+-- | If $t \mapsto t v$ is an isomorphism $R \cong V$, the comparison detects zero on $x \otimes v$.
+\lemma tensorCoef-generator.{u} {R : CRing.{u}} (n : Nat) (X : \Type u) {V : LModule.{u} R} {v : V} (e : Iso {AbGroupCat} (tensorCoefMap.eta V v))
+                                 (x : CoHom n X R) (h : tensorCoefMap n X V (tensor {R} {CoHomModule.{u} n X (RingLModule R)} {V} x v) = AddPointed.zro {CoHom n X V})
+  : x = AddPointed.zro {CoHom n X R}
+  => inv (mapCoef-id n x)
+     *> CoHomModule.mapExt n X {_} {_} {AddGroupHom.id} {Iso.hinv {e} AddGroupHom.∘ tensorCoefMap.eta V v}
+                           (\lam a => inv (pmap (\lam (k : AddGroupHom R R) => k a) e.hinv_f)) x
+     *> inv (CoHomModule.comp n X {R} {V} {R} (tensorCoefMap.eta V v) (Iso.hinv {e}) (Iso.hinv {e} AddGroupHom.∘ tensorCoefMap.eta V v) (\lam _ => idp) x)
+     *> pmap (mapCoef n X (Iso.hinv {e})) (inv (tensorCoefMap.eval x v) *> h)
+     *> AddMonoidHom.func-zro {mapCoef n X (Iso.hinv {e})}
+
+-- | The cup product with an $R$-bilinear coefficient pairing is $R$-linear in each variable.
+\lemma cup-scalar-left.{u} {R : Ring.{u}} {V W U : LModule.{u} R} (mu : Pairing V W U) (hl : \Pi (a : R) (v : V) (w : W) -> mu (a *c v) w = a *c mu v w)
+                           (p q : Nat) {X : \Type u} (a : R) (z : CoHom p X V) (z' : CoHom q X W)
+  : cup mu p q X ((*c) {CoHomModule.{u} p X V} a z) z' = (*c) {CoHomModule.{u} (p Nat.+ q) X U} a (cup mu p q X z z')
+  => inv (pmap (cup mu p q X _) (mapCoef-id q z'))
+     *> inv (cup.coefficients mu mu (Pairing.left (Pairing.action V) a) AddGroupHom.id (Pairing.left (Pairing.action U) a) (\lam v w => inv (hl a v w)) p q z z')
+
+\lemma cup-scalar-right.{u} {R : Ring.{u}} {V W U : LModule.{u} R} (mu : Pairing V W U) (hr : \Pi (a : R) (v : V) (w : W) -> mu v (a *c w) = a *c mu v w)
+                            (p q : Nat) {X : \Type u} (a : R) (z : CoHom p X V) (z' : CoHom q X W)
+  : cup mu p q X z ((*c) {CoHomModule.{u} q X W} a z') = (*c) {CoHomModule.{u} (p Nat.+ q) X U} a (cup mu p q X z z')
+  => inv (pmap (cup mu p q X __ _) (mapCoef-id p z))
+     *> inv (cup.coefficients mu mu AddGroupHom.id (Pairing.left (Pairing.action W) a) (Pairing.left (Pairing.action U) a) (\lam v w => inv (hr a v w)) p q z z')
+
+\lemma mul-left.{u} {R : CRing.{u}} (a v w : R) : Pairing.mul R ((*c) {RingLModule R} a v) w = (*c) {RingLModule R} a (Pairing.mul R v w)
+  => R.*-assoc
+
+\lemma mul-right.{u} {R : CRing.{u}} (a v w : R) : Pairing.mul R v ((*c) {RingLModule R} a w) = (*c) {RingLModule R} a (Pairing.mul R v w)
+  => inv R.*-assoc *> pmap (`* w) R.*-comm *> R.*-assoc
+
+-- | The coefficient cup on tensors, $(x \otimes v)(y \otimes w) = (x \smile y) \otimes \mu(v,w)$.
+\func tensorCup.{u} {R : CRing.{u}} {V W U : LModule.{u} R} (mu : Pairing V W U)
+                    (hl : \Pi (a : R) (v : V) (w : W) -> mu (a *c v) w = a *c mu v w) (hr : \Pi (a : R) (v : V) (w : W) -> mu v (a *c w) = a *c mu v w)
+                    (p q : Nat) (X : \Type u) (t : TensorProduct (CoHomModule.{u} p X (RingLModule R)) V)
+  : LinearMap (TensorProductModule (CoHomModule.{u} q X (RingLModule R)) W) (TensorProductModule (CoHomModule.{u} (p Nat.+ q) X (RingLModule R)) U)
+  => tensorLift {R} {CoHomModule.{u} q X (RingLModule R)} {W} {TensorProductModule (CoHomModule.{u} (p Nat.+ q) X (RingLModule R)) U}
+       (tensorLift {R} {CoHomModule.{u} p X (RingLModule R)} {V}
+                   {BilinearMapModule (CoHomModule.{u} q X (RingLModule R)) W (TensorProductModule (CoHomModule.{u} (p Nat.+ q) X (RingLModule R)) U)}
+                   (bil mu hl hr p q X) t)
+  \where {
+    \func bil.{v} {R : CRing.{v}} {V W U : LModule.{v} R} (mu : Pairing V W U)
+                  (hl : \Pi (a : R) (v : V) (w : W) -> mu (a *c v) w = a *c mu v w) (hr : \Pi (a : R) (v : V) (w : W) -> mu v (a *c w) = a *c mu v w)
+                  (p q : Nat) (X : \Type v)
+      : BilinearMap (CoHomModule.{v} p X (RingLModule R)) V
+                    (BilinearMapModule (CoHomModule.{v} q X (RingLModule R)) W (TensorProductModule (CoHomModule.{v} (p Nat.+ q) X (RingLModule R)) U)) \cowith
+      | func x v => \new BilinearMap {
+        | func y w => tensor {R} {CoHomModule.{v} (p Nat.+ q) X (RingLModule R)} {U} (cup (Pairing.mul R) p q X x y) (mu v w)
+        | linear-left {w} => \new LinearMap {
+          | func-+ => pmap (tensor {R} {CoHomModule.{v} (p Nat.+ q) X (RingLModule R)} {U} __ (mu v w)) (Pairing.ldistr {cup (Pairing.mul R) p q X}) *> tensor_+-left {R} {CoHomModule.{v} (p Nat.+ q) X (RingLModule R)} {U}
+          | func-*c {a} {y} => pmap (tensor {R} {CoHomModule.{v} (p Nat.+ q) X (RingLModule R)} {U} __ (mu v w))
+                                    (cup-scalar-right {R} {RingLModule R} {RingLModule R} {RingLModule R} (Pairing.mul R) mul-right p q a x y)
+        }
+        | linear-right {y} => \new LinearMap {
+          | func-+ => pmap (tensor {R} {CoHomModule.{v} (p Nat.+ q) X (RingLModule R)} {U} (cup (Pairing.mul R) p q X x y)) mu.ldistr *> tensor_+-right {R} {CoHomModule.{v} (p Nat.+ q) X (RingLModule R)} {U}
+          | func-*c {a} {w} => pmap (tensor {R} {CoHomModule.{v} (p Nat.+ q) X (RingLModule R)} {U} (cup (Pairing.mul R) p q X x y)) (hr a v w) *> tensor_*c-right {R} {CoHomModule.{v} (p Nat.+ q) X (RingLModule R)} {U}
+        }
+      }
+      | linear-left {v} => \new LinearMap {
+        | func-+ => exts \lam y w => pmap (tensor {R} {CoHomModule.{v} (p Nat.+ q) X (RingLModule R)} {U} __ (mu v w)) (Pairing.rdistr {cup (Pairing.mul R) p q X}) *> tensor_+-left {R} {CoHomModule.{v} (p Nat.+ q) X (RingLModule R)} {U}
+        | func-*c {a} {x} => exts \lam y w => pmap (tensor {R} {CoHomModule.{v} (p Nat.+ q) X (RingLModule R)} {U} __ (mu v w))
+                                                   (cup-scalar-left {R} {RingLModule R} {RingLModule R} {RingLModule R} (Pairing.mul R) mul-left p q a x y)
+      }
+      | linear-right {x} => \new LinearMap {
+        | func-+ => exts \lam y w => pmap (tensor {R} {CoHomModule.{v} (p Nat.+ q) X (RingLModule R)} {U} (cup (Pairing.mul R) p q X x y)) mu.rdistr *> tensor_+-right {R} {CoHomModule.{v} (p Nat.+ q) X (RingLModule R)} {U}
+        | func-*c {a} {v} => exts \lam y w => pmap (tensor {R} {CoHomModule.{v} (p Nat.+ q) X (RingLModule R)} {U} (cup (Pairing.mul R) p q X x y)) (hl a v w) *> tensor_*c-right {R} {CoHomModule.{v} (p Nat.+ q) X (RingLModule R)} {U}
+      }
+
+    \lemma eval.{v} {R : CRing.{v}} {V W U : LModule.{v} R} (mu : Pairing V W U)
+                    (hl : \Pi (a : R) (v : V) (w : W) -> mu (a *c v) w = a *c mu v w) (hr : \Pi (a : R) (v : V) (w : W) -> mu v (a *c w) = a *c mu v w)
+                    (p q : Nat) {X : \Type v} (x : CoHom p X R) (v : V) (y : CoHom q X R) (w : W)
+      : tensorCup mu hl hr p q X (tensor {R} {CoHomModule.{v} p X (RingLModule R)} {V} x v) (tensor {R} {CoHomModule.{v} q X (RingLModule R)} {W} y w)
+        = tensor {R} {CoHomModule.{v} (p Nat.+ q) X (RingLModule R)} {U} (cup (Pairing.mul R) p q X x y) (mu v w)
+      => tensorLift_tensor {R} {CoHomModule.{v} q X (RingLModule R)} {W} {TensorProductModule (CoHomModule.{v} (p Nat.+ q) X (RingLModule R)) U}
+                           {tensorLift {R} {CoHomModule.{v} p X (RingLModule R)} {V}
+                                       {BilinearMapModule (CoHomModule.{v} q X (RingLModule R)) W (TensorProductModule (CoHomModule.{v} (p Nat.+ q) X (RingLModule R)) U)}
+                                       (bil mu hl hr p q X) (tensor {R} {CoHomModule.{v} p X (RingLModule R)} {V} x v)} {y} {w}
+         *> pmap (\lam (f : BilinearMap (CoHomModule.{v} q X (RingLModule R)) W (TensorProductModule (CoHomModule.{v} (p Nat.+ q) X (RingLModule R)) U)) => f y w)
+                 (tensorLift_tensor {R} {CoHomModule.{v} p X (RingLModule R)} {V}
+                                    {BilinearMapModule (CoHomModule.{v} q X (RingLModule R)) W (TensorProductModule (CoHomModule.{v} (p Nat.+ q) X (RingLModule R)) U)}
+                                    {bil mu hl hr p q X} {x} {v})
+
+    -- | Linearity in the first tensor.
+    \func left.{v} {R : CRing.{v}} {V W U : LModule.{v} R} (mu : Pairing V W U)
+                   (hl : \Pi (a : R) (v : V) (w : W) -> mu (a *c v) w = a *c mu v w) (hr : \Pi (a : R) (v : V) (w : W) -> mu v (a *c w) = a *c mu v w)
+                   (p q : Nat) (X : \Type v) (s : TensorProduct (CoHomModule.{v} q X (RingLModule R)) W)
+      : LinearMap (TensorProductModule (CoHomModule.{v} p X (RingLModule R)) V) (TensorProductModule (CoHomModule.{v} (p Nat.+ q) X (RingLModule R)) U) \cowith
+      | func t => tensorCup mu hl hr p q X t s
+      | func-+ {t} {t'} => pmap (\lam (f : BilinearMap (CoHomModule.{v} q X (RingLModule R)) W (TensorProductModule (CoHomModule.{v} (p Nat.+ q) X (RingLModule R)) U))
+                                     => tensorLift {R} {CoHomModule.{v} q X (RingLModule R)} {W} {TensorProductModule (CoHomModule.{v} (p Nat.+ q) X (RingLModule R)) U} f s)
+                                (LinearMap.func-+ {lift1 mu hl hr p q X} {t} {t'})
+                           *> tensorLift_+ {R} {CoHomModule.{v} q X (RingLModule R)} {W} {TensorProductModule (CoHomModule.{v} (p Nat.+ q) X (RingLModule R)) U}
+                                           (lift1 mu hl hr p q X t) (lift1 mu hl hr p q X t') {s}
+      | func-*c {a} {t} => pmap (\lam (f : BilinearMap (CoHomModule.{v} q X (RingLModule R)) W (TensorProductModule (CoHomModule.{v} (p Nat.+ q) X (RingLModule R)) U))
+                                     => tensorLift {R} {CoHomModule.{v} q X (RingLModule R)} {W} {TensorProductModule (CoHomModule.{v} (p Nat.+ q) X (RingLModule R)) U} f s)
+                                (LinearMap.func-*c {lift1 mu hl hr p q X} {a} {t})
+                           *> tensorLift_*c {R} {CoHomModule.{v} q X (RingLModule R)} {W} {TensorProductModule (CoHomModule.{v} (p Nat.+ q) X (RingLModule R)) U}
+                                            (lift1 mu hl hr p q X t) {a} {s}
+
+    \func lift1.{v} {R : CRing.{v}} {V W U : LModule.{v} R} (mu : Pairing V W U)
+                    (hl : \Pi (a : R) (v : V) (w : W) -> mu (a *c v) w = a *c mu v w) (hr : \Pi (a : R) (v : V) (w : W) -> mu v (a *c w) = a *c mu v w)
+                    (p q : Nat) (X : \Type v)
+      => tensorLift {R} {CoHomModule.{v} p X (RingLModule R)} {V}
+                    {BilinearMapModule (CoHomModule.{v} q X (RingLModule R)) W (TensorProductModule (CoHomModule.{v} (p Nat.+ q) X (RingLModule R)) U)}
+                    (bil mu hl hr p q X)
+  }
+
+-- | The coefficient cup in tensor coordinates, on all tensors.
+\lemma tensorCoef-cup.{u} {R : CRing.{u}} {V W U : LModule.{u} R} (mu : Pairing V W U)
+                          (hl : \Pi (a : R) (v : V) (w : W) -> mu (a *c v) w = a *c mu v w) (hr : \Pi (a : R) (v : V) (w : W) -> mu v (a *c w) = a *c mu v w)
+                          (p q : Nat) {X : \Type u} (t : TensorProduct (CoHomModule.{u} p X (RingLModule R)) V) (s : TensorProduct (CoHomModule.{u} q X (RingLModule R)) W)
+  : cup mu p q X (tensorCoefMap.{u} p X V t) (tensorCoefMap.{u} q X W s) = tensorCoefMap.{u} (p Nat.+ q) X U (tensorCup.{u} mu hl hr p q X t s)
+  => tensorLift-unique {R} {CoHomModule.{u} p X (RingLModule R)} {V} {CoHomModule.{u} (p Nat.+ q) X U} (cupL mu hl p q X s)
+       (LinearMap.compose {R} {TensorProductModule (CoHomModule.{u} p X (RingLModule R)) V} {TensorProductModule (CoHomModule.{u} (p Nat.+ q) X (RingLModule R)) U}
+                          {CoHomModule.{u} (p Nat.+ q) X U} (tensorCoefMap.{u} (p Nat.+ q) X U) (tensorCup.left.{u} mu hl hr p q X s))
+       (\lam x v => tensorLift-unique {R} {CoHomModule.{u} q X (RingLModule R)} {W} {CoHomModule.{u} (p Nat.+ q) X U} (cupR mu hr p q X x v)
+                      (LinearMap.compose {R} {TensorProductModule (CoHomModule.{u} q X (RingLModule R)) W} {TensorProductModule (CoHomModule.{u} (p Nat.+ q) X (RingLModule R)) U}
+                                         {CoHomModule.{u} (p Nat.+ q) X U} (tensorCoefMap.{u} (p Nat.+ q) X U)
+                                         (tensorCup.{u} mu hl hr p q X (tensor {R} {CoHomModule.{u} p X (RingLModule R)} {V} x v)))
+                      (\lam y w => tensorCoefMap.cup.{u} mu hl hr p q x v y w
+                                   *> inv (pmap (tensorCoefMap.{u} (p Nat.+ q) X U) (tensorCup.eval.{u} mu hl hr p q x v y w))) {s})
+       {t}
+  \where {
+    \func cupL.{v} {R : CRing.{v}} {V W U : LModule.{v} R} (mu : Pairing V W U) (hl : \Pi (a : R) (v : V) (w : W) -> mu (a *c v) w = a *c mu v w)
+                   (p q : Nat) (X : \Type v) (s : TensorProduct (CoHomModule.{v} q X (RingLModule R)) W)
+      : LinearMap (TensorProductModule (CoHomModule.{v} p X (RingLModule R)) V) (CoHomModule.{v} (p Nat.+ q) X U) \cowith
+      | func t => cup mu p q X (tensorCoefMap.{v} p X V t) (tensorCoefMap.{v} q X W s)
+      | func-+ {t} {t'} => pmap (cup mu p q X __ (tensorCoefMap.{v} q X W s)) (LinearMap.func-+ {tensorCoefMap.{v} p X V} {t} {t'}) *> Pairing.rdistr {cup mu p q X}
+      | func-*c {a} {t} => pmap (cup mu p q X __ (tensorCoefMap.{v} q X W s)) (LinearMap.func-*c {tensorCoefMap.{v} p X V} {a} {t})
+                           *> cup-scalar-left mu hl p q a (tensorCoefMap.{v} p X V t) (tensorCoefMap.{v} q X W s)
+
+    \func cupR.{v} {R : CRing.{v}} {V W U : LModule.{v} R} (mu : Pairing V W U) (hr : \Pi (a : R) (v : V) (w : W) -> mu v (a *c w) = a *c mu v w)
+                   (p q : Nat) (X : \Type v) (x : CoHom p X R) (v : V)
+      : LinearMap (TensorProductModule (CoHomModule.{v} q X (RingLModule R)) W) (CoHomModule.{v} (p Nat.+ q) X U) \cowith
+      | func s => cup mu p q X (tensorCoefMap.{v} p X V (tensor {R} {CoHomModule.{v} p X (RingLModule R)} {V} x v)) (tensorCoefMap.{v} q X W s)
+      | func-+ {s} {s'} => pmap (cup mu p q X (tensorCoefMap.{v} p X V (tensor {R} {CoHomModule.{v} p X (RingLModule R)} {V} x v)))
+                                (LinearMap.func-+ {tensorCoefMap.{v} q X W} {s} {s'})
+                           *> Pairing.ldistr {cup mu p q X}
+      | func-*c {a} {s} => pmap (cup mu p q X (tensorCoefMap.{v} p X V (tensor {R} {CoHomModule.{v} p X (RingLModule R)} {V} x v)))
+                                (LinearMap.func-*c {tensorCoefMap.{v} q X W} {a} {s})
+                           *> cup-scalar-right mu hr p q a (tensorCoefMap.{v} p X V (tensor {R} {CoHomModule.{v} p X (RingLModule R)} {V} x v)) (tensorCoefMap.{v} q X W s)
+  }
+
+-- | $(t \mapsto t v) = (t \mapsto \mathrm{const}(t) \smile v)$ as coefficient maps $R \to H^q(F;R)$.
+\lemma eta-const.{u} {R : CRing.{u}} (q : Nat) {F : \Type u} (v : CoHom q F R)
+  : tensorCoefMap.eta (CoHomModule.{u} q F (RingLModule R)) v = {AddGroupHom R (CoHom q F R)} Pairing.right (cup (Pairing.mul R) 0 q F) v AddGroupHom.∘ constant F R
+  => exts \lam t => inv (action-constant {R} {RingLModule R} t q v)
+
+\lemma eta-one.{u} {R : CRing.{u}} {F : \Type u}
+  : tensorCoefMap.eta (CoHomModule.{u} 0 F (RingLModule R)) (cup.one R F) = {AddGroupHom R (CoHom 0 F R)} constant F R
+  => exts \lam t => inv (action-constant {R} {RingLModule R} t 0 (cup.one R F)) *> cup.ide-right 0 (in0 (\lam _ => t))
+
+-- | Bottom-row coordinates: $\mathrm{const}_* b = \Phi(b \otimes 1_F)$.
+\lemma tensorCoef-bottom.{u} {R : CRing.{u}} (p : Nat) {X F : \Type u} (b : CoHom p X R)
+  : mapCoef p X (constant F R) b = tensorCoefMap.{u} p X (CoHomModule.{u} 0 F (RingLModule R)) (tensor {R} {CoHomModule.{u} p X (RingLModule R)} {CoHomModule.{u} 0 F (RingLModule R)} b (cup.one R F))
+  => inv (pmap (\lam (k : AddGroupHom R (CoHom 0 F R)) => mapCoef p X k b) eta-one) *> inv (tensorCoefMap.eval b (cup.one R F))
+
+-- | Column coordinates: the constant section $v$ is $\Phi(1_X \otimes v)$.
+\lemma tensorCoef-column.{u} {R : CRing.{u}} (q : Nat) {X F : \Type u} (v : CoHom q F R)
+  : in0 (\lam (_ : X) => v) = {CoHom 0 X (CoHom q F R)}
+      tensorCoefMap.{u} 0 X (CoHomModule.{u} q F (RingLModule R)) (tensor {R} {CoHomModule.{u} 0 X (RingLModule R)} {CoHomModule.{u} q F (RingLModule R)} (cup.one R X) v)
+  => inv (pmap (\lam z => in0 (\lam (_ : X) => z)) (LModule.ide_*c {CoHomModule.{u} q F (RingLModule R)} {v})) *> inv (tensorCoefMap.eval {R} {0} {X} {CoHomModule.{u} q F (RingLModule R)} (cup.one R X) v)

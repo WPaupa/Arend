@@ -1,0 +1,141 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Group.Pairing
+\import Algebra.Module
+\import Algebra.Module.Differential (DiffModule, DiffPairing)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Collapse (Lacunary)
+\import Algebra.Module.ExactCouple.Cumulative
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Module.FinModule
+\import Algebra.Module.LinearMap (LinearMap)
+\import Algebra.Module.ModuleIso
+\import Algebra.Module.TensorProduct
+\import Algebra.Monoid
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Category (Iso)
+\import Data.Bool
+\import Equiv (QEquiv)
+\import Function (IsInj, IsSurj)
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Coefficients (mapCoef)
+\import Homotopy.Cohomology.Cup (cup)
+\import Homotopy.Cohomology.Functor (pullback \as coPull)
+\import Homotopy.Cohomology.Tensor
+\import Homotopy.Cohomology.Trivialization
+\import Homotopy.Spectrum.Composite (windowBoundary)
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.Pairing (serreCup)
+\import Homotopy.Spectrum.Section (SpCoHom)
+\import Homotopy.Spectrum.Serre (SerreSpectrum)
+\import Homotopy.Spectrum.SerreBottom (and-false, la)
+\import Homotopy.Spectrum.SerreE2Iso (ret, sec)
+\import Homotopy.Spectrum.SerreLocal (trivE2)
+\import Homotopy.Spectrum.SerreLocalE2 (bottom, bottom-column, column, trivE2-natural)
+\import Homotopy.Spectrum.SerreLocalPage (trivPage-mul)
+\import Homotopy.Spectrum.SerrePage (Rows, serrePage)
+\import Homotopy.Spectrum.SerreWindowLeibniz (mulA)
+\import Homotopy.Spectrum.Window (Window)
+\import Logic
+\import Logic.Meta
+\import Paths
+\import Set (in0)
+
+\open serreCup (W)
+\open towerCouple (Eg)
+
+-- | Tensor coordinates on $E_2$: $\Theta_{p,q} = \Psi_{p,q}^{-1} \Phi_{B,p,V_q}$, with $V_q = H^q(F_0;R)$.
+\func tensorE2.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (p q : Nat)
+  : AddGroupHom (TensorProductModule (CoHomModule.{u} p B (RingLModule R)) (CoHomModule.{u} q F0 (RingLModule R)))
+                (SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 (neg q))) (pos (p Nat.+ q)))
+  => Iso.hinv {trivE2.{u} T p q} AddGroupHom.∘ tensorCoefMap.{u} p B (CoHomModule.{u} q F0 (RingLModule R))
+  \where {
+    \lemma triv.{v} {B : \Type v} {P : B -> \Type v} {R : CRing.{v}} {F0 : \Type v} (T : Trivialization.{v} P R F0) (p q : Nat)
+                    (t : TensorProduct (CoHomModule.{v} p B (RingLModule R)) (CoHomModule.{v} q F0 (RingLModule R)))
+      : Iso.f {trivE2.{v} T p q} (tensorE2.{v} T p q t) = tensorCoefMap.{v} p B (CoHomModule.{v} q F0 (RingLModule R)) t
+      => sec.{v} (trivE2.{v} T p q) (tensorCoefMap.{v} p B (CoHomModule.{v} q F0 (RingLModule R)) t)
+
+    -- | For a finite free $V_q$, $\Theta_{p,q}$ is an isomorphism.
+    \func iso.{v} {B : \Type v} {P : B -> \Type v} {R : CRing.{v}} {F0 : \Type v} (T : Trivialization.{v} P R F0) (p q : Nat)
+                  (fb : ∃ (l : Array (CoHomModule.{v} q F0 (RingLModule R))) (LModule.IsBasis {CoHomModule.{v} q F0 (RingLModule R)} l))
+      : Iso {AbGroupCat.{v}} (tensorE2.{v} T p q)
+      => comp-iso.{v} (trivE2.{v} T p q) (tensorCoefMap.{v} p B (CoHomModule.{v} q F0 (RingLModule R)))
+                      (ModuleIso.isInj {tensorCoefIso.{v} p B {CoHomModule.{v} q F0 (RingLModule R)} fb})
+                      (ModuleIso.isSurj {tensorCoefIso.{v} p B {CoHomModule.{v} q F0 (RingLModule R)} fb})
+
+    \func comp-iso.{v} {X Y Z : AbGroup.{v}} (I : Iso {AbGroupCat.{v}} {X} {Y}) (f : AddGroupHom Z Y) (fi : IsInj f) (fs : IsSurj f)
+      : Iso {AbGroupCat.{v}} (Iso.hinv {I} AddGroupHom.∘ f)
+      => AbGroupCat.isoOfEquiv (Iso.hinv {I} AddGroupHom.∘ f) (QEquiv.fromInjSurj
+           (\lam {z} {z'} h => fi (inv (sec.{v} I (f z)) *> pmap (Iso.f {I}) h *> sec.{v} I (f z')))
+           (\lam x => TruncP.map (fs (Iso.f {I} x)) (\lam s => (s.1, pmap (Iso.hinv {I}) s.2 *> ret.{v} I x))))
+  }
+
+-- | $\Theta(b \otimes 1_F)$ is the bottom-row class of $b$.
+\lemma tensorE2-bottom.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {p : Nat} (b : CoHom p B R)
+  : tensorE2.{u} T p 0 (tensor {R} {CoHomModule.{u} p B (RingLModule R)} {CoHomModule.{u} 0 F0 (RingLModule R)} b (cup.one R F0)) = bottom.{u} T b
+  => inv (pmap (Iso.hinv {trivE2.{u} T p 0}) (tensorCoef-bottom.{u} p {B} {F0} b))
+
+-- | $\Theta(1_B \otimes v)$ is the column class of $v$.
+\lemma tensorE2-column.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {q : Nat} (v : CoHom q F0 R)
+  : tensorE2.{u} T 0 q (tensor {R} {CoHomModule.{u} 0 B (RingLModule R)} {CoHomModule.{u} q F0 (RingLModule R)} (cup.one R B) v) = column.{u} T v
+  => inv (pmap (Iso.hinv {trivE2.{u} T 0 q}) (tensorCoef-column.{u} q {B} {F0} v))
+
+-- | The product of the bottom-row class of $b$ and the column class of $v$, in this order, has coordinates $b \otimes v$.
+\lemma bottom-column-tensor.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (p q : Nat) (b : CoHom p B R) (v : CoHom q F0 R)
+  : Iso.f {trivE2.at.{u} T (0 Nat.+ q) (pos (p Nat.+ q)) (p Nat.+ 0) (SerreSpectrum.E2-deg p q)}
+          (mulA.{u} P R (neg 0) (neg q) (pos (p Nat.+ 0)) (pos (0 Nat.+ q)) {neg (0 Nat.+ q)} {pos (p Nat.+ q)} (la 0 q) idp (bottom.{u} T b) (column.{u} T v))
+    = tensorCoefMap.{u} p B (CoHomModule.{u} q F0 (RingLModule R)) (tensor {R} {CoHomModule.{u} p B (RingLModule R)} {CoHomModule.{u} q F0 (RingLModule R)} b v)
+  => bottom-column.{u} T p q b v
+     *> inv (pmap (\lam (k : AddGroupHom R (CoHom q F0 R)) => mapCoef p B k b) (eta-const.{u} q v))
+     *> inv (tensorCoefMap.eval {R} {p} {B} {CoHomModule.{u} q F0 (RingLModule R)} b v)
+
+-- | The fibre cup of $V_* = H^*(F_0;R)$ as a pairing of $R$-modules.
+\lemma fibre-hl.{u} {R : CRing.{u}} {F0 : \Type u} (q q' : Nat) (a : R) (v : CoHom q F0 R) (w : CoHom q' F0 R)
+  : cup (Pairing.mul R) q q' F0 ((*c) {CoHomModule.{u} q F0 (RingLModule R)} a v) w = (*c) {CoHomModule.{u} (q Nat.+ q') F0 (RingLModule R)} a (cup (Pairing.mul R) q q' F0 v w)
+  => cup-scalar-left {R} {RingLModule R} {RingLModule R} {RingLModule R} (Pairing.mul R) mul-left q q' a v w
+
+\lemma fibre-hr.{u} {R : CRing.{u}} {F0 : \Type u} (q q' : Nat) (a : R) (v : CoHom q F0 R) (w : CoHom q' F0 R)
+  : cup (Pairing.mul R) q q' F0 v ((*c) {CoHomModule.{u} q' F0 (RingLModule R)} a w) = (*c) {CoHomModule.{u} (q Nat.+ q') F0 (RingLModule R)} a (cup (Pairing.mul R) q q' F0 v w)
+  => cup-scalar-right {R} {RingLModule R} {RingLModule R} {RingLModule R} (Pairing.mul R) mul-right q q' a v w
+
+-- | The page product in tensor coordinates, closures X4.3: $t \cdot s = (-1)^{q p'} \, t \smile s$,
+--   with $x \otimes v \smile y \otimes w = (x \smile y) \otimes (v \smile w)$.
+\lemma tensorPage-mul.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (n0 : Nat) (rows : Rows.{u} P R n0)
+                          {x y z : Bi IntRing} (pz : (+) {Bi IntRing} x y = z) (q q' p p' : Nat) (ex : x.1 = neg q) (ey : y.1 = neg q') (ez : z.1 = neg (q Nat.+ q'))
+                          (ei : x.2 + neg q = pos p) (ej : y.2 + neg q' = pos p') (ek : z.2 + neg (q Nat.+ q') = pos (p Nat.+ p'))
+                          (a : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n0} x) (b : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) n0} y)
+                          (t : TensorProduct (CoHomModule.{u} p B (RingLModule R)) (CoHomModule.{u} q F0 (RingLModule R)))
+                          (s : TensorProduct (CoHomModule.{u} p' B (RingLModule R)) (CoHomModule.{u} q' F0 (RingLModule R)))
+                          (ha : trivE2.atA.{u} T q ex p ei (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) x} a)
+                                = tensorCoefMap.{u} p B (CoHomModule.{u} q F0 (RingLModule R)) t)
+                          (hb : trivE2.atA.{u} T q' ey p' ej (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) y} b)
+                                = tensorCoefMap.{u} p' B (CoHomModule.{u} q' F0 (RingLModule R)) s)
+  : trivE2.atA.{u} T (q Nat.+ q') ez (p Nat.+ p') ek (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R n0 rows) z} (DiffPairing.mul {serrePage.{u} P R n0 rows} pz a b))
+    = windowBoundary.sign (odd (neg q) and odd (pos p')) (CoHom.{u} (p Nat.+ p') B (CoHom.{u} (q Nat.+ q') F0 R))
+        (tensorCoefMap.{u} (p Nat.+ p') B (CoHomModule.{u} (q Nat.+ q') F0 (RingLModule R))
+          (tensorCup.{u} {R} {CoHomModule.{u} q F0 (RingLModule R)} {CoHomModule.{u} q' F0 (RingLModule R)} {CoHomModule.{u} (q Nat.+ q') F0 (RingLModule R)}
+                     (cup (Pairing.mul R) q q' F0) (fibre-hl q q') (fibre-hr q q') p p' B t s))
+  => trivPage-mul.{u} T n0 rows pz q q' p p' ex ey ez ei ej ek a b
+     *> pmap (windowBoundary.sign (odd (neg q) and odd (pos p')) (CoHom.{u} (p Nat.+ p') B (CoHom.{u} (q Nat.+ q') F0 R)))
+             (pmap2 (cup (cup (Pairing.mul R) q q' F0) p p' B) ha hb
+              *> tensorCoef-cup.{u} {R} {CoHomModule.{u} q F0 (RingLModule R)} {CoHomModule.{u} q' F0 (RingLModule R)} {CoHomModule.{u} (q Nat.+ q') F0 (RingLModule R)}
+                                    (cup (Pairing.mul R) q q' F0) (fibre-hl q q') (fibre-hr q q') p p' t s)
+
+-- | Naturality of the coordinates for a map of fibrations over $h : B' \to B$ with $\phi_{b'}^* t_{q,h(b')} = t'_{q,b'} u$:
+--   $F^*\Theta(x \otimes v) = \Theta'(h^* x \otimes u(v))$.
+\lemma tensorE2-natural.{u} {B' B : \Type u} {P' : B' -> \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0' F0 : \Type u}
+                            (h : B' -> B) (phi : \Pi (b' : B') -> P' b' -> P (h b')) (T : Trivialization.{u} P R F0) (T' : Trivialization.{u} P' R F0')
+                            (q : Nat) (u : LinearMap (CoHomModule.{u} q F0 (RingLModule R)) (CoHomModule.{u} q F0' (RingLModule R)))
+                            (sq : \Pi (b' : B') (x : CoHom q F0 R) -> coPull q (phi b') (T.triv q (h b') x) = T'.triv q b' (u x))
+                            (p : Nat) (x : CoHom p B R) (v : CoHom q F0 R)
+  : Iso.f {trivE2.{u} T' p q} (CoupleMap.g {SerreSpectrum.fibMap.{u} h phi R} (neg q, pos (p Nat.+ q))
+                                (tensorE2.{u} T p q (tensor {R} {CoHomModule.{u} p B (RingLModule R)} {CoHomModule.{u} q F0 (RingLModule R)} x v)))
+    = tensorCoefMap.{u} p B' (CoHomModule.{u} q F0' (RingLModule R))
+        (tensor {R} {CoHomModule.{u} p B' (RingLModule R)} {CoHomModule.{u} q F0' (RingLModule R)} (coPull p h x) (u v))
+  => trivE2-natural.{u} h phi T T' q u sq p (tensorE2.{u} T p q (tensor {R} {CoHomModule.{u} p B (RingLModule R)} {CoHomModule.{u} q F0 (RingLModule R)} x v))
+     *> pmap (\lam z => mapCoef p B' u (coPull p h z))
+             (tensorE2.triv.{u} T p q (tensor {R} {CoHomModule.{u} p B (RingLModule R)} {CoHomModule.{u} q F0 (RingLModule R)} x v))
+     *> tensorCoefMap.natural.{u} p h u x v
