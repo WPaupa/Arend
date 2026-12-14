@@ -1,14 +1,14 @@
 \import Equiv
 \import Homotopy.Cofiber
-\import Homotopy.Cofiber.CornerExt (pushout-ext)
+\import Homotopy.Cofiber.Corner.Ext (pushout-ext)
 \import Homotopy.EilenbergMacLane.Algebra (deloopAdd, deloopAdd*)
 \import Homotopy.Loop
 \import Homotopy.Pointed
 \import Homotopy.Pushout \hiding (PushoutPointed)
 \import Homotopy.Smash (Smash)
 \import Homotopy.Smash.Cofiber (cofSmashEquiv, cofSmashEquivRight)
-\import Homotopy.Smash.PushoutLeft (pushoutLeft)
 \import Homotopy.Smash.PushoutProduct (pushoutProduct, relPairing)
+\import Homotopy.Smash.PushoutProduct.Left (pushoutLeft)
 \import Homotopy.Spectrum.Pairing (smashExt)
 \import Homotopy.Spectrum.TowerBoundary (CoverCorner)
 \import Logic.Unique

@@ -96,11 +96,6 @@
       => relPairing.{u} {Cover Q.cA Q.X0} {Cover Q.cX Q.X0} {Cover Q.cB Q.Y0} {Cover Q.cY Q.Y0} {Cover Q.cC Q.Z0} {Cover Q.cZ Q.Z0}
                         {Q.f} {Q.g} {mu.{u} Q} {Q.h} (data.{u} Q)
 
-    \func pair-inc.{u} (Q : CoverSquare.{u})
-      : pair.{u} Q ∘* Smash.map.{u} (Cof.inc Q.f) (Cof.inc Q.g) = Cof.inc Q.h ∘* mu.{u} Q
-      => relPairing.inc.{u} {Cover Q.cA Q.X0} {Cover Q.cX Q.X0} {Cover Q.cB Q.Y0} {Cover Q.cY Q.Y0} {Cover Q.cC Q.Z0} {Cover Q.cZ Q.Z0}
-                            {Q.f} {Q.g} {mu.{u} Q} {Q.h} (data.{u} Q)
-
     -- | The inclusion formula after a further map out of the target cofibre.
     \func pair-inc-post.{u} {A X B Y C Z T : Pointed.{u}} {f : A ->* X} {g : B ->* Y} {h : C ->* Z} {mu : Smash.{u} X Y ->* Z}
                             (P : Smash.{u} (Cof.pointed f) (Cof.pointed g) ->* Cof.pointed h) (pi : P ∘* Smash.map.{u} (Cof.inc f) (Cof.inc g) = Cof.inc h ∘* mu)

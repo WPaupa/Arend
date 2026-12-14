@@ -7,9 +7,9 @@
 \import Homotopy.Pointed
 \import Homotopy.Pointed.Mapping (Map*, pointwiseConcat, loopExt)
 \import Homotopy.Smash (Smash)
-\import Homotopy.Smash.LeftWeighted (left-compare)
-\import Homotopy.Smash.PushoutLeft (pushoutLeft)
 \import Homotopy.Smash.PushoutProduct (pushoutProduct, relPairing)
+\import Homotopy.Smash.PushoutProduct.Compare (left-compare)
+\import Homotopy.Smash.PushoutProduct.Left (pushoutLeft)
 \import Homotopy.Smash.Suspension (suspSmash, suspSmashRight)
 \import Homotopy.Spectrum.CornerSum
 \import Homotopy.Spectrum.Pairing (descL, descR, signNeg, invIf)
@@ -273,7 +273,7 @@
                                    (suspSmash.{u} (Cover.{u} Q.cA Q.X0) (Cof.pointed Q.g)).map
                                    (Smash.map.{u} (Cof.quotient Q.f) (->*.id {Cof.pointed Q.g})))
                       (pushoutLeft.map'.{u} {Cover.{u} Q.cA Q.X0} {Cover.{u} Q.cX Q.X0} {Cover.{u} Q.cB Q.Y0} {Cover.{u} Q.cY Q.Y0} Q.f Q.g)
-      => pushoutLeft.left'.{u} {Cover.{u} Q.cA Q.X0} {Cover.{u} Q.cX Q.X0} {Cover.{u} Q.cB Q.Y0} {Cover.{u} Q.cY Q.Y0} Q.f Q.g
+      => pushoutLeft.{u} {Cover.{u} Q.cA Q.X0} {Cover.{u} Q.cX Q.X0} {Cover.{u} Q.cB Q.Y0} {Cover.{u} Q.cY Q.Y0} Q.f Q.g
 
     \func wtQ.{u} (Q : CoverSquare.{u}) {T0 T1 : Pointed.{u}} (eT : PointedEquiv T0 (Loop T1))
                   (cAB : Contr (Smash.{u} (Cover.{u} Q.cA Q.X0) (Cover.{u} Q.cB Q.Y0) ->* T0)) (K : Smash.{u} (Cof.pointed Q.f) (Cof.pointed Q.g) ->* T1)

@@ -12,7 +12,7 @@
 \import Homotopy.Pushout \hiding (PushoutPointed)
 \import Homotopy.Pushout.Grid
 \import Homotopy.Smash
-\import Homotopy.Smash.Code (V, Vc, ext0)
+\import Homotopy.Smash.Cofiber.AxisCode (V, Vc, ext0)
 \import Homotopy.Smash.Pushout
 \import Homotopy.Wedge
 \import Logic

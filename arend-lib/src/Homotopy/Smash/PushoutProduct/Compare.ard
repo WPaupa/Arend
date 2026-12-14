@@ -1,0 +1,129 @@
+\import Equiv
+\import Homotopy.Cofiber
+\import Homotopy.Cofiber.Corner (cornerQuotient)
+\import Homotopy.Cofiber.Corner.Ext (pushout-ext)
+\import Homotopy.Cofiber.Null (CofNull)
+\import Homotopy.Cofiber.Total (cofTotal)
+\import Homotopy.Cofiber.Total.Decompose (postEv)
+\import Homotopy.Cofiber.Total.Pointed (DP)
+\import Homotopy.Loop
+\import Homotopy.Pointed
+\import Homotopy.Pushout \hiding (PushoutPointed)
+\import Homotopy.Smash
+\import Homotopy.Smash.Cofiber
+\import Homotopy.Smash.PushoutProduct (pushoutProduct)
+\import Homotopy.Smash.PushoutProduct.AgreeAY (agreeAY)
+\import Homotopy.Smash.PushoutProduct.AgreeXB (agreeXB)
+\import Homotopy.Smash.PushoutProduct.Choice (CofSmashChoice, choice-cofMap, choice-explicit, choice-natural, choice-unique)
+\import Homotopy.Smash.PushoutProduct.Cocones (leftPCocone, leftPCocone-forget, leftPCocone-move, productPCocone, productPCocone-forget, productPCocone-move)
+\import Homotopy.Smash.PushoutProduct.Decompose (leftCocone-dec, productCocone-dec)
+\import Homotopy.Smash.PushoutProduct.Left (pushoutLeft)
+\import Homotopy.Smash.PushoutProduct.Maps (leftExt, productExt)
+\import Logic.Unique
+\import Paths
+
+\open ->* (∘*)
+
+-- | The selected pushout-product equivalence and the competing map of `pushoutLeft` agree after any $K : S \to T$
+--   when $\operatorname{Map}_*(A \wedge B, \Omega T)$ is contractible.
+\func left-compare.{u} {A X B Y T : Pointed.{u}} (f : A ->* X) (g : B ->* Y) (K : Smash.{u} (Cof.pointed f) (Cof.pointed g) ->* T)
+                       (c : Contr (Smash.{u} A B ->* Loop T))
+  : K ∘* (pushoutProduct.{u} f g).map = K ∘* pushoutLeft.map'.{u} f g
+  => transport (\lam W => W)
+       (path (\lam i => Wt.{u} f g K (choice-unique.{u} f B (choice-explicit.{u} f B) @ i) (choice-unique.{u} f Y (choice-explicit.{u} f Y) @ i)
+                                    (choice-unique.{u} f (Cof.pointed g) (choice-explicit.{u} f (Cof.pointed g)) @ i) (choice-unique.{u} g (Cof.pointed f) (choice-explicit.{u} g (Cof.pointed f)) @ i)))
+       (chosen.{u} f g K c)
+  \where {
+    \func Wt.{u} {A X B Y T : Pointed.{u}} (f : A ->* X) (g : B ->* Y) (K : Smash.{u} (Cof.pointed f) (Cof.pointed g) ->* T)
+                 (zB : CofSmashChoice.{u} f B) (zY : CofSmashChoice.{u} f Y) (zG : CofSmashChoice.{u} f (Cof.pointed g)) (zgF : CofSmashChoice.{u} g (Cof.pointed f)) : \Type u
+      => K ∘* (->*.compose {_} {Cof.pointed (Smash.map.{u} (->*.id {Cof.pointed f}) g)} {Smash.{u} (Cof.pointed f) (Cof.pointed g)}
+                           (((Smash.swap.equiv.{u} (Cof.pointed g) (Cof.pointed f)).map ∘* zgF.1)
+                             ∘* (Cof.equiv.{u} {Smash.{u} (Cof.pointed f) B} {Smash.{u} (Cof.pointed f) Y} {Smash.{u} B (Cof.pointed f)} {Smash.{u} Y (Cof.pointed f)}
+                                               {Smash.map.{u} (->*.id {Cof.pointed f}) g} {Smash.map.{u} g (->*.id {Cof.pointed f})}
+                                               (Smash.swap.equiv.{u} (Cof.pointed f) B) (Smash.swap.equiv.{u} (Cof.pointed f) Y)
+                                               (\lam x => inv (->*.happly (Smash.swap.natural.{u} (->*.id {Cof.pointed f}) g) x))).map)
+                           (choice-cofMap.{u} f g zB.1 zY.1 (\lam x => inv (->*.happly (choice-natural.{u} f g zB.1 zB.2 zY.1 zY.2) x)))
+               ∘* cofTotal.map.{u} (Smash.map.{u} f (->*.id {B})) (Smash.map.{u} (->*.id {A}) g) (Smash.map.{u} f (->*.id {Y}))
+                                   (Smash.map.{u} (->*.id {X}) g) (->*.happly (cofSmashEquiv.naturalK.squareK.{u} f g)))
+         = K ∘* (->*.compose {_} {Cof.pointed (Smash.map.{u} f (->*.id {Cof.pointed g}))} {Smash.{u} (Cof.pointed f) (Cof.pointed g)}
+                             zG.1 (pushoutLeft.pcof.{u} f g))
+
+    \func chosen.{u} {A X B Y T : Pointed.{u}} (f : A ->* X) (g : B ->* Y) (K : Smash.{u} (Cof.pointed f) (Cof.pointed g) ->* T)
+                     (c : Contr (Smash.{u} A B ->* Loop T))
+      : Wt.{u} f g K (choice-explicit.{u} f B) (choice-explicit.{u} f Y) (choice-explicit.{u} f (Cof.pointed g)) (choice-explicit.{u} g (Cof.pointed f))
+      => maps.{u} {Smash.{u} A B} {Smash.{u} X B} {Smash.{u} A Y} {Smash.{u} X Y} {Smash.{u} (Cof.pointed f) (Cof.pointed g)} {T}
+                  {Smash.map.{u} f (->*.id {B})} {Smash.map.{u} (->*.id {A}) g}
+                  {cofTotal.gap.{u} (Smash.map.{u} f (->*.id {B})) (Smash.map.{u} (->*.id {A}) g) (Smash.map.{u} f (->*.id {Y}))
+                                    (Smash.map.{u} (->*.id {X}) g) (->*.happly (cofSmashEquiv.naturalK.squareK.{u} f g))}
+                  (productExt.{u} f g ∘* cofTotal.map.{u} (Smash.map.{u} f (->*.id {B})) (Smash.map.{u} (->*.id {A}) g) (Smash.map.{u} f (->*.id {Y}))
+                                                  (Smash.map.{u} (->*.id {X}) g) (->*.happly (cofSmashEquiv.naturalK.squareK.{u} f g)))
+                  (leftExt.{u} f g) K c
+                  {(Smash.map.{u} (Cof.inc f) (Cof.inc g)).1} {(Smash.map.{u} (Cof.inc f) (Cof.inc g)).2}
+                  {(ret.{u} f g (forget.{u} f g (productPCocone.{u} f g))).3} {(ret.{u} f g (forget.{u} f g (leftPCocone.{u} f g))).3}
+                  {(ret.{u} f g (forget.{u} f g (productPCocone.{u} f g))).4} {(ret.{u} f g (forget.{u} f g (leftPCocone.{u} f g))).4}
+                  (reflect.{u} {Smash.{u} A B} {Smash.{u} X B} {Smash.{u} A Y} {Smash.{u} X Y} {Smash.map.{u} f (->*.id {B})} {Smash.map.{u} (->*.id {A}) g}
+                               {Smash.map.{u} f (->*.id {Y})} {Smash.map.{u} (->*.id {X}) g} { ->*.happly (cofSmashEquiv.naturalK.squareK.{u} f g)}
+                               {Smash.{u} (Cof.pointed f) (Cof.pointed g)}
+                               (productExt.{u} f g ∘* cofTotal.map.{u} (Smash.map.{u} f (->*.id {B})) (Smash.map.{u} (->*.id {A}) g) (Smash.map.{u} f (->*.id {Y}))
+                                                               (Smash.map.{u} (->*.id {X}) g) (->*.happly (cofSmashEquiv.naturalK.squareK.{u} f g)))
+                               {forget.{u} f g (productPCocone.{u} f g)}
+                               (cofTotal.char.{u} (Smash.map.{u} f (->*.id {B})) (Smash.map.{u} (->*.id {A}) g) (Smash.map.{u} f (->*.id {Y}))
+                                                  (Smash.map.{u} (->*.id {X}) g) (->*.happly (cofSmashEquiv.naturalK.squareK.{u} f g)) (productExt.{u} f g)
+                                *> productCocone-dec.{u} f g *> inv (productPCocone-forget.{u} f g) *> pmap (forget.{u} f g) (productPCocone-move.{u} f g)))
+                  (reflect.{u} {Smash.{u} A B} {Smash.{u} X B} {Smash.{u} A Y} {Smash.{u} X Y} {Smash.map.{u} f (->*.id {B})} {Smash.map.{u} (->*.id {A}) g}
+                               {Smash.map.{u} f (->*.id {Y})} {Smash.map.{u} (->*.id {X}) g} { ->*.happly (cofSmashEquiv.naturalK.squareK.{u} f g)}
+                               {Smash.{u} (Cof.pointed f) (Cof.pointed g)}
+                               (leftExt.{u} f g) {forget.{u} f g (leftPCocone.{u} f g)}
+                               (leftCocone-dec.{u} f g *> inv (leftPCocone-forget.{u} f g) *> pmap (forget.{u} f g) (leftPCocone-move.{u} f g)))
+                  (\lam x => pmap (\lam (P : Smash.map.{u} (Cof.inc f) (Cof.inc g) ∘* Smash.map.{u} (->*.id {X}) g
+                                             = ->*.zero (Smash.{u} X B) (Smash.{u} (Cof.pointed f) (Cof.pointed g))) => ->*.happly P x) (agreeXB.{u} f g))
+                  (\lam y => pmap (\lam (Q : Smash.map.{u} (Cof.inc f) (Cof.inc g) ∘* Smash.map.{u} f (->*.id {Y})
+                                             = ->*.zero (Smash.{u} A Y) (Smash.{u} (Cof.pointed f) (Cof.pointed g))) => ->*.happly Q y) (agreeAY.{u} f g))
+
+    \func forget.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y)
+      => DP.forget.{u} {Smash.{u} A B} {Smash.{u} X B} {Smash.{u} A Y} {Smash.{u} X Y} {Smash.map.{u} f (->*.id {B})} {Smash.map.{u} (->*.id {A}) g}
+                       {Smash.map.{u} f (->*.id {Y})} {Smash.map.{u} (->*.id {X}) g} {cofSmashEquiv.naturalK.squareK.{u} f g}
+                       {Smash.{u} (Cof.pointed f) (Cof.pointed g)}
+
+    \func ret.{u} {A X B Y : Pointed.{u}} (f : A ->* X) (g : B ->* Y)
+      => (cofTotal.Lc.{u} (Smash.map.{u} f (->*.id {B})) (Smash.map.{u} (->*.id {A}) g) (Smash.map.{u} f (->*.id {Y}))
+                          (Smash.map.{u} (->*.id {X}) g) (->*.happly (cofSmashEquiv.naturalK.squareK.{u} f g))
+                          (Smash.{u} (Cof.pointed f) (Cof.pointed g))).ret
+
+    \func reflect.{l} {A0 A1 A2 A3 : Pointed.{l}} {u : A0 ->* A1} {v : A0 ->* A2} {u' : A2 ->* A3} {v' : A1 ->* A3}
+                      {S : \Pi (a : A0) -> v'.1 (u.1 a) = u'.1 (v.1 a)} {T : Pointed.{l}}
+                      (k : Cof.pointed (cofTotal.gap.{l} u v u' v' S) ->* T) {d : cofTotal.D.{l} u v u' v' S T}
+                      (e : cofTotal.Lc.{l} u v u' v' S T (Cof.restrict {_} {_} {_} {cofTotal.gap.{l} u v u' v' S} k) = d)
+      : Cof.restrict {_} {_} {_} {cofTotal.gap.{l} u v u' v' S} k = (cofTotal.Lc.{l} u v u' v' S T).ret d
+      => inv ((cofTotal.Lc.{l} u v u' v' S T).ret_f (Cof.restrict {_} {_} {_} {cofTotal.gap.{l} u v u' v' S} k))
+         *> pmap (cofTotal.Lc.{l} u v u' v' S T).ret e
+
+    \func maps.{u} {P0 P1 P2 Z T T1 : Pointed.{u}} {i1 : P0 ->* P1} {i2 : P0 ->* P2} {t : cornerQuotient.total.{u} i1 i2 ->* Z}
+                   (k1 k2 : Cof.pointed t ->* T) (K : T ->* T1) (c : Contr (P0 ->* Loop T1))
+                   {h : Z -> T} {h0 : h base = base} {H1 H2 : \Pi (w : cornerQuotient.total.{u} i1 i2) -> h (t.1 w) = base}
+                   {c1 : H1 base = pmap h t.2 *> h0} {c2 : H2 base = pmap h t.2 *> h0}
+                   (E1 : Cof.restrict k1 = (h, h0, H1, c1)) (E2 : Cof.restrict k2 = (h, h0, H2, c2))
+                   (el : \Pi (x : P1) -> H1 (pinl x) = H2 (pinl x)) (er : \Pi (y : P2) -> H1 (pinr y) = H2 (pinr y))
+      : K ∘* k1 = K ∘* k2
+      => QEquiv.isInj {CofNull.mapsOut.{u} {cornerQuotient.total.{u} i1 i2} {Z} {T1} {t}}
+           (side.{u} K k1 E1
+            *> CofNull.ext.{u} {cornerQuotient.total.{u} i1 i2} {Z} {T1} {t} {K ∘* ((h, h0) : Z ->* T)} {K ∘* ((h, h0) : Z ->* T)}
+                               {(CofNull.post.{u} K (CofNull.fromCocone.{u} ((h, h0, H1, c1) : CofCocone t T))).2}
+                               {(CofNull.post.{u} K (CofNull.fromCocone.{u} ((h, h0, H2, c2) : CofCocone t T))).2} idp
+                               (pushout-ext.null.{u} c (CofNull.post.{u} K (CofNull.fromCocone.{u} ((h, h0, H1, c1) : CofCocone t T))).2
+                                                       (CofNull.post.{u} K (CofNull.fromCocone.{u} ((h, h0, H2, c2) : CofCocone t T))).2
+                                  (\lam x => ev.{u} K {h} {h0} H1 c1 (pinl x) *> pmap (\lam q => pmap K.1 q *> K.2) (el x) *> inv (ev.{u} K {h} {h0} H2 c2 (pinl x)))
+                                  (\lam y => ev.{u} K {h} {h0} H1 c1 (pinr y) *> pmap (\lam q => pmap K.1 q *> K.2) (er y) *> inv (ev.{u} K {h} {h0} H2 c2 (pinr y)))
+                                *> inv (idp_*> (CofNull.post.{u} K (CofNull.fromCocone.{u} ((h, h0, H2, c2) : CofCocone t T))).2))
+            *> inv (side.{u} K k2 E2))
+      \where {
+        \func side.{u} {X Y T T1 : Pointed.{u}} {t : X ->* Y} (K : T ->* T1) (k : Cof.pointed t ->* T) {d : CofCocone t T} (E : Cof.restrict k = d)
+          : CofNull.mapsOut.{u} (K ∘* k) = CofNull.post.{u} K (CofNull.fromCocone.{u} d)
+          => CofNull.mapsOut.post.{u} K k *> pmap (CofNull.post.{u} K) (CofNull.mapsOut.eval.{u} k *> pmap CofNull.fromCocone.{u} E)
+
+        \func ev.{u} {X Y T T1 : Pointed.{u}} {t : X ->* Y} (K : T ->* T1) {h : Y -> T} {h0 : h base = base} (H : \Pi (x : X) -> h (t.1 x) = base)
+                     (c : H base = pmap h t.2 *> h0) (x : X)
+          : ->*.happly (CofNull.post.{u} K (CofNull.fromCocone.{u} ((h, h0, H, c) : CofCocone t T))).2 x = pmap K.1 (H x) *> K.2
+          => postEv.{u} K (CofNull.fromCocone.{u} ((h, h0, H, c) : CofCocone t T)) x
+      }
+  }

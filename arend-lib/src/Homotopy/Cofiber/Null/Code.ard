@@ -1,0 +1,55 @@
+\import Homotopy.Cofiber.Null
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping
+\import Paths
+
+\open ->* (∘*)
+
+\func code {M N : \Type} {t : M -> N} {z : N} (d d' : \Sigma (m : M) (t m = z)) : \Type
+  => \Sigma (I : d.1 = d'.1) (d.2 = pmap t I *> d'.2)
+  \where {
+    \func ext {M N : \Type} {t : M -> N} {z : N} {m m' : M} {p : t m = z} {p' : t m' = z} (I : m = m') (c : p = pmap t I *> p')
+      : ((m, p) : \Sigma (m : M) (t m = z)) = (m', p') \elim I
+      | idp => pmap (\lam q => ((m, q) : \Sigma (m : M) (t m = z))) (c *> idp_*> p')
+
+    \func fm {M N M' N' : \Type} (t : M -> N) (t' : M' -> N') {z : N} {z' : N'} (a : M -> M') (b : N -> N')
+             (al : \Pi (m : M) -> t' (a m) = b (t m)) (be : b z = z') (d : \Sigma (m : M) (t m = z)) : \Sigma (m' : M') (t' m' = z')
+      => (a d.1, al d.1 *> pmap b d.2 *> be)
+
+    \func nat {M N M' N' : \Type} (t : M -> N) (t' : M' -> N') {z : N} {z' : N'} (a : M -> M') (b : N -> N')
+              (al : \Pi (m : M) -> t' (a m) = b (t m)) (be : b z = z') {m m' : M} (I : m = m') (p' : t m' = z)
+      : al m *> pmap b (pmap t I *> p') *> be = pmap t' (pmap a I) *> (al m' *> pmap b p' *> be) \elim I
+      | idp => pmap (\lam q => al m *> pmap b q *> be) (idp_*> p') *> inv (idp_*> _)
+
+    \func act {M N M' N' : \Type} (t : M -> N) (t' : M' -> N') {z : N} {z' : N'} (a : M -> M') (b : N -> N')
+              (al : \Pi (m : M) -> t' (a m) = b (t m)) (be : b z = z') {m m' : M} {p : t m = z} {p' : t m' = z} (I : m = m') (c : p = pmap t I *> p')
+      : al m *> pmap b p *> be = pmap t' (pmap a I) *> (al m' *> pmap b p' *> be)
+      => pmap (\lam q => al m *> pmap b q *> be) c *> nat t t' a b al be I p'
+
+    \func fm-ext {M N M' N' : \Type} (t : M -> N) (t' : M' -> N') {z : N} {z' : N'} (a : M -> M') (b : N -> N')
+                 (al : \Pi (m : M) -> t' (a m) = b (t m)) (be : b z = z') {m m' : M} {p : t m = z} {p' : t m' = z} (I : m = m') (c : p = pmap t I *> p')
+      : pmap (fm t t' a b al be) (ext I c) = ext {M'} {N'} {t'} {z'} (pmap a I) (act t t' a b al be I c) \elim I
+      | idp => lem t t' a b al be c
+      \where
+        \func lem {M N M' N' : \Type} (t : M -> N) (t' : M' -> N') {z : N} {z' : N'} (a : M -> M') (b : N -> N')
+                  (al : \Pi (m : M) -> t' (a m) = b (t m)) (be : b z = z') {m : M} {p p' : t m = z} (c : p = idp *> p')
+          : pmap (fm t t' a b al be) (ext {M} {N} {t} {z} {m} {m} {p} {p'} idp c) = ext {M'} {N'} {t'} {z'} idp (act t t' a b al be idp c) \elim c
+          | idp => lem2 t t' a b al m be p'
+          \where
+            \func lem2 {M N M' N' : \Type} (t : M -> N) (t' : M' -> N') {z : N} {z' : N'} (a : M -> M') (b : N -> N')
+                       (al : \Pi (m : M) -> t' (a m) = b (t m)) (m : M) (be : b z = z') (p' : t m = z)
+              : pmap (fm t t' a b al be) (ext {M} {N} {t} {z} {m} {m} {idp *> p'} {p'} idp idp)
+                = ext {M'} {N'} {t'} {z'} idp (act t t' a b al be idp idp) \elim z, be, p'
+              | _, be, idp => inv (pmap (pmap (\lam q => ((a m, q) : \Sigma (m' : M') (t' m' = z')))) (cl (idp_*> (al m *> idp *> be))))
+
+            \func cl {A : \Type} {x y : A} (e : y = x) : (idp *> (idp *> inv e)) *> e = idp \elim e
+              | idp => idp
+
+    \func null.{l} {X Y T : Pointed.{l}} {u : X ->* Y} {a1 a2 : Y ->* T} {p1 : a1 ∘* u = base {Map* X T}} {p2 : a2 ∘* u = base {Map* X T}}
+                   (e : a1 = a2) (c : p1 = pmap (∘* u) e *> p2) : CofNull.ext.{l} e c = ext {Y ->* T} {X ->* T} {\lam h => h ∘* u} e c \elim e
+      | idp => idp
+  }
+
+\func cone.{u} {X Y M : Pointed.{u}} {v : X ->* Y} {d d' : CofNull.{u} v M} (P : d = d') (a : X)
+  : ->*.happly d.2 a = ->*.happly (pmap (\lam (n : CofNull.{u} v M) => n.1) P) (v.1 a) *> ->*.happly d'.2 a \elim P
+  | idp => inv (idp_*> (->*.happly d.2 a))

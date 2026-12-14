@@ -138,4 +138,4 @@
   => trivE2-natural.{u} h phi T T' q u sq p (tensorE2.{u} T p q (tensor {R} {CoHomModule.{u} p B (RingLModule R)} {CoHomModule.{u} q F0 (RingLModule R)} x v))
      *> pmap (\lam z => mapCoef p B' u (coPull p h z))
              (tensorE2.triv.{u} T p q (tensor {R} {CoHomModule.{u} p B (RingLModule R)} {CoHomModule.{u} q F0 (RingLModule R)} x v))
-     *> tensorCoefMap.natural.{u} p h u x v
+     *> tensorCoefMap.natural.{u} {R} p {B'} {B} {CoHomModule.{u} q F0 (RingLModule R)} {CoHomModule.{u} q F0' (RingLModule R)} h u x v
