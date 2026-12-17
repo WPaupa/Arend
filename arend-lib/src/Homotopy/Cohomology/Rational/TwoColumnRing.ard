@@ -1,0 +1,32 @@
+\import Algebra.Group.Pairing
+\import Algebra.Module
+\import Algebra.Module.Graded
+\import Algebra.Pointed (AddPointed)
+\import Algebra.Ring.DirectSum
+\import Algebra.Ring.RingHom
+\import Arith.Nat
+\import Arith.Rat
+\import Equiv
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Cup (cup)
+\import Homotopy.Cohomology.Rational.Base (unitLine)
+\import Homotopy.Cohomology.Rational.EMRing (cohTot, cohTotIso, extIso, extMap, extScalar)
+\import Homotopy.Cohomology.Rational.Models (cohL, extModel)
+\import Homotopy.Cohomology.Rational.OnePositive (Generated)
+\import Homotopy.Cohomology.Ring (TotalCoHom)
+\import Homotopy.Connectivity
+\import Paths
+
+\func twoColumnEvenRing.{u} (F : \Type u) (d : Nat) (c : isNConnectedType 1 F) (y : CoHom.{u} d F RatField) (gen : Generated.{u} F d y)
+                            (sq : cup (Pairing.mul RatField) d d F y y = AddPointed.zro {CoHom.{u} (d Nat.+ d) F RatField})
+  : \Sigma (QEquiv (extMap.{u} gen.1 y sq))
+           (\Pi (a : RatField) (x : DirectSumAlgebra (extModel d))
+              -> extMap.{u} gen.1 y sq (a *c {DirectSumAlgebra (extModel d)} x) = a *c {DirectSumAlgebra (cohL.{u} F)} extMap.{u} gen.1 y sq x)
+  => (extIso.{u} gen.1 y sq (unitLine.{u} RatField F c) gen.2 gen.3, \lam a x => extScalar.{u} gen.1 y sq {a} {x})
+
+\func evenTotal.{u} (F : \Type u) (d : Nat) (c : isNConnectedType 1 F) (y : CoHom.{u} d F RatField) (gen : Generated.{u} F d y)
+                    (sq : cup (Pairing.mul RatField) d d F y y = AddPointed.zro {CoHom.{u} (d Nat.+ d) F RatField})
+  : \Sigma (g : RingHom (DirectSum (extModel d)) (TotalCoHom.{u} F RatField)) (QEquiv g) (\Pi (x : DirectSum (extModel d)) -> g x = cohTot.{u} F (extMap.{u} gen.1 y sq x))
+  => (RingHom.compose (cohTot.{u} F) (extMap.{u} gen.1 y sq),
+      transQEquiv (extIso.{u} gen.1 y sq (unitLine.{u} RatField F c) gen.2 gen.3) (cohTotIso.{u} F),
+      \lam x => idp)

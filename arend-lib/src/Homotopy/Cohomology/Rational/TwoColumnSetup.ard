@@ -1,0 +1,77 @@
+\import Algebra.Group
+\import Algebra.Meta
+\import Algebra.Module
+\import Algebra.Module.Line
+\import Algebra.Monoid
+\import Algebra.Pointed (AddPointed)
+\import Algebra.Ring
+\import Arith.Nat
+\import Arith.Rat
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Functor (pullback)
+\import Homotopy.Cohomology.Fundamental (fundClass)
+\import Homotopy.Cohomology.Rational.EM (lnTr)
+\import Homotopy.Cohomology.Rational.Odd (lamNZ, lnTF)
+\import Homotopy.Cohomology.Rational.OnePositive
+\import Homotopy.Cohomology.Tensor (CoHomModule)
+\import Homotopy.Connectivity
+\import Homotopy.FiberSequence (PointedFib)
+\import Homotopy.FiberSequence.Connectivity (nconnected-fiber)
+\import Homotopy.Pointed
+\import Homotopy.Spectrum.SerreTensorPowers (base-class-scalar)
+\import Homotopy.Spectrum.SerreUniversal (KZ, pathTriv, trScalar)
+\import Logic
+\import Paths
+
+\lemma twoColumnConnected.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : Pointed.{u}} (cx : isNConnectedType 1 X) (f : X ->* KZ.{u} r)
+  : isNConnectedType 1 (PointedFib f)
+  => nconnected-fiber.{u} {1} {X} {KZ.{u} r} f (nconnected-map-between.{u} {1} f.1 cx (pathTriv.sc.{u} N er))
+
+\lemma pullCast.{u} {X Y : \Type u} {A : AbGroup.{u}} {a b : Nat} (e : a = b) (h : X -> Y) (v : CoHom.{u} a Y A)
+  : pullback.{u} b {X} {Y} {A} h (transport (\lam n => CoHom.{u} n Y A) e v) = transport (\lam n => CoHom.{u} n X A) e (pullback.{u} a {X} {Y} {A} h v) \elim b, e
+  | _, idp => idp
+
+\lemma betaEqX.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r) (l : RatField)
+  : pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {RatField} f (trScalar.base-class.{u} RatField N er l)
+    = (*c) {CoHomModule.{u} {RatField} (2 Nat.+ N) X (RingLModule RatField)} l
+        (transport (\lam n => CoHom.{u} n X RatField) (inv (pathTriv.deg N er)) (pullback.{u} r {X} {KZ.{u} r} {RatField} f (fundClass.{u} {RatField} r 1)))
+  => base-class-scalar.{u} RatField N er f l
+     *> pmap ((*c) {CoHomModule.{u} {RatField} (2 Nat.+ N) X (RingLModule RatField)} l)
+             (pullCast.{u} {X} {KZ.{u} r} {RatField} (inv (pathTriv.deg N er)) f (fundClass.{u} {RatField} r 1))
+
+\lemma scaleLine.{u} {X : \Type u} {p : Nat} {b : CoHom.{u} p X RatField}
+                     (lb : Line.{u} {RatField} {CoHomModule.{u} {RatField} p X (RingLModule RatField)} b) (l : RatField) (nl : l /= 0)
+  : Line.{u} {RatField} {CoHomModule.{u} {RatField} p X (RingLModule RatField)} ((*c) {CoHomModule.{u} {RatField} p X (RingLModule RatField)} l b)
+  => Line.generator.{u} {RatField} {CoHomModule.{u} {RatField} p X (RingLModule RatField)} lb
+       (\lam z => \case RatField.eitherZeroOrInv l \with {
+         | byLeft l0 => nl l0
+         | byRight li => RatField.zro/=ide (inv (Line.nonzero.{u} lb
+             (inv (ide_*c {CoHomModule.{u} {RatField} p X (RingLModule RatField)})
+              *> pmap ((*c) {CoHomModule.{u} {RatField} p X (RingLModule RatField)} __ b) (inv (Monoid.Inv.inv-left {li}))
+              *> *c-assoc {CoHomModule.{u} {RatField} p X (RingLModule RatField)}
+              *> pmap ((*c) {CoHomModule.{u} {RatField} p X (RingLModule RatField)} (Monoid.Inv.inv {li})) z
+              *> LModule.*c_zro-right {CoHomModule.{u} {RatField} p X (RingLModule RatField)})))
+       })
+
+\lemma multiples.{u} {X : \Type u} {p : Nat} {b : CoHom.{u} p X RatField}
+                     (lb : Line.{u} {RatField} {CoHomModule.{u} {RatField} p X (RingLModule RatField)} b) (h : Nat)
+  : Line.{u} {RatField} {CoHomModule.{u} {RatField} p X (RingLModule RatField)} ((AddMonoid.*n) {CoHom.{u} p X RatField} (suc (suc h)) b)
+  => Line.generator.{u} {RatField} {CoHomModule.{u} {RatField} p X (RingLModule RatField)} lb
+       (\lam w0 => RatField.zro/=ide (inv (Line.nonzero.{u} lb
+          (lnTF {CoHomModule.{u} {RatField} p X (RingLModule RatField)} {suc (suc h)} suc/=0
+                (w0 *> inv (AddMonoid.*n_zro {CoHom.{u} p X RatField} {suc (suc h)}))))))
+
+\lemma betaLine.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r)
+                    (lb : Line.{u} {RatField} {CoHomModule.{u} {RatField} r X (RingLModule RatField)} (pullback.{u} r {X} {KZ.{u} r} {RatField} f (fundClass.{u} {RatField} r 1)))
+                    (l : RatField) (nl : l /= 0)
+  : Line.{u} {RatField} {CoHomModule.{u} {RatField} (2 Nat.+ N) X (RingLModule RatField)} (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {RatField} f (trScalar.base-class.{u} RatField N er l))
+  => transport (\lam (w : CoHom.{u} (2 Nat.+ N) X RatField) => Line.{u} {RatField} {CoHomModule.{u} {RatField} (2 Nat.+ N) X (RingLModule RatField)} w)
+       (inv (betaEqX.{u} N er f l))
+       (scaleLine.{u} {X} {2 Nat.+ N} {transport (\lam n => CoHom.{u} n X RatField) (inv (pathTriv.deg N er)) (pullback.{u} r {X} {KZ.{u} r} {RatField} f (fundClass.{u} {RatField} r 1))} (lnTr.{u} {X} {r} {2 Nat.+ N} (inv (pathTriv.deg N er)) lb) l nl)
+
+\lemma lbeta.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (shape : OnePositive.{u} X r) (f : X -> KZ.{u} r)
+                 (nz : pullback.{u} r {X} {KZ.{u} r} {RatField} f (fundClass.{u} {RatField} r 1) /= AddPointed.zro {CoHom.{u} r X RatField})
+  : Line.{u} {RatField} {CoHomModule.{u} {RatField} (2 Nat.+ N) X (RingLModule RatField)}
+      (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {RatField} f (trScalar.base-class.{u} RatField N er (trScalar.{u} RatField N er)))
+  => betaLine.{u} N er f (onVector.{u} shape (pullback.{u} r {X} {KZ.{u} r} {RatField} f (fundClass.{u} {RatField} r 1)) nz)
+       (trScalar.{u} RatField N er) (\lam z => RatField.zro/=ide (inv (lamNZ.{u} RatField N er z)))

@@ -1,0 +1,91 @@
+\import Algebra.Group
+\import Algebra.Meta
+\import Algebra.Monoid
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Arith.Int
+\import Arith.Nat
+\import Data.Bool
+\import Data.Or
+\import Homotopy.Spectrum.SerreIndex (sIdx)
+\import Logic
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Order.StrictOrder
+\import Paths
+\import Set
+\open odd (odd')
+
+\func predView (j : Nat) : Or (j = 0) (\Sigma (h : Nat) (j = suc h)) \elim j
+  | 0 => inl idp
+  | suc h => inr (h, idp)
+
+\lemma oddN (N r : Nat) (er : suc (suc N) = r) (h : odd' r = true) : odd (pos N) = true
+  => inv not-isInv *> transport (\lam s => odd' s = true) (inv er) h
+
+\lemma evenT (N r : Nat) (er : suc (suc N) = r) (h : odd' r = true) : odd' (suc N) = false
+  => pmap not (oddN N r er h)
+
+\lemma oddT (N r : Nat) (er : suc (suc N) = r) (h : odd' r = false) : odd' (suc N) = true
+  => aux (odd' (suc N)) (transport (\lam s => odd' s = false) (inv er) h)
+  \where
+    \lemma aux (b : Bool) (h : not b = false) : b = true \elim b
+      | true => idp
+      | false => absurd (true/=false h)
+
+\lemma degOut (N r : Nat) (er : suc (suc N) = r) : (2 Nat.+ N) Nat.+ suc N = r Nat.+ suc N
+  => pmap (Nat.+ suc N) (NatSemiring.+-comm {2} {N} *> er)
+
+\lemma laterOut (N k : Nat) (l : N < k) : suc N <= k
+  => suc_<_<= l
+
+\lemma laterIn (N k : Nat) (l : N < k) : 2 Nat.+ N <= suc k
+  => \have l' : suc N <= k => suc_<_<= l \in linarith
+
+\lemma ij (p q : Nat) : sIdx (pos p) (pos q) = {Bi IntRing} (neg q, pos (p Nat.+ q))
+  => idp
+
+\lemma posQ (p q : Nat) (l : 0 < p Nat.+ q) (p0 : p = 0) (q0 : q = 0) : Empty
+  => linarith
+
+\lemma sumPos (i j m : Nat) (e : i Nat.+ j = m) (m0 : m /= 0) : 0 < i Nat.+ j
+  => \case NatSemiring.decideEq (i Nat.+ j) 0 \with {
+    | yes z => absurd (m0 (inv e *> z))
+    | no z => \case LinearOrder.trichotomy 0 (i Nat.+ j) \with {
+      | less l => l
+      | equals q => absurd (z (inv q))
+      | greater g => absurd linarith
+    }
+  }
+
+\lemma cornerNe (N i j m : Nat) (e : i Nat.+ j = m) (mne : m /= (2 Nat.+ N) Nat.+ suc N) (iu : i = 2 Nat.+ N) (jt : j = suc N) : Empty
+  => mne (inv e *> pmap2 (Nat.+) iu jt)
+
+\lemma dbl0 (N : Nat) : (2 Nat.+ N) Nat.+ (2 Nat.+ N) /= 0
+  => \lam e => linarith
+
+\lemma dblU (N : Nat) : (2 Nat.+ N) Nat.+ (2 Nat.+ N) /= 2 Nat.+ N
+  => \lam e => linarith
+
+\lemma inE1 (N : Nat) : pos 0 + pos N + 2 = pos (2 Nat.+ N)
+  => pmap pos (linarith : (0 Nat.+ N) Nat.+ 2 = 2 Nat.+ N)
+
+\lemma inE2 (N : Nat) : pos (suc N Nat.+ suc N) = pos (suc N) + pos N + 1
+  => pmap pos (linarith : suc N Nat.+ suc N = (suc N Nat.+ N) Nat.+ 1)
+
+\lemma tLt (N : Nat) : suc N < suc N Nat.+ suc N
+  => linarith
+
+\lemma outGt (N k : Nat) (h : k < suc N) (g : N < k) : Empty
+  => \have l : k <= N => <_suc_<= h \in linarith
+
+\lemma inGt (N k : Nat) (h : suc k < 2 Nat.+ N) (g : N < k) : Empty
+  => \have l : k <= N => <_suc_<= (suc_<=_< (<_suc_<= h)) \in linarith
+
+\lemma dW0 (N : Nat) : (2 Nat.+ N) Nat.+ suc N /= 0
+  => \lam e => linarith
+
+\lemma dd0 (d : Nat) (d0 : d /= 0) : d Nat.+ d /= 0
+  => \lam e => d0 (linarith : d = 0)
+
+\lemma ddd (d : Nat) (d0 : d /= 0) : d Nat.+ d /= d
+  => \lam e => d0 (linarith : d = 0)

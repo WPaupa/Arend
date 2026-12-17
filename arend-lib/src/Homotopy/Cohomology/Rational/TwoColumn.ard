@@ -1,0 +1,119 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Group.Pairing
+\import Algebra.Meta
+\import Algebra.Module
+\import Algebra.Module.Differential (GradedMap)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Collapse (Lacunary)
+\import Algebra.Module.ExactCouple.Convergence (Einf)
+\import Algebra.Module.ExactCouple.Cumulative
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Module.Line
+\import Algebra.Module.ModuleIso
+\import Algebra.Monoid
+\import Algebra.Pointed (AddPointed)
+\import Algebra.QModule.Linear (ratLinear)
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Arith.Rat
+\import Category (Iso, oIso)
+\import Data.Bool
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Cup (cup)
+\import Homotopy.Cohomology.Functor (pullback)
+\import Homotopy.Cohomology.Fundamental (fundClass)
+\import Homotopy.Cohomology.Rational.EM (emAll, highO)
+\import Homotopy.Cohomology.Rational.EMStep (fibLine, fibRows, lineIso)
+\import Homotopy.Cohomology.Rational.Lines (cast-id, lineCast)
+\import Homotopy.Cohomology.Rational.OnePositive
+\import Homotopy.Cohomology.Rational.Page (permanentAt)
+\import Homotopy.Cohomology.Rational.TwoColumnFirst (readIso)
+\import Homotopy.Cohomology.Rational.TwoColumnIndex
+\import Homotopy.Cohomology.Rational.TwoColumnLimit (abutZeroW, collapseW)
+\import Homotopy.Cohomology.Rational.TwoColumnPage (cornerIn, cornerOut, evenInf, oddInf)
+\import Homotopy.Cohomology.Rational.TwoColumnSetup (lbeta, twoColumnConnected)
+\import Homotopy.Cohomology.Rational.Vanishing (AcyclicQ, PositiveZero)
+\import Homotopy.Cohomology.Tensor (CoHomModule)
+\import Homotopy.Connectivity
+\import Homotopy.FiberSequence (PointedFib)
+\import Homotopy.Fibration (Total)
+\import Homotopy.Pointed
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.Pairing (serreCup)
+\import Homotopy.Spectrum.Serre
+\import Homotopy.Spectrum.SerrePage (serrePage)
+\import Homotopy.Spectrum.SerreUniversal (KZ, kb, pathTriv, pullFam, pullTriv, trScalar)
+\import Logic
+\import Paths
+\import Paths.Meta
+\open serreCup (W)
+\open odd (odd')
+
+\lemma oddTotal.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (cx : isNConnectedType 1 X) (shape : OnePositive.{u} X r) (f : X -> KZ.{u} r)
+                     (nz : pullback.{u} r {X} {KZ.{u} r} {RatField} f (fundClass.{u} {RatField} r 1) /= AddPointed.zro {CoHom.{u} r X RatField}) (hr : odd' r = true) : PositiveZero.{u} (Total (pullFam.{u} f))
+  => \lam q x => abutZeroW.{u} (pullFam.{u} f) RatField (suc q) (\lam i j e => oddInf.{u} N er cx shape f nz hr i j (sumPos i j (suc q) e suc/=0)) x
+
+\lemma twoColumnOdd.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : Pointed.{u}} (cx : isNConnectedType 1 X) (shape : OnePositive.{u} X r) (f : X ->* KZ.{u} r)
+                     (nz : pullback.{u} r {X} {KZ.{u} r} {RatField} f.1 (fundClass.{u} {RatField} r 1) /= AddPointed.zro {CoHom.{u} r X RatField}) (hr : odd' r = true)
+  : AcyclicQ.{u} (PointedFib f)
+  => (twoColumnConnected.{u} N er cx f, oddTotal.{u} N er cx shape f.1 nz hr)
+
+\lemma offTotal.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (cx : isNConnectedType 1 X) (shape : OnePositive.{u} X r) (f : X -> KZ.{u} r)
+                     (nz : pullback.{u} r {X} {KZ.{u} r} {RatField} f (fundClass.{u} {RatField} r 1) /= AddPointed.zro {CoHom.{u} r X RatField}) (hr : odd' r = false) : Off.{u} (Total (pullFam.{u} f)) ((2 Nat.+ N) Nat.+ suc N)
+  => \lam m m0 mne x => abutZeroW.{u} (pullFam.{u} f) RatField m (\lam i j e => evenInf.{u} N er cx shape f nz hr i j (sumPos i j m e m0) (cornerNe N i j m e mne)) x
+
+\func modIso.{u} {R : Ring.{u}} {U V : LModule.{u} R} (e : ModuleIso {R} {U} {V}) : Iso {AbGroupCat.{u}} {U} {V} (ModuleIso.f {e}) \cowith
+  | hinv => ModuleIso.finv {e}
+  | hinv_f => exts (ModuleIso.finv_f {e})
+  | f_hinv => exts (ModuleIso.f_finv {e})
+
+\func cornerChain.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (cx : isNConnectedType 1 X) (shape : OnePositive.{u} X r) (f : X -> KZ.{u} r)
+                     (nz : pullback.{u} r {X} {KZ.{u} r} {RatField} f (fundClass.{u} {RatField} r 1) /= AddPointed.zro {CoHom.{u} r X RatField}) (hr : odd' r = false) : Iso {AbGroupCat.{u}} {(CoHom.{u} ((2 Nat.+ N) Nat.+ suc N) (Total (pullFam.{u} f)) RatField)} {(CoHom.{u} (2 Nat.+ N) X RatField)}
+  => oIso {AbGroupCat.{u}} {(CoHom.{u} ((2 Nat.+ N) Nat.+ suc N) (Total (pullFam.{u} f)) RatField)} {(Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) N} (neg (suc N), pos ((2 Nat.+ N) Nat.+ suc N)))} {(CoHom.{u} (2 Nat.+ N) X RatField)}
+       (oIso {AbGroupCat.{u}} {(CoHom.{u} ((2 Nat.+ N) Nat.+ suc N) (Total (pullFam.{u} f)) RatField)} {(Couple.E {(towerCouple.{u} (W.{u} (pullFam.{u} f) RatField))} (neg (suc N), pos ((2 Nat.+ N) Nat.+ suc N)))} {(Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) N} (neg (suc N), pos ((2 Nat.+ N) Nat.+ suc N)))}
+         (oIso {AbGroupCat.{u}} {(CoHom.{u} ((2 Nat.+ N) Nat.+ suc N) (Total (pullFam.{u} f)) RatField)} {(Einf.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) (GradedMap.pre {Couple.G {(towerCouple.{u} (W.{u} (pullFam.{u} f) RatField))}} (neg (suc N), pos ((2 Nat.+ N) Nat.+ suc N)) (Couple.dj {(towerCouple.{u} (W.{u} (pullFam.{u} f) RatField))})))} {(Couple.E {(towerCouple.{u} (W.{u} (pullFam.{u} f) RatField))} (neg (suc N), pos ((2 Nat.+ N) Nat.+ suc N)))}
+           (collapseW.{u} (pullFam.{u} f) RatField (2 Nat.+ N) (suc N)
+             (\lam i j e ip => evenInf.{u} N er cx shape f nz hr i j (sumPos i j ((2 Nat.+ N) Nat.+ suc N) e (dW0 N)) (\lam iu _ => ip iu)))
+           (Iso.reverse {modIso.{u} (permanentAt.{u} (pullFam.{u} f) RatField (2 Nat.+ N) (suc N) (cornerOut.{u} N er cx shape f nz hr) (cornerIn.{u} N er cx shape f nz hr))}))
+         (Iso.reverse {modIso.{u} (Lacunary.page.{u} {(towerCouple.{u} (W.{u} (pullFam.{u} f) RatField))} {N} (serrePage.lac.{u} (pullFam.{u} f) RatField N (fibRows.{u} RatField N er f (highO.{u} N er ((emAll.{u} N).1 (oddT N r er hr))))) (neg (suc N), pos ((2 Nat.+ N) Nat.+ suc N)))}))
+       (readIso.{u} (pullTriv.{u} RatField N er f) N (fibRows.{u} RatField N er f (highO.{u} N er ((emAll.{u} N).1 (oddT N r er hr)))) {(neg (suc N), pos ((2 Nat.+ N) Nat.+ suc N))} {suc N} {2 Nat.+ N} idp (SerreSpectrum.E2-deg (2 Nat.+ N) (suc N)) (lineIso.{u} {RatField} {CoHomModule.{u} {RatField} (suc N) (kb.{u} r = kb.{u} r) (RingLModule RatField)} {pathTriv.fibClass.{u} RatField N er} (fibLine.{u} RatField N er)))
+
+\func readCorner.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (cx : isNConnectedType 1 X) (shape : OnePositive.{u} X r) (f : X -> KZ.{u} r)
+                     (nz : pullback.{u} r {X} {KZ.{u} r} {RatField} f (fundClass.{u} {RatField} r 1) /= AddPointed.zro {CoHom.{u} r X RatField}) (hr : odd' r = false) : AddGroupHom (CoHom.{u} ((2 Nat.+ N) Nat.+ suc N) (Total (pullFam.{u} f)) RatField) (CoHom.{u} (2 Nat.+ N) X RatField)
+  => Iso.f {cornerChain.{u} N er cx shape f nz hr}
+
+\func liftLine.{u} {M L : LModule.{u} RatField} (h : AddGroupHom M L) (e : Iso {AbGroupCat.{u}} h) (b : L) (lb : Line.{u} {RatField} {L} b)
+  : \Sigma (y : M) (h y = b) (Line.{u} {RatField} {M} y)
+  => (Iso.hinv {e} b, pmap (\lam (k : AddGroupHom L L) => k b) (Iso.f_hinv {e}),
+      Line.map.{u} {RatField} {L} {M} {ratLinear (Iso.hinv {e})} (ModuleIso.fromAbIso.{u} {RatField} {L} {M} {ratLinear (Iso.hinv {e})} (Iso.reverse {e})) lb)
+
+\func cornerLine.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (cx : isNConnectedType 1 X) (shape : OnePositive.{u} X r) (f : X -> KZ.{u} r)
+                     (nz : pullback.{u} r {X} {KZ.{u} r} {RatField} f (fundClass.{u} {RatField} r 1) /= AddPointed.zro {CoHom.{u} r X RatField}) (hr : odd' r = false)
+  : \Sigma (y : (CoHom.{u} ((2 Nat.+ N) Nat.+ suc N) (Total (pullFam.{u} f)) RatField)) (readCorner.{u} N er cx shape f nz hr y = (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {RatField} f (trScalar.base-class.{u} RatField N er (trScalar.{u} RatField N er)))) (Line.{u} {RatField} {(CoHomModule.{u} {RatField} ((2 Nat.+ N) Nat.+ suc N) (Total (pullFam.{u} f)) (RingLModule RatField))} y)
+  => liftLine.{u} {(CoHomModule.{u} {RatField} ((2 Nat.+ N) Nat.+ suc N) (Total (pullFam.{u} f)) (RingLModule RatField))} {(CoHomModule.{u} {RatField} (2 Nat.+ N) X (RingLModule RatField))} (readCorner.{u} N er cx shape f nz hr) (cornerChain.{u} N er cx shape f nz hr) (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {RatField} f (trScalar.base-class.{u} RatField N er (trScalar.{u} RatField N er))) (lbeta.{u} N er shape f nz)
+
+\lemma moveGenerated.{u} {A : \Type u} {a b : Nat} (e : a = b) {v : CoHom.{u} a A RatField} (g : Generated.{u} A a v)
+  : Generated.{u} A b (CoHom.cast.{u} e v) \elim b, e
+  | _, idp => transport (Generated.{u} A a) (inv (cast-id.{u} idp v)) g
+
+\func evenAt.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (cx : isNConnectedType 1 X) (shape : OnePositive.{u} X r) (f : X -> KZ.{u} r)
+                     (nz : pullback.{u} r {X} {KZ.{u} r} {RatField} f (fundClass.{u} {RatField} r 1) /= AddPointed.zro {CoHom.{u} r X RatField}) (hr : odd' r = false)
+  : \Sigma (y : CoHom.{u} (r Nat.+ suc N) (Total (pullFam.{u} f)) RatField) (Generated.{u} (Total (pullFam.{u} f)) (r Nat.+ suc N) y)
+           (cup (Pairing.mul RatField) (r Nat.+ suc N) (r Nat.+ suc N) (Total (pullFam.{u} f)) y y = AddPointed.zro {CoHom.{u} ((r Nat.+ suc N) Nat.+ (r Nat.+ suc N)) (Total (pullFam.{u} f)) RatField})
+  => \let g => moveGenerated.{u} {Total (pullFam.{u} f)} (degOut N r er) {(cornerLine.{u} N er cx shape f nz hr).1} (dW0 N, (cornerLine.{u} N er cx shape f nz hr).3, offTotal.{u} N er cx shape f nz hr)
+     \in (CoHom.cast.{u} (degOut N r er) (cornerLine.{u} N er cx shape f nz hr).1, g,
+         g.3 ((r Nat.+ suc N) Nat.+ (r Nat.+ suc N)) (dd0 (r Nat.+ suc N) g.1) (ddd (r Nat.+ suc N) g.1) _)
+
+\func fibEq.{u} {r : Nat} {X : Pointed.{u}} (f : X ->* KZ.{u} r) : Total (pullFam.{u} f.1) = {\Type u} PointedFib f
+  => idp
+
+\func twoColumnEven.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : Pointed.{u}} (cx : isNConnectedType 1 X) (shape : OnePositive.{u} X r) (f : X ->* KZ.{u} r)
+                     (nz : pullback.{u} r {X} {KZ.{u} r} {RatField} f.1 (fundClass.{u} {RatField} r 1) /= AddPointed.zro {CoHom.{u} r X RatField}) (hr : odd' r = false)
+  : \Sigma (isNConnectedType 1 (PointedFib f)) (y : CoHom.{u} (r Nat.+ suc N) (PointedFib f) RatField) (Generated.{u} (PointedFib f) (r Nat.+ suc N) y)
+           (cup (Pairing.mul RatField) (r Nat.+ suc N) (r Nat.+ suc N) (PointedFib f) y y = AddPointed.zro {CoHom.{u} ((r Nat.+ suc N) Nat.+ (r Nat.+ suc N)) (PointedFib f) RatField})
+  => \let t => transport (\lam (E : \Type u) => \Sigma (y : CoHom.{u} (r Nat.+ suc N) E RatField) (Generated.{u} E (r Nat.+ suc N) y)
+           (cup (Pairing.mul RatField) (r Nat.+ suc N) (r Nat.+ suc N) E y y = AddPointed.zro {CoHom.{u} ((r Nat.+ suc N) Nat.+ (r Nat.+ suc N)) E RatField})) (fibEq.{u} f) (evenAt.{u} N er cx shape f.1 nz hr)
+     \in (twoColumnConnected.{u} N er cx f, t.1, t.2, t.3)

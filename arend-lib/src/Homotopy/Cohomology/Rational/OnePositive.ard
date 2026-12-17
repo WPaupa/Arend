@@ -1,0 +1,46 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Module
+\import Algebra.Module.Line
+\import Algebra.Module.ModuleIso
+\import Algebra.Pointed
+\import Arith.Nat
+\import Arith.Rat
+\import Equiv
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Functor (pullback)
+\import Homotopy.Cohomology.Rational.Vanishing
+\import Homotopy.Cohomology.Tensor (CoHomModule)
+\import Logic
+\import Logic.Meta
+\import Paths
+
+\func Off.{u} (X : \Type u) (s : Nat) : \Prop
+  => \Pi (q : Nat) -> q /= 0 -> q /= s -> \Pi (x : CoHom.{u} q X RatField) -> x = AddPointed.zro {CoHom.{u} q X RatField}
+
+\func Generated.{u} (X : \Type u) (s : Nat) (v : CoHom.{u} s X RatField) : \Prop
+  => \Sigma (s /= 0) (Line.{u} {RatField} {CoHomModule.{u} {RatField} s X (RingLModule RatField)} v) (Off.{u} X s)
+
+\func OnePositive.{u} (X : \Type u) (s : Nat) : \Prop
+  => ∃ (v : CoHom.{u} s X RatField) (Generated.{u} X s v)
+
+\lemma oneFromGenerated.{u} {X : \Type u} {s : Nat} {v : CoHom.{u} s X RatField} (g : Generated.{u} X s v) : OnePositive.{u} X s
+  => inP (v, g)
+
+\lemma onVector.{u} {X : \Type u} {s : Nat} (a : OnePositive.{u} X s) (w : CoHom.{u} s X RatField) (nw : w /= AddPointed.zro {CoHom.{u} s X RatField})
+  : Line.{u} {RatField} {CoHomModule.{u} {RatField} s X (RingLModule RatField)} w \elim a
+  | inP (v, g) => Line.generator.{u} {RatField} {CoHomModule.{u} {RatField} s X (RingLModule RatField)} g.2 nw
+
+\lemma offLine.{u} {X : \Type u} {s : Nat} (a : OnePositive.{u} X s) : Off.{u} X s \elim a
+  | inP (v, g) => g.3
+
+\lemma pullGenerated.{u} {X Y : \Type u} {s : Nat} (h : X -> Y) (e : QEquivalence.{u} h) {v : CoHom.{u} s Y RatField}
+                         (g : Generated.{u} Y s v) : Generated.{u} X s (pullback.{u} s {X} {Y} {RatField} h v)
+  => (g.1,
+      Line.map.{u} {RatField} {CoHomModule.{u} {RatField} s Y (RingLModule RatField)} {CoHomModule.{u} {RatField} s X (RingLModule RatField)}
+        (ModuleIso.fromAbIso.{u} {RatField} {CoHomModule.{u} {RatField} s Y (RingLModule RatField)} {CoHomModule.{u} {RatField} s X (RingLModule RatField)}
+          {CoHomModule.pull.{u} {RatField} s {X} {Y} (RingLModule RatField) h}
+          (AbGroupCat.isoOfEquiv.{u} (pullback.{u} s {X} {Y} {RatField} h) (IsEquiv.toQEquiv (e s)))) g.2,
+      \lam q q0 qs x => inv (IsEquiv.f_ret (e q) {x}) *> pmap (pullback.{u} q {X} {Y} {RatField} h) (g.3 q q0 qs _)
+                        *> AddGroupHom.func-zro {pullback.{u} q {X} {Y} {RatField} h})

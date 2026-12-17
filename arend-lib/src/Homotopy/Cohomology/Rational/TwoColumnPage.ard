@@ -1,0 +1,221 @@
+\import Algebra.Group
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Meta
+\import Algebra.Module
+\import Algebra.Module.Differential (GradedMap)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Abutment (InfVanish)
+\import Algebra.Module.ExactCouple.Collapse (Lacunary)
+\import Algebra.Module.ExactCouple.Cumulative
+\import Algebra.Module.ExactCouple.Detection (In, Out, Vanish, out-zero)
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Module.Line
+\import Algebra.Monoid
+\import Algebra.Pointed (AddPointed)
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Arith.Rat
+\import Data.Bool
+\import Data.Or
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Cup (cup)
+\import Homotopy.Cohomology.Functor (pullback)
+\import Homotopy.Cohomology.Fundamental (fundClass)
+\import Homotopy.Cohomology.Rational.Base (unitLine)
+\import Homotopy.Cohomology.Rational.EM (EvenRes, OddRes, emAll, fibLn, fibZero, highO, pdPw, rowsO, zeroPull)
+\import Homotopy.Cohomology.Rational.EMStep (fibLine, fibRows, lineIso, rE)
+\import Homotopy.Cohomology.Rational.Lines (extSupport, lineCast, pd, polySupport)
+\import Homotopy.Cohomology.Rational.Odd (facA, facB, idxEq, rdC, rdCInj, zEq)
+\import Homotopy.Cohomology.Rational.OddStep (ekL, inV, vMove, vZ)
+\import Homotopy.Cohomology.Rational.OnePositive
+\import Homotopy.Cohomology.Rational.TwoColumnFirst (firstSource, firstTarget)
+\import Homotopy.Cohomology.Rational.TwoColumnIndex
+\import Homotopy.Cohomology.Rational.TwoColumnLimit (deadInf)
+\import Homotopy.Cohomology.Rational.TwoColumnSetup (lbeta, multiples)
+\import Homotopy.Cohomology.Tensor (CoHomModule)
+\import Homotopy.Cohomology.Trivialization
+\import Homotopy.Connectivity
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.Pairing (serreCup)
+\import Homotopy.Spectrum.SerreIndex (sIdx)
+\import Homotopy.Spectrum.SerreLocal (trivVanish)
+\import Homotopy.Spectrum.SerreLocalE2 (column)
+\import Homotopy.Spectrum.SerrePage (Rows, power-leibniz, serrePage)
+\import Homotopy.Spectrum.SerreTransgressionW (transgressionW)
+\import Homotopy.Spectrum.SerreUniversal (KZ, kb, pathTriv, pullFam, pullTriv, trScalar)
+\import Logic
+\import Logic.Meta
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Order.StrictOrder
+\import Set (yes, no)
+\import Paths
+\open serreCup (W)
+\open odd (odd')
+
+\func RowLine.{u} (F0 : \Type u) (q : Nat) : \Prop
+  => (\Pi (x : CoHom.{u} q F0 RatField) -> x = AddPointed.zro {CoHom.{u} q F0 RatField}) || (∃ (w : CoHom.{u} q F0 RatField) (Line.{u} {RatField} {CoHomModule.{u} {RatField} q F0 (RingLModule RatField)} w))
+
+\lemma offPage.{u} {B : \Type u} {P : B -> \Type u} {F0 : \Type u} (T : Trivialization.{u} P RatField F0) (N : Nat) (rows : Rows.{u} P RatField N)
+                   (p q : Nat) (v : CoHom.{u} q F0 RatField) (lv : Line.{u} {RatField} {CoHomModule.{u} {RatField} q F0 (RingLModule RatField)} v)
+                   (hp : \Pi (x : CoHom.{u} p B RatField) -> x = AddPointed.zro {CoHom.{u} p B RatField})
+  : Vanish.{u} (Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P RatField)) N} (sIdx (pos p) (pos q)))
+  => \lam x => rdCInj.{u} T N rows {sIdx (pos p) (pos q)} {q} {p} idp (ekL p q) (lineIso.{u} {RatField} {CoHomModule.{u} {RatField} q F0 (RingLModule RatField)} {v} lv)
+                 {x} {AddPointed.zro {Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P RatField)) N} (sIdx (pos p) (pos q))}}
+                 (hp _ *> inv (AddGroupHom.func-zro {rdC.{u} T N rows {sIdx (pos p) (pos q)} {q} {p} idp (ekL p q) (lineIso.{u} {RatField} {CoHomModule.{u} {RatField} q F0 (RingLModule RatField)} {v} lv)}))
+
+\lemma zRow.{u} {B : \Type u} {P : B -> \Type u} {F0 : \Type u} (T : Trivialization.{u} P RatField F0) (N : Nat) (p q : Nat)
+                (z : \Pi (x : CoHom.{u} q F0 RatField) -> x = AddPointed.zro {CoHom.{u} q F0 RatField})
+  : InfVanish.{u} (towerCouple.{u} (W.{u} P RatField)) (neg q, pos (p Nat.+ q))
+  => deadInf.{u} P RatField p q N (vMove.{u} {B} {P} {RatField} N {sIdx (pos p) (pos q)} {(neg q, pos (p Nat.+ q))} (ij p q) (vZ.{u} P RatField N p q (trivVanish.{u} T q z)))
+
+\lemma outsideColumn.{u} {B : \Type u} {P : B -> \Type u} {F0 : \Type u} (T : Trivialization.{u} P RatField F0) (N : Nat) (rows : Rows.{u} P RatField N)
+                         (off : Off.{u} B (2 Nat.+ N)) (row : \Pi (q : Nat) -> RowLine.{u} F0 q) (p q : Nat) (h0 : p /= 0) (hU : p /= 2 Nat.+ N)
+  : Vanish.{u} (Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P RatField)) N} (neg q, pos (p Nat.+ q)))
+  => vMove.{u} {B} {P} {RatField} N {sIdx (pos p) (pos q)} {(neg q, pos (p Nat.+ q))} (ij p q)
+       (\case row q \with {
+         | byLeft z => vZ.{u} P RatField N p q (trivVanish.{u} T q z)
+         | byRight (inP (w, lw)) => offPage.{u} T N rows p q w lw (off p h0 hU)
+       })
+
+\lemma outsideInf.{u} {B : \Type u} {P : B -> \Type u} {F0 : \Type u} (T : Trivialization.{u} P RatField F0) (N : Nat) (rows : Rows.{u} P RatField N)
+                      (off : Off.{u} B (2 Nat.+ N)) (row : \Pi (q : Nat) -> RowLine.{u} F0 q) (p q : Nat) (h0 : p /= 0) (hU : p /= 2 Nat.+ N)
+  : InfVanish.{u} (towerCouple.{u} (W.{u} P RatField)) (neg q, pos (p Nat.+ q))
+  => deadInf.{u} P RatField p q N (outsideColumn.{u} T N rows off row p q h0 hU)
+
+\lemma lacIn.{u} {C : ExactCouple.{u}} {N : Nat} (L : Lacunary.{u} C N) (k : Nat) (l : k < N) (y : C.G) : In.{u} C k y
+  => \lam e => Lacunary.d-zero.{u} L k l (GradedMap.pre y (C.dk + ExactCouple.jdeg C.di C.dj k)) e
+
+\lemma offU.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (shape : OnePositive.{u} X r) : Off.{u} X (2 Nat.+ N)
+  => transport (Off.{u} X) (inv (pathTriv.deg N er)) (offLine.{u} shape)
+
+\lemma fS.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (cx : isNConnectedType 1 X) (shape : OnePositive.{u} X r) (f : X -> KZ.{u} r)
+                     (nz : pullback.{u} r {X} {KZ.{u} r} {RatField} f (fundClass.{u} {RatField} r 1) /= AddPointed.zro {CoHom.{u} r X RatField}) (rows : Rows.{u} (pullFam.{u} f) RatField N)
+  : Vanish.{u} (Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) (suc N)} (neg (suc N), pos (0 Nat.+ suc N)))
+  => firstSource.{u} (pullTriv.{u} RatField N er f) N (pathTriv.gap.{u} RatField N er) rows cx (pathTriv.fibre-conn.{u} N er) (pathTriv.fibClass.{u} RatField N er) (fibLine.{u} RatField N er) (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {RatField} f (trScalar.base-class.{u} RatField N er (trScalar.{u} RatField N er))) (lbeta.{u} N er shape f nz) (transgressionW.{u} RatField N er f)
+
+\lemma fT.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (cx : isNConnectedType 1 X) (shape : OnePositive.{u} X r) (f : X -> KZ.{u} r)
+                     (nz : pullback.{u} r {X} {KZ.{u} r} {RatField} f (fundClass.{u} {RatField} r 1) /= AddPointed.zro {CoHom.{u} r X RatField}) (rows : Rows.{u} (pullFam.{u} f) RatField N)
+  : Vanish.{u} (Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) (suc N)} (neg 0, pos ((2 Nat.+ N) Nat.+ 0)))
+  => firstTarget.{u} (pullTriv.{u} RatField N er f) N (pathTriv.gap.{u} RatField N er) rows cx (pathTriv.fibre-conn.{u} N er) (pathTriv.fibClass.{u} RatField N er) (fibLine.{u} RatField N er) (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {RatField} f (trScalar.base-class.{u} RatField N er (trScalar.{u} RatField N er))) (lbeta.{u} N er shape f nz) (transgressionW.{u} RatField N er f)
+
+\lemma rowOdd.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) (ev : EvenRes.{u} (suc N)) (q : Nat) : RowLine.{u} (kb.{u} r = kb.{u} r) q
+  => \case polySupport (suc N) suc/=0 q \with {
+    | inr nq => byLeft (fibZero.{u} N er ev q nq)
+    | inl (j, eq) => byRight (\case predView j \with {
+      | inl j0 => inP (CoHom.cast.{u} (inv (eq *> pmap (pd (suc N)) j0)) (cup.one.{u} RatField (kb.{u} r = kb.{u} r)),
+                       lineCast.{u} (inv (eq *> pmap (pd (suc N)) j0)) (unitLine.{u} RatField (kb.{u} r = kb.{u} r) (pathTriv.fibre-conn.{u} N er)))
+      | inr (h, jh) => inP (CoHom.cast.{u} (inv (eq *> pmap (pd (suc N)) jh *> pdPw (suc N) h)) (column.fpower.{u} (pathTriv.fibClass.{u} RatField N er) h),
+                            lineCast.{u} (inv (eq *> pmap (pd (suc N)) jh *> pdPw (suc N) h)) (fibLn.{u} N er ev h))
+    })
+  }
+
+\lemma rowEven.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) (o : OddRes.{u} (suc N)) (q : Nat) : RowLine.{u} (kb.{u} r = kb.{u} r) q
+  => \case extSupport (suc N) q \with {
+    | inl q0 => byRight (inP (CoHom.cast.{u} (inv q0) (cup.one.{u} RatField (kb.{u} r = kb.{u} r)), lineCast.{u} (inv q0) (unitLine.{u} RatField (kb.{u} r = kb.{u} r) (pathTriv.fibre-conn.{u} N er))))
+    | inr (inl qt) => byRight (inP (CoHom.cast.{u} (inv qt) (pathTriv.fibClass.{u} RatField N er), lineCast.{u} (inv qt) (fibLine.{u} RatField N er)))
+    | inr (inr (q0, qt)) => byLeft (zeroPull.{u} (pathTriv.loopK.{u} N er) q (o.3 q q0 qt))
+  }
+
+\lemma col0Odd.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (cx : isNConnectedType 1 X) (shape : OnePositive.{u} X r) (f : X -> KZ.{u} r)
+                     (nz : pullback.{u} r {X} {KZ.{u} r} {RatField} f (fundClass.{u} {RatField} r 1) /= AddPointed.zro {CoHom.{u} r X RatField}) (hr : odd' r = true) (q : Nat) (q0 : q /= 0)
+  : InfVanish.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) (neg q, pos (0 Nat.+ q))
+  => \case polySupport (suc N) suc/=0 q \with {
+    | inr nq => (zRow.{u} (pullTriv.{u} RatField N er f) N 0 q (fibZero.{u} N er ((emAll.{u} N).2 (evenT N r er hr)) q nq))
+    | inl (j, eq) => \case predView j \with {
+      | inl j0 => absurd (q0 (eq *> pmap (pd (suc N)) j0))
+      | inr (h, jh) => \case predView h \with {
+        | inl h0 => transport (\lam (q' : Nat) => InfVanish.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) (neg q', pos (0 Nat.+ q'))) (inv (eq *> pmap (pd (suc N)) jh *> pdPw (suc N) h *> pmap (column.pw (suc N)) h0 : q = suc N))
+                      (deadInf.{u} (pullFam.{u} f) RatField 0 (suc N) (suc N) (fS.{u} N er cx shape f nz (rowsO.{u} N er f ((emAll.{u} N).2 (evenT N r er hr)))))
+        | inr (h', hh) => transport (\lam (q' : Nat) => InfVanish.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) (neg q', pos (0 Nat.+ q'))) (inv (eq *> pmap (pd (suc N)) jh *> pdPw (suc N) h *> pmap (column.pw (suc N)) hh))
+                      (deadInf.{u} (pullFam.{u} f) RatField 0 (column.pw (suc N) (suc h')) (suc N)
+                        (vMove.{u} {X} {(pullFam.{u} f)} {RatField} (suc N) {power-leibniz.idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h')}
+                                {(neg (column.pw (suc N) (suc h')), pos (0 Nat.+ column.pw (suc N) (suc h')))}
+                                (idxEq (suc N) (suc h') *> ij 0 (column.pw (suc N) (suc h')))
+                                (facA.{u} N er f (rowsO.{u} N er f ((emAll.{u} N).2 (evenT N r er hr))) (oddN N r er hr) h' (fibLn.{u} N er ((emAll.{u} N).2 (evenT N r er hr)) (suc h')) (fibLn.{u} N er ((emAll.{u} N).2 (evenT N r er hr)) h') cx (multiples.{u} {X} {2 Nat.+ N} {(pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {RatField} f (trScalar.base-class.{u} RatField N er (trScalar.{u} RatField N er)))} (lbeta.{u} N er shape f nz) h'))))
+      }
+    }
+  }
+
+\lemma colUOdd.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (cx : isNConnectedType 1 X) (shape : OnePositive.{u} X r) (f : X -> KZ.{u} r)
+                     (nz : pullback.{u} r {X} {KZ.{u} r} {RatField} f (fundClass.{u} {RatField} r 1) /= AddPointed.zro {CoHom.{u} r X RatField}) (hr : odd' r = true) (q : Nat)
+  : InfVanish.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) (neg q, pos ((2 Nat.+ N) Nat.+ q))
+  => \case NatSemiring.decideEq q 0 \with {
+    | yes q0 => transport (\lam (q' : Nat) => InfVanish.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) (neg q', pos ((2 Nat.+ N) Nat.+ q'))) (inv q0) (deadInf.{u} (pullFam.{u} f) RatField (2 Nat.+ N) 0 (suc N) (fT.{u} N er cx shape f nz (rowsO.{u} N er f ((emAll.{u} N).2 (evenT N r er hr)))))
+    | no q0 => \case polySupport (suc N) suc/=0 q \with {
+      | inr nq => (zRow.{u} (pullTriv.{u} RatField N er f) N (2 Nat.+ N) q (fibZero.{u} N er ((emAll.{u} N).2 (evenT N r er hr)) q nq))
+      | inl (j, eq) => \case predView j \with {
+        | inl j0 => absurd (q0 (eq *> pmap (pd (suc N)) j0))
+        | inr (h, jh) => transport (\lam (q' : Nat) => InfVanish.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) (neg q', pos ((2 Nat.+ N) Nat.+ q'))) (inv (eq *> pmap (pd (suc N)) jh *> pdPw (suc N) h))
+            (deadInf.{u} (pullFam.{u} f) RatField (2 Nat.+ N) (column.pw (suc N) h) (suc N)
+              (vMove.{u} {X} {(pullFam.{u} f)} {RatField} (suc N)
+                {(+) {Bi IntRing} (power-leibniz.idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (ExactCouple.jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))}
+                {(neg (column.pw (suc N) h), pos ((2 Nat.+ N) Nat.+ column.pw (suc N) h))}
+                (zEq N h *> ij (2 Nat.+ N) (column.pw (suc N) h))
+                (facB.{u} N er f (rowsO.{u} N er f ((emAll.{u} N).2 (evenT N r er hr))) (oddN N r er hr) h (fibLn.{u} N er ((emAll.{u} N).2 (evenT N r er hr)) (suc h)) (fibLn.{u} N er ((emAll.{u} N).2 (evenT N r er hr)) h) (multiples.{u} {X} {2 Nat.+ N} {(pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {RatField} f (trScalar.base-class.{u} RatField N er (trScalar.{u} RatField N er)))} (lbeta.{u} N er shape f nz) h))))
+      }
+    }
+  }
+
+\lemma oddInf.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (cx : isNConnectedType 1 X) (shape : OnePositive.{u} X r) (f : X -> KZ.{u} r)
+                     (nz : pullback.{u} r {X} {KZ.{u} r} {RatField} f (fundClass.{u} {RatField} r 1) /= AddPointed.zro {CoHom.{u} r X RatField}) (hr : odd' r = true) (p q : Nat) (l : 0 < p Nat.+ q)
+  : InfVanish.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) (neg q, pos (p Nat.+ q))
+  => \case extSupport (2 Nat.+ N) p \with {
+    | inl p0 => transport (\lam (p' : Nat) => InfVanish.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) (neg q, pos (p' Nat.+ q))) (inv p0) (col0Odd.{u} N er cx shape f nz hr q (posQ p q l p0))
+    | inr (inl pU) => transport (\lam (p' : Nat) => InfVanish.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) (neg q, pos (p' Nat.+ q))) (inv pU) (colUOdd.{u} N er cx shape f nz hr q)
+    | inr (inr (p0, pU)) => outsideInf.{u} (pullTriv.{u} RatField N er f) N (rowsO.{u} N er f ((emAll.{u} N).2 (evenT N r er hr))) (offU.{u} N er shape) (rowOdd.{u} N er ((emAll.{u} N).2 (evenT N r er hr))) p q p0 pU
+  }
+
+\lemma zEven.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) (o : OddRes.{u} (suc N)) (q : Nat) (q0 : q /= 0) (qt : q /= suc N)
+  : \Pi (x : CoHom.{u} q (kb.{u} r = kb.{u} r) RatField) -> x = AddPointed.zro {CoHom.{u} q (kb.{u} r = kb.{u} r) RatField}
+  => zeroPull.{u} (pathTriv.loopK.{u} N er) q (o.3 q q0 qt)
+
+\lemma col0Even.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (cx : isNConnectedType 1 X) (shape : OnePositive.{u} X r) (f : X -> KZ.{u} r)
+                     (nz : pullback.{u} r {X} {KZ.{u} r} {RatField} f (fundClass.{u} {RatField} r 1) /= AddPointed.zro {CoHom.{u} r X RatField}) (hr : odd' r = false) (q : Nat) (q0 : q /= 0)
+  : InfVanish.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) (neg q, pos (0 Nat.+ q))
+  => \case extSupport (suc N) q \with {
+    | inl e => absurd (q0 e)
+    | inr (inl qt) => transport (\lam (q' : Nat) => InfVanish.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) (neg q', pos (0 Nat.+ q'))) (inv qt) (deadInf.{u} (pullFam.{u} f) RatField 0 (suc N) (suc N) (fS.{u} N er cx shape f nz (fibRows.{u} RatField N er f (highO.{u} N er ((emAll.{u} N).1 (oddT N r er hr))))))
+    | inr (inr (q0', qt)) => (zRow.{u} (pullTriv.{u} RatField N er f) N 0 q (zEven.{u} N er ((emAll.{u} N).1 (oddT N r er hr)) q q0' qt))
+  }
+
+\lemma colUEven.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (cx : isNConnectedType 1 X) (shape : OnePositive.{u} X r) (f : X -> KZ.{u} r)
+                     (nz : pullback.{u} r {X} {KZ.{u} r} {RatField} f (fundClass.{u} {RatField} r 1) /= AddPointed.zro {CoHom.{u} r X RatField}) (hr : odd' r = false) (q : Nat) (nt : q = suc N -> Empty)
+  : InfVanish.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) (neg q, pos ((2 Nat.+ N) Nat.+ q))
+  => \case extSupport (suc N) q \with {
+    | inl q0 => transport (\lam (q' : Nat) => InfVanish.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) (neg q', pos ((2 Nat.+ N) Nat.+ q'))) (inv q0) (deadInf.{u} (pullFam.{u} f) RatField (2 Nat.+ N) 0 (suc N) (fT.{u} N er cx shape f nz (fibRows.{u} RatField N er f (highO.{u} N er ((emAll.{u} N).1 (oddT N r er hr))))))
+    | inr (inl qt) => absurd (nt qt)
+    | inr (inr (q0', qt)) => (zRow.{u} (pullTriv.{u} RatField N er f) N (2 Nat.+ N) q (zEven.{u} N er ((emAll.{u} N).1 (oddT N r er hr)) q q0' qt))
+  }
+
+\lemma evenInf.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (cx : isNConnectedType 1 X) (shape : OnePositive.{u} X r) (f : X -> KZ.{u} r)
+                     (nz : pullback.{u} r {X} {KZ.{u} r} {RatField} f (fundClass.{u} {RatField} r 1) /= AddPointed.zro {CoHom.{u} r X RatField}) (hr : odd' r = false) (p q : Nat) (l : 0 < p Nat.+ q) (ne : p = 2 Nat.+ N -> q = suc N -> Empty)
+  : InfVanish.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) (neg q, pos (p Nat.+ q))
+  => \case extSupport (2 Nat.+ N) p \with {
+    | inl p0 => transport (\lam (p' : Nat) => InfVanish.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) (neg q, pos (p' Nat.+ q))) (inv p0) (col0Even.{u} N er cx shape f nz hr q (posQ p q l p0))
+    | inr (inl pU) => transport (\lam (p' : Nat) => InfVanish.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) (neg q, pos (p' Nat.+ q))) (inv pU) (colUEven.{u} N er cx shape f nz hr q (ne pU))
+    | inr (inr (p0, pU)) => outsideInf.{u} (pullTriv.{u} RatField N er f) N (fibRows.{u} RatField N er f (highO.{u} N er ((emAll.{u} N).1 (oddT N r er hr)))) (offU.{u} N er shape) (rowEven.{u} N er ((emAll.{u} N).1 (oddT N r er hr))) p q p0 pU
+  }
+
+\lemma cornerOut.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (cx : isNConnectedType 1 X) (shape : OnePositive.{u} X r) (f : X -> KZ.{u} r)
+                     (nz : pullback.{u} r {X} {KZ.{u} r} {RatField} f (fundClass.{u} {RatField} r 1) /= AddPointed.zro {CoHom.{u} r X RatField}) (hr : odd' r = false) (k : Nat) (h : k < suc N)
+  : Out.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) k (neg (suc N), pos ((2 Nat.+ N) Nat.+ suc N))
+  => \case LinearOrder.trichotomy k N \with {
+    | less l => \lam e => Lacunary.d-zero.{u} (serrePage.lac.{u} (pullFam.{u} f) RatField N (fibRows.{u} RatField N er f (highO.{u} N er ((emAll.{u} N).1 (oddT N r er hr))))) k l idp e
+    | equals e => transport (\lam (k' : Nat) => Out.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) k' (neg (suc N), pos ((2 Nat.+ N) Nat.+ suc N))) (inv e)
+        (out-zero.{u} {(towerCouple.{u} (W.{u} (pullFam.{u} f) RatField))} N {(neg (suc N), pos ((2 Nat.+ N) Nat.+ suc N))} {(neg 0, pos (((2 Nat.+ N) Nat.+ (2 Nat.+ N)) Nat.+ 0))} (rE N (2 Nat.+ N))
+          (outsideColumn.{u} (pullTriv.{u} RatField N er f) N (fibRows.{u} RatField N er f (highO.{u} N er ((emAll.{u} N).1 (oddT N r er hr)))) (offU.{u} N er shape) (rowEven.{u} N er ((emAll.{u} N).1 (oddT N r er hr))) ((2 Nat.+ N) Nat.+ (2 Nat.+ N)) 0 (dbl0 N) (dblU N)))
+    | greater g => absurd (outGt N k h g)
+  }
+
+\lemma cornerIn.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (cx : isNConnectedType 1 X) (shape : OnePositive.{u} X r) (f : X -> KZ.{u} r)
+                     (nz : pullback.{u} r {X} {KZ.{u} r} {RatField} f (fundClass.{u} {RatField} r 1) /= AddPointed.zro {CoHom.{u} r X RatField}) (hr : odd' r = false) (k : Nat) (h : suc k < 2 Nat.+ N)
+  : In.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) k (neg (suc N), pos ((2 Nat.+ N) Nat.+ suc N))
+  => \case LinearOrder.trichotomy k N \with {
+    | less l => lacIn.{u} (serrePage.lac.{u} (pullFam.{u} f) RatField N (fibRows.{u} RatField N er f (highO.{u} N er ((emAll.{u} N).1 (oddT N r er hr))))) k l (neg (suc N), pos ((2 Nat.+ N) Nat.+ suc N))
+    | equals e => transport (\lam (k' : Nat) => In.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) k' (neg (suc N), pos ((2 Nat.+ N) Nat.+ suc N))) (inv e)
+        (inV.{u} (pullFam.{u} f) RatField N {pos (2 Nat.+ N)} {pos (suc N)} {pos 0} {pos (suc N Nat.+ suc N)} (inE1 N) (inE2 N) {(neg (suc N), pos ((2 Nat.+ N) Nat.+ suc N))} (ij (2 Nat.+ N) (suc N))
+          (vZ.{u} (pullFam.{u} f) RatField N 0 (suc N Nat.+ suc N) (trivVanish.{u} (pullTriv.{u} RatField N er f) (suc N Nat.+ suc N) (highO.{u} N er ((emAll.{u} N).1 (oddT N r er hr)) (suc N Nat.+ suc N) (tLt N)))))
+    | greater g => absurd (inGt N k h g)
+  }

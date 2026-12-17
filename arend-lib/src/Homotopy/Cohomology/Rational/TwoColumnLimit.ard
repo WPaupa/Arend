@@ -1,0 +1,54 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Meta
+\import Algebra.Module.Differential (GradedMap)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Abutment (InfVanish)
+\import Algebra.Module.ExactCouple.Convergence (Einf)
+\import Algebra.Module.ExactCouple.Cumulative
+\import Algebra.Module.ExactCouple.Detection (Vanish)
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Module.ExactCouple.LocalHomology (vanish-iso-back)
+\import Algebra.Pointed
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Category (Iso)
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Rational.OddStep (vUp)
+\import Homotopy.Cohomology.Rational.Page (spEq, wLate)
+\import Homotopy.Fibration (Total)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.Pairing (serreCup)
+\import Homotopy.Spectrum.Serre
+\import Homotopy.Spectrum.SerreAbutment (serre-abut-zero, serreCollapse)
+\import Logic
+\import Order.PartialOrder
+\import Paths
+\open serreCup (W)
+\open GradedMap (pre)
+
+\lemma deadInf.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (p q k : Nat)
+                   (v : Vanish.{u} (Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) k} (neg q, pos (p Nat.+ q))))
+  : InfVanish.{u} (towerCouple.{u} (W.{u} P R)) (neg q, pos (p Nat.+ q))
+  => vanish-iso-back.{u} (wLate.{u} P R p q (p Nat.+ q Nat.+ k) (linarith : q <= p Nat.+ q Nat.+ k) (linarith : p <= p Nat.+ q Nat.+ k))
+       (vUp.{u} {B} {P} {R} k (p Nat.+ q Nat.+ k) (linarith : k <= p Nat.+ q Nat.+ k) {(neg q, pos (p Nat.+ q))} v)
+
+\lemma abutZeroW.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (m : Nat)
+                     (h : \Pi (i j : Nat) -> i Nat.+ j = m -> InfVanish.{u} (towerCouple.{u} (W.{u} P R)) (neg j, pos (i Nat.+ j)))
+                     (u : CoHom.{u} m (Total P) R) : u = AddPointed.zro {CoHom.{u} m (Total P) R}
+  => transport {Spectrum.{u} B}
+       (\lam (S : Spectrum.{u} B) => (\Pi (i j : Nat) -> i Nat.+ j = m -> InfVanish.{u} (towerCouple.{u} S) (neg j, pos (i Nat.+ j)))
+                                     -> \Pi (u : CoHom.{u} m (Total P) R) -> u = AddPointed.zro {CoHom.{u} m (Total P) R})
+       {SerreSpectrum.{u} P R} {W.{u} P R} (spEq.{u} P R) (serre-abut-zero.{u} P R m) h u
+
+\func collapseW.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (p q : Nat)
+                    (z : \Pi (i j : Nat) -> i Nat.+ j = p Nat.+ q -> i /= p -> InfVanish.{u} (towerCouple.{u} (W.{u} P R)) (neg j, pos (i Nat.+ j)))
+  : Iso {AbGroupCat.{u}} {CoHom.{u} (p Nat.+ q) (Total P) R}
+        {Einf.{u} (towerCouple.{u} (W.{u} P R)) (pre {Couple.G {towerCouple.{u} (W.{u} P R)}} (neg q, pos (p Nat.+ q)) (Couple.dj {towerCouple.{u} (W.{u} P R)}))}
+  => transport {Spectrum.{u} B}
+       (\lam (S : Spectrum.{u} B) => (\Pi (i j : Nat) -> i Nat.+ j = p Nat.+ q -> i /= p -> InfVanish.{u} (towerCouple.{u} S) (neg j, pos (i Nat.+ j)))
+                                     -> Iso {AbGroupCat.{u}} {CoHom.{u} (p Nat.+ q) (Total P) R}
+                                            {Einf.{u} (towerCouple.{u} S) (pre {Couple.G {towerCouple.{u} S}} (neg q, pos (p Nat.+ q)) (Couple.dj {towerCouple.{u} S}))})
+       {SerreSpectrum.{u} P R} {W.{u} P R} (spEq.{u} P R) (serreCollapse.{u} P R p q) z

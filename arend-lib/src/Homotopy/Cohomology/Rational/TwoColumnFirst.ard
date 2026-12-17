@@ -1,0 +1,91 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Meta
+\import Algebra.Module
+\import Algebra.Module.Differential (DiffModule)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Cumulative
+\import Algebra.Module.ExactCouple.Detection (Vanish)
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Module.ExactCouple.LocalHomology (next-zero-epi, next-zero-mono)
+\import Algebra.Module.ExactCouple.Product (WindowLeibniz)
+\import Algebra.Module.Line
+\import Algebra.Monoid
+\import Algebra.Pointed
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Arith.Rat
+\import Category (Iso)
+\import Equiv
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Cup (cup)
+\import Homotopy.Cohomology.Rational.Base (unitLine)
+\import Homotopy.Cohomology.Rational.EMStep (lineIso)
+\import Homotopy.Cohomology.Rational.Odd (lnInj, lnSurj, oneEq, rdC, rdCInj, rdCOf, rdCSec, rdH, rdHOf)
+\import Homotopy.Cohomology.Tensor (CoHomModule)
+\import Homotopy.Cohomology.Trivialization
+\import Homotopy.Connectivity
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.Pairing (serreCup)
+\import Homotopy.Spectrum.Serre
+\import Homotopy.Spectrum.SerrePage (Rows)
+\import Homotopy.Spectrum.SerreTransgression (FibreGap, tr-index)
+\import Homotopy.Spectrum.SerreTransgressionW (srcW, srcW-rows, tgtW, tgtW-rows)
+\import Logic
+\import Paths
+\open serreCup (W)
+
+\func readIso.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (rows : Rows.{u} P R N)
+                   {z : Bi IntRing} {q p : Nat} (ez : z.1 = neg q) (ek : z.2 + neg q = pos p) {A : AbGroup.{u}} {g : AddGroupHom A (CoHom.{u} q F0 R)} (e : Iso {AbGroupCat.{u}} g)
+  : Iso {AbGroupCat.{u}} (rdC.{u} T N rows ez ek e)
+  => AbGroupCat.isoOfEquiv.{u} (rdC.{u} T N rows ez ek e)
+       (QEquiv.fromInjSurj (\lam {x} {y} hh => rdCInj.{u} T N rows ez ek e hh) (\lam w => inP (rdCSec.{u} T N rows ez ek e w)))
+
+\lemma srcRead.{u} {B : \Type u} {P : B -> \Type u} {F0 : \Type u} (T : Trivialization.{u} P RatField F0) (N : Nat)
+                      (gap : FibreGap.{u} RatField F0 N) (rows : Rows.{u} P RatField N)
+                      (cb : isNConnectedType 1 B) (cf : isNConnectedType 1 F0)
+                      (v : CoHom.{u} (suc N) F0 RatField) (lv : Line.{u} {RatField} {CoHomModule.{u} {RatField} (suc N) F0 (RingLModule RatField)} v)
+                      (b : CoHom.{u} (2 Nat.+ N) B RatField) (lb : Line.{u} {RatField} {CoHomModule.{u} {RatField} (2 Nat.+ N) B (RingLModule RatField)} b)
+                      (dt : (DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P RatField)) N} (tr-index N)) (srcW.{u} T N gap v) = tgtW.{u} T N gap {2 Nat.+ N} b)
+  : (rdC.{u} T N rows {(neg (suc N), pos (0 Nat.+ suc N))} {suc N} {0} idp (SerreSpectrum.E2-deg 0 (suc N)) (lineIso.{u} {RatField} {CoHomModule.{u} {RatField} (suc N) F0 (RingLModule RatField)} {v} lv)) (srcW.{u} T N gap v) = cup.one.{u} RatField B
+  => rdCOf.{u} T N rows {(neg (suc N), pos (0 Nat.+ suc N))} {suc N} {0} idp (SerreSpectrum.E2-deg 0 (suc N)) (lineIso.{u} {RatField} {CoHomModule.{u} {RatField} (suc N) F0 (RingLModule RatField)} {v} lv) {(srcW.{u} T N gap v)} {cup.one.{u} RatField B}
+       (rdHOf.{u} T N rows {(neg (suc N), pos (0 Nat.+ suc N))} {suc N} {0} idp (SerreSpectrum.E2-deg 0 (suc N)) {(srcW.{u} T N gap v)}
+          (srcW-rows.{u} T N gap rows v (SerreSpectrum.E2-deg 0 (suc N)))
+        *> oneEq.{u} {RatField} B (suc N) v)
+
+\lemma tgtRead.{u} {B : \Type u} {P : B -> \Type u} {F0 : \Type u} (T : Trivialization.{u} P RatField F0) (N : Nat)
+                      (gap : FibreGap.{u} RatField F0 N) (rows : Rows.{u} P RatField N)
+                      (cb : isNConnectedType 1 B) (cf : isNConnectedType 1 F0)
+                      (v : CoHom.{u} (suc N) F0 RatField) (lv : Line.{u} {RatField} {CoHomModule.{u} {RatField} (suc N) F0 (RingLModule RatField)} v)
+                      (b : CoHom.{u} (2 Nat.+ N) B RatField) (lb : Line.{u} {RatField} {CoHomModule.{u} {RatField} (2 Nat.+ N) B (RingLModule RatField)} b)
+                      (dt : (DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P RatField)) N} (tr-index N)) (srcW.{u} T N gap v) = tgtW.{u} T N gap {2 Nat.+ N} b)
+  : (rdC.{u} T N rows {(neg 0, pos ((2 Nat.+ N) Nat.+ 0))} {0} {2 Nat.+ N} idp (SerreSpectrum.E2-deg (2 Nat.+ N) 0) (constant.iso.{u} F0 cf RatField)) ((DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P RatField)) N} (tr-index N)) (srcW.{u} T N gap v)) = b
+  => rdCOf.{u} T N rows {(neg 0, pos ((2 Nat.+ N) Nat.+ 0))} {0} {2 Nat.+ N} idp (SerreSpectrum.E2-deg (2 Nat.+ N) 0) (constant.iso.{u} F0 cf RatField) {(DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P RatField)) N} (tr-index N)) (srcW.{u} T N gap v)} {b}
+       (pmap (rdH.{u} T N rows {(neg 0, pos ((2 Nat.+ N) Nat.+ 0))} {0} {2 Nat.+ N} idp (SerreSpectrum.E2-deg (2 Nat.+ N) 0)) dt
+        *> rdHOf.{u} T N rows {(neg 0, pos ((2 Nat.+ N) Nat.+ 0))} {0} {2 Nat.+ N} idp (SerreSpectrum.E2-deg (2 Nat.+ N) 0) {tgtW.{u} T N gap {2 Nat.+ N} b}
+             (tgtW-rows.{u} T N gap rows {2 Nat.+ N} b (SerreSpectrum.E2-deg (2 Nat.+ N) 0)))
+
+\lemma firstSource.{u} {B : \Type u} {P : B -> \Type u} {F0 : \Type u} (T : Trivialization.{u} P RatField F0) (N : Nat)
+                      (gap : FibreGap.{u} RatField F0 N) (rows : Rows.{u} P RatField N)
+                      (cb : isNConnectedType 1 B) (cf : isNConnectedType 1 F0)
+                      (v : CoHom.{u} (suc N) F0 RatField) (lv : Line.{u} {RatField} {CoHomModule.{u} {RatField} (suc N) F0 (RingLModule RatField)} v)
+                      (b : CoHom.{u} (2 Nat.+ N) B RatField) (lb : Line.{u} {RatField} {CoHomModule.{u} {RatField} (2 Nat.+ N) B (RingLModule RatField)} b)
+                      (dt : (DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P RatField)) N} (tr-index N)) (srcW.{u} T N gap v) = tgtW.{u} T N gap {2 Nat.+ N} b)
+  : Vanish.{u} (Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P RatField)) (suc N)} (neg (suc N), pos (0 Nat.+ suc N)))
+  => next-zero-mono.{u} (towerCouple.{u} (W.{u} P RatField)) N {(neg (suc N), pos (0 Nat.+ suc N))} {(neg 0, pos ((2 Nat.+ N) Nat.+ 0))} (tr-index N)
+       (\lam e de => lnInj.{u} {Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P RatField)) N} (neg (suc N), pos (0 Nat.+ suc N))} {Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P RatField)) N} (neg 0, pos ((2 Nat.+ N) Nat.+ 0))} {CoHomModule.{u} {RatField} 0 B (RingLModule RatField)} {CoHomModule.{u} {RatField} (2 Nat.+ N) B (RingLModule RatField)} (DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P RatField)) N} (tr-index N)) (rdC.{u} T N rows {(neg (suc N), pos (0 Nat.+ suc N))} {suc N} {0} idp (SerreSpectrum.E2-deg 0 (suc N)) (lineIso.{u} {RatField} {CoHomModule.{u} {RatField} (suc N) F0 (RingLModule RatField)} {v} lv)) (rdC.{u} T N rows {(neg 0, pos ((2 Nat.+ N) Nat.+ 0))} {0} {2 Nat.+ N} idp (SerreSpectrum.E2-deg (2 Nat.+ N) 0) (constant.iso.{u} F0 cf RatField)) (\lam {x} {y} hh => rdCInj.{u} T N rows {(neg (suc N), pos (0 Nat.+ suc N))} {suc N} {0} idp (SerreSpectrum.E2-deg 0 (suc N)) (lineIso.{u} {RatField} {CoHomModule.{u} {RatField} (suc N) F0 (RingLModule RatField)} {v} lv) hh)
+                       (unitLine.{u} RatField B cb) (\lam z => RatField.zro/=ide (inv (Line.nonzero.{u} lb z)))
+                       (srcW.{u} T N gap v) (srcRead.{u} T N gap rows cb cf v lv b lb dt) (tgtRead.{u} T N gap rows cb cf v lv b lb dt) e de)
+
+\lemma firstTarget.{u} {B : \Type u} {P : B -> \Type u} {F0 : \Type u} (T : Trivialization.{u} P RatField F0) (N : Nat)
+                      (gap : FibreGap.{u} RatField F0 N) (rows : Rows.{u} P RatField N)
+                      (cb : isNConnectedType 1 B) (cf : isNConnectedType 1 F0)
+                      (v : CoHom.{u} (suc N) F0 RatField) (lv : Line.{u} {RatField} {CoHomModule.{u} {RatField} (suc N) F0 (RingLModule RatField)} v)
+                      (b : CoHom.{u} (2 Nat.+ N) B RatField) (lb : Line.{u} {RatField} {CoHomModule.{u} {RatField} (2 Nat.+ N) B (RingLModule RatField)} b)
+                      (dt : (DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P RatField)) N} (tr-index N)) (srcW.{u} T N gap v) = tgtW.{u} T N gap {2 Nat.+ N} b)
+  : Vanish.{u} (Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P RatField)) (suc N)} (neg 0, pos ((2 Nat.+ N) Nat.+ 0)))
+  => next-zero-epi.{u} (towerCouple.{u} (W.{u} P RatField)) N {(neg (suc N), pos (0 Nat.+ suc N))} {(neg 0, pos ((2 Nat.+ N) Nat.+ 0))} (tr-index N)
+       (\lam e => lnSurj.{u} {Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P RatField)) N} (neg (suc N), pos (0 Nat.+ suc N))} {Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P RatField)) N} (neg 0, pos ((2 Nat.+ N) Nat.+ 0))} {CoHomModule.{u} {RatField} 0 B (RingLModule RatField)} {CoHomModule.{u} {RatField} (2 Nat.+ N) B (RingLModule RatField)} (DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P RatField)) N} (tr-index N)) (rdC.{u} T N rows {(neg (suc N), pos (0 Nat.+ suc N))} {suc N} {0} idp (SerreSpectrum.E2-deg 0 (suc N)) (lineIso.{u} {RatField} {CoHomModule.{u} {RatField} (suc N) F0 (RingLModule RatField)} {v} lv)) (rdC.{u} T N rows {(neg 0, pos ((2 Nat.+ N) Nat.+ 0))} {0} {2 Nat.+ N} idp (SerreSpectrum.E2-deg (2 Nat.+ N) 0) (constant.iso.{u} F0 cf RatField)) (\lam {x} {y} hh => rdCInj.{u} T N rows {(neg (suc N), pos (0 Nat.+ suc N))} {suc N} {0} idp (SerreSpectrum.E2-deg 0 (suc N)) (lineIso.{u} {RatField} {CoHomModule.{u} {RatField} (suc N) F0 (RingLModule RatField)} {v} lv) hh) (\lam {x} {y} hh => rdCInj.{u} T N rows {(neg 0, pos ((2 Nat.+ N) Nat.+ 0))} {0} {2 Nat.+ N} idp (SerreSpectrum.E2-deg (2 Nat.+ N) 0) (constant.iso.{u} F0 cf RatField) hh) (\lam w => rdCSec.{u} T N rows {(neg (suc N), pos (0 Nat.+ suc N))} {suc N} {0} idp (SerreSpectrum.E2-deg 0 (suc N)) (lineIso.{u} {RatField} {CoHomModule.{u} {RatField} (suc N) F0 (RingLModule RatField)} {v} lv) w) lb
+                    (srcW.{u} T N gap v) (srcRead.{u} T N gap rows cb cf v lv b lb dt) (tgtRead.{u} T N gap rows cb cf v lv b lb dt) e)
