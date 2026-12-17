@@ -1,0 +1,377 @@
+\import Algebra.Group
+\import Algebra.Group.GroupHom
+\import Algebra.Group.Pairing
+\import Algebra.Meta
+\import Algebra.Module
+\import Algebra.Module.Graded
+\import Algebra.Module.Line
+\import Algebra.Module.LinearMap
+\import Algebra.Module.ModuleIso
+\import Algebra.Module.SubLModule
+\import Algebra.Monoid
+\import Algebra.Pointed
+\import Algebra.Ring
+\import Algebra.Ring.DirectSum
+\import Algebra.Ring.RingHom
+\import Arith.Int
+\import Arith.Nat
+\import Arith.Rat
+\import Data.Bool
+\import Data.Or
+\import Equiv
+\import Homotopy.Cohomology
+\import Homotopy.Cohomology.Cup (cup)
+\import Homotopy.EilenbergMacLane.Cup (K-cup)
+\import Homotopy.Cohomology.Fundamental (fundClass)
+\import Homotopy.Cohomology.Rational.EM (EvenRes, OddRes, emAll)
+\import Homotopy.Cohomology.Rational.Lines (cast-id, cup-cast-left, cup-cast-right, extSupport, lineCast, pd, polySupport, pow)
+\import Homotopy.Cohomology.Rational.Models
+\import Homotopy.Cohomology.Ring (TotalCoHom, cohomologyCommProduct, cohomologyProduct)
+\import Homotopy.Cohomology.Tensor (CoHomModule)
+\import Homotopy.Spectrum.SerreUniversal (KZ)
+\import Logic
+\import Logic.Meta
+\import Order.PartialOrder
+\import Order.StrictOrder
+\import Paths
+\import Paths.Meta
+\import Set
+
+\open odd (odd')
+
+\lemma cc.{u} {X : \Type u} {n m k : Nat} (e : n = m) (e' : m = k) (e'' : n = k) (c : CoHom.{u} n X RatField)
+  : CoHom.cast.{u} e' (CoHom.cast.{u} e c) = CoHom.cast.{u} e'' c
+  => CoHom.cast.comp.{u} e e' c *> pmap (\lam (f : AddGroupHom (CoHom.{u} n X RatField) (CoHom.{u} k X RatField)) => f c) (CoHom.cast.unique.{u} (e *> e') e'')
+
+\lemma pdS2 (s j : Nat) : pd s (suc j) = pd s j Nat.+ s
+  => pd.mul s (suc j) *> pmap (Nat.+ s) (inv (pd.mul s j))
+
+\lemma pdInj (s i k : Nat) (s0 : s /= 0) (e : pd s i = pd s k) : i = k \elim i, k
+  | 0, 0 => idp
+  | 0, suc k => absurd (s0 (\have p => pdS2 s k \in linarith))
+  | suc i, 0 => absurd (s0 (\have p => pdS2 s i \in linarith))
+  | suc i, suc k => pmap suc (pdInj s i k s0 (\have | p => pdS2 s i
+                                                    | p' => pdS2 s k \in linarith))
+
+\lemma powS.{u} {X : \Type u} {s : Nat} (u : CoHom.{u} s X RatField) (j : Nat)
+  : pow.{u} u (suc j) = CoHom.cast.{u} (inv (pdS2 s j)) (cup (Pairing.mul RatField) (pd s j) s X (pow.{u} u j) u)
+  => inv (pmap (CoHom.cast.{u} (inv (pdS2 s j))) (pow.succ.{u} u j (pdS2 s j)) *> cc.{u} (pdS2 s j) (inv (pdS2 s j)) idp (pow.{u} u (suc j)))
+
+\lemma assocI.{u} {X : \Type u} (p q r : Nat) (a : CoHom.{u} p X RatField) (b : CoHom.{u} q X RatField) (c : CoHom.{u} r X RatField)
+  : cup (Pairing.mul RatField) p (q Nat.+ r) X a (cup (Pairing.mul RatField) q r X b c)
+    = CoHom.cast.{u} (inv (K-cup.assoc.assocNat p q r)) (cup (Pairing.mul RatField) (p Nat.+ q) r X (cup (Pairing.mul RatField) p q X a b) c)
+  => inv (pmap (CoHom.cast.{u} (inv (K-cup.assoc.assocNat p q r))) (cup.ring-assoc.{u} p q r a b c)
+          *> cc.{u} (K-cup.assoc.assocNat p q r) (inv (K-cup.assoc.assocNat p q r)) idp _)
+
+\lemma powAdd.{u} {X : \Type u} {s : Nat} (u : CoHom.{u} s X RatField) (i j : Nat) (e : pd s i Nat.+ pd s j = pd s (i Nat.+ j))
+  : cup (Pairing.mul RatField) (pd s i) (pd s j) X (pow.{u} u i) (pow.{u} u j) = CoHom.cast.{u} (inv e) (pow.{u} u (i Nat.+ j)) \elim j
+  | 0 => cup.ide-right.{u} (pd s i) (pow.{u} u i) *> inv (cast-id.{u} (inv e) (pow.{u} u i))
+  | suc j =>
+    pmap (cup (Pairing.mul RatField) (pd s i) (pd s (suc j)) X (pow.{u} u i)) (powS.{u} u j)
+    *> cup-cast-right.{u} (Pairing.mul RatField) (inv (pdS2 s j)) (pow.{u} u i) (cup (Pairing.mul RatField) (pd s j) s X (pow.{u} u j) u)
+    *> pmap (CoHom.cast.{u} (pmap (pd s i Nat.+) (inv (pdS2 s j))))
+            (assocI.{u} (pd s i) (pd s j) s (pow.{u} u i) (pow.{u} u j) u
+             *> pmap (\lam z => CoHom.cast.{u} (inv (K-cup.assoc.assocNat (pd s i) (pd s j) s)) (cup (Pairing.mul RatField) (pd s i Nat.+ pd s j) s X z u))
+                     (powAdd u i j (pdAdd s i j))
+             *> pmap (CoHom.cast.{u} (inv (K-cup.assoc.assocNat (pd s i) (pd s j) s)))
+                     (cup-cast-left.{u} (Pairing.mul RatField) (inv (pdAdd s i j)) (pow.{u} u (i Nat.+ j)) u
+                      *> pmap (CoHom.cast.{u} (pmap (Nat.+ s) (inv (pdAdd s i j)))) (pow.succ.{u} u (i Nat.+ j) (pdS2 s (i Nat.+ j)))
+                      *> cc.{u} (pdS2 s (i Nat.+ j)) (pmap (Nat.+ s) (inv (pdAdd s i j))) (pdS2 s (i Nat.+ j) *> pmap (Nat.+ s) (inv (pdAdd s i j))) _)
+             *> cc.{u} (pdS2 s (i Nat.+ j) *> pmap (Nat.+ s) (inv (pdAdd s i j))) (inv (K-cup.assoc.assocNat (pd s i) (pd s j) s)) ((pdS2 s (i Nat.+ j) *> pmap (Nat.+ s) (inv (pdAdd s i j))) *> inv (K-cup.assoc.assocNat (pd s i) (pd s j) s)) _)
+    *> cc.{u} ((pdS2 s (i Nat.+ j) *> pmap (Nat.+ s) (inv (pdAdd s i j))) *> inv (K-cup.assoc.assocNat (pd s i) (pd s j) s)) (pmap (pd s i Nat.+) (inv (pdS2 s j))) (inv e) _
+
+\func evOf.{u} {X : \Type u} {s : Nat} (u : CoHom.{u} s X RatField) (n : Nat) (o : Or (\Sigma (j : Nat) (n = pd s j)) (\Pi (j : Nat) -> n /= pd s j))
+  : CoHom.{u} n X RatField \elim o
+  | inl (j, e) => CoHom.cast.{u} (inv e) (pow.{u} u j)
+  | inr _ => AddPointed.zro {CoHom.{u} n X RatField}
+
+\func ev.{u} {X : \Type u} {s : Nat} (s0 : s /= 0) (u : CoHom.{u} s X RatField) (n : Nat) : CoHom.{u} n X RatField
+  => evOf.{u} u n (polySupport s s0 n)
+
+\lemma evOfAt.{u} {X : \Type u} {s : Nat} (s0 : s /= 0) (u : CoHom.{u} s X RatField) (n j : Nat) (e : n = pd s j)
+                   (o : Or (\Sigma (j : Nat) (n = pd s j)) (\Pi (j : Nat) -> n /= pd s j))
+  : evOf.{u} u n o = CoHom.cast.{u} (inv e) (pow.{u} u j) \elim o
+  | inl (k, e') => evMv.{u} u n (pdInj s k j s0 (inv e' *> e)) e' e
+  | inr nq => absurd (nq j e)
+
+\lemma evMv.{u} {X : \Type u} {s : Nat} (u : CoHom.{u} s X RatField) (n : Nat) {k j : Nat} (h : k = j) (e' : n = pd s k) (e : n = pd s j)
+  : CoHom.cast.{u} (inv e') (pow.{u} u k) = CoHom.cast.{u} (inv e) (pow.{u} u j) \elim j, h
+  | _, idp => pmap (\lam (f : AddGroupHom (CoHom.{u} (pd s k) X RatField) (CoHom.{u} n X RatField)) => f (pow.{u} u k)) (CoHom.cast.unique.{u} (inv e') (inv e))
+
+\lemma evAt.{u} {X : \Type u} {s : Nat} (s0 : s /= 0) (u : CoHom.{u} s X RatField) (n j : Nat) (e : n = pd s j)
+  : ev.{u} s0 u n = CoHom.cast.{u} (inv e) (pow.{u} u j)
+  => evOfAt.{u} s0 u n j e (polySupport s s0 n)
+
+\lemma evMul.{u} {X : \Type u} {s : Nat} (s0 : s /= 0) (u : CoHom.{u} s X RatField) (p q i j : Nat) (ei : p = pd s i) (ej : q = pd s j)
+  : cup (Pairing.mul RatField) p q X (ev.{u} s0 u p) (ev.{u} s0 u q) = ev.{u} s0 u (p Nat.+ q)
+  => pmap2 (cup (Pairing.mul RatField) p q X) (evAt.{u} s0 u p i ei) (evAt.{u} s0 u q j ej)
+     *> cup-cast-left.{u} (Pairing.mul RatField) (inv ei) (pow.{u} u i) (CoHom.cast.{u} (inv ej) (pow.{u} u j))
+     *> pmap (CoHom.cast.{u} (pmap (Nat.+ q) (inv ei)))
+             (cup-cast-right.{u} (Pairing.mul RatField) (inv ej) (pow.{u} u i) (pow.{u} u j)
+              *> pmap (CoHom.cast.{u} (pmap (pd s i Nat.+) (inv ej))) (powAdd.{u} u i j (pdAdd s i j))
+              *> cc.{u} (inv (pdAdd s i j)) (pmap (pd s i Nat.+) (inv ej)) (inv (pdAdd s i j) *> pmap (pd s i Nat.+) (inv ej)) _)
+     *> cc.{u} (inv (pdAdd s i j) *> pmap (pd s i Nat.+) (inv ej)) (pmap (Nat.+ q) (inv ei)) (inv (pmap2 (Nat.+) ei ej *> pdAdd s i j)) _
+     *> inv (evAt.{u} s0 u (p Nat.+ q) (i Nat.+ j) (pmap2 (Nat.+) ei ej *> pdAdd s i j))
+
+\func ringIso {D D' : GradedProduct} (phi : \Pi (n : Nat) -> AddGroupHom (D.H n) (D'.H n))
+              (phi-mul : \Pi (p q : Nat) (a : D.H p) (b : D.H q) -> phi (p Nat.+ q) (D.mul p q a b) = D'.mul p q (phi p a) (phi q b))
+              (phi-one : phi 0 D.one = D'.one) (e : \Pi (n : Nat) -> QEquiv (phi n))
+  : QEquiv (DirectSum.ringMap phi phi-mul phi-one) \cowith
+  | ret => DirectSum.ringMap {D'} {D} (GradedProduct.relabel.inverse phi e)
+             (\lam p q a b => pmap2 (\lam x y => (e (p Nat.+ q)).ret (D'.mul p q x y)) (inv ((e p).f_ret a)) (inv ((e q).f_ret b))
+                              *> pmap (e (p Nat.+ q)).ret (inv (phi-mul p q _ _)) *> (e (p Nat.+ q)).ret_f _)
+             (pmap (e 0).ret (inv phi-one) *> (e 0).ret_f _)
+  | ret_f _ => DirectSum.sum-ext {D} \lam n => (e n).ret_f _
+  | f_sec _ => DirectSum.sum-ext {D'} \lam n => (e n).f_ret _
+
+\func phi.{u} {X : \Type u} {s : Nat} (s0 : s /= 0) (u : CoHom.{u} s X RatField) (n : Nat)
+  : LinearMap (LGradedProduct.H {polyModel s} n) (LGradedProduct.H {cohL.{u} X} n) \cowith
+  | func x => x.1 *c {CoHomModule.{u} {RatField} n X (RingLModule RatField)} ev.{u} s0 u n
+  | func-+ => LModule.*c-rdistr {CoHomModule.{u} {RatField} n X (RingLModule RatField)}
+  | func-*c => LModule.*c-assoc {CoHomModule.{u} {RatField} n X (RingLModule RatField)}
+
+\lemma scMul.{u} {X : \Type u} (p q : Nat) (a b : RatField) (x : CoHom.{u} p X RatField) (y : CoHom.{u} q X RatField)
+  : LGradedProduct.mul {cohL.{u} X} p q (a *c {CoHomModule.{u} {RatField} p X (RingLModule RatField)} x) (b *c {CoHomModule.{u} {RatField} q X (RingLModule RatField)} y)
+    = (a * b) *c {CoHomModule.{u} {RatField} (p Nat.+ q) X (RingLModule RatField)} LGradedProduct.mul {cohL.{u} X} p q x y
+  => LGradedProduct.*c-left {cohL.{u} X} {p} {q} {a} {x} {b *c {CoHomModule.{u} {RatField} q X (RingLModule RatField)} y}
+     *> pmap (a *c {CoHomModule.{u} {RatField} (p Nat.+ q) X (RingLModule RatField)}) (LGradedProduct.*c-right {cohL.{u} X} {p} {q} {b} {x} {y})
+     *> inv (LModule.*c-assoc {CoHomModule.{u} {RatField} (p Nat.+ q) X (RingLModule RatField)})
+
+\lemma zSc.{u} {X : \Type u} (n : Nat) {a : RatField} (a0 : a = 0) (x : CoHom.{u} n X RatField)
+  : a *c {CoHomModule.{u} {RatField} n X (RingLModule RatField)} x = AddPointed.zro {CoHom.{u} n X RatField}
+  => pmap (`*c {CoHomModule.{u} {RatField} n X (RingLModule RatField)} x) a0 *> LModule.*c_zro-left {CoHomModule.{u} {RatField} n X (RingLModule RatField)}
+
+\lemma phiMul.{u} {X : \Type u} {s : Nat} (s0 : s /= 0) (u : CoHom.{u} s X RatField) (p q : Nat)
+                  (a : LGradedProduct.H {polyModel s} p) (b : LGradedProduct.H {polyModel s} q)
+  : phi.{u} s0 u (p Nat.+ q) (LGradedProduct.mul {polyModel s} p q a b)
+    = LGradedProduct.mul {cohL.{u} X} p q (phi.{u} s0 u p a) (phi.{u} s0 u q b)
+  => inv (scMul.{u} p q a.1 b.1 (ev.{u} s0 u p) (ev.{u} s0 u q) *> \case a.2, b.2 \with {
+    | byLeft (inP (i, ei)), byLeft (inP (j, ej)) => pmap ((a.1 * b.1) *c {CoHomModule.{u} {RatField} (p Nat.+ q) X (RingLModule RatField)}) (evMul.{u} s0 u p q i j ei ej)
+    | byRight a0, _ => zSc.{u} (p Nat.+ q) (pmap (`* b.1) a0 *> Ring.zro_*-left) _ *> inv (zSc.{u} (p Nat.+ q) (pmap (`* b.1) a0 *> Ring.zro_*-left) _)
+    | _, byRight b0 => zSc.{u} (p Nat.+ q) (pmap (a.1 *) b0 *> Ring.zro_*-right) _ *> inv (zSc.{u} (p Nat.+ q) (pmap (a.1 *) b0 *> Ring.zro_*-right) _)
+  })
+
+\lemma phiOne.{u} {X : \Type u} {s : Nat} (s0 : s /= 0) (u : CoHom.{u} s X RatField)
+  : phi.{u} s0 u 0 (LGradedProduct.one {polyModel s}) = LGradedProduct.one {cohL.{u} X}
+  => LModule.ide_*c {CoHomModule.{u} {RatField} 0 X (RingLModule RatField)} *> evAt.{u} s0 u 0 0 idp *> cast-id.{u} {0} {X} {RatField} (inv (idp {Nat} {0})) (cup.one.{u} RatField X)
+
+\func lvl.{u} {X : \Type u} {s : Nat} (u : CoHom.{u} s X RatField)
+              (L : \Pi (j : Nat) -> Line.{u} {RatField} {CoHomModule.{u} {RatField} (pd s j) X (RingLModule RatField)} (pow.{u} u j))
+              (Z : \Pi (q : Nat) -> (\Pi (j : Nat) -> q /= pd s j) -> \Pi (x : CoHom.{u} q X RatField) -> x = AddPointed.zro {CoHom.{u} q X RatField})
+              (n : Nat) (o : Or (\Sigma (j : Nat) (n = pd s j)) (\Pi (j : Nat) -> n /= pd s j))
+  : QEquiv {LGradedProduct.H {polyModel s} n} {CoHom.{u} n X RatField} (\lam x => x.1 *c {CoHomModule.{u} {RatField} n X (RingLModule RatField)} evOf.{u} u n o) \elim o
+  | inl (j, e) => \have l => lineCast.{u} (inv e) (L j) \in \new QEquiv {
+    | ret y => (ModuleIso.finv {l} y, byLeft (inP (j, e)))
+    | ret_f x => ext (Line.coord l x.1)
+    | f_sec y => Line.eval l y
+  }
+  | inr nq => \new QEquiv {
+    | ret _ => (0, byRight idp)
+    | ret_f x => ext (\case x.2 \with {
+      | byLeft (inP (j, e)) => absurd (nq j e)
+      | byRight x0 => inv x0
+    })
+    | f_sec y => LModule.*c_zro-right {CoHomModule.{u} {RatField} n X (RingLModule RatField)} *> inv (Z n nq y)
+  }
+
+\func polyMap.{u} {X : \Type u} {s : Nat} (s0 : s /= 0) (u : CoHom.{u} s X RatField) : RingHom (DirectSum (polyModel s)) (DirectSum (cohL.{u} X))
+  => DirectSum.ringMap {polyModel s} {cohL.{u} X} (phi.{u} s0 u) (phiMul.{u} s0 u) (phiOne.{u} s0 u)
+
+\func polyIso.{u} {X : \Type u} {s : Nat} (s0 : s /= 0) (u : CoHom.{u} s X RatField)
+                  (L : \Pi (j : Nat) -> Line.{u} {RatField} {CoHomModule.{u} {RatField} (pd s j) X (RingLModule RatField)} (pow.{u} u j))
+                  (Z : \Pi (q : Nat) -> (\Pi (j : Nat) -> q /= pd s j) -> \Pi (x : CoHom.{u} q X RatField) -> x = AddPointed.zro {CoHom.{u} q X RatField})
+  : QEquiv (polyMap.{u} s0 u)
+  => ringIso {polyModel s} {cohL.{u} X} (phi.{u} s0 u) (phiMul.{u} s0 u) (phiOne.{u} s0 u) (\lam n => lvl.{u} u L Z n (polySupport s s0 n))
+
+\lemma polyScalar.{u} {X : \Type u} {s : Nat} (s0 : s /= 0) (u : CoHom.{u} s X RatField) {r : RatField} {x : DirectSumAlgebra (polyModel s)}
+  : polyMap.{u} s0 u (r *c {DirectSumAlgebra (polyModel s)} x) = r *c {DirectSumAlgebra (cohL.{u} X)} polyMap.{u} s0 u x
+  => DirectSumAlgebra.ringMap-*c {RatField} {polyModel s} {cohL.{u} X} (phi.{u} s0 u) (phiMul.{u} s0 u) (phiOne.{u} s0 u)
+
+\lemma polyComp.{u} {X : \Type u} {s : Nat} (s0 : s /= 0) (u : CoHom.{u} s X RatField) (x : DirectSum (polyModel s)) (n j : Nat) (e : n = pd s j)
+  : (polyMap.{u} s0 u x).1 n = (x.1 n).1 *c {CoHomModule.{u} {RatField} n X (RingLModule RatField)} CoHom.cast.{u} (inv e) (pow.{u} u j)
+  => pmap ((x.1 n).1 *c {CoHomModule.{u} {RatField} n X (RingLModule RatField)}) (evAt.{u} s0 u n j e)
+
+\func evEOf.{u} {X : \Type u} {s : Nat} (u : CoHom.{u} s X RatField) (n : Nat) (t : Or (n = 0) (Or (n = s) (\Sigma (n /= 0) (n /= s))))
+  : CoHom.{u} n X RatField \elim t
+  | inl e => CoHom.cast.{u} (inv e) (cup.one.{u} RatField X)
+  | inr (inl e) => CoHom.cast.{u} (inv e) u
+  | inr (inr _) => AddPointed.zro {CoHom.{u} n X RatField}
+
+\func evE.{u} {X : \Type u} {s : Nat} (u : CoHom.{u} s X RatField) (n : Nat) : CoHom.{u} n X RatField
+  => evEOf.{u} u n (extSupport s n)
+
+\lemma castEq.{u} {X : \Type u} {n m : Nat} (e e' : n = m) (c : CoHom.{u} n X RatField) : CoHom.cast.{u} e c = CoHom.cast.{u} e' c
+  => pmap (\lam (f : AddGroupHom (CoHom.{u} n X RatField) (CoHom.{u} m X RatField)) => f c) (CoHom.cast.unique.{u} e e')
+
+\lemma evE0Of.{u} {X : \Type u} {s : Nat} (s0 : s /= 0) (u : CoHom.{u} s X RatField) (n : Nat) (e : n = 0) (t : Or (n = 0) (Or (n = s) (\Sigma (n /= 0) (n /= s))))
+  : evEOf.{u} u n t = CoHom.cast.{u} (inv e) (cup.one.{u} RatField X) \elim t
+  | inl e' => castEq.{u} (inv e') (inv e) _
+  | inr (inl e') => absurd (s0 (inv e' *> e))
+  | inr (inr (a, _)) => absurd (a e)
+
+\lemma evESOf.{u} {X : \Type u} {s : Nat} (s0 : s /= 0) (u : CoHom.{u} s X RatField) (n : Nat) (e : n = s) (t : Or (n = 0) (Or (n = s) (\Sigma (n /= 0) (n /= s))))
+  : evEOf.{u} u n t = CoHom.cast.{u} (inv e) u \elim t
+  | inl e' => absurd (s0 (inv e *> e'))
+  | inr (inl e') => castEq.{u} (inv e') (inv e) _
+  | inr (inr (_, b)) => absurd (b e)
+
+\lemma evE0.{u} {X : \Type u} {s : Nat} (s0 : s /= 0) (u : CoHom.{u} s X RatField) : evE.{u} u 0 = cup.one.{u} RatField X
+  => evE0Of.{u} s0 u 0 idp (extSupport s 0) *> cast-id.{u} {0} {X} {RatField} (inv (idp {Nat} {0})) (cup.one.{u} RatField X)
+
+\lemma sqC.{u} {X : \Type u} {s : Nat} (u : CoHom.{u} s X RatField) (sq : cup (Pairing.mul RatField) s s X u u = AddPointed.zro {CoHom.{u} (s Nat.+ s) X RatField})
+               (p q : Nat) (e1 : p = s) (e2 : q = s)
+  : cup (Pairing.mul RatField) p q X (CoHom.cast.{u} (inv e1) u) (CoHom.cast.{u} (inv e2) u) = AddPointed.zro {CoHom.{u} (p Nat.+ q) X RatField} \elim p, q, e1, e2
+  | _, _, idp, idp => pmap2 (cup (Pairing.mul RatField) s s X) (cast-id.{u} (inv idp) u) (cast-id.{u} (inv idp) u) *> sq
+
+\func phiE.{u} {X : \Type u} {s : Nat} (u : CoHom.{u} s X RatField) (n : Nat)
+  : LinearMap (LGradedProduct.H {extModel s} n) (LGradedProduct.H {cohL.{u} X} n) \cowith
+  | func x => x.1 *c {CoHomModule.{u} {RatField} n X (RingLModule RatField)} evE.{u} u n
+  | func-+ => LModule.*c-rdistr {CoHomModule.{u} {RatField} n X (RingLModule RatField)}
+  | func-*c => LModule.*c-assoc {CoHomModule.{u} {RatField} n X (RingLModule RatField)}
+
+\lemma phiEMul.{u} {X : \Type u} {s : Nat} (s0 : s /= 0) (u : CoHom.{u} s X RatField)
+                   (sq : cup (Pairing.mul RatField) s s X u u = AddPointed.zro {CoHom.{u} (s Nat.+ s) X RatField}) (p q : Nat)
+                   (a : LGradedProduct.H {extModel s} p) (b : LGradedProduct.H {extModel s} q)
+  : phiE.{u} u (p Nat.+ q) (LGradedProduct.mul {extModel s} p q a b)
+    = LGradedProduct.mul {cohL.{u} X} p q (phiE.{u} u p a) (phiE.{u} u q b) \elim p, q
+  | 0, q => inv (scMul.{u} 0 q a.1 b.1 (evE.{u} u 0) (evE.{u} u q)
+                 *> pmap ((a.1 * b.1) *c {CoHomModule.{u} {RatField} q X (RingLModule RatField)})
+                         (pmap (\lam z => cup (Pairing.mul RatField) 0 q X z (evE.{u} u q)) (evE0.{u} s0 u) *> cup.ide-left.{u} q (evE.{u} u q)))
+  | suc p, 0 => inv (scMul.{u} (suc p) 0 a.1 b.1 (evE.{u} u (suc p)) (evE.{u} u 0)
+                     *> pmap ((a.1 * b.1) *c {CoHomModule.{u} {RatField} (suc p) X (RingLModule RatField)})
+                             (pmap (cup (Pairing.mul RatField) (suc p) 0 X (evE.{u} u (suc p))) (evE0.{u} s0 u) *> cup.ide-right.{u} (suc p) (evE.{u} u (suc p))))
+  | suc p, suc q => zSc.{u} (suc p Nat.+ suc q) idp _ *> inv (scMul.{u} (suc p) (suc q) a.1 b.1 (evE.{u} u (suc p)) (evE.{u} u (suc q)) *> \case a.2, b.2 \with {
+    | byRight a0, _ => zSc.{u} (suc p Nat.+ suc q) (pmap (`* b.1) a0 *> Ring.zro_*-left) _
+    | _, byRight b0 => zSc.{u} (suc p Nat.+ suc q) (pmap (a.1 *) b0 *> Ring.zro_*-right) _
+    | byLeft (byLeft e), _ => \case e
+    | _, byLeft (byLeft e) => \case e
+    | byLeft (byRight e1), byLeft (byRight e2) => pmap ((a.1 * b.1) *c {CoHomModule.{u} {RatField} (suc p Nat.+ suc q) X (RingLModule RatField)})
+        (pmap2 (cup (Pairing.mul RatField) (suc p) (suc q) X) (evESOf.{u} s0 u (suc p) e1 (extSupport s (suc p))) (evESOf.{u} s0 u (suc q) e2 (extSupport s (suc q)))
+         *> sqC.{u} u sq (suc p) (suc q) e1 e2)
+        *> LModule.*c_zro-right {CoHomModule.{u} {RatField} (suc p Nat.+ suc q) X (RingLModule RatField)} {a.1 * b.1}
+  })
+
+\lemma phiEOne.{u} {X : \Type u} {s : Nat} (s0 : s /= 0) (u : CoHom.{u} s X RatField)
+  : phiE.{u} u 0 (LGradedProduct.one {extModel s}) = LGradedProduct.one {cohL.{u} X}
+  => LModule.ide_*c {CoHomModule.{u} {RatField} 0 X (RingLModule RatField)} *> evE0.{u} s0 u
+
+\func lvlE.{u} {X : \Type u} {s : Nat} (u : CoHom.{u} s X RatField)
+               (L0 : Line.{u} {RatField} {CoHomModule.{u} {RatField} 0 X (RingLModule RatField)} (cup.one.{u} RatField X))
+               (L1 : Line.{u} {RatField} {CoHomModule.{u} {RatField} s X (RingLModule RatField)} u)
+               (Z : \Pi (q : Nat) -> q /= 0 -> q /= s -> \Pi (x : CoHom.{u} q X RatField) -> x = AddPointed.zro {CoHom.{u} q X RatField})
+               (n : Nat) (t : Or (n = 0) (Or (n = s) (\Sigma (n /= 0) (n /= s))))
+  : QEquiv {LGradedProduct.H {extModel s} n} {CoHom.{u} n X RatField} (\lam x => x.1 *c {CoHomModule.{u} {RatField} n X (RingLModule RatField)} evEOf.{u} u n t) \elim t
+  | inl e => \have l => lineCast.{u} (inv e) L0 \in \new QEquiv {
+    | ret y => (ModuleIso.finv {l} y, byLeft (byLeft e))
+    | ret_f x => ext (Line.coord l x.1)
+    | f_sec y => Line.eval l y
+  }
+  | inr (inl e) => \have l => lineCast.{u} (inv e) L1 \in \new QEquiv {
+    | ret y => (ModuleIso.finv {l} y, byLeft (byRight e))
+    | ret_f x => ext (Line.coord l x.1)
+    | f_sec y => Line.eval l y
+  }
+  | inr (inr (a, b)) => \new QEquiv {
+    | ret _ => (0, byRight idp)
+    | ret_f x => ext (\case x.2 \with {
+      | byLeft (byLeft e) => absurd (a e)
+      | byLeft (byRight e) => absurd (b e)
+      | byRight x0 => inv x0
+    })
+    | f_sec y => LModule.*c_zro-right {CoHomModule.{u} {RatField} n X (RingLModule RatField)} *> inv (Z n a b y)
+  }
+
+\func extMap.{u} {X : \Type u} {s : Nat} (s0 : s /= 0) (u : CoHom.{u} s X RatField)
+                 (sq : cup (Pairing.mul RatField) s s X u u = AddPointed.zro {CoHom.{u} (s Nat.+ s) X RatField})
+  : RingHom (DirectSum (extModel s)) (DirectSum (cohL.{u} X))
+  => DirectSum.ringMap {extModel s} {cohL.{u} X} (phiE.{u} u) (phiEMul.{u} s0 u sq) (phiEOne.{u} s0 u)
+
+\func extIso.{u} {X : \Type u} {s : Nat} (s0 : s /= 0) (u : CoHom.{u} s X RatField)
+                 (sq : cup (Pairing.mul RatField) s s X u u = AddPointed.zro {CoHom.{u} (s Nat.+ s) X RatField})
+                 (L0 : Line.{u} {RatField} {CoHomModule.{u} {RatField} 0 X (RingLModule RatField)} (cup.one.{u} RatField X))
+                 (L1 : Line.{u} {RatField} {CoHomModule.{u} {RatField} s X (RingLModule RatField)} u)
+                 (Z : \Pi (q : Nat) -> q /= 0 -> q /= s -> \Pi (x : CoHom.{u} q X RatField) -> x = AddPointed.zro {CoHom.{u} q X RatField})
+  : QEquiv (extMap.{u} s0 u sq)
+  => ringIso {extModel s} {cohL.{u} X} (phiE.{u} u) (phiEMul.{u} s0 u sq) (phiEOne.{u} s0 u) (\lam n => lvlE.{u} u L0 L1 Z n (extSupport s n))
+
+\lemma extScalar.{u} {X : \Type u} {s : Nat} (s0 : s /= 0) (u : CoHom.{u} s X RatField)
+                     (sq : cup (Pairing.mul RatField) s s X u u = AddPointed.zro {CoHom.{u} (s Nat.+ s) X RatField}) {r : RatField} {x : DirectSumAlgebra (extModel s)}
+  : extMap.{u} s0 u sq (r *c {DirectSumAlgebra (extModel s)} x) = r *c {DirectSumAlgebra (cohL.{u} X)} extMap.{u} s0 u sq x
+  => DirectSumAlgebra.ringMap-*c {RatField} {extModel s} {cohL.{u} X} (phiE.{u} u) (phiEMul.{u} s0 u sq) (phiEOne.{u} s0 u)
+
+\lemma sNZ (l : Nat) : suc l /= 0
+  => \case __
+
+\func emPoly.{u} (l : Nat) (h : odd' (suc l) = false)
+  : QEquiv (polyMap.{u} {KZ.{u} (suc l)} (sNZ l) (fundClass.{u} {RatField} (suc l) 1))
+  => \have r => (emAll.{u} l).2 h \in polyIso.{u} (sNZ l) (fundClass.{u} {RatField} (suc l) 1) r.1 r.2
+
+\func emPolyAlg.{u} (l : Nat) (h : odd' (suc l) = false)
+  : \Sigma (QEquiv (polyMap.{u} {KZ.{u} (suc l)} (sNZ l) (fundClass.{u} {RatField} (suc l) 1)))
+           (\Pi (r : RatField) (x : DirectSumAlgebra (polyModel (suc l)))
+              -> polyMap.{u} (sNZ l) (fundClass.{u} {RatField} (suc l) 1) (r *c {DirectSumAlgebra (polyModel (suc l))} x)
+               = r *c {DirectSumAlgebra (cohL.{u} (KZ.{u} (suc l)))} polyMap.{u} (sNZ l) (fundClass.{u} {RatField} (suc l) 1) x)
+  => (emPoly.{u} l h, \lam r x => polyScalar.{u} (sNZ l) (fundClass.{u} {RatField} (suc l) 1) {r} {x})
+
+\func emExtMap.{u} (l : Nat) (h : odd' (suc l) = true) : RingHom (DirectSum (extModel (suc l))) (DirectSum (cohL.{u} (KZ.{u} (suc l))))
+  => extMap.{u} (sNZ l) (fundClass.{u} {RatField} (suc l) 1) ((emAll.{u} l).1 h).4
+
+\func emExt.{u} (l : Nat) (h : odd' (suc l) = true) : QEquiv (emExtMap.{u} l h)
+  => \have r => (emAll.{u} l).1 h \in extIso.{u} (sNZ l) (fundClass.{u} {RatField} (suc l) 1) r.4 r.1 r.2 r.3
+
+\func emExtAlg.{u} (l : Nat) (h : odd' (suc l) = true)
+  : \Sigma (QEquiv (emExtMap.{u} l h))
+           (\Pi (r : RatField) (x : DirectSumAlgebra (extModel (suc l)))
+              -> emExtMap.{u} l h (r *c {DirectSumAlgebra (extModel (suc l))} x) = r *c {DirectSumAlgebra (cohL.{u} (KZ.{u} (suc l)))} emExtMap.{u} l h x)
+  => (emExt.{u} l h, \lam r x => extScalar.{u} (sNZ l) (fundClass.{u} {RatField} (suc l) 1) ((emAll.{u} l).1 h).4 {r} {x})
+
+\func cohLC.{u} (X : \Type u) : LGradedCommProduct RatField \cowith
+  | LGradedProduct => cohL.{u} X
+  | koszul => GradedCommProduct.koszul {cohomologyCommProduct.{u} X RatField}
+
+\func cohId.{u} (X : \Type u) (n : Nat) : AddGroupHom (LGradedProduct.H {cohL.{u} X} n) (CoHom.{u} n X RatField) \cowith
+  | func x => x
+  | func-+ => idp
+
+\func cohTot.{u} (X : \Type u) : RingHom (DirectSum (cohL.{u} X)) (TotalCoHom.{u} X RatField)
+  => DirectSum.ringMap {cohL.{u} X} {cohomologyProduct.{u} X RatField} (cohId.{u} X) (\lam _ _ _ _ => idp) idp
+
+\func cohTotIso.{u} (X : \Type u) : QEquiv (cohTot.{u} X)
+  => ringIso {cohL.{u} X} {cohomologyProduct.{u} X RatField} (cohId.{u} X) (\lam _ _ _ _ => idp) idp
+       (\lam n => \new QEquiv { | ret y => y | ret_f _ => idp | f_sec _ => idp })
+
+\lemma sgn1 {P : \Prop} (k : Nat) (y : IModule (supS P)) : (signed k y).1 = signed k y.1 \elim k
+  | 0 => idp
+  | 1 => idp
+  | suc (suc k) => sgn1 k y
+
+\lemma trS (P : Nat -> \Prop) {n m : Nat} (e : n = m) (x : IModule (supS (P n))) : (transport (\lam k => IModule (supS (P k))) e x).1 = x.1 \elim m, e
+  | _, idp => idp
+
+\lemma evSg (s t : Nat) (e : s = t Nat.+ t) (j p : Nat) (c : RatField) : signed (pd s j Nat.* p) c = c
+  => pmap (\lam k => signed k c) (pmap (Nat.`* p) (pd.mul s j *> pmap (Nat.`* j) e *> NatSemiring.rdistr) *> NatSemiring.rdistr)
+     *> signed.double (t Nat.* j Nat.* p) c
+
+\lemma pKos (s t : Nat) (e : s = t Nat.+ t) (p q : Nat) (a b : RatField) (ca : pSupp s p || (a = 0)) (cb : pSupp s q || (b = 0))
+  : a * b = signed (q Nat.* p) (b * a)
+  => \case ca, cb \with {
+    | byRight a0, _ => pmap (`* b) a0 *> Ring.zro_*-left *> inv (signed.zro (q Nat.* p)) *> pmap (signed (q Nat.* p)) (inv (pmap (b *) a0 *> Ring.zro_*-right))
+    | _, byRight b0 => pmap (a *) b0 *> Ring.zro_*-right *> inv (signed.zro (q Nat.* p)) *> pmap (signed (q Nat.* p)) (inv (pmap (`* a) b0 *> Ring.zro_*-left))
+    | byLeft _, byLeft (inP (j, qj)) => *-comm *> inv (pmap (\lam k => signed (k Nat.* p) (b * a)) qj *> evSg s t e j p (b * a))
+  }
+
+\func polyComm (s t : Nat) (e : s = t Nat.+ t) : LGradedCommProduct RatField \cowith
+  | LGradedProduct => polyModel s
+  | koszul p q a b => ext (pKos s t e p q a.1 b.1 a.2 b.2
+                          *> inv (sgn1 (q Nat.* p) _ *> pmap (signed (q Nat.* p)) (trS (pSupp s) NatSemiring.+-comm (LGradedProduct.mul {polyModel s} q p b a))))
+
+\lemma eKos (p q : Nat) (a b : RatField) : emul p q a b = signed (q Nat.* p) (emul q p b a) \elim p, q
+  | 0, 0 => *-comm
+  | 0, suc q => *-comm
+  | suc p, 0 => *-comm *> inv (pmap (\lam k => signed k (b * a)) NatSemiring.zro_*-left)
+  | suc p, suc q => inv (signed.zro (suc q Nat.* suc p))
+
+\func extComm (s : Nat) : LGradedCommProduct RatField \cowith
+  | LGradedProduct => extModel s
+  | koszul p q a b => ext (eKos p q a.1 b.1
+                          *> inv (sgn1 (q Nat.* p) _ *> pmap (signed (q Nat.* p)) (trS (eSupp s) NatSemiring.+-comm (LGradedProduct.mul {extModel s} q p b a))))

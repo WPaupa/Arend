@@ -1,0 +1,139 @@
+\import Algebra.Group
+\import Algebra.Meta
+\import Algebra.Module
+\import Algebra.Module.Differential (GradedMap)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Abutment (InfVanish, iso-zero)
+\import Algebra.Module.ExactCouple.Collapse (page-zero)
+\import Algebra.Module.ExactCouple.Convergence
+\import Algebra.Module.ExactCouple.Cumulative
+\import Algebra.Module.ExactCouple.Detection
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Module.ExactCouple.LocalHomology
+\import Algebra.Module.LinearMap
+\import Algebra.Module.ModuleIso
+\import Algebra.Monoid
+\import Algebra.Ordered
+\import Algebra.Pointed
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Data.Or
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.Pairing (serreCup)
+\import Homotopy.Fibration (Total)
+\import Homotopy.HLevel
+\import Homotopy.Spectrum.EilenbergMacLane
+\import Homotopy.Spectrum.Serre
+\import Homotopy.Spectrum.SerreAbutment (serre-inf-zero)
+\import Homotopy.Spectrum.SerreIndex
+\import Logic
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Order.StrictOrder
+\import Paths
+\open serreCup (W)
+\open GradedMap (pre)
+\open AddMonoid (*n)
+
+\func spEq.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) : SerreSpectrum.{u} P R = W.{u} P R
+  => idp
+
+\lemma infZero.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (p q : Nat)
+                   (h : \Pi (u : CoHom.{u} (p Nat.+ q) (Total P) R) -> u = AddPointed.zro {CoHom.{u} (p Nat.+ q) (Total P) R})
+  : InfVanish.{u} (towerCouple.{u} (W.{u} P R)) (neg q, pos (p Nat.+ q))
+  => transport {Spectrum.{u} B} (\lam (S : Spectrum.{u} B) => InfVanish.{u} (towerCouple.{u} S) (neg q, pos (p Nat.+ q)))
+               {SerreSpectrum.{u} P R} {W.{u} P R} (spEq.{u} P R) (serre-inf-zero.{u} P R p q h)
+
+\lemma wTop.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (m : Nat) (a : Int) (r : Nat) (h1 : 0 <= a + pos r)
+                (t : Couple.D {towerCouple.{u} (W.{u} P R)} ((-) {Bi IntRing} ((+) {Bi IntRing} (a, pos m) (1, 1)) ((*n) {Bi IntRing} r (neg 1, 0))))
+  : t = AddPointed.zro {Couple.D {towerCouple.{u} (W.{u} P R)} ((-) {Bi IntRing} ((+) {Bi IntRing} (a, pos m) (1, 1)) ((*n) {Bi IntRing} r (neg 1, 0)))}
+  => towerCouple.top-zero.{u} (W.{u} P R) ((-) {Bi IntRing} ((+) {Bi IntRing} (a, pos m) (1, 1)) ((*n) {Bi IntRing} r (neg 1, 0)))
+       (\lam b => transport2 (\lam (k : Int) (j : Nat) => (W.{u} P R).level k b ofHLevel_-1+ j) (inv (SerreSpectrum.late-2 m a r)) idp
+                    (HLevel_-1_<= _ _ (transport (\lam z => suc (suc m) <= toNat z) (inv (pmap2 (+) (SerreSpectrum.late-2 m a r) (SerreSpectrum.late-1 m a r)))
+                                                 (toNat.monotone (linarith : pos (suc (suc m)) <= pos (suc m) + (a + 1 + pos r))))
+                                  (EMSpectrum.serre-level.{u} P R (suc m) b))) t
+
+\lemma wStable.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (m : Nat) (a : Int) (r : Nat) (h2 : pos m + a <= pos r)
+  : LeftStable.{u} (towerCouple.{u} (W.{u} P R))
+      ((+) {Couple.G {towerCouple.{u} (W.{u} P R)}} ((-) {Couple.G {towerCouple.{u} (W.{u} P R)}} (a, pos m) (Couple.dj {towerCouple.{u} (W.{u} P R)}))
+                                                    ((*n) {Couple.G {towerCouple.{u} (W.{u} P R)}} r (Couple.di {towerCouple.{u} (W.{u} P R)})))
+  => transport (LeftStable.{u} (towerCouple.{u} (W.{u} P R)))
+               (SerreSpectrum.late-3 m a r : (a + neg r, pos m) = {Bi IntRing}
+                 (+) {Couple.G {towerCouple.{u} (W.{u} P R)}} ((-) {Couple.G {towerCouple.{u} (W.{u} P R)}} (a, pos m) (Couple.dj {towerCouple.{u} (W.{u} P R)}))
+                                                              ((*n) {Couple.G {towerCouple.{u} (W.{u} P R)}} r (Couple.di {towerCouple.{u} (W.{u} P R)})))
+               (towerCouple.stable.{u} (W.{u} P R) (linarith : pos m + (a + neg r) <= 0))
+
+\func wLate.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (p q K : Nat) (hq : q <= K) (hp : p <= K)
+  => late.{u} (towerCouple.{u} (W.{u} P R)) K (neg q, pos (p Nat.+ q))
+       (wTop.{u} P R (p Nat.+ q) (neg q) K (serreInf.q-le hq)) (wStable.{u} P R (p Nat.+ q) (neg q) K (serreInf.p-le p q hp))
+
+\lemma lateZero.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (p q K : Nat) (hq : q <= K) (hp : p <= K)
+                    (h : InfVanish.{u} (towerCouple.{u} (W.{u} P R)) (neg q, pos (p Nat.+ q)))
+  : Vanish.{u} (Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) K} (neg q, pos (p Nat.+ q)))
+  => \lam v => iso-zero {IntRing} {Einf.{u} (towerCouple.{u} (W.{u} P R)) (pre {Couple.G {towerCouple.{u} (W.{u} P R)}} (neg q, pos (p Nat.+ q)) (Couple.dj {towerCouple.{u} (W.{u} P R)}))}
+                         {Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) K} (neg q, pos (p Nat.+ q))}
+                         (ModuleIso.reverse {wLate.{u} P R p q K hq hp}) h v
+
+\lemma wSupport.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (k : Nat) {p q : Int} (h : (p < 0) || (q < 0))
+  : Vanish.{u} (Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) k} (sIdx p q))
+  => \lam e => page-zero.{u} (towerCouple.{u} (W.{u} P R)) k {sIdx p q} (\lam t => support.layer-zero.{u} P R h t) e
+
+\lemma wOut.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (k : Nat) {p q : Int} {y : Bi IntRing} (ey : sIdx p q = y) (h : q <= pos k)
+  : Out.{u} (towerCouple.{u} (W.{u} P R)) k y \elim y, ey
+  | _, idp => out-zero.{u} {towerCouple.{u} (W.{u} P R)} k {sIdx p q} {sIdx (p + pos k + 2) (q - pos k - 1)}
+                (d-index k {p} {q} {p + pos k + 2} {q - pos k - 1} idp equation.cRing)
+                (wSupport.{u} P R k {p + pos k + 2} {q - pos k - 1} (byRight (linarith : q - pos k - 1 < 0)))
+
+\lemma wIn.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (k : Nat) {p q : Int} {y : Bi IntRing} (ey : sIdx p q = y) (h : p <= pos k + 1)
+  : In.{u} (towerCouple.{u} (W.{u} P R)) k y \elim y, ey
+  | _, idp => in-zero.{u} {towerCouple.{u} (W.{u} P R)} k {sIdx p q} {sIdx (p - pos k - 2) (q + pos k + 1)}
+                (src-index k {p} {q} {p - pos k - 2} {q + pos k + 1} equation.cRing idp)
+                (wSupport.{u} P R k {p - pos k - 2} {q + pos k + 1} (byLeft (linarith : p - pos k - 2 < 0)))
+
+\func permanentAt.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (p q : Nat)
+                      (ho : \Pi (i : Nat) -> i < q -> Out.{u} (towerCouple.{u} (W.{u} P R)) i (neg q, pos (p Nat.+ q)))
+                      (hi : \Pi (i : Nat) -> suc i < p -> In.{u} (towerCouple.{u} (W.{u} P R)) i (neg q, pos (p Nat.+ q)))
+  : ModuleIso {IntRing} {Couple.E {towerCouple.{u} (W.{u} P R)} (neg q, pos (p Nat.+ q))}
+              {Einf.{u} (towerCouple.{u} (W.{u} P R)) (pre {Couple.G {towerCouple.{u} (W.{u} P R)}} (neg q, pos (p Nat.+ q)) (Couple.dj {towerCouple.{u} (W.{u} P R)}))}
+  => isoComp {IntRing} {Couple.E {towerCouple.{u} (W.{u} P R)} (neg q, pos (p Nat.+ q))}
+             {Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) (p Nat.+ q)} (neg q, pos (p Nat.+ q))}
+             {Einf.{u} (towerCouple.{u} (W.{u} P R)) (pre {Couple.G {towerCouple.{u} (W.{u} P R)}} (neg q, pos (p Nat.+ q)) (Couple.dj {towerCouple.{u} (W.{u} P R)}))}
+             (ModuleIso.reverse {pageAt.{u} (towerCouple.{u} (W.{u} P R)) (p Nat.+ q) {(neg q, pos (p Nat.+ q))} (hout.{u} P R p q ho) (hin.{u} P R p q hi)})
+             (wLate.{u} P R p q (p Nat.+ q) (linarith : q <= p Nat.+ q) (linarith : p <= p Nat.+ q))
+  \where {
+    \lemma hout.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (p q : Nat)
+                    (ho : \Pi (i : Nat) -> i < q -> Out.{u} (towerCouple.{u} (W.{u} P R)) i (neg q, pos (p Nat.+ q)))
+                    (i : Nat) (_ : i < p Nat.+ q) : Out.{u} (towerCouple.{u} (W.{u} P R)) i (neg q, pos (p Nat.+ q))
+      => \case LinearOrder.dec<_<= {NatSemiring} i q \return Out.{u} (towerCouple.{u} (W.{u} P R)) i (neg q, pos (p Nat.+ q)) \with {
+        | inl l => ho i l
+        | inr l => wOut.{u} P R i {pos p} {pos q} {(neg q, pos (p Nat.+ q))} idp (pos<=pos l)
+      }
+
+    \lemma hin.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (p q : Nat)
+                   (hi : \Pi (i : Nat) -> suc i < p -> In.{u} (towerCouple.{u} (W.{u} P R)) i (neg q, pos (p Nat.+ q)))
+                   (i : Nat) (_ : i < p Nat.+ q) : In.{u} (towerCouple.{u} (W.{u} P R)) i (neg q, pos (p Nat.+ q))
+      => \case LinearOrder.dec<_<= {NatSemiring} (suc i) p \return In.{u} (towerCouple.{u} (W.{u} P R)) i (neg q, pos (p Nat.+ q)) \with {
+        | inl l => hi i l
+        | inr l => wIn.{u} P R i {pos p} {pos q} {(neg q, pos (p Nat.+ q))} idp (pos<=pos l)
+      }
+  }
+
+\lemma layerZero.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (p q : Nat)
+                     (ho : \Pi (i : Nat) -> i < q -> Out.{u} (towerCouple.{u} (W.{u} P R)) i (neg q, pos (p Nat.+ q)))
+                     (hi : \Pi (i : Nat) -> suc i < p -> In.{u} (towerCouple.{u} (W.{u} P R)) i (neg q, pos (p Nat.+ q)))
+                     (h : InfVanish.{u} (towerCouple.{u} (W.{u} P R)) (neg q, pos (p Nat.+ q)))
+  : Vanish.{u} (Couple.E {towerCouple.{u} (W.{u} P R)} (neg q, pos (p Nat.+ q)))
+  => \lam v => iso-zero {IntRing} {Einf.{u} (towerCouple.{u} (W.{u} P R)) (pre {Couple.G {towerCouple.{u} (W.{u} P R)}} (neg q, pos (p Nat.+ q)) (Couple.dj {towerCouple.{u} (W.{u} P R)}))}
+                         {Couple.E {towerCouple.{u} (W.{u} P R)} (neg q, pos (p Nat.+ q))}
+                         (ModuleIso.reverse {permanentAt.{u} P R p q ho hi}) h v
+
+\lemma stableZeroBack.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (p q k : Nat)
+                          (hin : \Pi (i : Nat) -> k <= i -> In.{u} (towerCouple.{u} (W.{u} P R)) i (neg q, pos (p Nat.+ q)))
+                          (hout : \Pi (i : Nat) -> k <= i -> Out.{u} (towerCouple.{u} (W.{u} P R)) i (neg q, pos (p Nat.+ q)))
+                          (h : InfVanish.{u} (towerCouple.{u} (W.{u} P R)) (neg q, pos (p Nat.+ q)))
+  : Vanish.{u} (Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) k} (neg q, pos (p Nat.+ q)))
+  => zero-down.{u} (towerCouple.{u} (W.{u} P R)) k (p Nat.+ q) {(neg q, pos (p Nat.+ q))} hin hout
+       (lateZero.{u} P R p q (p Nat.+ q Nat.+ k) (linarith : q <= p Nat.+ q Nat.+ k) (linarith : p <= p Nat.+ q Nat.+ k) h)

@@ -1,0 +1,134 @@
+\import Algebra.Group
+\import Algebra.Group.Pairing
+\import Algebra.Group.SubGroup
+\import Algebra.Meta
+\import Algebra.Module
+\import Algebra.Module.Graded
+\import Algebra.Module.SubLModule
+\import Algebra.Monoid
+\import Algebra.Pointed
+\import Algebra.Ring
+\import Algebra.Ring.DirectSum
+\import Arith.Nat
+\import Arith.Rat
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Cup (cup)
+\import Homotopy.Cohomology.Rational.Lines (pd)
+\import Homotopy.Cohomology.Ring (cohomologyProduct)
+\import Homotopy.Cohomology.Tensor (CoHomModule, cup-scalar-left, cup-scalar-right, mul-left, mul-right)
+\import Logic
+\import Logic.Meta
+\import Paths
+
+\func polyBase : LGradedProduct RatField \cowith
+  | H _ => RingLModule RatField
+  | mul _ _ => Pairing.mul RatField
+  | one => 1
+  | mul-assoc _ _ _ _ _ _ => *-assoc
+  | one-left _ _ => ide-left
+  | one-right _ _ => ide-right
+  | *c-left => *-assoc
+  | *c-right => inv *-assoc *> pmap (`* _) *-comm *> *-assoc
+
+\func zP : Pairing RatField RatField RatField \cowith
+  | func _ _ => 0
+  | ldistr => inv zro-left
+  | rdistr => inv zro-left
+
+\func emul (p q : Nat) : Pairing RatField RatField RatField \elim p, q
+  | 0, _ => Pairing.mul RatField
+  | suc _, 0 => Pairing.mul RatField
+  | suc _, suc _ => zP
+
+\lemma eAssoc (p q r : Nat) (a b c : RatField) : emul (p Nat.+ q) r (emul p q a b) c = emul p (q Nat.+ r) a (emul q r b c) \elim p, q, r
+  | 0, 0, _ => *-assoc
+  | 0, suc q, 0 => *-assoc
+  | 0, suc q, suc r => inv Ring.zro_*-right
+  | suc p, 0, 0 => *-assoc
+  | suc p, 0, suc r => idp
+  | suc p, suc q, 0 => Ring.zro_*-left
+  | suc p, suc q, suc r => idp
+
+\lemma eOneR (p : Nat) (a : RatField) : emul p 0 a 1 = a \elim p
+  | 0 => ide-right
+  | suc p => ide-right
+
+\lemma eL (p q : Nat) (r a b : RatField) : emul p q (r * a) b = r * emul p q a b \elim p, q
+  | 0, _ => *-assoc
+  | suc _, 0 => *-assoc
+  | suc _, suc _ => inv Ring.zro_*-right
+
+\lemma eR (p q : Nat) (r a b : RatField) : emul p q a (r * b) = r * emul p q a b \elim p, q
+  | 0, _ => inv *-assoc *> pmap (`* b) *-comm *> *-assoc
+  | suc _, 0 => inv *-assoc *> pmap (`* b) *-comm *> *-assoc
+  | suc _, suc _ => inv Ring.zro_*-right
+
+\func extBase : LGradedProduct RatField \cowith
+  | H _ => RingLModule RatField
+  | mul => emul
+  | one => 1
+  | mul-assoc p q r a b c => eAssoc p q r a b c
+  | one-left _ _ => ide-left
+  | one-right p a => eOneR p a
+  | *c-left {p} {q} {r} {a} {b} => eL p q r a b
+  | *c-right {p} {q} {r} {a} {b} => eR p q r a b
+
+\func supS (P : \Prop) : SubLModule RatField (RingLModule RatField) \cowith
+  | contains c => P || (c = 0)
+  | contains_zro => byRight idp
+  | contains_+ cx cy => \case cx, cy \with {
+    | byLeft h, _ => byLeft h
+    | _, byLeft h => byLeft h
+    | byRight x0, byRight y0 => byRight (pmap2 (+) x0 y0 *> zro-left)
+  }
+  | contains_negative cx => \case cx \with {
+    | byLeft h => byLeft h
+    | byRight x0 => byRight (pmap negative x0 *> AddGroup.negative_zro)
+  }
+  | contains_*c cx => \case cx \with {
+    | byLeft h => byLeft h
+    | byRight x0 => byRight (pmap (_ *) x0 *> Ring.zro_*-right)
+  }
+
+\func pSupp (s n : Nat) : \Prop
+  => ∃ (j : Nat) (n = pd s j)
+
+\func eSupp (s n : Nat) : \Prop
+  => (n = 0) || (n = s)
+
+\lemma pdAdd (s i j : Nat) : pd s i Nat.+ pd s j = pd s (i Nat.+ j)
+  => pmap2 (Nat.+) (pd.mul s i) (pd.mul s j) *> inv NatSemiring.ldistr *> inv (pd.mul s (i Nat.+ j))
+
+\lemma pCl (s p q : Nat) {a b : RatField} (ca : pSupp s p || (a = 0)) (cb : pSupp s q || (b = 0)) : pSupp s (p Nat.+ q) || (a * b = 0)
+  => \case ca, cb \with {
+    | byLeft (inP (i, pi)), byLeft (inP (j, qj)) => byLeft (inP (i Nat.+ j, pmap2 (Nat.+) pi qj *> pdAdd s i j))
+    | byRight a0, _ => byRight (pmap (`* b) a0 *> Ring.zro_*-left)
+    | _, byRight b0 => byRight (pmap (a *) b0 *> Ring.zro_*-right)
+  }
+
+\lemma eCl (s p q : Nat) {a b : RatField} (ca : eSupp s p || (a = 0)) (cb : eSupp s q || (b = 0)) : eSupp s (p Nat.+ q) || (emul p q a b = 0) \elim p, q
+  | 0, q => \case cb \with {
+    | byLeft h => byLeft (transport (eSupp s) (inv NatSemiring.zro-left) h)
+    | byRight b0 => byRight (pmap (a *) b0 *> Ring.zro_*-right)
+  }
+  | suc p, 0 => \case ca \with {
+    | byLeft h => byLeft h
+    | byRight a0 => byRight (pmap (`* b) a0 *> Ring.zro_*-left)
+  }
+  | suc p, suc q => byRight idp
+
+\func polyModel (s : Nat) : LGradedProduct RatField
+  => LGradedProduct.sub polyBase (\lam n => supS (pSupp s n)) (\lam {p} {q} ca cb => pCl s p q ca cb) (byLeft (inP (0, idp)))
+
+\func extModel (s : Nat) : LGradedProduct RatField
+  => LGradedProduct.sub extBase (\lam n => supS (eSupp s n)) (\lam {p} {q} ca cb => eCl s p q ca cb) (byLeft (byLeft idp))
+
+\func cohL.{u} (X : \Type u) : LGradedProduct RatField \cowith
+  | H n => CoHomModule.{u} n X (RingLModule RatField)
+  | mul p q => cup (Pairing.mul RatField) p q X
+  | one => cup.one.{u} RatField X
+  | mul-assoc => GradedProduct.mul-assoc {cohomologyProduct.{u} X RatField}
+  | one-left => GradedProduct.one-left {cohomologyProduct.{u} X RatField}
+  | one-right => GradedProduct.one-right {cohomologyProduct.{u} X RatField}
+  | *c-left {p} {q} {r} {a} {b} => cup-scalar-left.{u} {RatField} {RingLModule RatField} {RingLModule RatField} {RingLModule RatField} (Pairing.mul RatField) (\lam a v w => mul-left a v w) p q r a b
+  | *c-right {p} {q} {r} {a} {b} => cup-scalar-right.{u} {RatField} {RingLModule RatField} {RingLModule RatField} {RingLModule RatField} (Pairing.mul RatField) (\lam a v w => mul-right a v w) p q r a b

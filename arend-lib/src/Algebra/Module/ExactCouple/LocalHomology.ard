@@ -1,0 +1,142 @@
+\import Algebra.Group
+\import Algebra.Group.Cokernel
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Meta
+\import Algebra.Module
+\import Algebra.Module.Differential (DiffModule, GradedMap)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Cumulative
+\import Algebra.Module.ExactCouple.Detection
+\import Algebra.Module.GradedComplex
+\import Algebra.Module.LinearMap
+\import Algebra.Module.ModuleIso
+\import Algebra.Module.SubLModule
+\import Algebra.Ordered
+\import Arith.Nat
+\import Algebra.Monoid
+\import Algebra.Pointed
+\import Algebra.Ring
+\import Logic
+\import Logic.Meta
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Paths
+\import Paths.Meta
+\import Relation.Equivalence
+\open GradedMap (pre)
+\open ExactCouple (jdeg)
+
+\func isoComp {R : Ring} {A B C : LModule R} (e : ModuleIso {R} {A} {B}) (e' : ModuleIso {R} {B} {C}) : ModuleIso {R} {A} {C} \cowith
+  | f => LinearMap.compose e'.f e.f
+  | finv => LinearMap.compose e.finv e'.finv
+  | finv_f x => pmap e.finv (e'.finv_f (e.f x)) *> e.finv_f x
+  | f_finv y => pmap e'.f (e.f_finv (e'.finv y)) *> e'.f_finv y
+
+\lemma dmove.{u} {G : AbGroup.{u}} {deg : G} {R : Ring.{u}} (X : DiffModule.{u} G deg R) {x y y' : G} (p : x + deg = y) (p' : x + deg = y')
+                {u : X.D x} (h : X.d p u = 0) : X.d p' u = 0 \elim y, y', p, p'
+  | _, _, idp, idp => h
+
+\lemma dpath.{u} {G : AbGroup.{u}} {deg : G} {R : Ring.{u}} (X : DiffModule.{u} G deg R) {x y : G} (p p' : x + deg = y) (u : X.D x)
+  : X.d p u = X.d p' u
+  => pmap (\lam (t : x + deg = y) => X.d t u) prop-pi
+
+\func DZero.{u} (C : ExactCouple.{u}) (k : Nat) {x y : C.G} (r : x + (C.dk + jdeg C.di C.dj k) = y) : \Prop
+  => \Pi (e : Couple.E {cumulative.{u} C k} x) -> DiffModule.d {nextPage.Xc.{u} C k (cumulative-exact.{u} C k)} r e = 0
+  \where {
+    \lemma of-out.{u} {C : ExactCouple.{u}} {k : Nat} {x y : C.G} (r : x + (C.dk + jdeg C.di C.dj k) = y) (o : Out.{u} C k x) : DZero.{u} C k r
+      => \lam e => dmove (nextPage.Xc.{u} C k (cumulative-exact.{u} C k)) idp r (o e)
+
+    \lemma to-out.{u} {C : ExactCouple.{u}} {k : Nat} {x y : C.G} (r : x + (C.dk + jdeg C.di C.dj k) = y) (h : DZero.{u} C k r) : Out.{u} C k x
+      => \lam e => dmove (nextPage.Xc.{u} C k (cumulative-exact.{u} C k)) r idp (h e)
+
+    \lemma of-in.{u} {C : ExactCouple.{u}} {k : Nat} {x y : C.G} (r : x + (C.dk + jdeg C.di C.dj k) = y) (i : In.{u} C k y) : DZero.{u} C k r
+      => aux (GradedMap.source r) r i
+      \where
+        \lemma aux.{v} {C : ExactCouple.{v}} {k : Nat} {x y : C.G} (s : x = y - (C.dk + jdeg C.di C.dj k)) (r : x + (C.dk + jdeg C.di C.dj k) = y)
+                       (i : In.{v} C k y) : DZero.{v} C k r \elim x, s
+          | _, idp => \lam e => dpath (nextPage.Xc.{v} C k (cumulative-exact.{v} C k)) r (pre y (C.dk + jdeg C.di C.dj k)) e *> i e
+
+    \lemma to-in.{u} {C : ExactCouple.{u}} {k : Nat} {x y : C.G} (r : x + (C.dk + jdeg C.di C.dj k) = y) (h : DZero.{u} C k r) : In.{u} C k y
+      => aux (GradedMap.source r) r h
+      \where
+        \lemma aux.{v} {C : ExactCouple.{v}} {k : Nat} {x y : C.G} (s : x = y - (C.dk + jdeg C.di C.dj k)) (r : x + (C.dk + jdeg C.di C.dj k) = y)
+                       (h : DZero.{v} C k r) : In.{v} C k y \elim x, s
+          | _, idp => \lam e => dpath (nextPage.Xc.{v} C k (cumulative-exact.{v} C k)) (pre y (C.dk + jdeg C.di C.dj k)) r e *> h e
+  }
+
+\lemma vanish-iso.{u} {R : Ring.{u}} {U V : LModule.{u} R} {f : LinearMap U V} (e : ModuleIso f) (h : Vanish.{u} V) : Vanish.{u} U
+  => \lam u => inv (e.finv_f u) *> pmap e.finv (h (f u)) *> e.finv.func-zro
+
+\lemma vanish-iso-back.{u} {R : Ring.{u}} {U V : LModule.{u} R} {f : LinearMap U V} (e : ModuleIso f) (h : Vanish.{u} U) : Vanish.{u} V
+  => \lam v => inv (e.f_finv v) *> pmap f (h (e.finv v)) *> f.func-zro
+
+\lemma next-vanish.{u} (C : ExactCouple.{u}) (k : Nat) {y : C.G}
+                       (h : \Pi (c : IModule (DiffModule.LIsCycle {nextPage.Xc.{u} C k (cumulative-exact.{u} C k)} y))
+                              -> DiffModule.LIsBoundary {nextPage.Xc.{u} C k (cumulative-exact.{u} C k)} y c)
+  : Vanish.{u} (Couple.E {cumulative.{u} C (suc k)} y)
+  => vanish-iso (CoupleIso.g-iso {nextPage.{u} C k (cumulative-exact.{u} C k)} y)
+       (\lam t => \case \elim t \with {
+         | in~ c => (AbQuotient.proj-zero {_} {DiffModule.LIsBoundary {nextPage.Xc.{u} C k (cumulative-exact.{u} C k)} y}).2 (h c)
+       })
+
+\lemma next-boundary.{u} (C : ExactCouple.{u}) (k : Nat) {y : C.G} (h : Vanish.{u} (Couple.E {cumulative.{u} C (suc k)} y))
+                         (c : IModule (DiffModule.LIsCycle {nextPage.Xc.{u} C k (cumulative-exact.{u} C k)} y))
+  : DiffModule.LIsBoundary {nextPage.Xc.{u} C k (cumulative-exact.{u} C k)} y c
+  => (AbQuotient.proj-zero {_} {DiffModule.LIsBoundary {nextPage.Xc.{u} C k (cumulative-exact.{u} C k)} y}).1
+       (vanish-iso-back (CoupleIso.g-iso {nextPage.{u} C k (cumulative-exact.{u} C k)} y) h (in~ c))
+
+\lemma next-zero-mono.{u} (C : ExactCouple.{u}) (k : Nat) {y y' : C.G} (r : y + (C.dk + jdeg C.di C.dj k) = y')
+                          (m : \Pi (e : Couple.E {cumulative.{u} C k} y) -> DiffModule.d {nextPage.Xc.{u} C k (cumulative-exact.{u} C k)} r e = 0 -> e = 0)
+  : Vanish.{u} (Couple.E {cumulative.{u} C (suc k)} y)
+  => next-vanish C k \lam c => inP (0, ext ((DiffModule.d {nextPage.Xc.{u} C k (cumulative-exact.{u} C k)} (pre y (C.dk + jdeg C.di C.dj k))).func-zro
+                                            *> inv (m c.1 (dmove (nextPage.Xc.{u} C k (cumulative-exact.{u} C k)) idp r c.2))))
+
+\lemma next-zero-epi.{u} (C : ExactCouple.{u}) (k : Nat) {x y : C.G} (r : x + (C.dk + jdeg C.di C.dj k) = y)
+                         (s : \Pi (e : Couple.E {cumulative.{u} C k} y) -> ∃ (w : Couple.E {cumulative.{u} C k} x) (DiffModule.d {nextPage.Xc.{u} C k (cumulative-exact.{u} C k)} r w = e))
+  : Vanish.{u} (Couple.E {cumulative.{u} C (suc k)} y)
+  => next-vanish C k \lam c => \case s c.1 \with {
+    | inP (w, dw) => transport (DiffModule.LIsBoundary {nextPage.Xc.{u} C k (cumulative-exact.{u} C k)} y) (ext dw)
+                               (DiffModule.boundary-intro {nextPage.Xc.{u} C k (cumulative-exact.{u} C k)} r w)
+  }
+
+\lemma mono-next-zero.{u} (C : ExactCouple.{u}) (k : Nat) {x y y' : C.G} (r : x + (C.dk + jdeg C.di C.dj k) = y) (r' : y + (C.dk + jdeg C.di C.dj k) = y')
+                          (h : Vanish.{u} (Couple.E {cumulative.{u} C (suc k)} y)) (i : DZero.{u} C k r) (e : Couple.E {cumulative.{u} C k} y)
+                          (de : DiffModule.d {nextPage.Xc.{u} C k (cumulative-exact.{u} C k)} r' e = 0) : e = 0
+  => \case next-boundary C k h (e, dmove (nextPage.Xc.{u} C k (cumulative-exact.{u} C k)) r' idp de) \with {
+    | inP (w, bw) => inv (pmap __.1 bw) *> DZero.of-in (pre y (C.dk + jdeg C.di C.dj k)) (DZero.to-in r i) w
+  }
+
+\lemma mono-next-zero-inj.{u} (C : ExactCouple.{u}) (k : Nat) {x y y' : C.G} (r : x + (C.dk + jdeg C.di C.dj k) = y) (r' : y + (C.dk + jdeg C.di C.dj k) = y')
+                              (h : Vanish.{u} (Couple.E {cumulative.{u} C (suc k)} y)) (i : DZero.{u} C k r) {e e' : Couple.E {cumulative.{u} C k} y}
+                              (de : DiffModule.d {nextPage.Xc.{u} C k (cumulative-exact.{u} C k)} r' e = DiffModule.d {nextPage.Xc.{u} C k (cumulative-exact.{u} C k)} r' e')
+  : e = e'
+  => AddGroup.fromZero (mono-next-zero C k r r' h i (e - e')
+       (AddGroupHom.func-minus {DiffModule.d {nextPage.Xc.{u} C k (cumulative-exact.{u} C k)} r'} *> AddGroup.toZero de))
+
+\lemma epi-next-zero.{u} (C : ExactCouple.{u}) (k : Nat) {x y y' : C.G} (r : x + (C.dk + jdeg C.di C.dj k) = y) (r' : y + (C.dk + jdeg C.di C.dj k) = y')
+                         (h : Vanish.{u} (Couple.E {cumulative.{u} C (suc k)} y)) (o : DZero.{u} C k r') (e : Couple.E {cumulative.{u} C k} y)
+  : ∃ (w : Couple.E {cumulative.{u} C k} x) (DiffModule.d {nextPage.Xc.{u} C k (cumulative-exact.{u} C k)} r w = e)
+  => \case next-boundary C k h (e, DZero.to-out r' o e) \with {
+    | inP (w, bw) => aux (GradedMap.source r) r w (pmap __.1 bw)
+  }
+  \where
+    \lemma aux.{v} {C : ExactCouple.{v}} {k : Nat} {x y : C.G} (s : x = y - (C.dk + jdeg C.di C.dj k)) (r : x + (C.dk + jdeg C.di C.dj k) = y)
+                   {e : Couple.E {cumulative.{v} C k} y} (w : Couple.E {cumulative.{v} C k} (y - (C.dk + jdeg C.di C.dj k)))
+                   (bw : DiffModule.d {nextPage.Xc.{v} C k (cumulative-exact.{v} C k)} (pre y (C.dk + jdeg C.di C.dj k)) w = e)
+      : ∃ (w : Couple.E {cumulative.{v} C k} x) (DiffModule.d {nextPage.Xc.{v} C k (cumulative-exact.{v} C k)} r w = e) \elim x, s
+      | _, idp => inP (w, dpath (nextPage.Xc.{v} C k (cumulative-exact.{v} C k)) r (pre y (C.dk + jdeg C.di C.dj k)) w *> bw)
+
+\lemma zero-back.{u} (C : ExactCouple.{u}) (k : Nat) {x y y' : C.G} (r : x + (C.dk + jdeg C.di C.dj k) = y) (r' : y + (C.dk + jdeg C.di C.dj k) = y')
+                     (h : Vanish.{u} (Couple.E {cumulative.{u} C (suc k)} y)) (i : DZero.{u} C k r) (o : DZero.{u} C k r')
+  : Vanish.{u} (Couple.E {cumulative.{u} C k} y)
+  => \lam e => mono-next-zero C k r r' h i e (o e)
+
+\lemma zero-down.{u} (C : ExactCouple.{u}) (k m : Nat) {y : C.G}
+                     (hin : \Pi (i : Nat) -> k <= i -> In.{u} C i y) (hout : \Pi (i : Nat) -> k <= i -> Out.{u} C i y)
+                     (h : Vanish.{u} (Couple.E {cumulative.{u} C (m Nat.+ k)} y))
+  : Vanish.{u} (Couple.E {cumulative.{u} C k} y) \elim m
+  | 0 => h
+  | suc m => zero-down C k m hin hout
+               (zero-back C (m Nat.+ k) (pre y (C.dk + jdeg C.di C.dj (m Nat.+ k))) idp h
+                          (DZero.of-in (pre y (C.dk + jdeg C.di C.dj (m Nat.+ k))) (hin (m Nat.+ k) (linarith : k <= m Nat.+ k)))
+                          (DZero.of-out idp (hout (m Nat.+ k) (linarith : k <= m Nat.+ k))))

@@ -1,0 +1,414 @@
+\import Algebra.Group
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Group.Pairing
+\import Algebra.Meta
+\import Algebra.Module
+\import Algebra.Module.Differential (DiffModule, DiffPairing)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Collapse (Lacunary)
+\import Algebra.Module.ExactCouple.Cumulative
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Module.ExactCouple.Product (WindowLeibniz)
+\import Algebra.Module.ModuleIso
+\import Algebra.Monoid
+\import Algebra.Pointed
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Functor (pullback)
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.Pairing (serreCup)
+\import Homotopy.Spectrum.SerreLocal (trivE2)
+\import Homotopy.Spectrum.SerreLocalE2 (column)
+\import Homotopy.Spectrum.SerrePage
+\import Homotopy.Spectrum.SerrePowers (bottom-lpw-eval, lpw, lpw-eval)
+\import Homotopy.Spectrum.SerreTransgression (tr-index)
+\import Homotopy.Spectrum.SerreTransgressionW
+\import Homotopy.Spectrum.SerreUniversal (KZ, kb, pathTriv, pullFam, pullTriv, trScalar, trScalar-nonzero)
+\import Homotopy.Cohomology.Trivialization
+\import Homotopy.Spectrum.Serre
+\import Logic
+\import Paths
+\import Set (in0)
+\import Data.Bool
+\import Algebra.Ring.DirectSum (signed)
+\import Homotopy.Cohomology.Cup (cup)
+\import Homotopy.Cohomology.Tensor (CoHomModule)
+\import Homotopy.Cohomology.Rational.Lines (cast-id)
+\import Algebra.QModule (QModule, TorsionFreeGroup)
+\import Homotopy.Spectrum.SerreIndex (d-index, sIdx)
+\import Homotopy.Spectrum.SerreTensorPowers (power-d)
+\import Paths.Meta
+\import Algebra.Semiring
+\import Algebra.QModule.Linear (denom_*c, intRat_*c)
+\import Arith.Rat
+\import Logic.Meta
+\import Homotopy.Connectivity
+\import Homotopy.Cohomology.Rational.Base (unitLine)
+\import Algebra.Module.ExactCouple.LocalHomology
+\import Algebra.Module.ExactCouple.Detection
+\import Category (Iso)
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Homotopy.Cohomology.Coefficients (coefIso, mapCoef)
+\import Homotopy.Cohomology.Tensor (tensorCoefMap, eta-const)
+\import Algebra.Module.Line
+\import Algebra.Module.LinearMap
+\import Homotopy.Cohomology.Rational.EMStep (lineIso)
+\import Homotopy.Cohomology.Rational.PowerCoordinates (isoInj, rdInj, rdSec)
+\import Homotopy.Spectrum.Section (SpCoHom)
+\import Homotopy.Spectrum.Window (Window)
+
+\open serreCup (W)
+\open power-leibniz (idx)
+\open odd (odd')
+\open ExactCouple (jdeg)
+
+\lemma idxEq (q j : Nat) : idx {Bi IntRing} (neg q, pos q) j = sIdx (pos 0) (pos (column.pw q j))
+  => ext (lpw-eval.ex q j, lpw-eval.ex2 q j *> inv (zro-left {IntRing}))
+
+\lemma zEq (N h : Nat)
+  : (+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))
+    = sIdx (pos (2 Nat.+ N)) (pos (column.pw (suc N) h))
+  => pmap (\lam y => (+) {Bi IntRing} y ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))) (idxEq (suc N) (suc h))
+     *> d-index N {pos 0} {pos (column.pw (suc N) (suc h))} {pos (2 Nat.+ N)} {pos (column.pw (suc N) h)}
+                (pmap pos (NatSemiring.+-comm {0 Nat.+ N} {2} *> pmap (2 Nat.+) (zro-left {NatSemiring} {N})))
+                (pmap pos (NatSemiring.+-comm {suc N} {column.pw (suc N) h}))
+
+\lemma lEq (N h : Nat)
+  : (+) {Bi IntRing} (neg 0, pos ((2 Nat.+ N) Nat.+ 0)) (idx {Bi IntRing} (neg (suc N), pos (suc N)) h) = sIdx (pos (2 Nat.+ N)) (pos (column.pw (suc N) h))
+  => pmap ((+) {Bi IntRing} (neg 0, pos ((2 Nat.+ N) Nat.+ 0))) (idxEq (suc N) h) *> ext (zro-left {IntRing} {neg (column.pw (suc N) h)}, pmap (pos (2 Nat.+ N) +) (zro-left {IntRing} {pos (column.pw (suc N) h)}))
+
+\lemma pP (N h : Nat)
+  : (+) {Bi IntRing} (neg 0, pos ((2 Nat.+ N) Nat.+ 0)) (idx {Bi IntRing} (neg (suc N), pos (suc N)) h)
+    = (+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))
+  => lEq N h *> inv (zEq N h)
+
+\lemma dPow.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r) (rows : Rows.{u} (pullFam.{u} f) R N)
+                (hn : odd (pos N) = true) (h : Nat)
+  : DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} {idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)} {(+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} idp
+      (lpw.{u} {IntRing} {Bi IntRing} {((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} (serrePage.{u} (pullFam.{u} f) R N rows)
+        {(neg (suc N), pos (suc N))} (srcP.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er)) (suc h))
+    = (*c) {DiffModule.D {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} ((+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N)))}
+        (Semiring.natCoef {IntRing} (suc (suc h)))
+        (DiffPairing.mul {serrePage.{u} (pullFam.{u} f) R N rows} {(neg 0, pos ((2 Nat.+ N) Nat.+ 0))} {idx {Bi IntRing} (neg (suc N), pos (suc N)) h}
+          {(+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} (pP N h)
+          (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {2 Nat.+ N} (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {R} f (trScalar.base-class.{u} R N er (trScalar.{u} R N er))))
+          (lpw.{u} {IntRing} {Bi IntRing} {((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} (serrePage.{u} (pullFam.{u} f) R N rows)
+            {(neg (suc N), pos (suc N))} (srcP.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er)) h))
+  => dPowG.{u} {X} {pullFam.{u} f} {R} {kb.{u} r = kb.{u} r} (pullTriv.{u} R N er f) N rows hn h
+       (srcP.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er))
+       {tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {2 Nat.+ N} (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {R} f (trScalar.base-class.{u} R N er (trScalar.{u} R N er)))}
+       (transgressionP.{u} R N er f (tr-index N))
+
+\lemma dPowG.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (rows : Rows.{u} P R N)
+                 (hn : odd (pos N) = true) (h : Nat) (a : DiffModule.D {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) N} (neg (suc N), pos (suc N)))
+                 {c : DiffModule.D {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) N} (neg 0, pos ((2 Nat.+ N) Nat.+ 0))}
+                 (hc : DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) N} (tr-index N) a = c)
+  : DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) N} {idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)} {(+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} idp
+      (lpw.{u} {IntRing} {Bi IntRing} {((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) N} (serrePage.{u} P R N rows) {(neg (suc N), pos (suc N))} a (suc h))
+    = (*c) {DiffModule.D {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) N} ((+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N)))}
+        (Semiring.natCoef {IntRing} (suc (suc h)))
+        (DiffPairing.mul {serrePage.{u} P R N rows} {(neg 0, pos ((2 Nat.+ N) Nat.+ 0))} {idx {Bi IntRing} (neg (suc N), pos (suc N)) h}
+          {(+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} (pP N h) c
+          (lpw.{u} {IntRing} {Bi IntRing} {((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) N} (serrePage.{u} P R N rows) {(neg (suc N), pos (suc N))} a h))
+  => pdApply.{u} {IntRing} {Bi IntRing} {((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) N} (serrePage.{u} P R N rows) {(neg (suc N), pos (suc N))} a h
+       (power-d.{u} T N rows hn a h) {(neg 0, pos ((2 Nat.+ N) Nat.+ 0))} (tr-index N) (pP N h) hc
+
+\lemma pdApply.{u} {R : Ring.{u}} {G : AbGroup.{u}} {deg : G} {X : DiffModule.{u} G deg R} (D : DiffPairing.{u} X X X) {x : G} (a : X.D x) (j : Nat)
+                   (pdj : power-d.PowerD D a j) {y : G} (e : x + deg = y) (p' : y + idx x j = idx x (suc j) + deg) {c : X.D y} (hc : X.d e a = c)
+  : DiffModule.d {X} {idx {G} x (suc j)} {(+) {G} (idx {G} x (suc j)) deg} idp (lpw {R} {G} {deg} {X} D {x} a (suc j))
+    = (*c) {DiffModule.D {X} ((+) {G} (idx {G} x (suc j)) deg)} (Semiring.natCoef {R} (suc (suc j))) (DiffPairing.mul {D} {y} {idx {G} x j} {(+) {G} (idx {G} x (suc j)) deg} p' c (lpw {R} {G} {deg} {X} D {x} a j))
+  => pdj e p' *> pmap (\lam z => (*c) {DiffModule.D {X} ((+) {G} (idx {G} x (suc j)) deg)} (Semiring.natCoef {R} (suc (suc j))) (DiffPairing.mul {D} {y} {idx {G} x j} {(+) {G} (idx {G} x (suc j)) deg} p' z (lpw {R} {G} {deg} {X} D {x} a j))) hc
+
+\lemma lamNZ.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) (h : trScalar.{u} R N er = AddPointed.zro {R}) : Monoid.ide {R} = AddPointed.zro {R}
+  => trScalar-nonzero.{u} R N er h
+
+\lemma xorF (b : Bool) : b xor false = b
+  | true => idp
+  | false => idp
+
+\lemma xorS (a b : Bool) : not (a xor b) = a xor not b
+  | true, true => idp
+  | true, false => idp
+  | false, true => idp
+  | false, false => idp
+
+\lemma mulS (x y : Bool) : (x and y) xor x = x and not y
+  | true, true => idp
+  | true, false => idp
+  | false, _ => idp
+
+\lemma andF (x : Bool) : x and false = false
+  | true => idp
+  | false => idp
+
+\lemma oddAdd (x y : Nat) : odd' (x Nat.+ y) = odd' x xor odd' y \elim y
+  | 0 => inv (xorF (odd' x))
+  | suc y => pmap not (oddAdd x y) *> xorS (odd' x) (odd' y)
+
+\lemma oddMul (a b : Nat) : odd' (a Nat.* b) = odd' a and odd' b \elim b
+  | 0 => inv (andF (odd' a))
+  | suc b => oddAdd (a Nat.* b) a *> pmap (`xor odd' a) (oddMul a b) *> mulS (odd' a) (odd' b)
+
+\lemma sgnOdd {G : AddGroup} (n : Nat) (h : odd' n = true) (a : G) : signed n a = negative a \elim n
+  | 0 => \case true/=false (inv h) \with {}
+  | 1 => idp
+  | suc (suc n) => sgnOdd n (inv not-isInv *> h) a
+
+\lemma sqZero.{u} (s : Nat) (hs : odd' s = true) {X : \Type u} (u : CoHom.{u} s X RatField)
+  : cup (Pairing.mul RatField) s s X u u = AddPointed.zro {CoHom.{u} (s Nat.+ s) X RatField}
+  => TorsionFreeGroup.noTorsion {QModule.fromRatModule (CoHomModule.{u} {RatField} (s Nat.+ s) X (RingLModule RatField))} {_} {2} (\case __)
+       (pmap (`+ cup (Pairing.mul RatField) s s X u u) (zro-left {CoHom.{u} (s Nat.+ s) X RatField})
+        *> pmap (cup (Pairing.mul RatField) s s X u u +) (sq.{u} s hs u)
+        *> negative-right)
+  \where
+    \lemma sq.{u} (s : Nat) (hs : odd' s = true) {X : \Type u} (u : CoHom.{u} s X RatField)
+      : cup (Pairing.mul RatField) s s X u u = negative (cup (Pairing.mul RatField) s s X u u)
+      => cup.ring-graded-comm.{u} s s u u
+         *> pmap (signed (s Nat.* s)) (cast-id.{u} _ (cup (Pairing.mul RatField) s s X u u))
+         *> sgnOdd (s Nat.* s) (oddMul s s *> pmap2 (and) hs hs) (cup (Pairing.mul RatField) s s X u u)
+
+\lemma aRd.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r) (rows : Rows.{u} (pullFam.{u} f) R N) (j : Nat)
+  : trivE2.atA.{u} (pullTriv.{u} R N er f) {(idx {Bi IntRing} (neg (suc N), pos (suc N)) j).1} (column.pw (suc N) j) (lpw-eval.ex (suc N) j)
+                   {(idx {Bi IntRing} (neg (suc N), pos (suc N)) j).2} 0 (lpw-eval.ei (suc N) j)
+      (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} (pullFam.{u} f) R N rows) (idx {Bi IntRing} (neg (suc N), pos (suc N)) j)}
+        (lpw.{u} {IntRing} {Bi IntRing} {((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} (serrePage.{u} (pullFam.{u} f) R N rows)
+          {(neg (suc N), pos (suc N))} (srcP.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er)) j))
+    = in0 (\lam _ => column.fpower.{u} (pathTriv.fibClass.{u} R N er) j)
+  => lpw-eval.{u} (pullTriv.{u} R N er f) N rows {suc N} (srcP.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er))
+       (pathTriv.fibClass.{u} R N er)
+       (srcS-rows.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) rows (pathTriv.fibClass.{u} R N er)) j
+
+\lemma atAdd.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {a : Int} (q : Nat) (ea : a = neg q) {j : Int} (p : Nat)
+                 (ej : j + neg q = pos p) (x y : SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 a)) j)
+  : trivE2.atA.{u} T q ea p ej ((+) {SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 a)) j} x y)
+    = (+) {CoHom.{u} p B (CoHom.{u} q F0 R)} (trivE2.atA.{u} T q ea p ej x) (trivE2.atA.{u} T q ea p ej y) \elim a, ea
+  | _, idp => AddGroupHom.func-+ {Iso.f {trivE2.at.{u} T q j p ej}} {x} {y}
+
+\func rdH.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (rows : Rows.{u} P R N)
+              {z : Bi IntRing} {q p : Nat} (ez : z.1 = neg q) (ek : z.2 + neg q = pos p)
+  : AddGroupHom (Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) N} z) (CoHom.{u} p B (CoHom.{u} q F0 R)) \cowith
+  | func e => trivE2.atA.{u} T {z.1} q ez {z.2} p ek (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) z} e)
+  | func-+ {x} {y} => pmap (trivE2.atA.{u} T {z.1} q ez {z.2} p ek) (LinearMap.func-+ {ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) z}} {x} {y})
+                      *> atAdd.{u} T {z.1} q ez {z.2} p ek (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) z} x) (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) z} y)
+
+\lemma hinvF.{u} {A C : AbGroup.{u}} (e : Iso {AbGroupCat.{u}} {A} {C}) (x : A) : Iso.hinv {e} (Iso.f {e} x) = x
+  => pmap (\lam (k : AddGroupHom A A) => k x) (Iso.hinv_f {e})
+
+\lemma oneEq.{u} {R : CRing.{u}} (X : \Type u) (q : Nat) {F : \Type u} (v : CoHom.{u} q F R)
+  : in0 (\lam (_ : X) => v) = mapCoef 0 X (tensorCoefMap.eta (CoHomModule.{u} q F (RingLModule R)) v) (cup.one.{u} R X)
+  => pmap in0 (ext \lam _ => inv (ide_*c {CoHomModule.{u} q F (RingLModule R)} {v}))
+
+\lemma ez1 (N h : Nat) : ((+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))).1 = neg (0 Nat.+ column.pw (suc N) h)
+  => pmap __.1 (zEq N h)
+
+\lemma ez2 (N h : Nat) : ((+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))).2 + neg (0 Nat.+ column.pw (suc N) h) = pos ((2 Nat.+ N) Nat.+ 0)
+  => pmap (\lam y => y.2 + neg (0 Nat.+ column.pw (suc N) h)) (zEq N h) *> SerreSpectrum.E2-deg (2 Nat.+ N) (column.pw (suc N) h)
+
+\lemma mulRd.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r) (rows : Rows.{u} (pullFam.{u} f) R N) (h : Nat)
+  : rdH.{u} (pullTriv.{u} R N er f) N rows {(+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} {0 Nat.+ column.pw (suc N) h} {(2 Nat.+ N) Nat.+ 0} (ez1 N h) (ez2 N h)
+      (DiffPairing.mul {serrePage.{u} (pullFam.{u} f) R N rows} {(neg 0, pos ((2 Nat.+ N) Nat.+ 0))} {idx {Bi IntRing} (neg (suc N), pos (suc N)) h}
+        {(+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} (pP N h)
+        (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {2 Nat.+ N} (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {R} f (trScalar.base-class.{u} R N er (trScalar.{u} R N er))))
+        (lpw.{u} {IntRing} {Bi IntRing} {((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} (serrePage.{u} (pullFam.{u} f) R N rows)
+          {(neg (suc N), pos (suc N))} (srcP.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er)) h))
+    = mapCoef (2 Nat.+ N) X (Pairing.right (cup (Pairing.mul R) 0 (column.pw (suc N) h) (kb.{u} r = kb.{u} r)) (column.fpower.{u} (pathTriv.fibClass.{u} R N er) h) AddGroupHom.∘ constant (kb.{u} r = kb.{u} r) R)
+        (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {R} f (trScalar.base-class.{u} R N er (trScalar.{u} R N er)))
+  => bottom-lpw-eval.{u} (pullTriv.{u} R N er f) N rows {suc N} {2 Nat.+ N} {(neg 0, pos ((2 Nat.+ N) Nat.+ 0))}
+       {(+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} idp (SerreSpectrum.E2-deg (2 Nat.+ N) 0) h
+       (pP N h) (ez1 N h) (ez2 N h) (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {2 Nat.+ N} (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {R} f (trScalar.base-class.{u} R N er (trScalar.{u} R N er))))
+       (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {R} f (trScalar.base-class.{u} R N er (trScalar.{u} R N er)))
+       (tgtW-rows.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) rows {2 Nat.+ N} (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {R} f (trScalar.base-class.{u} R N er (trScalar.{u} R N er))) (SerreSpectrum.E2-deg (2 Nat.+ N) 0))
+       (lpw.{u} {IntRing} {Bi IntRing} {((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} (serrePage.{u} (pullFam.{u} f) R N rows)
+         {(neg (suc N), pos (suc N))} (srcP.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er)) h)
+       (pathTriv.fibClass.{u} R N er) (aRd.{u} R N er f rows h)
+
+\lemma dRd.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r) (rows : Rows.{u} (pullFam.{u} f) R N)
+               (hn : odd (pos N) = true) (h : Nat)
+  : rdH.{u} (pullTriv.{u} R N er f) N rows {(+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} {0 Nat.+ column.pw (suc N) h} {(2 Nat.+ N) Nat.+ 0} (ez1 N h) (ez2 N h)
+      (DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} {idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)}
+        {(+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} idp
+        (lpw.{u} {IntRing} {Bi IntRing} {((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} (serrePage.{u} (pullFam.{u} f) R N rows)
+          {(neg (suc N), pos (suc N))} (srcP.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er)) (suc h)))
+    = (AddMonoid.*n) {CoHom.{u} ((2 Nat.+ N) Nat.+ 0) X (CoHom.{u} (0 Nat.+ column.pw (suc N) h) (kb.{u} r = kb.{u} r) R)} (suc (suc h))
+        (mapCoef.{u} (2 Nat.+ N) X (Pairing.right (cup.{u} (Pairing.mul R) 0 (column.pw (suc N) h) (kb.{u} r = kb.{u} r)) (column.fpower.{u} (pathTriv.fibClass.{u} R N er) h) AddGroupHom.∘ constant.{u} (kb.{u} r = kb.{u} r) R)
+          (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {R} f (trScalar.base-class.{u} R N er (trScalar.{u} R N er))))
+  => pmap (rdH.{u} (pullTriv.{u} R N er f) N rows {(+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} {0 Nat.+ column.pw (suc N) h} {(2 Nat.+ N) Nat.+ 0} (ez1 N h) (ez2 N h))
+          (dPow.{u} R N er f rows hn h)
+     *> pmap (rdH.{u} (pullTriv.{u} R N er f) N rows {(+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} {0 Nat.+ column.pw (suc N) h} {(2 Nat.+ N) Nat.+ 0} (ez1 N h) (ez2 N h))
+             (LModule.natCoef_*c {DiffModule.D {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} ((+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N)))} {suc (suc h)}
+               {DiffPairing.mul {serrePage.{u} (pullFam.{u} f) R N rows} {(neg 0, pos ((2 Nat.+ N) Nat.+ 0))} {idx {Bi IntRing} (neg (suc N), pos (suc N)) h}
+                 {(+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} (pP N h)
+                 (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {2 Nat.+ N} (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {R} f (trScalar.base-class.{u} R N er (trScalar.{u} R N er))))
+                 (lpw.{u} {IntRing} {Bi IntRing} {((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} (serrePage.{u} (pullFam.{u} f) R N rows)
+                   {(neg (suc N), pos (suc N))} (srcP.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er)) h)})
+     *> AddGroupHom.func-*n {rdH.{u} (pullTriv.{u} R N er f) N rows {(+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} {0 Nat.+ column.pw (suc N) h} {(2 Nat.+ N) Nat.+ 0} (ez1 N h) (ez2 N h)}
+          {suc (suc h)}
+          {DiffPairing.mul {serrePage.{u} (pullFam.{u} f) R N rows} {(neg 0, pos ((2 Nat.+ N) Nat.+ 0))} {idx {Bi IntRing} (neg (suc N), pos (suc N)) h}
+            {(+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} (pP N h)
+            (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {2 Nat.+ N} (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {R} f (trScalar.base-class.{u} R N er (trScalar.{u} R N er))))
+            (lpw.{u} {IntRing} {Bi IntRing} {((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} (serrePage.{u} (pullFam.{u} f) R N rows)
+              {(neg (suc N), pos (suc N))} (srcP.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er)) h)}
+     *> pmap ((AddMonoid.*n) {CoHom.{u} ((2 Nat.+ N) Nat.+ 0) X (CoHom.{u} (0 Nat.+ column.pw (suc N) h) (kb.{u} r = kb.{u} r) R)} (suc (suc h))) (mulRd.{u} R N er f rows h)
+
+\func rdC.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (rows : Rows.{u} P R N)
+              {z : Bi IntRing} {q p : Nat} (ez : z.1 = neg q) (ek : z.2 + neg q = pos p) {A : AbGroup.{u}} {g : AddGroupHom A (CoHom.{u} q F0 R)} (e : Iso {AbGroupCat.{u}} g)
+  : AddGroupHom (Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) N} z) (CoHom.{u} p B A)
+  => Iso.hinv {coefIso.{u} p B e} AddGroupHom.∘ rdH.{u} T N rows ez ek
+
+\lemma rdCInj.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (rows : Rows.{u} P R N)
+                  {z : Bi IntRing} {q p : Nat} (ez : z.1 = neg q) (ek : z.2 + neg q = pos p) {A : AbGroup.{u}} {g : AddGroupHom A (CoHom.{u} q F0 R)} (e : Iso {AbGroupCat.{u}} g)
+                  {x y : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) N} z} (h : rdC.{u} T N rows ez ek e x = rdC.{u} T N rows ez ek e y) : x = y
+  => rdInj.{u} T N rows ez ek (isoInj.{u} (Iso.reverse {coefIso.{u} p B e}) h)
+
+\func rdCSec.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (rows : Rows.{u} P R N)
+                 {z : Bi IntRing} {q p : Nat} (ez : z.1 = neg q) (ek : z.2 + neg q = pos p) {A : AbGroup.{u}} {g : AddGroupHom A (CoHom.{u} q F0 R)} (e : Iso {AbGroupCat.{u}} g)
+                 (v : CoHom.{u} p B A) : \Sigma (x : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) N} z) (rdC.{u} T N rows ez ek e x = v)
+  => (rdSec.{u} T N rows ez ek (Iso.f {coefIso.{u} p B e} v),
+      pmap (Iso.hinv {coefIso.{u} p B e}) (rdSec.eq.{u} T N rows ez ek (Iso.f {coefIso.{u} p B e} v)) *> hinvF.{u} (coefIso.{u} p B e) v)
+
+\lemma rdHOf.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (rows : Rows.{u} P R N)
+                 {z : Bi IntRing} {q p : Nat} (ez : z.1 = neg q) (ek : z.2 + neg q = pos p)
+                 {x : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) N} z} {w : CoHom.{u} p B (CoHom.{u} q F0 R)}
+                 (hx : trivE2.atA.{u} T {z.1} q ez {z.2} p ek (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) z} x) = w)
+  : rdH.{u} T N rows ez ek x = w
+  => hx
+
+\lemma rdCOf.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (rows : Rows.{u} P R N)
+                 {z : Bi IntRing} {q p : Nat} (ez : z.1 = neg q) (ek : z.2 + neg q = pos p) {A : AbGroup.{u}} {g : AddGroupHom A (CoHom.{u} q F0 R)} (e : Iso {AbGroupCat.{u}} g)
+                 {x : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) N} z} {v : CoHom.{u} p B A} (hx : rdH.{u} T N rows ez ek x = Iso.f {coefIso.{u} p B e} v)
+  : rdC.{u} T N rows ez ek e x = v
+  => pmap (Iso.hinv {coefIso.{u} p B e}) hx *> hinvF.{u} (coefIso.{u} p B e) v
+
+\lemma rdCOfN.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (rows : Rows.{u} P R N)
+                  {z : Bi IntRing} {q p : Nat} (ez : z.1 = neg q) (ek : z.2 + neg q = pos p) {A : AbGroup.{u}} {g : AddGroupHom A (CoHom.{u} q F0 R)} (e : Iso {AbGroupCat.{u}} g)
+                  {x : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) N} z} {v : CoHom.{u} p B A} (n : Nat)
+                  (hx : rdH.{u} T N rows ez ek x = (AddMonoid.*n) {CoHom.{u} p B (CoHom.{u} q F0 R)} n (Iso.f {coefIso.{u} p B e} v))
+  : rdC.{u} T N rows ez ek e x = (AddMonoid.*n) {CoHom.{u} p B A} n v
+  => pmap (Iso.hinv {coefIso.{u} p B e}) hx *> AddGroupHom.func-*n {Iso.hinv {coefIso.{u} p B e}}
+     *> pmap ((AddMonoid.*n) {CoHom.{u} p B A} n) (hinvF.{u} (coefIso.{u} p B e) v)
+
+\func veB.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) (h : Nat)
+              (lB : Line.{u} {RatField} {CoHomModule.{u} {RatField} (column.pw (suc N) h) (kb.{u} r = kb.{u} r) (RingLModule RatField)} (column.fpower.{u} (pathTriv.fibClass.{u} RatField N er) h))
+  : Iso {AbGroupCat.{u}} {RatField} {CoHom.{u} (column.pw (suc N) h) (kb.{u} r = kb.{u} r) RatField}
+      (Pairing.right (cup.{u} (Pairing.mul RatField) 0 (column.pw (suc N) h) (kb.{u} r = kb.{u} r)) (column.fpower.{u} (pathTriv.fibClass.{u} RatField N er) h) AddGroupHom.∘ constant.{u} (kb.{u} r = kb.{u} r) RatField)
+  => transport (\lam (g : AddGroupHom RatField (CoHom.{u} (column.pw (suc N) h) (kb.{u} r = kb.{u} r) RatField)) => Iso {AbGroupCat.{u}} {RatField} {CoHom.{u} (column.pw (suc N) h) (kb.{u} r = kb.{u} r) RatField} g)
+               (eta-const.{u} {RatField} (column.pw (suc N) h) (column.fpower.{u} (pathTriv.fibClass.{u} RatField N er) h))
+               (lineIso.{u} {RatField} {CoHomModule.{u} {RatField} (column.pw (suc N) h) (kb.{u} r = kb.{u} r) (RingLModule RatField)} {column.fpower.{u} (pathTriv.fibClass.{u} RatField N er) h} lB)
+
+\lemma haA.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r) (rows : Rows.{u} (pullFam.{u} f) RatField N) (h : Nat)
+               (lA : Line.{u} {RatField} {CoHomModule.{u} {RatField} (column.pw (suc N) (suc h)) (kb.{u} r = kb.{u} r) (RingLModule RatField)} (column.fpower.{u} (pathTriv.fibClass.{u} RatField N er) (suc h)))
+  : rdC.{u} (pullTriv.{u} RatField N er f) N rows {idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)} {column.pw (suc N) (suc h)} {0} (lpw-eval.ex (suc N) (suc h)) (lpw-eval.ei (suc N) (suc h))
+      (lineIso.{u} {RatField} {CoHomModule.{u} {RatField} (column.pw (suc N) (suc h)) (kb.{u} r = kb.{u} r) (RingLModule RatField)} {column.fpower.{u} (pathTriv.fibClass.{u} RatField N er) (suc h)} lA)
+      (lpw.{u} {IntRing} {Bi IntRing} {((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) N} (serrePage.{u} (pullFam.{u} f) RatField N rows)
+        {(neg (suc N), pos (suc N))} (srcP.{u} (pullTriv.{u} RatField N er f) N (pathTriv.gap.{u} RatField N er) (pathTriv.fibClass.{u} RatField N er)) (suc h))
+    = cup.one.{u} RatField X
+  => rdCOf.{u} (pullTriv.{u} RatField N er f) N rows {idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)} {column.pw (suc N) (suc h)} {0} (lpw-eval.ex (suc N) (suc h)) (lpw-eval.ei (suc N) (suc h))
+       (lineIso.{u} {RatField} {CoHomModule.{u} {RatField} (column.pw (suc N) (suc h)) (kb.{u} r = kb.{u} r) (RingLModule RatField)} {column.fpower.{u} (pathTriv.fibClass.{u} RatField N er) (suc h)} lA)
+       {lpw.{u} {IntRing} {Bi IntRing} {((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) N} (serrePage.{u} (pullFam.{u} f) RatField N rows)
+         {(neg (suc N), pos (suc N))} (srcP.{u} (pullTriv.{u} RatField N er f) N (pathTriv.gap.{u} RatField N er) (pathTriv.fibClass.{u} RatField N er)) (suc h)} {cup.one.{u} RatField X}
+       (rdHOf.{u} (pullTriv.{u} RatField N er f) N rows {idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)} {column.pw (suc N) (suc h)} {0} (lpw-eval.ex (suc N) (suc h)) (lpw-eval.ei (suc N) (suc h))
+          {lpw.{u} {IntRing} {Bi IntRing} {((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) N} (serrePage.{u} (pullFam.{u} f) RatField N rows)
+            {(neg (suc N), pos (suc N))} (srcP.{u} (pullTriv.{u} RatField N er f) N (pathTriv.gap.{u} RatField N er) (pathTriv.fibClass.{u} RatField N er)) (suc h)} (aRd.{u} RatField N er f rows (suc h))
+        *> oneEq.{u} {RatField} X (column.pw (suc N) (suc h)) (column.fpower.{u} (pathTriv.fibClass.{u} RatField N er) (suc h)))
+
+\lemma hbB.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r) (rows : Rows.{u} (pullFam.{u} f) RatField N) (hn : odd (pos N) = true) (h : Nat)
+               (lB : Line.{u} {RatField} {CoHomModule.{u} {RatField} (column.pw (suc N) h) (kb.{u} r = kb.{u} r) (RingLModule RatField)} (column.fpower.{u} (pathTriv.fibClass.{u} RatField N er) h))
+  : rdC.{u} (pullTriv.{u} RatField N er f) N rows {(+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} {0 Nat.+ column.pw (suc N) h} {(2 Nat.+ N) Nat.+ 0} (ez1 N h) (ez2 N h) (veB.{u} N er h lB)
+      (DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) N} {idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)}
+        {(+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} idp
+        (lpw.{u} {IntRing} {Bi IntRing} {((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) N} (serrePage.{u} (pullFam.{u} f) RatField N rows)
+          {(neg (suc N), pos (suc N))} (srcP.{u} (pullTriv.{u} RatField N er f) N (pathTriv.gap.{u} RatField N er) (pathTriv.fibClass.{u} RatField N er)) (suc h)))
+    = (AddMonoid.*n) {CoHom.{u} (2 Nat.+ N) X RatField} (suc (suc h)) (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {RatField} f (trScalar.base-class.{u} RatField N er (trScalar.{u} RatField N er)))
+  => rdCOfN.{u} (pullTriv.{u} RatField N er f) N rows {(+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} {0 Nat.+ column.pw (suc N) h} {(2 Nat.+ N) Nat.+ 0} (ez1 N h) (ez2 N h) (veB.{u} N er h lB)
+       {DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) N} {idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)}
+         {(+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} idp
+         (lpw.{u} {IntRing} {Bi IntRing} {((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) N} (serrePage.{u} (pullFam.{u} f) RatField N rows)
+           {(neg (suc N), pos (suc N))} (srcP.{u} (pullTriv.{u} RatField N er f) N (pathTriv.gap.{u} RatField N er) (pathTriv.fibClass.{u} RatField N er)) (suc h))}
+       {pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {RatField} f (trScalar.base-class.{u} RatField N er (trScalar.{u} RatField N er))} (suc (suc h))
+       (dRd.{u} RatField N er f rows hn h)
+
+\lemma lnStep {A : AbGroup} {V : LModule RatField} (rA : AddGroupHom A V) (iA : \Pi {x y : A} -> rA x = rA y -> x = y)
+              {g : V} (c : Rat) (a : A) (ha : rA a = g) (e : A) (he : rA e = c *c g)
+  : ratDenom c AddMonoid.*n e = ratNom c AddGroup.*i a
+  => iA (rA.func-*n *> pmap (ratDenom c AddMonoid.*n) he *> denom_*c c g *> pmap (ratNom c AddGroup.*i) (inv ha) *> inv rA.func-*i)
+
+\lemma lnTF {V : LModule RatField} {n : Nat} (n/=0 : n /= 0) {x y : V} (p : n AddMonoid.*n x = n AddMonoid.*n y) : x = y
+  => TorsionFreeGroup.noTorsion-div {QModule.fromRatModule V} n/=0 p
+
+\lemma lnInj.{u} {A B : AbGroup.{u}} {VA VB : LModule.{u} RatField} (d : AddGroupHom A B) (rA : AddGroupHom A VA) (rB : AddGroupHom B VB)
+                 (iA : \Pi {x y : A} -> rA x = rA y -> x = y) {gA : VA} (lA : Line.{u} {RatField} {VA} gA) {gB : VB} (nB : gB = 0 -> Empty)
+                 (a : A) (ha : rA a = gA) (hb : rB (d a) = gB) (e : A) (de : d e = 0) : e = 0
+  => \let | c => ModuleIso.finv {lA} (rA e)
+          | m => lnStep rA iA c a ha e (inv (Line.eval lA (rA e)))
+          | z : ratNom c AddGroup.*i gB = 0 => pmap (ratNom c AddGroup.*i) (inv hb) *> inv rB.func-*i
+                *> pmap rB (inv d.func-*i *> pmap d (inv m) *> d.func-*n *> pmap (ratDenom c AddMonoid.*n) de *> AddMonoid.*n_zro) *> rB.func-zro
+     \in \case RatField.eitherZeroOrInv (ratNom c : Rat) \with {
+       | byLeft c0 => iA (lnTF {VA} ratDenom/=0 (inv rA.func-*n *> pmap rA m *> rA.func-*i *> inv (intRat_*c (ratNom c) (rA a)) *> pmap (`*c rA a) c0
+                                                  *> VA.*c_zro-left *> inv AddMonoid.*n_zro *> pmap (ratDenom c AddMonoid.*n) (inv rA.func-zro)))
+       | byRight ci => absurd (nB (inv (VB.ide_*c) *> pmap (`*c gB) (inv (Monoid.Inv.inv-left {ci})) *> *c-assoc
+                                   *> pmap (Monoid.Inv.inv {ci} *c) (intRat_*c (ratNom c) gB *> z) *> VB.*c_zro-right))
+     }
+
+\lemma lnSurj.{u} {A B : AbGroup.{u}} {VA VB : LModule.{u} RatField} (d : AddGroupHom A B) (rA : AddGroupHom A VA) (rB : AddGroupHom B VB)
+                  (iA : \Pi {x y : A} -> rA x = rA y -> x = y) (iB : \Pi {x y : B} -> rB x = rB y -> x = y) (sA : \Pi (v : VA) -> \Sigma (x : A) (rA x = v))
+                  {gA : VA} {gB : VB} (lB : Line.{u} {RatField} {VB} gB) (a : A) (ha : rA a = gA) (hb : rB (d a) = gB) (e' : B)
+  : ∃ (e : A) (d e = e')
+  => \let | c => ModuleIso.finv {lB} (rB e')
+          | m => lnStep rA iA c a ha (sA (c *c gA)).1 (sA (c *c gA)).2
+     \in inP ((sA (c *c gA)).1, iB (lnTF {VB} ratDenom/=0 (inv rB.func-*n *> pmap rB (inv d.func-*n *> pmap d m *> d.func-*i) *> rB.func-*i *> pmap (ratNom c AddGroup.*i) hb
+                                                          *> inv (denom_*c c gB) *> pmap (ratDenom c AddMonoid.*n) (Line.eval lB (rB e')))))
+
+\lemma facA.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r) (rows : Rows.{u} (pullFam.{u} f) RatField N) (hn : odd (pos N) = true) (h : Nat)
+                (lA : Line.{u} {RatField} {CoHomModule.{u} {RatField} (column.pw (suc N) (suc h)) (kb.{u} r = kb.{u} r) (RingLModule RatField)} (column.fpower.{u} (pathTriv.fibClass.{u} RatField N er) (suc h)))
+                (lB : Line.{u} {RatField} {CoHomModule.{u} {RatField} (column.pw (suc N) h) (kb.{u} r = kb.{u} r) (RingLModule RatField)} (column.fpower.{u} (pathTriv.fibClass.{u} RatField N er) h))
+                (cX : isNConnectedType 1 X)
+                (lS : Line.{u} {RatField} {CoHomModule.{u} {RatField} (2 Nat.+ N) X (RingLModule RatField)}
+                        ((AddMonoid.*n) {CoHom.{u} (2 Nat.+ N) X RatField} (suc (suc h)) (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {RatField} f (trScalar.base-class.{u} RatField N er (trScalar.{u} RatField N er)))))
+  : Vanish.{u} (Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) (suc N)} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)))
+  => next-zero-mono.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) N {idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)}
+       {(+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} idp
+       (\lam e de => lnInj.{u} {Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) N} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h))}
+                       {Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) N} ((+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N)))}
+                       {CoHomModule.{u} {RatField} 0 X (RingLModule RatField)} {CoHomModule.{u} {RatField} (2 Nat.+ N) X (RingLModule RatField)}
+                       (DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) N} {idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)}
+                         {(+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} idp)
+                       (rdC.{u} (pullTriv.{u} RatField N er f) N rows {idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)} {column.pw (suc N) (suc h)} {0} (lpw-eval.ex (suc N) (suc h)) (lpw-eval.ei (suc N) (suc h))
+                         (lineIso.{u} {RatField} {CoHomModule.{u} {RatField} (column.pw (suc N) (suc h)) (kb.{u} r = kb.{u} r) (RingLModule RatField)} {column.fpower.{u} (pathTriv.fibClass.{u} RatField N er) (suc h)} lA))
+                       (rdC.{u} (pullTriv.{u} RatField N er f) N rows {(+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))}
+                         {0 Nat.+ column.pw (suc N) h} {(2 Nat.+ N) Nat.+ 0} (ez1 N h) (ez2 N h) (veB.{u} N er h lB))
+                       (\lam {x} {y} hh => rdCInj.{u} (pullTriv.{u} RatField N er f) N rows {idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)} {column.pw (suc N) (suc h)} {0} (lpw-eval.ex (suc N) (suc h)) (lpw-eval.ei (suc N) (suc h))
+                                             (lineIso.{u} {RatField} {CoHomModule.{u} {RatField} (column.pw (suc N) (suc h)) (kb.{u} r = kb.{u} r) (RingLModule RatField)} {column.fpower.{u} (pathTriv.fibClass.{u} RatField N er) (suc h)} lA) hh)
+                       (unitLine.{u} RatField X cX) (\lam z => RatField.zro/=ide (inv (Line.nonzero.{u} lS z)))
+                       (lpw.{u} {IntRing} {Bi IntRing} {((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) N} (serrePage.{u} (pullFam.{u} f) RatField N rows)
+                         {(neg (suc N), pos (suc N))} (srcP.{u} (pullTriv.{u} RatField N er f) N (pathTriv.gap.{u} RatField N er) (pathTriv.fibClass.{u} RatField N er)) (suc h))
+                       (haA.{u} N er f rows h lA) (hbB.{u} N er f rows hn h lB) e de)
+
+\lemma facB.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r) (rows : Rows.{u} (pullFam.{u} f) RatField N) (hn : odd (pos N) = true) (h : Nat)
+                (lA : Line.{u} {RatField} {CoHomModule.{u} {RatField} (column.pw (suc N) (suc h)) (kb.{u} r = kb.{u} r) (RingLModule RatField)} (column.fpower.{u} (pathTriv.fibClass.{u} RatField N er) (suc h)))
+                (lB : Line.{u} {RatField} {CoHomModule.{u} {RatField} (column.pw (suc N) h) (kb.{u} r = kb.{u} r) (RingLModule RatField)} (column.fpower.{u} (pathTriv.fibClass.{u} RatField N er) h))
+                (lS : Line.{u} {RatField} {CoHomModule.{u} {RatField} (2 Nat.+ N) X (RingLModule RatField)}
+                        ((AddMonoid.*n) {CoHom.{u} (2 Nat.+ N) X RatField} (suc (suc h)) (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {RatField} f (trScalar.base-class.{u} RatField N er (trScalar.{u} RatField N er)))))
+  : Vanish.{u} (Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) (suc N)} ((+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))))
+  => next-zero-epi.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) N {idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)}
+       {(+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} idp
+       (\lam e => lnSurj.{u} {Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) N} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h))}
+                    {Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) N} ((+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N)))}
+                    {CoHomModule.{u} {RatField} 0 X (RingLModule RatField)} {CoHomModule.{u} {RatField} (2 Nat.+ N) X (RingLModule RatField)}
+                    (DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) N} {idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)}
+                      {(+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} idp)
+                    (rdC.{u} (pullTriv.{u} RatField N er f) N rows {idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)} {column.pw (suc N) (suc h)} {0} (lpw-eval.ex (suc N) (suc h)) (lpw-eval.ei (suc N) (suc h))
+                      (lineIso.{u} {RatField} {CoHomModule.{u} {RatField} (column.pw (suc N) (suc h)) (kb.{u} r = kb.{u} r) (RingLModule RatField)} {column.fpower.{u} (pathTriv.fibClass.{u} RatField N er) (suc h)} lA))
+                    (rdC.{u} (pullTriv.{u} RatField N er f) N rows {(+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))}
+                      {0 Nat.+ column.pw (suc N) h} {(2 Nat.+ N) Nat.+ 0} (ez1 N h) (ez2 N h) (veB.{u} N er h lB))
+                    (\lam {x} {y} hh => rdCInj.{u} (pullTriv.{u} RatField N er f) N rows {idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)} {column.pw (suc N) (suc h)} {0} (lpw-eval.ex (suc N) (suc h)) (lpw-eval.ei (suc N) (suc h))
+                                          (lineIso.{u} {RatField} {CoHomModule.{u} {RatField} (column.pw (suc N) (suc h)) (kb.{u} r = kb.{u} r) (RingLModule RatField)} {column.fpower.{u} (pathTriv.fibClass.{u} RatField N er) (suc h)} lA) hh)
+                    (\lam {x} {y} hh => rdCInj.{u} (pullTriv.{u} RatField N er f) N rows {(+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))}
+                                          {0 Nat.+ column.pw (suc N) h} {(2 Nat.+ N) Nat.+ 0} (ez1 N h) (ez2 N h) (veB.{u} N er h lB) hh)
+                    (rdCSec.{u} (pullTriv.{u} RatField N er f) N rows {idx {Bi IntRing} (neg (suc N), pos (suc N)) (suc h)} {column.pw (suc N) (suc h)} {0} (lpw-eval.ex (suc N) (suc h)) (lpw-eval.ei (suc N) (suc h))
+                      (lineIso.{u} {RatField} {CoHomModule.{u} {RatField} (column.pw (suc N) (suc h)) (kb.{u} r = kb.{u} r) (RingLModule RatField)} {column.fpower.{u} (pathTriv.fibClass.{u} RatField N er) (suc h)} lA))
+                    lS
+                    (lpw.{u} {IntRing} {Bi IntRing} {((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) RatField)) N} (serrePage.{u} (pullFam.{u} f) RatField N rows)
+                      {(neg (suc N), pos (suc N))} (srcP.{u} (pullTriv.{u} RatField N er f) N (pathTriv.gap.{u} RatField N er) (pathTriv.fibClass.{u} RatField N er)) (suc h))
+                    (haA.{u} N er f rows h lA) (hbB.{u} N er f rows hn h lB) e)

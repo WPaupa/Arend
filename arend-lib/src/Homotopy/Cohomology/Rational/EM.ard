@@ -1,0 +1,349 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom
+\import Algebra.Group.Pairing
+\import Algebra.Meta
+\import Algebra.Module
+\import Algebra.Module.Line
+\import Algebra.Monoid
+\import Algebra.Pointed
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Arith.Rat
+\import Data.Bool
+\import Equiv
+\import Homotopy.Cohomology
+\import Homotopy.Cohomology.Cup (cup)
+\import Homotopy.Cohomology.EilenbergSteenrod (ordinaryCohomology)
+\import Homotopy.Cohomology.Functor (pullback, pullbackIso)
+\import Homotopy.Cohomology.Fundamental (K-low-zero, fundClass)
+\import Homotopy.Cohomology.Rational.Base (fundLine, pullLine, unitLine)
+\import Homotopy.Cohomology.Rational.EMStep (HighF, Zr, fcEq, invOf, powLine, powZero, totZ, zLow)
+\import Homotopy.Cohomology.Rational.Lines (cast-id, cup-cast-right, extSupport, lineCast, pd, polySupport, pow)
+\import Homotopy.Spectrum.SerreLocal (trivRows, trivVanish)
+\import Homotopy.Spectrum.SerrePage (Rows)
+\import Data.Or
+\import Homotopy.Cohomology.Reduced (forget, forgetIso)
+\import Homotopy.Cohomology.Tensor (CoHomModule, cup-scalar-left, cup-scalar-right, mul-left, mul-right)
+\import Homotopy.Cohomology.Rational.Odd (lamNZ, lnTF, sqZero)
+\import Homotopy.Cohomology.Rational.OddStep (oddHigh)
+\import Algebra.Module.ModuleIso
+\import Homotopy.Cohomology.Theory.Sphere (sphere-zero)
+\import Homotopy.Connectivity
+\import Homotopy.EilenbergMacLane.Circle (circleK)
+\import Homotopy.EilenbergMacLane.Definition (K-connected)
+\import Homotopy.Sphere
+\import Homotopy.Sphere.Circle (Sphere1-equiv)
+\import Homotopy.Spectrum.SerreLocalE2 (column)
+\import Homotopy.Spectrum.SerreUniversal (KZ, kb, pathTriv, pullFam, pullTriv, trScalar)
+\import Logic
+\import Logic.Meta
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Order.StrictOrder
+\import Paths
+\import Paths.Meta
+\import Set (in0)
+\import Homotopy.EilenbergMacLane.Functor (KMap)
+\import Homotopy.Pointed
+\import Algebra.Module.LinearMap
+\import Homotopy.Pointed.Mapping (funPath)
+
+\open odd (odd')
+
+\func EvenRes.{u} (s : Nat) : \Prop
+  => \Sigma (\Pi (j : Nat) -> Line.{u} {RatField} {CoHomModule.{u} {RatField} (pd s j) (KZ.{u} s) (RingLModule RatField)} (pow.{u} {RatField} {KZ.{u} s} {s} (fundClass.{u} {RatField} s 1) j))
+            (\Pi (q : Nat) -> (\Pi (j : Nat) -> q /= pd s j) -> Zr.{u} RatField s q)
+
+\func OddRes.{u} (s : Nat) : \Prop
+  => \Sigma (Line.{u} {RatField} {CoHomModule.{u} {RatField} 0 (KZ.{u} s) (RingLModule RatField)} (cup.one.{u} RatField (KZ.{u} s)))
+            (Line.{u} {RatField} {CoHomModule.{u} {RatField} s (KZ.{u} s) (RingLModule RatField)} (fundClass.{u} {RatField} s 1))
+            (\Pi (q : Nat) -> q /= 0 -> q /= s -> Zr.{u} RatField s q)
+            (cup (Pairing.mul RatField) s s (KZ.{u} s) (fundClass.{u} {RatField} s 1) (fundClass.{u} {RatField} s 1) = AddPointed.zro {CoHom.{u} (s Nat.+ s) (KZ.{u} s) RatField})
+
+\func EMResult.{u} (s : Nat) : \Prop
+  => \Sigma (odd' s = true -> OddRes.{u} s) (odd' s = false -> EvenRes.{u} s)
+
+\lemma oneEq : (1 : RatField) = Monoid.ide {RatField}
+  => idp
+
+\lemma zeroPull.{u} {X Y : \Type u} (e : QEquiv {X} {Y}) (q : Nat) {A : AbGroup.{u}} (z : \Pi (y : CoHom.{u} q Y A) -> y = AddPointed.zro {CoHom.{u} q Y A})
+                    (x : CoHom.{u} q X A) : x = AddPointed.zro {CoHom.{u} q X A}
+  => inv (QEquiv.f_sec {AbGroupCat.equivOfIso (pullbackIso.{u} q {X} {Y} {A} e)} x)
+     *> pmap (pullback.{u} q {X} {Y} {A} e) (z _) *> AddGroupHom.func-zro {pullback.{u} q {X} {Y} {A} e}
+
+\lemma sphZ.{u} (m : Nat) (x : CoHom.{u} (suc (suc m)) (Sphere 1) RatField) : x = AddPointed.zro {CoHom.{u} (suc (suc m)) (Sphere 1) RatField}
+  => inv (QEquiv.f_sec {AbGroupCat.equivOfIso (forgetIso.{u} (suc m) (Sphere.pointed 1) RatField)} x)
+     *> pmap (forget.{u} (suc (suc m)) (Sphere.pointed 1) RatField)
+             (sphere-zero.{u} (ordinaryCohomology.{u} RatField) 1 {pos (suc m)} (\lam p => suc/=0 (pmap (\lam (z : Int) => \case z \with { | pos n => n | neg _ => 0 }) p)) _)
+     *> AddGroupHom.func-zro {forget.{u} (suc (suc m)) (Sphere.pointed 1) RatField}
+
+\func circEq.{u} : QEquiv {KZ.{u} 1} {Sphere 1}
+  => transQEquiv (symQEquiv (IsEquiv.toQEquiv circleK.isEquiv)) Sphere1-equiv
+
+\lemma circZ.{u} (q : Nat) (q0 : q /= 0) (q1 : q /= 1) : Zr.{u} RatField 1 q \elim q
+  | 0 => absurd (q0 idp)
+  | 1 => absurd (q1 idp)
+  | suc (suc m) => zeroPull.{u} circEq.{u} (suc (suc m)) (sphZ.{u} m)
+
+\lemma emOne.{u} : OddRes.{u} 1
+  => (unitLine.{u} RatField (KZ.{u} 1) (K-connected.{u} {AbGroup.toCGroup IntRing} 0),
+      fundLine.{u} RatField 0,
+      circZ.{u},
+      circZ.{u} 2 (\case __) (\case __) _)
+
+\lemma pdPw (s j : Nat) : pd s (suc j) = column.pw s j \elim j
+  | 0 => idp
+  | suc j => pmap (s Nat.+) (pdPw s j)
+
+\lemma pdS1 (t k : Nat) : pd t (suc k) = t Nat.+ pd t k \elim k
+  | 0 => idp
+  | suc k => idp
+
+\lemma pdGe1 (t k : Nat) : t <= pd t (suc k)
+  => \have e => pdS1 t k \in linarith
+
+\lemma notMul (t j c k : Nat) (c0 : 0 < c) (ct : c < t) (e : pd t j Nat.+ c = pd t k) : Empty \elim j, k
+  | 0, 0 => linarith
+  | 0, suc k => \have g => pdGe1 t k \in linarith
+  | suc j, 0 => linarith
+  | suc j, suc k => \have | e1 => pdS1 t j
+                          | e2 => pdS1 t k \in notMul t j c k c0 ct (linarith : pd t j Nat.+ c = pd t k)
+
+\lemma nmPd (t Q j : Nat) (nm : \Pi (j : Nat) -> suc Q /= column.pw t j) : suc Q /= pd t j \elim j
+  | 0 => \lam e => suc/=0 e
+  | suc j => \lam e => nm j (e *> pdPw t j)
+
+\lemma ltN (N m : Nat) (lt : m < N) : suc m < suc N
+  => linarith
+
+\lemma fpEq.{u} {R : CRing.{u}} {X : \Type u} {s : Nat} (u : CoHom.{u} s X R) (j : Nat)
+  : column.fpower.{u} u j = CoHom.cast.{u} (pdPw s j) (pow.{u} u (suc j)) \elim j
+  | 0 => inv (cast-id.{u} (pdPw s 0) u)
+  | suc j => pmap (cup (Pairing.mul R) s (column.pw s j) X u) (fpEq u j) *> cup-cast-right.{u} (Pairing.mul R) (pdPw s j) u (pow.{u} u (suc j))
+             *> pmap (\lam (k : AddGroupHom (CoHom.{u} (s Nat.+ pd s (suc j)) X R) (CoHom.{u} (s Nat.+ column.pw s j) X R)) => k (pow.{u} u (suc (suc j))))
+                     (CoHom.cast.unique.{u} (pmap (s Nat.+) (pdPw s j)) (pdPw s (suc j)))
+
+\lemma gt0 (N Q : Nat) (lt : suc N < Q) : Q /= 0
+  => \lam e => linarith
+
+\lemma gtNe (N Q : Nat) (lt : suc N < Q) : Q /= suc N
+  => \lam e => linarith
+
+\lemma posS (n : Nat) : 0 < suc n
+  => linarith
+
+\lemma highO.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) (o : OddRes.{u} (suc N)) : HighF.{u} RatField N r
+  => \lam Q lt => zeroPull.{u} (pathTriv.loopK.{u} N er) Q (o.3 Q (gt0 N Q lt) (gtNe N Q lt))
+
+\lemma evenStep.{u} (N : Nat) (o : OddRes.{u} (suc N)) : EvenRes.{u} (suc (suc N))
+  => (\lam j => powLine.{u} RatField N idp (highO.{u} N idp o) j,
+      \lam q nq => powZero.{u} RatField N idp (highO.{u} N idp o) q nq)
+
+\lemma fibZero.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) (ev : EvenRes.{u} (suc N)) (q : Nat) (nq : \Pi (j : Nat) -> q /= pd (suc N) j)
+  : \Pi (x : CoHom.{u} q (kb.{u} r = kb.{u} r) RatField) -> x = AddPointed.zro {CoHom.{u} q (kb.{u} r = kb.{u} r) RatField}
+  => zeroPull.{u} (pathTriv.loopK.{u} N er) q (ev.2 q nq)
+
+\lemma fibLn.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) (ev : EvenRes.{u} (suc N)) (j : Nat)
+  : Line.{u} {RatField} {CoHomModule.{u} {RatField} (column.pw (suc N) j) (kb.{u} r = kb.{u} r) (RingLModule RatField)} (column.fpower.{u} (pathTriv.fibClass.{u} RatField N er) j)
+  => transport (\lam (v : CoHom.{u} (column.pw (suc N) j) (kb.{u} r = kb.{u} r) RatField) => Line.{u} {RatField} {CoHomModule.{u} {RatField} (column.pw (suc N) j) (kb.{u} r = kb.{u} r) (RingLModule RatField)} v)
+       (inv (fpEq.{u} {RatField} {kb.{u} r = kb.{u} r} {suc N} (pathTriv.fibClass.{u} RatField N er) j))
+       (lineCast.{u} (pdPw (suc N) j)
+         (transport (\lam (v : CoHom.{u} (pd (suc N) (suc j)) (kb.{u} r = kb.{u} r) RatField) => Line.{u} {RatField} {CoHomModule.{u} {RatField} (pd (suc N) (suc j)) (kb.{u} r = kb.{u} r) (RingLModule RatField)} v)
+           (pow.pull.{u} {RatField} {kb.{u} r = kb.{u} r} {KZ.{u} (suc N)} {suc N} (pathTriv.loopK.{u} N er) (fundClass.{u} {RatField} (suc N) 1) (suc j))
+           (pullLine.{u} RatField (pd (suc N) (suc j)) {kb.{u} r = kb.{u} r} {KZ.{u} (suc N)} (pathTriv.loopK.{u} N er) (ev.1 (suc j)))))
+
+\lemma rowsO.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r) (ev : EvenRes.{u} (suc N)) : Rows.{u} (pullFam.{u} f) RatField N
+  => trivRows.{u} (pullTriv.{u} RatField N er f) N (\lam Q m lt => \case polySupport (suc N) suc/=0 Q \with {
+    | inl (j, eQ) => byRight (fibZero.{u} N er ev (Q Nat.+ suc m) (\lam k ek => notMul (suc N) j (suc m) k (posS m) (ltN N m lt) (pmap (Nat.+ suc m) (inv eQ) *> ek)))
+    | inr nq => byLeft (fibZero.{u} N er ev Q nq)
+  })
+
+\lemma fundLineR.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r)
+  : Line.{u} {RatField} {CoHomModule.{u} {RatField} r (KZ.{u} r) (RingLModule RatField)} (fundClass.{u} {RatField} r 1) \elim r, er
+  | _, idp => fundLine.{u} RatField (suc N)
+
+\lemma lnTr.{u} {X : \Type u} {n m : Nat} (e : n = m) {v : CoHom.{u} n X RatField} (l : Line.{u} {RatField} {CoHomModule.{u} {RatField} n X (RingLModule RatField)} v)
+  : Line.{u} {RatField} {CoHomModule.{u} {RatField} m X (RingLModule RatField)} (transport (\lam j => CoHom.{u} j X RatField) e v) \elim m, e
+  | _, idp => l
+
+\lemma trZero.{u} {X : \Type u} {n m : Nat} (e : n = m) {v : CoHom.{u} n X RatField}
+                  (h : transport (\lam j => CoHom.{u} j X RatField) e v = AddPointed.zro {CoHom.{u} m X RatField}) : v = AddPointed.zro {CoHom.{u} n X RatField} \elim m, e
+  | _, idp => h
+
+\lemma bNZ.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r)
+               (h : pullback.{u} (2 Nat.+ N) {KZ.{u} r} {KZ.{u} r} {RatField} (\lam c => c) (trScalar.base-class.{u} RatField N er (trScalar.{u} RatField N er))
+                  = AddPointed.zro {CoHom.{u} (2 Nat.+ N) (KZ.{u} r) RatField}) : Empty
+  => RatField.zro/=ide (inv (lamNZ.{u} RatField N er
+       (inv (Line.coord.{u} {RatField} {CoHomModule.{u} {RatField} r (KZ.{u} r) (RingLModule RatField)} {fundClass.{u} {RatField} r 1} (fundLineR.{u} N er) (trScalar.{u} RatField N er))
+        *> pmap (ModuleIso.finv {fundLineR.{u} N er})
+                (inv (fcEq.{u} RatField r (trScalar.{u} RatField N er))
+                 *> trZero.{u} (inv (pathTriv.deg N er))
+                      (inv (pmap (\lam (k : AddGroupHom (CoHom.{u} (2 Nat.+ N) (KZ.{u} r) RatField) (CoHom.{u} (2 Nat.+ N) (KZ.{u} r) RatField)) => k (trScalar.base-class.{u} RatField N er (trScalar.{u} RatField N er)))
+                                (pullback.id.{u} (2 Nat.+ N) {KZ.{u} r} {RatField})) *> h))
+        *> AddGroupHom.func-zro {ModuleIso.finv {fundLineR.{u} N er}})))
+
+\lemma lnB.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r)
+  : Line.{u} {RatField} {CoHomModule.{u} {RatField} (2 Nat.+ N) (KZ.{u} r) (RingLModule RatField)}
+      (pullback.{u} (2 Nat.+ N) {KZ.{u} r} {KZ.{u} r} {RatField} (\lam c => c) (trScalar.base-class.{u} RatField N er (trScalar.{u} RatField N er)))
+  => Line.generator.{u} {RatField} {CoHomModule.{u} {RatField} (2 Nat.+ N) (KZ.{u} r) (RingLModule RatField)}
+       (lnTr.{u} {KZ.{u} r} {r} {2 Nat.+ N} (inv (pathTriv.deg N er)) {fundClass.{u} {RatField} r 1} (fundLineR.{u} N er)) (\lam z => bNZ.{u} N er z)
+
+\lemma lSO.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) (h : Nat)
+  : Line.{u} {RatField} {CoHomModule.{u} {RatField} (2 Nat.+ N) (KZ.{u} r) (RingLModule RatField)}
+      ((AddMonoid.*n) {CoHom.{u} (2 Nat.+ N) (KZ.{u} r) RatField} (suc (suc h))
+        (pullback.{u} (2 Nat.+ N) {KZ.{u} r} {KZ.{u} r} {RatField} (\lam c => c) (trScalar.base-class.{u} RatField N er (trScalar.{u} RatField N er))))
+  => Line.generator.{u} {RatField} {CoHomModule.{u} {RatField} (2 Nat.+ N) (KZ.{u} r) (RingLModule RatField)}
+       (lnTr.{u} {KZ.{u} r} {r} {2 Nat.+ N} (inv (pathTriv.deg N er)) {fundClass.{u} {RatField} r 1} (fundLineR.{u} N er))
+       (\lam w0 => bNZ.{u} N er (lnTF {CoHomModule.{u} {RatField} (2 Nat.+ N) (KZ.{u} r) (RingLModule RatField)} {suc (suc h)} suc/=0
+                                   (w0 *> inv (AddMonoid.*n_zro {CoHom.{u} (2 Nat.+ N) (KZ.{u} r) RatField} {suc (suc h)}))))
+
+\lemma hsqO.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) (hn : odd (pos N) = true) (b : CoHom.{u} (2 Nat.+ N) (KZ.{u} r) RatField)
+  : cup (Pairing.mul RatField) (2 Nat.+ N) (2 Nat.+ N) (KZ.{u} r) b (pullback.{u} (2 Nat.+ N) {KZ.{u} r} {KZ.{u} r} {RatField} (\lam c => c) (trScalar.base-class.{u} RatField N er (trScalar.{u} RatField N er)))
+    = AddPointed.zro {CoHom.{u} ((2 Nat.+ N) Nat.+ (2 Nat.+ N)) (KZ.{u} r) RatField}
+  => pmap (\lam b' => cup (Pairing.mul RatField) (2 Nat.+ N) (2 Nat.+ N) (KZ.{u} r) b' (pullback.{u} (2 Nat.+ N) {KZ.{u} r} {KZ.{u} r} {RatField} (\lam c => c) (trScalar.base-class.{u} RatField N er (trScalar.{u} RatField N er))))
+          (inv (Line.eval.{u} (lnB.{u} N er) b))
+     *> cup-scalar-left.{u} {RatField} {RingLModule RatField} {RingLModule RatField} {RingLModule RatField} (Pairing.mul RatField) (\lam a v w => mul-left a v w) (2 Nat.+ N) (2 Nat.+ N)
+          (ModuleIso.finv {lnB.{u} N er} b)
+          (pullback.{u} (2 Nat.+ N) {KZ.{u} r} {KZ.{u} r} {RatField} (\lam c => c) (trScalar.base-class.{u} RatField N er (trScalar.{u} RatField N er)))
+          (pullback.{u} (2 Nat.+ N) {KZ.{u} r} {KZ.{u} r} {RatField} (\lam c => c) (trScalar.base-class.{u} RatField N er (trScalar.{u} RatField N er)))
+     *> pmap ((*c) {CoHomModule.{u} {RatField} ((2 Nat.+ N) Nat.+ (2 Nat.+ N)) (KZ.{u} r) (RingLModule RatField)} (ModuleIso.finv {lnB.{u} N er} b))
+             (sqZero.{u} (2 Nat.+ N) (not-isInv *> hn) (pullback.{u} (2 Nat.+ N) {KZ.{u} r} {KZ.{u} r} {RatField} (\lam c => c) (trScalar.base-class.{u} RatField N er (trScalar.{u} RatField N er))))
+     *> LModule.*c_zro-right {CoHomModule.{u} {RatField} ((2 Nat.+ N) Nat.+ (2 Nat.+ N)) (KZ.{u} r) (RingLModule RatField)} {ModuleIso.finv {lnB.{u} N er} b}
+
+\lemma ne0 (q : Nat) (q0 : 0 < q) : q /= 0
+  => \lam e => linarith
+
+\lemma oddKZ.{u} (N : Nat) {r : Nat} (er : suc (suc N) = r) (hn : odd (pos N) = true) (ev : EvenRes.{u} (suc N)) (m : Nat) (sm : 2 Nat.+ N < m)
+  : Zr.{u} RatField r m
+  => \lam x => oddHigh.{u} N er {KZ.{u} r} (\lam c => c) (rowsO.{u} N er (\lam c => c) ev) hn
+       (nconnected-mono.{u} {1} {2} (linarith : 1 <= 2) (pathTriv.sc.{u} N er))
+       (fibLn.{u} N er ev) (lSO.{u} N er) (hsqO.{u} N er hn)
+       (\lam Q nm => trivVanish.{u} (pullTriv.{u} RatField N er (\lam c => c)) (suc Q) (fibZero.{u} N er ev (suc Q) (\lam j => nmPd (suc N) Q j nm)))
+       (pathTriv.fibre-conn.{u} N er)
+       (\lam q q0 u => totZ.{u} RatField r q q0 u)
+       (\lam q q0 ql y => zLow.{u} RatField r q (ne0 q q0) (transport (q <) er ql) y)
+       m sm x
+
+\lemma oddStepR.{u} (N : Nat) (hn : odd (pos N) = true) (ev : EvenRes.{u} (suc N)) : OddRes.{u} (suc (suc N))
+  => (unitLine.{u} RatField (KZ.{u} (suc (suc N))) (nconnected-mono.{u} {1} {2} (linarith : 1 <= 2) (pathTriv.sc.{u} N idp)),
+      fundLine.{u} RatField (suc N),
+      \lam q q0 qs => \case LinearOrder.trichotomy q (suc (suc N)) \with {
+        | less l => zLow.{u} RatField (suc (suc N)) q q0 l
+        | equals e => absurd (qs e)
+        | greater g => oddKZ.{u} N idp hn ev q g
+      },
+      sqZero.{u} (suc (suc N)) (not-isInv *> hn) (fundClass.{u} {RatField} (suc (suc N)) 1))
+
+\lemma parA (N : Nat) (h : odd' (suc (suc N)) = true) : odd' N = true
+  => inv not-isInv *> h
+
+\lemma parB (N : Nat) (h : odd' N = true) : odd' (suc N) = false
+  => pmap not h
+
+\lemma parC (b : Bool) (h : not (not b) = false) : not b = true \elim b
+  | true => absurd (true/=false h)
+  | false => idp
+
+\lemma emAll.{u} (l : Nat) : EMResult.{u} (suc l) \elim l
+  | 0 => (\lam _ => emOne.{u}, \lam e => absurd (true/=false e))
+  | suc N => (\lam o => oddStepR.{u} N (parA N o) ((emAll.{u} N).2 (parB N (parA N o))),
+              \lam e => evenStep.{u} N ((emAll.{u} N).1 (parC (odd' N) e)))
+
+\func bCase (b : Bool) : Or (b = true) (b = false) \elim b
+  | true => inl idp
+  | false => inr idp
+
+\func mulK.{u} (s m : Nat) : KZ.{u} s ->* KZ.{u} s
+  => fundClass.Km.{u} {IntRing} s (pos m)
+
+\func cm (m : Nat) : RatField
+  => fundClass.intHom {RatField} 1 (pos m)
+
+\lemma cmNZ (m : Nat) (h : cm (suc m) = 0) : Empty
+  => RatField.zro/=ide (inv (lnTF {RingLModule RatField} {suc m} suc/=0 (h *> inv (AddMonoid.*n_zro {RatField} {suc m}))))
+
+\lemma pullU.{u} (s m : Nat)
+  : pullback.{u} s {KZ.{u} s} {KZ.{u} s} {RatField} (mulK.{u} s m).1 (fundClass.{u} {RatField} s 1)
+    = (*c) {CoHomModule.{u} s (KZ.{u} s) (RingLModule RatField)} (cm m) (fundClass.{u} {RatField} s 1)
+  => pmap in0 (funPath \lam x => inv (->*.happly (KMap.comp.{u} {AbGroup.toCGroup IntRing} {AbGroup.toCGroup IntRing} {AbGroup.toCGroup RatField} s
+                                                  (AddGroupHom.toGroupHom (fundClass.intHom {RatField} 1)) (AddGroupHom.toGroupHom (fundClass.intHom {IntRing} (pos m)))) x)
+                                 *> pmap (\lam (g : GroupHom (AbGroup.toCGroup IntRing) (AbGroup.toCGroup RatField)) => (KMap.{u} s g).1 x)
+                                         (exts \lam k => AddGroupHom.func-*i {fundClass.intHom {RatField} 1} {k} {pos m}))
+     *> fcEq.{u} RatField s (cm m)
+
+\lemma powScale.{u} {X : \Type u} {s : Nat} (c : RatField) (u : CoHom.{u} s X RatField) (j : Nat)
+  : pow.{u} {RatField} {X} {s} ((*c) {CoHomModule.{u} s X (RingLModule RatField)} c u) j
+    = (*c) {CoHomModule.{u} (pd s j) X (RingLModule RatField)} (Monoid.pow c j) (pow.{u} u j) \elim j
+  | 0 => inv (ide_*c {CoHomModule.{u} 0 X (RingLModule RatField)})
+  | 1 => pmap (\lam a => (*c) {CoHomModule.{u} s X (RingLModule RatField)} a u) (inv (ide-left {RatField} {c}))
+  | suc (suc j) => pmap (cup (Pairing.mul RatField) s (pd s (suc j)) X ((*c) {CoHomModule.{u} s X (RingLModule RatField)} c u)) (powScale c u (suc j))
+    *> cup-scalar-left.{u} {RatField} {RingLModule RatField} {RingLModule RatField} {RingLModule RatField} (Pairing.mul RatField) (\lam a v w => mul-left a v w) s (pd s (suc j))
+         c u ((*c) {CoHomModule.{u} (pd s (suc j)) X (RingLModule RatField)} (Monoid.pow c (suc j)) (pow.{u} u (suc j)))
+    *> pmap ((*c) {CoHomModule.{u} (s Nat.+ pd s (suc j)) X (RingLModule RatField)} c)
+            (cup-scalar-right.{u} {RatField} {RingLModule RatField} {RingLModule RatField} {RingLModule RatField} (Pairing.mul RatField) (\lam a v w => mul-right a v w) s (pd s (suc j))
+              (Monoid.pow c (suc j)) u (pow.{u} u (suc j)))
+    *> inv (*c-assoc {CoHomModule.{u} (s Nat.+ pd s (suc j)) X (RingLModule RatField)})
+    *> pmap (\lam a => (*c) {CoHomModule.{u} (s Nat.+ pd s (suc j)) X (RingLModule RatField)} a (cup (Pairing.mul RatField) s (pd s (suc j)) X u (pow.{u} u (suc j))))
+            (*-comm {RatField} {c} {Monoid.pow c (suc j)})
+
+\lemma scalEquiv.{u} {M : LModule.{u} RatField} (f : M -> M) (c ci : RatField) (h : ci * c = 1) (fx : \Pi (x : M) -> f x = c *c x) : IsEquiv f
+  => inP (\new QEquiv {
+    | ret x => ci *c x
+    | ret_f x => pmap (ci *c) (fx x) *> inv *c-assoc *> pmap (`*c x) h *> ide_*c
+    | f_sec y => fx _ *> inv *c-assoc *> pmap (`*c y) (*-comm *> h) *> ide_*c
+  })
+
+\lemma lineScale.{u} {M : LModule.{u} RatField} {v : M} (l : Line.{u} v) (f : LinearMap M M) (c : RatField) (fv : f v = c *c v) (x : M) : f x = c *c x
+  => pmap f (inv (Line.eval l x)) *> LinearMap.func-*c *> pmap (_ *c) fv *> inv *c-assoc *> pmap (`*c v) *-comm *> *c-assoc
+     *> pmap (c *c) (Line.eval l x)
+
+\lemma zeroEquiv.{u} {A B : AbGroup.{u}} (zA : \Pi (a : A) -> a = 0) (zB : \Pi (b : B) -> b = 0) (f : A -> B) : IsEquiv f
+  => inP (\new QEquiv {
+    | ret _ => 0
+    | ret_f a => inv (zA a)
+    | f_sec b => zB _ *> inv (zB b)
+  })
+
+\lemma powInv (c ci : RatField) (h : ci * c = 1) (j : Nat) : Monoid.pow ci j * Monoid.pow c j = 1
+  => inv (Monoid.pow-comm {RatField} {ci} {c} *-comm) *> pmap (\lam z => Monoid.pow z j) h *> Monoid.pow_ide
+
+\lemma emMulPull.{u} (l q m : Nat) : IsEquiv (pullback.{u} q {KZ.{u} (suc l)} {KZ.{u} (suc l)} {RatField} (mulK.{u} (suc l) (suc m)).1)
+  => \let | s => suc l
+          | ci => Monoid.Inv.inv {invOf.{u} RatField (cm (suc m)) (\lam h => absurd (cmNZ m h))}
+          | hc : ci * cm (suc m) = 1 => Monoid.Inv.inv-left {invOf.{u} RatField (cm (suc m)) (\lam h => absurd (cmNZ m h))}
+          | P (q : Nat) => CoHomModule.pull.{u} {RatField} q {KZ.{u} s} {KZ.{u} s} (RingLModule RatField) (mulK.{u} s (suc m)).1
+     \in \case (emAll.{u} l).1, (emAll.{u} l).2, bCase (odd' s) \with {
+       | o, _, inl ho => \case extSupport s q \with {
+         | inl q0 => transport (\lam q' => IsEquiv (pullback.{u} q' {KZ.{u} s} {KZ.{u} s} {RatField} (mulK.{u} s (suc m)).1)) (inv q0)
+                       (scalEquiv.{u} (P 0) 1 1 ide-left (lineScale.{u} {CoHomModule.{u} {RatField} 0 (KZ.{u} s) (RingLModule RatField)} {cup.one.{u} RatField (KZ.{u} s)} (o ho).1 (P 0) 1 (inv ide_*c)))
+         | inr (inl qs) => transport (\lam q' => IsEquiv (pullback.{u} q' {KZ.{u} s} {KZ.{u} s} {RatField} (mulK.{u} s (suc m)).1)) (inv qs)
+                             (scalEquiv.{u} (P s) (cm (suc m)) ci hc (lineScale.{u} {CoHomModule.{u} {RatField} s (KZ.{u} s) (RingLModule RatField)} {fundClass.{u} {RatField} s 1} (o ho).2 (P s) (cm (suc m)) (pullU.{u} s (suc m))))
+         | inr (inr (q0, qs)) => zeroEquiv.{u} ((o ho).3 q q0 qs) ((o ho).3 q q0 qs) _
+       }
+       | _, e, inr he => \case polySupport s suc/=0 q \with {
+         | inl (j, qj) => transport (\lam q' => IsEquiv (pullback.{u} q' {KZ.{u} s} {KZ.{u} s} {RatField} (mulK.{u} s (suc m)).1)) (inv qj)
+                            (scalEquiv.{u} (P (pd s j)) (Monoid.pow (cm (suc m)) j) (Monoid.pow ci j) (powInv (cm (suc m)) ci hc j)
+                              (lineScale.{u} {CoHomModule.{u} {RatField} (pd s j) (KZ.{u} s) (RingLModule RatField)} {pow.{u} {RatField} {KZ.{u} s} {s} (fundClass.{u} {RatField} s 1) j} ((e he).1 j) (P (pd s j)) (Monoid.pow (cm (suc m)) j)
+                                 (pow.pull.{u} {RatField} {KZ.{u} s} {KZ.{u} s} {s} (mulK.{u} s (suc m)).1 (fundClass.{u} {RatField} s 1) j
+                                  *> pmap (\lam w => pow.{u} {RatField} {KZ.{u} s} {s} w j) (pullU.{u} s (suc m))
+                                  *> powScale.{u} (cm (suc m)) (fundClass.{u} {RatField} s 1) j)))
+         | inr nq => zeroEquiv.{u} ((e he).2 q nq) ((e he).2 q nq) _
+       }
+     }
+
+\lemma emBasis.{u} (l q : Nat)
+  : ∃ (b : Array (CoHomModule.{u} {RatField} q (KZ.{u} (suc l)) (RingLModule RatField))) (LModule.IsBasis {CoHomModule.{u} {RatField} q (KZ.{u} (suc l)) (RingLModule RatField)} b)
+  => \let s => suc l
+     \in \case (emAll.{u} l).1, (emAll.{u} l).2, bCase (odd' s) \with {
+       | o, _, inl ho => \case extSupport s q \with {
+         | inl q0 => Line.hasBasis (lineCast.{u} {0} {q} {KZ.{u} s} (inv q0) {cup.one.{u} RatField (KZ.{u} s)} (o ho).1)
+         | inr (inl qs) => Line.hasBasis (lineCast.{u} {s} {q} {KZ.{u} s} (inv qs) {fundClass.{u} {RatField} s 1} (o ho).2)
+         | inr (inr (q0, qs)) => zero-hasBasis ((o ho).3 q q0 qs)
+       }
+       | _, e, inr he => \case polySupport s suc/=0 q \with {
+         | inl (j, qj) => Line.hasBasis (lineCast.{u} (inv qj) ((e he).1 j))
+         | inr nq => zero-hasBasis ((e he).2 q nq)
+       }
+     }

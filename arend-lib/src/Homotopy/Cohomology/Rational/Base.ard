@@ -1,0 +1,38 @@
+\import Algebra.Group
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Group.Pairing
+\import Algebra.Module
+\import Algebra.Module.Line
+\import Algebra.Module.ModuleIso
+\import Algebra.Monoid
+\import Algebra.Ring
+\import Arith.Int
+\import Equiv (QEquiv)
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Cup (cup)
+\import Homotopy.Cohomology.Functor (pullbackIso)
+\import Homotopy.Cohomology.Fundamental
+\import Homotopy.Cohomology.Tensor
+\import Homotopy.Cohomology.Trivialization (constant)
+\import Homotopy.Connectivity
+\import Homotopy.EilenbergMacLane.Definition
+\import Paths
+
+\lemma unitLine.{u} (R : CRing.{u}) (X : \Type u) (c : isNConnectedType 1 X)
+  : Line.{u} {R} {CoHomModule.{u} {R} 0 X (RingLModule R)} (cup.one.{u} R X)
+  => Line.of-iso.{u} {R} {CoHomModule.{u} {R} 0 X (RingLModule R)} {cup.one.{u} R X} (constant.{u} X R) (constant.iso.{u} X c R)
+       (\lam t => inv (pmap (\lam (k : AddGroupHom R (CoHom 0 X R)) => k t) (eta-one.{u} {R} {X})))
+
+\lemma fundLine.{u} (R : CRing.{u}) (n : Nat)
+  : Line.{u} {R} {CoHomModule.{u} {R} (suc n) (K.{u} (AbGroup.toCGroup IntRing) (suc n)) (RingLModule R)} (fundClass.{u} {R} (suc n) R.ide)
+  => Line.of-iso.{u} {R} {CoHomModule.{u} {R} (suc n) (K.{u} (AbGroup.toCGroup IntRing) (suc n)) (RingLModule R)}
+       {fundClass.{u} {R} (suc n) R.ide} (fundClass.{u} {R} (suc n)) (fundIso.{u} R n)
+       (\lam t => pmap (fundClass.{u} {R} (suc n)) (inv ide-right)
+                  *> inv (fundClass.natural.{u} (suc n) (Pairing.left (Pairing.action (RingLModule R)) t) R.ide))
+
+\lemma pullLine.{u} (R : CRing.{u}) (p : Nat) {X Y : \Type u} (e : QEquiv {X} {Y}) {v : CoHom p Y R}
+                    (l : Line.{u} {R} {CoHomModule.{u} {R} p Y (RingLModule R)} v)
+  : Line.{u} {R} {CoHomModule.{u} {R} p X (RingLModule R)} (CoHomModule.pull.{u} {R} p {X} {Y} (RingLModule R) e v)
+  => Line.map.{u} {R} {CoHomModule.{u} {R} p Y (RingLModule R)} {CoHomModule.{u} {R} p X (RingLModule R)}
+       (ModuleIso.fromAbIso.{u} {R} {CoHomModule.{u} {R} p Y (RingLModule R)} {CoHomModule.{u} {R} p X (RingLModule R)}
+         {CoHomModule.pull.{u} {R} p {X} {Y} (RingLModule R) e} (pullbackIso.{u} p {X} {Y} {R} e)) l

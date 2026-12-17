@@ -1,0 +1,85 @@
+\import Algebra.Group
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Group.Pairing
+\import Algebra.Module
+\import Algebra.Module.Line
+\import Algebra.Monoid
+\import Algebra.Ring
+\import Arith.Nat
+\import Arith.Rat
+\import Data.Or
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Cup (cup)
+\import Homotopy.Cohomology.Functor (pullback \as coPull)
+\import Homotopy.Cohomology.Tensor
+\import Homotopy.EilenbergMacLane.Cup (K-cup)
+\import Logic
+\import Paths
+\import Set
+
+\func pd (s j : Nat) : Nat \elim j
+  | 0 => 0
+  | 1 => s
+  | suc (suc j) => s Nat.+ pd s (suc j)
+  \where {
+    \lemma mul (s j : Nat) : pd s j = s Nat.* j \elim j
+      | 0 => idp
+      | 1 => inv NatSemiring.zro-left
+      | suc (suc j) => pmap (s Nat.+) (mul s (suc j)) *> NatSemiring.+-comm
+  }
+
+\func pow.{u} {R : Ring.{u}} {X : \Type u} {s : Nat} (u : CoHom s X R) (j : Nat) : CoHom (pd s j) X R \elim j
+  | 0 => cup.one.{u} R X
+  | 1 => u
+  | suc (suc j) => cup (Pairing.mul R) s (pd s (suc j)) X u (pow u (suc j))
+  \where {
+    \lemma pull.{u} {R : Ring.{u}} {X Y : \Type u} {s : Nat} (f : X -> Y) (u : CoHom s Y R) (j : Nat)
+      : coPull (pd s j) f (pow.{u} u j) = pow.{u} (coPull s f u) j \elim j
+      | 0 => idp
+      | 1 => idp
+      | suc (suc j) => cup.pullback.{u} (Pairing.mul R) s (pd s (suc j)) f u (pow.{u} u (suc j))
+                       *> pmap (cup (Pairing.mul R) s (pd s (suc j)) X (coPull s f u)) (pull f u (suc j))
+
+    \lemma succ.{u} {R : Ring.{u}} {X : \Type u} {s : Nat} (u : CoHom s X R) (j : Nat) (e : pd s (suc j) = pd s j Nat.+ s)
+      : cup (Pairing.mul R) (pd s j) s X (pow.{u} u j) u = CoHom.cast.{u} e (pow.{u} u (suc j)) \elim j
+      | 0 => cup.ide-left.{u} s u *> inv (cast-id.{u} e u)
+      | 1 => inv (cast-id.{u} e (pow.{u} u 2))
+      | suc (suc j) => cup.ring-assoc.{u} s (pd s (suc j)) s u (pow.{u} u (suc j)) u
+                       *> pmap (CoHom.cast.{u} (K-cup.assoc.assocNat s (pd s (suc j)) s))
+                               (pmap (cup (Pairing.mul R) s (pd s (suc j) Nat.+ s) X u) (succ u (suc j) NatSemiring.+-comm)
+                                *> cup-cast-right.{u} (Pairing.mul R) NatSemiring.+-comm u (pow.{u} u (suc (suc j))))
+                       *> CoHom.cast.comp.{u} _ _ (pow.{u} u (suc (suc (suc j))))
+                       *> pmap (\lam (k : AddGroupHom (CoHom.{u} (pd s (suc (suc (suc j)))) X R) (CoHom.{u} (pd s (suc (suc j)) Nat.+ s) X R)) => k (pow.{u} u (suc (suc (suc j)))))
+                               (CoHom.cast.unique.{u} _ e)
+  }
+
+\lemma cast-id.{u} {n : Nat} {X : \Type u} {A : AbGroup.{u}} (e : n = n) (c : CoHom.{u} n X A) : CoHom.cast.{u} e c = c
+  => pmap (\lam (k : AddGroupHom (CoHom.{u} n X A) (CoHom.{u} n X A)) => k c) (CoHom.cast.unique.{u} e idp)
+
+\lemma cup-cast-right.{u} {A B C : AbGroup.{u}} (m : Pairing A B C) {p q q' : Nat} {X : \Type u} (e : q = q') (a : CoHom.{u} p X A) (b : CoHom.{u} q X B)
+  : cup.{u} m p q' X a (CoHom.cast.{u} e b) = CoHom.cast.{u} (pmap (p Nat.+) e) (cup.{u} m p q X a b) \elim q', e
+  | _, idp => idp
+
+\lemma cup-cast-left.{u} {A B C : AbGroup.{u}} (m : Pairing A B C) {p p' q : Nat} {X : \Type u} (e : p = p') (a : CoHom.{u} p X A) (b : CoHom.{u} q X B)
+  : cup.{u} m p' q X (CoHom.cast.{u} e a) b = CoHom.cast.{u} (pmap (Nat.+ q) e) (cup.{u} m p q X a b) \elim p', e
+  | _, idp => idp
+
+\lemma lineCast.{u} {n m : Nat} {X : \Type u} (e : n = m) {v : CoHom.{u} n X RatField}
+                    (l : Line.{u} {RatField} {CoHomModule.{u} {RatField} n X (RingLModule RatField)} v)
+  : Line.{u} {RatField} {CoHomModule.{u} {RatField} m X (RingLModule RatField)} (CoHom.cast.{u} e v) \elim m, e
+  | _, idp => l
+
+\func polySupport (s : Nat) (s/=0 : s /= 0) (q : Nat) : Or (\Sigma (j : Nat) (q = pd s j)) (\Pi (j : Nat) -> q /= pd s j)
+  => \case NatSemiring.decideEq (q Nat.mod s) 0 \with {
+    | yes r => inl (q Nat.div s, inv (Nat.divModProp q s) *> pmap (s Nat.* (q Nat.div s) Nat.+) r *> inv (pd.mul s (q Nat.div s)))
+    | no r => inr (\lam j p => r (div_mod (Monoid.LDiv.make {NatSemiring} {s} {q} j (inv (pd.mul s j) *> inv p))))
+  }
+
+\func extSupport (s q : Nat) : Or (q = 0) (Or (q = s) (\Sigma (q /= 0) (q /= s)))
+  => \case NatSemiring.decideEq q 0 \with {
+    | yes q=0 => inl q=0
+    | no q/=0 => \case NatSemiring.decideEq q s \with {
+      | yes q=s => inr (inl q=s)
+      | no q/=s => inr (inr (q/=0, q/=s))
+    }
+  }

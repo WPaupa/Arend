@@ -1,0 +1,78 @@
+\import Algebra.Field
+\import Algebra.Group
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Module
+\import Algebra.Module.LinearMap
+\import Algebra.Module.ModuleIso
+\import Algebra.Monoid
+\import Algebra.Pointed
+\import Algebra.Ring
+\import Category (Iso)
+\import Data.Array
+\import Equiv (QEquiv)
+\import Logic
+\import Logic.Meta
+\import Paths
+\import Paths.Meta
+
+\func lineMap.{u} {R : Ring.{u}} {M : LModule.{u} R} (v : M) : LinearMap (RingLModule R) M \cowith
+  | func c => c *c v
+  | func-+ => *c-rdistr
+  | func-*c => *c-assoc
+
+\func Line.{u} {R : Ring.{u}} {M : LModule.{u} R} (v : M) : \Prop
+  => ModuleIso {R} {RingLModule R} {M} (lineMap.{u} v)
+  \where {
+    \lemma eval.{u} {R : Ring.{u}} {M : LModule.{u} R} {v : M} (l : Line.{u} v) (x : M) : ModuleIso.finv {l} x *c v = x
+      => ModuleIso.f_finv {l} x
+
+    \lemma coord.{u} {R : Ring.{u}} {M : LModule.{u} R} {v : M} (l : Line.{u} v) (c : R) : ModuleIso.finv {l} (c *c v) = c
+      => ModuleIso.finv_f {l} c
+
+    \lemma nonzero.{u} {R : Ring.{u}} {M : LModule.{u} R} {v : M} (l : Line.{u} v) (h : v = 0) : R.ide = 0
+      => inv (coord l R.ide) *> pmap (ModuleIso.finv {l}) (ide_*c *> h) *> (ModuleIso.finv {l}).func-zro
+
+    \lemma map.{u} {R : Ring.{u}} {M N : LModule.{u} R} {f : LinearMap M N} (e : ModuleIso f) {v : M} (l : Line.{u} v) : Line.{u} (f v)
+      => \new ModuleIso {
+        | finv => LinearMap.compose {R} {N} {M} {RingLModule R} (ModuleIso.finv {l}) e.finv
+        | finv_f c => pmap (\lam t => ModuleIso.finv {l} (e.finv t)) (inv f.func-*c) *> pmap (ModuleIso.finv {l}) (e.finv_f _) *> coord l c
+        | f_finv t => inv f.func-*c *> pmap f (eval l (e.finv t)) *> e.f_finv t
+      }
+
+    \lemma of-iso.{u} {R : Ring.{u}} {M : LModule.{u} R} {v : M} (f : AddGroupHom R M) (e : Iso {AbGroupCat.{u}} {R} {M} f)
+                      (h : \Pi (c : R) -> f c = c *c v) : Line.{u} v
+      => (ModuleIso.iso<->inj+surj {R} {RingLModule R} {M} {lineMap.{u} v}).2
+           (\lam {a} {a'} p => QEquiv.isInj {AbGroupCat.equivOfIso e} (h a *> p *> inv (h a')),
+            \lam x => inP (Iso.hinv {e} x, inv (h _) *> QEquiv.f_sec {AbGroupCat.equivOfIso e} x))
+
+    \lemma generator.{u} {K : DiscreteField.{u}} {M : LModule.{u} K} {v w : M} (l : Line.{u} v) (w/=0 : w /= 0) : Line.{u} w
+      => \let | c => ModuleIso.finv {l} w
+              | c/=0 : c /= 0 => \lam p => w/=0 (inv (eval l w) *> pmap (`*c v) p *> M.*c_zro-left)
+              | wc : w = c *c v => inv (eval l w)
+         \in (ModuleIso.iso<->inj+surj {K} {RingLModule K} {M} {lineMap.{u} w}).2
+           (\lam {a} {a'} p => mult-inj c/=0 (inv (coord l (a * c)) *> pmap (ModuleIso.finv {l}) (inv (lm a wc) *> p *> lm a' wc) *> coord l (a' * c)),
+            \lam x => inP (ModuleIso.finv {l} x * K.finv c,
+                           lm _ wc *> pmap (`*c v) (*-assoc *> pmap (_ *) (*-comm *> K.finv-right c/=0) *> ide-right) *> eval l x))
+      \where {
+        \lemma lm.{u} {K : DiscreteField.{u}} {M : LModule.{u} K} {v w : M} (a : K) {c : K} (wc : w = c *c v) : a *c w = (a * c) *c v
+          => pmap (a *c) wc *> inv *c-assoc
+
+        \lemma mult-inj.{u} {K : DiscreteField.{u}} {c a a' : K} (c/=0 : c /= 0) (p : a * c = a' * c) : a = a'
+          => inv ide-right *> pmap (a *) (inv (K.finv-right c/=0)) *> inv *-assoc *> pmap (`* K.finv c) p *> *-assoc
+             *> pmap (a' *) (K.finv-right c/=0) *> ide-right
+      }
+
+    \lemma basis.{u} {R : Ring.{u}} {M : LModule.{u} R} {v : M} (l : Line.{u} v) : M.IsBasis (v :: nil)
+      => (\lam c p (0) => inv (coord l (c 0)) *> pmap (ModuleIso.finv {l}) (inv zro-right *> p) *> (ModuleIso.finv {l}).func-zro,
+          \lam x => inP (ModuleIso.finv {l} x :: nil, inv (eval l x) *> inv zro-right))
+
+    \lemma hasBasis.{u} {R : Ring.{u}} {M : LModule.{u} R} {v : M} (l : Line.{u} v) : ∃ (b : Array M) (M.IsBasis b)
+      => inP (v :: nil, basis l)
+  }
+
+\lemma zero-basis.{u} {R : Ring.{u}} {M : LModule.{u} R} (h : \Pi (x : M) -> x = 0) : M.IsBasis (nil : Array M)
+  => (\lam c p (j : Fin 0) => \case j \with {}, \lam x => inP (nil, h x))
+
+\lemma zero-hasBasis.{u} {R : Ring.{u}} {M : LModule.{u} R} (h : \Pi (x : M) -> x = 0) : ∃ (b : Array M) (M.IsBasis b)
+  => inP (nil, zero-basis h)

@@ -1,0 +1,412 @@
+\import Algebra.Group
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Group.Pairing
+\import Algebra.Meta
+\import Algebra.Module.Differential (DiffModule, DiffPairing)
+\import Algebra.Module.ExactCouple.Product (WindowLeibniz)
+\import Data.Bool
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Module.ExactCouple.Collapse (Lacunary)
+\import Algebra.Module.ExactCouple.LocalHomology
+\import Algebra.Module.ModuleIso
+\import Category (Iso)
+\import Homotopy.Cohomology.Coefficients (coefIso, mapCoef)
+\import Homotopy.Cohomology.Tensor (CoHomModule, cup-scalar-left, cup-scalar-right, mul-left, mul-right, tensorCoefMap)
+\import Homotopy.Cohomology.Rational.Lines (cast-id, pd, pow)
+\import Homotopy.Cohomology.Fundamental (K-low-zero)
+\import Algebra.Module.LinearMap
+\import Homotopy.Connectivity
+\import Algebra.Module.Line
+\import Arith.Rat
+\import Homotopy.Cohomology.Rational.Base (fundLine, pullLine, unitLine)
+\import Homotopy.Cohomology.Fundamental (conn-zero, fundClass)
+\import Algebra.Field
+\import Equiv.Sigma (rsigma)
+\import Homotopy.Spectrum.SerreUniversal (pathFam)
+\import Homotopy.Spectrum.SerreLocal (trivRows, trivVanish)
+\import Paths.Meta
+\import Logic
+\import Logic.Meta
+\import Homotopy.Spectrum.SerreLocal (trivE2)
+\import Homotopy.Cohomology.Cup (cup)
+\import Homotopy.Cohomology.Functor (pullback)
+\import Homotopy.Cohomology.Rational.PowerCoordinates
+\import Homotopy.Cohomology.Trivialization (constant)
+\import Homotopy.Spectrum.Composite (windowBoundary)
+\import Homotopy.Spectrum.SerrePage (Rows, serrePage)
+\import Homotopy.Spectrum.SerreTransgressionW
+\import Homotopy.Spectrum.SerreUniversal (KZ, kb, pathTriv, pullFam, pullTriv, trScalar)
+\import Algebra.Module
+\import Algebra.Module.Differential (GradedMap)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Abutment (InfVanish)
+\import Algebra.Module.ExactCouple.Collapse (page-zero)
+\import Algebra.Module.ExactCouple.Cumulative
+\import Algebra.Module.ExactCouple.Detection
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Monoid
+\import Algebra.Ordered
+\import Algebra.Pointed
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Rational.Page
+\import Homotopy.Fibration (Total)
+\import Homotopy.Spectrum
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.Lacunary (serre-lacunary)
+\import Homotopy.Spectrum.Pairing (serreCup)
+\import Homotopy.Spectrum.Serre
+\import Homotopy.Spectrum.SerreIndex
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Order.StrictOrder
+\import Paths
+
+\open serreCup (W)
+\open GradedMap (pre)
+\open ExactCouple (jdeg)
+
+\lemma wLow.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (Q : Nat) (m : Int) (v : serre-lacunary.Vanish.{u} P R Q)
+  : Vanish.{u} (Couple.E {towerCouple.{u} (W.{u} P R)} (neg Q, m))
+  => transport {Spectrum.{u} B} (\lam (S : Spectrum.{u} B) => Vanish.{u} (Couple.E {towerCouple.{u} S} (neg Q, m)))
+               {SerreSpectrum.{u} P R} {W.{u} P R} (spEq.{u} P R) (serre-lacunary.low.{u} P R Q m v)
+
+\lemma fibIn.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (k : Nat) {p : Int} {q : Nat} {y : Bi IntRing} (ey : sIdx p (pos q) = y)
+                 (v : serre-lacunary.Vanish.{u} P R (q Nat.+ k Nat.+ 1))
+  : In.{u} (towerCouple.{u} (W.{u} P R)) k y \elim y, ey
+  | _, idp => in-zero.{u} {towerCouple.{u} (W.{u} P R)} k {sIdx p (pos q)} {sIdx (p - pos k - 2) (pos (q Nat.+ k Nat.+ 1))}
+                (src-index k {p} {pos q} {p - pos k - 2} {pos (q Nat.+ k Nat.+ 1)} equation.cRing idp)
+                (\lam e => page-zero.{u} (towerCouple.{u} (W.{u} P R)) k {sIdx (p - pos k - 2) (pos (q Nat.+ k Nat.+ 1))}
+                             (wLow.{u} P R (q Nat.+ k Nat.+ 1) (p - pos k - 2 + pos (q Nat.+ k Nat.+ 1)) v) e)
+
+\func High.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (t : Nat) : \Prop
+  => \Pi (Q : Nat) -> t < Q -> serre-lacunary.Vanish.{u} P R Q
+
+\lemma srcVan.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (N p : Nat) (hh : High.{u} P R (suc N))
+                  (tz : \Pi (u : CoHom.{u} (p Nat.+ suc N) (Total P) R) -> u = AddPointed.zro {CoHom.{u} (p Nat.+ suc N) (Total P) R})
+  : Vanish.{u} (Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) (suc N)} (neg (suc N), pos (p Nat.+ suc N)))
+  => stableZeroBack.{u} P R p (suc N) (suc N)
+       (\lam i le => fibIn.{u} P R i {pos p} {suc N} {(neg (suc N), pos (p Nat.+ suc N))} idp
+                       (hh (suc N Nat.+ i Nat.+ 1) (linarith : suc N < suc N Nat.+ i Nat.+ 1)))
+       (\lam i le => wOut.{u} P R i {pos p} {pos (suc N)} {(neg (suc N), pos (p Nat.+ suc N))} idp (pos<=pos le))
+       (infZero.{u} P R p (suc N) tz)
+
+\lemma tgtVan.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (N m : Nat) (hh : High.{u} P R (suc N))
+                  (tw : \Pi (u : CoHom.{u} (m Nat.+ 0) (Total P) R) -> u = AddPointed.zro {CoHom.{u} (m Nat.+ 0) (Total P) R})
+  : Vanish.{u} (Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) (suc N)} (neg 0, pos (m Nat.+ 0)))
+  => stableZeroBack.{u} P R m 0 (suc N)
+       (\lam i le => fibIn.{u} P R i {pos m} {0} {(neg 0, pos (m Nat.+ 0))} idp (hh (0 Nat.+ i Nat.+ 1) (linarith : suc N < 0 Nat.+ i Nat.+ 1)))
+       (\lam i le => wOut.{u} P R i {pos m} {pos 0} {(neg 0, pos (m Nat.+ 0))} idp (pos<=pos zero<=_))
+       (infZero.{u} P R m 0 tw)
+
+\func lineIso.{u} {R : Ring.{u}} {M : LModule.{u} R} {v : M} (l : Line.{u} v) : Iso {AbGroupCat.{u}} {R} {M} (tensorCoefMap.eta M v) \cowith
+  | hinv => ModuleIso.finv {l}
+  | hinv_f => exts \lam c => Line.coord l c
+  | f_hinv => exts \lam x => Line.eval l x
+
+\lemma fibLine.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r)
+  : Line.{u} {R} {CoHomModule.{u} {R} (suc N) (kb.{u} r = kb.{u} r) (RingLModule R)} (pathTriv.fibClass.{u} R N er)
+  => pullLine.{u} R (suc N) {kb.{u} r = kb.{u} r} {KZ.{u} (suc N)} (pathTriv.loopK.{u} N er) {fundClass.{u} {R} (suc N) R.ide} (fundLine.{u} R N)
+
+\func HighF.{u} (R : CRing.{u}) (N r : Nat) : \Prop
+  => \Pi (Q : Nat) -> suc N < Q -> \Pi (x : CoHom.{u} Q (kb.{u} r = kb.{u} r) R) -> x = AddPointed.zro {CoHom.{u} Q (kb.{u} r = kb.{u} r) R}
+
+\lemma fibRows.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r) (hz : HighF.{u} R N r)
+  : Rows.{u} (pullFam.{u} f) R N
+  => trivRows.{u} (pullTriv.{u} R N er f) N (\lam Q m lt => aux.{u} R N er hz Q m lt)
+  \where
+    \lemma aux.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) (hz : HighF.{u} R N r) (Q m : Nat) (lt : m < N)
+      : (\Pi (x : CoHom.{u} Q (kb.{u} r = kb.{u} r) R) -> x = AddPointed.zro {CoHom.{u} Q (kb.{u} r = kb.{u} r) R})
+        || (\Pi (x : CoHom.{u} (Q Nat.+ suc m) (kb.{u} r = kb.{u} r) R) -> x = AddPointed.zro {CoHom.{u} (Q Nat.+ suc m) (kb.{u} r = kb.{u} r) R}) \elim Q
+      | 0 => byRight (pathTriv.gap.{u} R N er (0 Nat.+ suc m) linarith linarith)
+      | suc Q => \case LinearOrder.trichotomy (suc Q) (suc N) \with {
+        | less l => byLeft (pathTriv.gap.{u} R N er (suc Q) linarith l)
+        | equals e => byRight (hz (suc Q Nat.+ suc m) (transport (\lam t => t < suc Q Nat.+ suc m) e (linarith : suc Q < suc Q Nat.+ suc m)))
+        | greater g => byLeft (hz (suc Q) g)
+      }
+
+\lemma highV.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r) (hz : HighF.{u} R N r)
+  : High.{u} (pullFam.{u} f) R (suc N)
+  => \lam Q lt => trivVanish.{u} (pullTriv.{u} R N er f) Q (hz Q lt)
+
+\lemma inD.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (k : Nat) {p : Int} {q : Nat} {y : Bi IntRing} (ey : sIdx p (pos q) = y)
+               (v : serre-lacunary.Vanish.{u} P R (q Nat.+ k Nat.+ 1))
+  : DZero.{u} (towerCouple.{u} (W.{u} P R)) k {(-) {Bi IntRing} y ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) k))} {y}
+      (pre {Bi IntRing} y ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) k)))
+  => DZero.of-in.{u} {towerCouple.{u} (W.{u} P R)} {k} {(-) {Bi IntRing} y ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) k))} {y}
+       (pre {Bi IntRing} y ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) k)))
+       (fibIn.{u} P R k ey v)
+
+\lemma outD.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (k : Nat) {p q : Int} {y : Bi IntRing} (ey : sIdx p q = y) (h : q <= pos k)
+  : DZero.{u} (towerCouple.{u} (W.{u} P R)) k {y} {(+) {Bi IntRing} y ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) k))} idp
+  => DZero.of-out.{u} {towerCouple.{u} (W.{u} P R)} {k} {y} {(+) {Bi IntRing} y ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) k))}
+       idp (wOut.{u} P R k ey h)
+
+\lemma pzE (N p : Nat) : (+) {Bi IntRing} (neg 0, pos (p Nat.+ 0)) (neg (suc N), pos (suc N)) = (neg (suc N), pos (p Nat.+ suc N))
+  => idp
+
+\lemma rE (N p : Nat)
+  : (+) {Bi IntRing} (neg (suc N), pos (p Nat.+ suc N)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N)) = (neg 0, pos ((p Nat.+ (2 Nat.+ N)) Nat.+ 0))
+  => d-index N {pos p} {pos (suc N)} {pos (p Nat.+ (2 Nat.+ N))} {pos 0} idp idp
+
+\lemma ekE (N p : Nat) : pos ((p Nat.+ (2 Nat.+ N)) Nat.+ 0) + neg 0 = pos (p Nat.+ (2 Nat.+ N))
+  => idp
+
+\lemma dZero.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r) (rows : Rows.{u} (pullFam.{u} f) R N)
+                 {p : Nat} (b : CoHom.{u} p X R)
+                 (h : cup (Pairing.mul R) p (2 Nat.+ N) X b (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {R} f (trScalar.base-class.{u} R N er (trScalar.{u} R N er)))
+                    = AddPointed.zro {CoHom.{u} (p Nat.+ (2 Nat.+ N)) X R})
+  : DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} (rE N p)
+      (DiffPairing.mul {serrePage.{u} (pullFam.{u} f) R N rows} (pzE N p)
+        (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {p} b)
+        (srcW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er)))
+    = AddPointed.zro {Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} (neg 0, pos ((p Nat.+ (2 Nat.+ N)) Nat.+ 0))}
+  => rdInj.{u} (pullTriv.{u} R N er f) N rows {(neg 0, pos ((p Nat.+ (2 Nat.+ N)) Nat.+ 0))} {0} {p Nat.+ (2 Nat.+ N)} idp (ekE N p)
+       {DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} (rE N p)
+         (DiffPairing.mul {serrePage.{u} (pullFam.{u} f) R N rows} (pzE N p)
+           (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {p} b)
+           (srcW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er)))}
+       {AddPointed.zro {Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} (neg 0, pos ((p Nat.+ (2 Nat.+ N)) Nat.+ 0))}}
+       (dOne.{u} R N er f rows b (pzE N p) (rE N p) idp (ekE N p)
+        *> pmap (\lam y => windowBoundary.sign (odd (pos (p Nat.+ 0))) (CoHom.{u} (p Nat.+ (2 Nat.+ N)) X (CoHom.{u} 0 (kb.{u} r = kb.{u} r) R))
+                             (mapCoef (p Nat.+ (2 Nat.+ N)) X (constant.{u} (kb.{u} r = kb.{u} r) R) y)) h
+        *> pmap (windowBoundary.sign (odd (pos (p Nat.+ 0))) (CoHom.{u} (p Nat.+ (2 Nat.+ N)) X (CoHom.{u} 0 (kb.{u} r = kb.{u} r) R)))
+                (AddGroupHom.func-zro {mapCoef (p Nat.+ (2 Nat.+ N)) X (constant.{u} (kb.{u} r = kb.{u} r) R)})
+        *> AddGroupHom.func-zro {windowBoundary.sign (odd (pos (p Nat.+ 0))) (CoHom.{u} (p Nat.+ (2 Nat.+ N)) X (CoHom.{u} 0 (kb.{u} r = kb.{u} r) R))}
+        *> inv (rdZero.{u} (pullTriv.{u} R N er f) N rows {(neg 0, pos ((p Nat.+ (2 Nat.+ N)) Nat.+ 0))} {0} {p Nat.+ (2 Nat.+ N)} idp (ekE N p)))
+
+\lemma evenZ.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r) (rows : Rows.{u} (pullFam.{u} f) R N)
+                 (hh : High.{u} (pullFam.{u} f) R (suc N))
+                 {p : Nat} (tz : \Pi (u : CoHom.{u} (p Nat.+ suc N) (Total (pullFam.{u} f)) R) -> u = AddPointed.zro {CoHom.{u} (p Nat.+ suc N) (Total (pullFam.{u} f)) R})
+                 (b : CoHom.{u} p X R)
+                 (h : cup (Pairing.mul R) p (2 Nat.+ N) X b (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {R} f (trScalar.base-class.{u} R N er (trScalar.{u} R N er)))
+                    = AddPointed.zro {CoHom.{u} (p Nat.+ (2 Nat.+ N)) X R})
+  : DiffPairing.mul {serrePage.{u} (pullFam.{u} f) R N rows} (pzE N p)
+      (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {p} b)
+      (srcW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er))
+    = AddPointed.zro {Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} (neg (suc N), pos (p Nat.+ suc N))}
+  => mono-next-zero.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N
+                   {(-) {Bi IntRing} (neg (suc N), pos (p Nat.+ suc N)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))}
+                   {(neg (suc N), pos (p Nat.+ suc N))} {(neg 0, pos ((p Nat.+ (2 Nat.+ N)) Nat.+ 0))}
+                   (pre {Bi IntRing} (neg (suc N), pos (p Nat.+ suc N)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))) (rE N p)
+                   (srcVan.{u} (pullFam.{u} f) R N p hh tz)
+                   (inD.{u} (pullFam.{u} f) R N {pos p} {suc N} {(neg (suc N), pos (p Nat.+ suc N))} idp
+                      (hh (suc N Nat.+ N Nat.+ 1) (linarith : suc N < suc N Nat.+ N Nat.+ 1)))
+                   (DiffPairing.mul {serrePage.{u} (pullFam.{u} f) R N rows} (pzE N p)
+                     (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {p} b)
+                     (srcW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er)))
+                   (dZero.{u} R N er f rows b h)
+
+\lemma evenInj.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r) (rows : Rows.{u} (pullFam.{u} f) R N)
+                   (hh : High.{u} (pullFam.{u} f) R (suc N))
+                   (ve : Iso {AbGroupCat.{u}} (tensorCoefMap.eta (CoHomModule.{u} (suc N) (kb.{u} r = kb.{u} r) (RingLModule R)) (pathTriv.fibClass.{u} R N er)))
+                   {p : Nat} (tz : \Pi (u : CoHom.{u} (p Nat.+ suc N) (Total (pullFam.{u} f)) R) -> u = AddPointed.zro {CoHom.{u} (p Nat.+ suc N) (Total (pullFam.{u} f)) R})
+                   (b : CoHom.{u} p X R)
+                   (h : cup (Pairing.mul R) p (2 Nat.+ N) X b (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {R} f (trScalar.base-class.{u} R N er (trScalar.{u} R N er)))
+                      = AddPointed.zro {CoHom.{u} (p Nat.+ (2 Nat.+ N)) X R})
+  : b = AddPointed.zro {CoHom.{u} p X R}
+  => isoInj.{u} (coefIso.{u} p X ve)
+       (inv (c1Rd.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) rows {p} b (pathTriv.fibClass.{u} R N er) {(neg (suc N), pos (p Nat.+ suc N))}
+               (pzE N p) idp (SerreSpectrum.E2-deg p (suc N)))
+        *> pmap (\lam e => trivE2.atA.{u} (pullTriv.{u} R N er f) {neg (suc N)} (0 Nat.+ suc N) idp {pos (p Nat.+ suc N)} (p Nat.+ 0) (SerreSpectrum.E2-deg p (suc N))
+                             (ModuleIso.f {Lacunary.page.{u} {towerCouple.{u} (W.{u} (pullFam.{u} f) R)} {N} (serrePage.lac.{u} (pullFam.{u} f) R N rows) (neg (suc N), pos (p Nat.+ suc N))} e))
+                (evenZ.{u} R N er f rows hh tz b h)
+        *> rdZero.{u} (pullTriv.{u} R N er f) N rows {(neg (suc N), pos (p Nat.+ suc N))} {0 Nat.+ suc N} {p Nat.+ 0} idp (SerreSpectrum.E2-deg p (suc N))
+        *> inv (AddGroupHom.func-zro {mapCoef p X (tensorCoefMap.eta (CoHomModule.{u} (suc N) (kb.{u} r = kb.{u} r) (RingLModule R)) (pathTriv.fibClass.{u} R N er))}))
+
+\lemma evenSurj.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r) (rows : Rows.{u} (pullFam.{u} f) R N)
+                    (hh : High.{u} (pullFam.{u} f) R (suc N))
+                    (ve : Iso {AbGroupCat.{u}} (tensorCoefMap.eta (CoHomModule.{u} (suc N) (kb.{u} r = kb.{u} r) (RingLModule R)) (pathTriv.fibClass.{u} R N er)))
+                    (cF : isNConnectedType 1 (kb.{u} r = kb.{u} r)) {p : Nat}
+                    (tw : \Pi (u : CoHom.{u} ((p Nat.+ (2 Nat.+ N)) Nat.+ 0) (Total (pullFam.{u} f)) R) -> u = AddPointed.zro {CoHom.{u} ((p Nat.+ (2 Nat.+ N)) Nat.+ 0) (Total (pullFam.{u} f)) R})
+                    (y : CoHom.{u} (p Nat.+ (2 Nat.+ N)) X R)
+  : ∃ (b : CoHom.{u} p X R) (cup (Pairing.mul R) p (2 Nat.+ N) X b (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {R} f (trScalar.base-class.{u} R N er (trScalar.{u} R N er))) = y)
+  => \case epi-next-zero.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N
+             {(neg (suc N), pos (p Nat.+ suc N))} {(neg 0, pos ((p Nat.+ (2 Nat.+ N)) Nat.+ 0))}
+             {(+) {Bi IntRing} (neg 0, pos ((p Nat.+ (2 Nat.+ N)) Nat.+ 0)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))}
+             (rE N p) idp (tgtVan.{u} (pullFam.{u} f) R N (p Nat.+ (2 Nat.+ N)) hh tw)
+             (outD.{u} (pullFam.{u} f) R N {pos (p Nat.+ (2 Nat.+ N))} {pos 0} {(neg 0, pos ((p Nat.+ (2 Nat.+ N)) Nat.+ 0))} idp (pos<=pos zero<=_))
+             (rdSec.{u} (pullTriv.{u} R N er f) N rows {(neg 0, pos ((p Nat.+ (2 Nat.+ N)) Nat.+ 0))} {0} {p Nat.+ (2 Nat.+ N)} idp (ekE N p)
+               (windowBoundary.sign (odd (pos (p Nat.+ 0))) (CoHom.{u} (p Nat.+ (2 Nat.+ N)) X (CoHom.{u} 0 (kb.{u} r = kb.{u} r) R))
+                 (mapCoef (p Nat.+ (2 Nat.+ N)) X (constant.{u} (kb.{u} r = kb.{u} r) R) y))) \with {
+    | inP (w, dw) => inP (_, evenSurj.fin.{u} R N er f rows ve cF y w dw)
+  }
+  \where
+    \lemma fin.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r) (rows : Rows.{u} (pullFam.{u} f) R N)
+                   (ve : Iso {AbGroupCat.{u}} (tensorCoefMap.eta (CoHomModule.{u} (suc N) (kb.{u} r = kb.{u} r) (RingLModule R)) (pathTriv.fibClass.{u} R N er)))
+                   (cF : isNConnectedType 1 (kb.{u} r = kb.{u} r)) {p : Nat} (y : CoHom.{u} (p Nat.+ (2 Nat.+ N)) X R)
+                   (w : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} (neg (suc N), pos (p Nat.+ suc N)))
+                   (dw : DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} (rE N p) w
+                      = rdSec.{u} (pullTriv.{u} R N er f) N rows {(neg 0, pos ((p Nat.+ (2 Nat.+ N)) Nat.+ 0))} {0} {p Nat.+ (2 Nat.+ N)} idp (ekE N p)
+                          (windowBoundary.sign (odd (pos (p Nat.+ 0))) (CoHom.{u} (p Nat.+ (2 Nat.+ N)) X (CoHom.{u} 0 (kb.{u} r = kb.{u} r) R))
+                            (mapCoef (p Nat.+ (2 Nat.+ N)) X (constant.{u} (kb.{u} r = kb.{u} r) R) y)))
+      : cup (Pairing.mul R) p (2 Nat.+ N) X
+          (Iso.hinv {coefIso.{u} p X ve}
+            (trivE2.atA.{u} (pullTriv.{u} R N er f) {neg (suc N)} (0 Nat.+ suc N) idp {pos (p Nat.+ suc N)} (p Nat.+ 0) (SerreSpectrum.E2-deg p (suc N))
+              (ModuleIso.f {Lacunary.page.{u} {towerCouple.{u} (W.{u} (pullFam.{u} f) R)} {N} (serrePage.lac.{u} (pullFam.{u} f) R N rows) (neg (suc N), pos (p Nat.+ suc N))} w)))
+          (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {R} f (trScalar.base-class.{u} R N er (trScalar.{u} R N er))) = y
+      => isoInj.{u} (coefIso.{u} (p Nat.+ (2 Nat.+ N)) X (constant.iso.{u} (kb.{u} r = kb.{u} r) cF R))
+           (signInj.{u} (odd (pos (p Nat.+ 0))) (CoHom.{u} (p Nat.+ (2 Nat.+ N)) X (CoHom.{u} 0 (kb.{u} r = kb.{u} r) R))
+             (inv (dOne.{u} R N er f rows _ (pzE N p) (rE N p) idp (ekE N p))
+              *> pmap (\lam e => trivE2.atA.{u} (pullTriv.{u} R N er f) {neg 0} 0 idp {pos ((p Nat.+ (2 Nat.+ N)) Nat.+ 0)} (p Nat.+ (2 Nat.+ N)) (ekE N p)
+                                  (ModuleIso.f {Lacunary.page.{u} {towerCouple.{u} (W.{u} (pullFam.{u} f) R)} {N} (serrePage.lac.{u} (pullFam.{u} f) R N rows) (neg 0, pos ((p Nat.+ (2 Nat.+ N)) Nat.+ 0))} e))
+                      (pmap (DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} (rE N p)) (wE.{u} R N er f rows ve w) *> dw)
+              *> rdSec.eq.{u} (pullTriv.{u} R N er f) N rows {(neg 0, pos ((p Nat.+ (2 Nat.+ N)) Nat.+ 0))} {0} {p Nat.+ (2 Nat.+ N)} idp (ekE N p) _))
+
+    \lemma wE.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r) (rows : Rows.{u} (pullFam.{u} f) R N)
+                  (ve : Iso {AbGroupCat.{u}} (tensorCoefMap.eta (CoHomModule.{u} (suc N) (kb.{u} r = kb.{u} r) (RingLModule R)) (pathTriv.fibClass.{u} R N er)))
+                  {p : Nat} (w : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} (neg (suc N), pos (p Nat.+ suc N)))
+      : DiffPairing.mul {serrePage.{u} (pullFam.{u} f) R N rows} (pzE N p)
+          (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {p}
+            (Iso.hinv {coefIso.{u} p X ve}
+              (trivE2.atA.{u} (pullTriv.{u} R N er f) {neg (suc N)} (0 Nat.+ suc N) idp {pos (p Nat.+ suc N)} (p Nat.+ 0) (SerreSpectrum.E2-deg p (suc N))
+                (ModuleIso.f {Lacunary.page.{u} {towerCouple.{u} (W.{u} (pullFam.{u} f) R)} {N} (serrePage.lac.{u} (pullFam.{u} f) R N rows) (neg (suc N), pos (p Nat.+ suc N))} w))))
+          (srcW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er))
+        = w
+      => rdInj.{u} (pullTriv.{u} R N er f) N rows {(neg (suc N), pos (p Nat.+ suc N))} {0 Nat.+ suc N} {p Nat.+ 0} idp (SerreSpectrum.E2-deg p (suc N))
+           (c1Rd.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) rows {p} _ (pathTriv.fibClass.{u} R N er) {(neg (suc N), pos (p Nat.+ suc N))}
+               (pzE N p) idp (SerreSpectrum.E2-deg p (suc N))
+            *> isoSec.{u} (coefIso.{u} p X ve) _)
+
+\lemma trInj.{u} {X : \Type u} {A : AbGroup.{u}} {n m : Nat} (e : n = m) {x y : CoHom.{u} n X A}
+                 (h : transport (\lam j => CoHom.{u} j X A) e x = transport (\lam j => CoHom.{u} j X A) e y) : x = y \elim m, e
+  | _, idp => h
+
+\lemma cupTr.{u} {A B C : AbGroup.{u}} (m : Pairing A B C) (p : Nat) {X : \Type u} {q q' : Nat} (e : q = q') (a : CoHom.{u} p X A) (b : CoHom.{u} q X B)
+  : cup m p q' X a (transport (\lam j => CoHom.{u} j X B) e b) = transport (\lam j => CoHom.{u} j X C) (pmap (p Nat.+) e) (cup m p q X a b) \elim q', e
+  | _, idp => idp
+
+\lemma trZ.{u} (X : \Type u) (A : AbGroup.{u}) {j j' : Nat} (q : j = j')
+  : transport (\lam j => CoHom.{u} j X A) q (AddPointed.zro {CoHom.{u} j X A}) = AddPointed.zro {CoHom.{u} j' X A} \elim q
+  | idp => idp
+
+\lemma totZ.{u} (R : CRing.{u}) (r n : Nat) (h : 0 < n) (u : CoHom.{u} n (Total (pathFam.{u} r)) R)
+  : u = AddPointed.zro {CoHom.{u} n (Total (pathFam.{u} r)) R} \elim n
+  | 0 => \case h \with {}
+  | suc t => pathTriv.total-zero.{u} R t r u
+
+\lemma fcEq.{u} (R : CRing.{u}) (r : Nat) (l : R)
+  : fundClass.{u} {R} r l = (*c) {CoHomModule.{u} r (KZ.{u} r) (RingLModule R)} l (fundClass.{u} {R} r 1)
+  => pmap (fundClass.{u} {R} r) (inv ide-right) *> inv (fundClass.natural.{u} r (Pairing.left (Pairing.action (RingLModule R)) l) 1)
+
+\lemma betaEq.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) (p : Nat) (l : R) (b : CoHom.{u} p (KZ.{u} r) R)
+  : cup (Pairing.mul R) p (2 Nat.+ N) (KZ.{u} r) b
+      (pullback.{u} (2 Nat.+ N) {KZ.{u} r} {KZ.{u} r} {R} (\lam c => c) (trScalar.base-class.{u} R N er l))
+    = transport (\lam j => CoHom.{u} j (KZ.{u} r) R) (pmap (p Nat.+) (inv (pathTriv.deg N er)))
+        ((*c) {CoHomModule.{u} (p Nat.+ r) (KZ.{u} r) (RingLModule R)} l
+          (cup (Pairing.mul R) p r (KZ.{u} r) b (fundClass.{u} {R} r 1)))
+  => pmap (\lam (k : AddGroupHom (CoHom.{u} (2 Nat.+ N) (KZ.{u} r) R) (CoHom.{u} (2 Nat.+ N) (KZ.{u} r) R)) =>
+              cup (Pairing.mul R) p (2 Nat.+ N) (KZ.{u} r) b (k (trScalar.base-class.{u} R N er l)))
+          (pullback.id.{u} (2 Nat.+ N) {KZ.{u} r} {R})
+     *> cupTr.{u} (Pairing.mul R) p (inv (pathTriv.deg N er)) b (fundClass.{u} {R} r l)
+     *> pmap (transport (\lam j => CoHom.{u} j (KZ.{u} r) R) (pmap (p Nat.+) (inv (pathTriv.deg N er))))
+             (pmap (cup (Pairing.mul R) p r (KZ.{u} r) b) (fcEq.{u} R r l)
+              *> cup-scalar-right.{u} {R} {RingLModule R} {RingLModule R} {RingLModule R} (Pairing.mul R) (\lam a v w => mul-right a v w) p r
+                                      l b (fundClass.{u} {R} r 1))
+
+\lemma lamZ.{u} (K : DiscreteField.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) (hz : HighF.{u} K N r) (h0 : trScalar.{u} K N er = AddPointed.zro {K}) : Monoid.ide {K} = AddPointed.zro {K}
+  => Line.nonzero.{u} {K} {CoHomModule.{u} {K} 0 (KZ.{u} r) (RingLModule K)}
+       (unitLine.{u} K (KZ.{u} r) (nconnected-mono.{u} {1} {2} (suc<=suc zero<=_) (pathTriv.sc.{u} N er)))
+       (evenInj.{u} K N er (\lam c => c) (fibRows.{u} K N er (\lam c => c) hz) (highV.{u} K N er (\lam c => c) hz)
+          (lineIso.{u} {K} {CoHomModule.{u} {K} (suc N) (kb.{u} r = kb.{u} r) (RingLModule K)} {pathTriv.fibClass.{u} K N er} (fibLine.{u} K N er)) {0} (totZ.{u} K r (0 Nat.+ suc N) linarith) (cup.one.{u} K (KZ.{u} r))
+          (betaEq.{u} K N er 0 (trScalar.{u} K N er) (cup.one.{u} K (KZ.{u} r))
+           *> pmap (\lam l => transport (\lam j => CoHom.{u} j (KZ.{u} r) K) (pmap (0 Nat.+) (inv (pathTriv.deg N er)))
+                                ((*c) {CoHomModule.{u} (0 Nat.+ r) (KZ.{u} r) (RingLModule K)} l
+                                  (cup (Pairing.mul K) 0 r (KZ.{u} r) (cup.one.{u} K (KZ.{u} r)) (fundClass.{u} {K} r 1)))) h0
+           *> pmap (transport (\lam j => CoHom.{u} j (KZ.{u} r) K) (pmap (0 Nat.+) (inv (pathTriv.deg N er))))
+                   (LModule.*c_zro-left {CoHomModule.{u} (0 Nat.+ r) (KZ.{u} r) (RingLModule K)}
+                      {cup (Pairing.mul K) 0 r (KZ.{u} r) (cup.one.{u} K (KZ.{u} r)) (fundClass.{u} {K} r 1)})
+           *> trZ.{u} (KZ.{u} r) K (pmap (0 Nat.+) (inv (pathTriv.deg N er)))))
+
+\lemma invOf.{u} (K : DiscreteField.{u}) (x : K) (nz : x = AddPointed.zro {K} -> Monoid.ide {K} = AddPointed.zro {K}) : Monoid.Inv {K} x
+  => K.nonZero-Inv (\lam h0 => K.zro/=ide (inv (nz h0)))
+
+\lemma lamInv.{u} (K : DiscreteField.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) (hz : HighF.{u} K N r) : Monoid.Inv {K} (trScalar.{u} K N er)
+  => invOf.{u} K (trScalar.{u} K N er) (lamZ.{u} K N er hz)
+
+\lemma evenInjU.{u} (K : DiscreteField.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) (hz : HighF.{u} K N r) {p : Nat} (b : CoHom.{u} p (KZ.{u} r) K)
+                   (h : cup (Pairing.mul K) p r (KZ.{u} r) b (fundClass.{u} {K} r 1)
+                      = AddPointed.zro {CoHom.{u} (p Nat.+ r) (KZ.{u} r) K})
+  : b = AddPointed.zro {CoHom.{u} p (KZ.{u} r) K}
+  => evenInj.{u} K N er (\lam c => c) (fibRows.{u} K N er (\lam c => c) hz) (highV.{u} K N er (\lam c => c) hz)
+       (lineIso.{u} {K} {CoHomModule.{u} {K} (suc N) (kb.{u} r = kb.{u} r) (RingLModule K)} {pathTriv.fibClass.{u} K N er} (fibLine.{u} K N er)) (totZ.{u} K r (p Nat.+ suc N) linarith) b
+       (betaEq.{u} K N er p (trScalar.{u} K N er) b
+        *> pmap (\lam x => transport (\lam j => CoHom.{u} j (KZ.{u} r) K) (pmap (p Nat.+) (inv (pathTriv.deg N er)))
+                             ((*c) {CoHomModule.{u} (p Nat.+ r) (KZ.{u} r) (RingLModule K)} (trScalar.{u} K N er) x)) h
+        *> pmap (transport (\lam j => CoHom.{u} j (KZ.{u} r) K) (pmap (p Nat.+) (inv (pathTriv.deg N er))))
+                (LModule.*c_zro-right {CoHomModule.{u} (p Nat.+ r) (KZ.{u} r) (RingLModule K)})
+        *> trZ.{u} (KZ.{u} r) K (pmap (p Nat.+) (inv (pathTriv.deg N er))))
+
+\lemma evenSurjU.{u} (K : DiscreteField.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) (hz : HighF.{u} K N r) {p : Nat} (y : CoHom.{u} (p Nat.+ r) (KZ.{u} r) K)
+  : ∃ (b : CoHom.{u} p (KZ.{u} r) K)
+      (cup (Pairing.mul K) p r (KZ.{u} r) b (fundClass.{u} {K} r 1) = y)
+  => \case evenSurj.{u} K N er (\lam c => c) (fibRows.{u} K N er (\lam c => c) hz) (highV.{u} K N er (\lam c => c) hz)
+             (lineIso.{u} {K} {CoHomModule.{u} {K} (suc N) (kb.{u} r = kb.{u} r) (RingLModule K)} {pathTriv.fibClass.{u} K N er} (fibLine.{u} K N er)) (pathTriv.fibre-conn.{u} N er) (totZ.{u} K r ((p Nat.+ (2 Nat.+ N)) Nat.+ 0) linarith)
+             (transport (\lam j => CoHom.{u} j (KZ.{u} r) K) (pmap (p Nat.+) (inv (pathTriv.deg N er)))
+               ((*c) {CoHomModule.{u} (p Nat.+ r) (KZ.{u} r) (RingLModule K)} (trScalar.{u} K N er) y)) \with {
+    | inP (b, e) => inP (b, LModule.cancel {CoHomModule.{u} (p Nat.+ r) (KZ.{u} r) (RingLModule K)} (lamInv.{u} K N er hz)
+                              (trInj.{u} (pmap (p Nat.+) (inv (pathTriv.deg N er))) (inv (betaEq.{u} K N er p (trScalar.{u} K N er) b) *> e)))
+  }
+
+\func cupR.{u} {K : CRing.{u}} (p : Nat) {s : Nat} {X : \Type u} (u : CoHom.{u} s X K)
+  : LinearMap (CoHomModule.{u} p X (RingLModule K)) (CoHomModule.{u} (p Nat.+ s) X (RingLModule K)) \cowith
+  | func b => cup (Pairing.mul K) p s X b u
+  | func-+ => Pairing.rdistr {cup (Pairing.mul K) p s X}
+  | func-*c {a} {b} => cup-scalar-left.{u} {K} {RingLModule K} {RingLModule K} {RingLModule K} (Pairing.mul K) (\lam a v w => mul-left a v w) p s a b u
+
+\lemma cupIso.{u} (K : DiscreteField.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) (hz : HighF.{u} K N r) (p : Nat)
+  : ModuleIso {K} {CoHomModule.{u} p (KZ.{u} r) (RingLModule K)} {CoHomModule.{u} (p Nat.+ r) (KZ.{u} r) (RingLModule K)}
+      (cupR.{u} {K} p {r} {KZ.{u} r} (fundClass.{u} {K} r 1))
+  => (ModuleIso.iso<->inj+surj {K} {CoHomModule.{u} p (KZ.{u} r) (RingLModule K)} {CoHomModule.{u} (p Nat.+ r) (KZ.{u} r) (RingLModule K)}
+                               {cupR.{u} {K} p {r} {KZ.{u} r} (fundClass.{u} {K} r 1)}).2
+       (\lam {a} {a'} h => AddGroup.fromZero (evenInjU.{u} K N er hz ((-) {CoHom.{u} p (KZ.{u} r) K} a a')
+                             (AddGroupHom.func-minus {cupR.{u} {K} p {r} {KZ.{u} r} (fundClass.{u} {K} r 1)} *> AddGroup.toZero h)),
+        \lam y => evenSurjU.{u} K N er hz y)
+
+\lemma pdS (r j : Nat) : pd r (suc j) = pd r j Nat.+ r
+  => pd.mul r (suc j) *> pmap (Nat.+ r) (inv (pd.mul r j))
+
+\lemma castBack.{u} {X : \Type u} {A : AbGroup.{u}} {n m : Nat} (e : n = m) (x : CoHom.{u} n X A) : CoHom.cast.{u} (inv e) (CoHom.cast.{u} e x) = x \elim m, e
+  | _, idp => pmap (CoHom.cast.{u} (inv idp)) (cast-id.{u} idp x) *> cast-id.{u} (inv idp) x
+
+\lemma lnCast.{u} {R : Ring.{u}} {n m : Nat} {X : \Type u} (e : n = m) {v : CoHom.{u} n X R}
+                  (l : Line.{u} {R} {CoHomModule.{u} {R} n X (RingLModule R)} v)
+  : Line.{u} {R} {CoHomModule.{u} {R} m X (RingLModule R)} (CoHom.cast.{u} e v) \elim m, e
+  | _, idp => l
+
+\lemma powLine.{u} (K : DiscreteField.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) (hz : HighF.{u} K N r) (j : Nat)
+  : Line.{u} {K} {CoHomModule.{u} {K} (pd r j) (KZ.{u} r) (RingLModule K)} (pow.{u} {K} {KZ.{u} r} {r} (fundClass.{u} {K} r 1) j) \elim j
+  | 0 => unitLine.{u} K (KZ.{u} r) (nconnected-mono.{u} {1} {2} (suc<=suc zero<=_) (pathTriv.sc.{u} N er))
+  | suc j => transport (\lam v => Line.{u} {K} {CoHomModule.{u} {K} (pd r (suc j)) (KZ.{u} r) (RingLModule K)} v)
+               (pmap (CoHom.cast.{u} (inv (pdS r j))) (pow.succ.{u} {K} {KZ.{u} r} {r} (fundClass.{u} {K} r 1) j (pdS r j))
+                *> castBack.{u} (pdS r j) (pow.{u} {K} {KZ.{u} r} {r} (fundClass.{u} {K} r 1) (suc j)))
+               (lnCast.{u} (inv (pdS r j))
+                 (Line.map.{u} {K} {CoHomModule.{u} {K} (pd r j) (KZ.{u} r) (RingLModule K)} {CoHomModule.{u} {K} (pd r j Nat.+ r) (KZ.{u} r) (RingLModule K)}
+                   (cupIso.{u} K N er hz (pd r j)) (powLine.{u} K N er hz j)))
+
+\func Zr.{u} (K : CRing.{u}) (r q : Nat) : \Prop
+  => \Pi (x : CoHom.{u} q (KZ.{u} r) K) -> x = AddPointed.zro {CoHom.{u} q (KZ.{u} r) K}
+
+\lemma zUp.{u} (K : DiscreteField.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) (hz : HighF.{u} K N r) (q : Nat) (z : Zr.{u} K r q) : Zr.{u} K r (q Nat.+ r)
+  => \lam x => \case evenSurjU.{u} K N er hz {q} x \with {
+    | inP (b, e) => inv e *> pmap (\lam b' => cup (Pairing.mul K) q r (KZ.{u} r) b' (fundClass.{u} {K} r 1)) (z b)
+                    *> Pairing.zro-left (cup (Pairing.mul K) q r (KZ.{u} r)) {fundClass.{u} {K} r 1}
+  }
+
+\lemma zLow.{u} (K : CRing.{u}) (r i : Nat) (i0 : i /= 0) (ir : i < r) : Zr.{u} K r i \elim i
+  | 0 => absurd (i0 idp)
+  | suc t => \lam x => K-low-zero.{u} K {t} {r} ir x
+
+\lemma zIt.{u} (K : DiscreteField.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) (hz : HighF.{u} K N r) (i : Nat) (i0 : i /= 0) (ir : i < r) (j : Nat)
+  : Zr.{u} K r (i Nat.+ pd r j) \elim j
+  | 0 => zLow.{u} K r i i0 ir
+  | suc j => transport (Zr.{u} K r) (NatSemiring.+-assoc *> pmap (i Nat.+) (inv (pdS r j))) (zUp.{u} K N er hz (i Nat.+ pd r j) (zIt.{u} K N er hz i i0 ir j))
+
+\lemma powZero.{u} (K : DiscreteField.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) (hz : HighF.{u} K N r) (q : Nat)
+                   (nq : \Pi (j : Nat) -> q /= pd r j) : Zr.{u} K r q
+  => transport (Zr.{u} K r) (pmap (q Nat.mod r Nat.+) (pd.mul r (q Nat.div r)) *> NatSemiring.+-comm *> Nat.divModProp q r)
+       (zIt.{u} K N er hz (q Nat.mod r)
+          (\lam e => nq (q Nat.div r) (inv (Nat.divModProp q r) *> pmap (r Nat.* (q Nat.div r) Nat.+) e *> inv (pd.mul r (q Nat.div r))))
+          (mod<right (\lam e => suc/=0 (er *> e))) (q Nat.div r))

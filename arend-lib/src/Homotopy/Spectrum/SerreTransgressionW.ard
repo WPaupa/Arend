@@ -1,0 +1,225 @@
+\import Algebra.Group
+\import Algebra.Module
+\import Algebra.Module.Differential (DiffModule)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Collapse (Lacunary)
+\import Algebra.Module.ExactCouple.Cumulative
+\import Algebra.Module.ExactCouple.Detection (pageAt-lacunary)
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Module.ExactCouple.Product (WindowLeibniz)
+\import Algebra.Module.ModuleIso
+\import Algebra.Monoid
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Category (Iso)
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Coefficients (mapCoef)
+\import Homotopy.Cohomology.Functor (pullback)
+\import Homotopy.Cohomology.Trivialization
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.Lacunary (serre-lacunary)
+\import Homotopy.Spectrum.Pairing (serreCup)
+\import Homotopy.Spectrum.Serre
+\import Homotopy.Spectrum.SerreLocal (trivE2)
+\import Homotopy.Spectrum.SerreLocalE2 (bottom, column)
+\import Homotopy.Spectrum.SerrePage (Rows, power-leibniz, serrePage)
+\import Homotopy.Spectrum.SerrePowers (lpw-eval)
+\import Homotopy.Spectrum.Section (SpCoHom)
+\import Homotopy.Spectrum.Window (Window)
+\import Homotopy.Spectrum.SerreSpelling (cEq)
+\import Homotopy.Spectrum.SerreTransgression
+\import Homotopy.Spectrum.SerreUniversal (KZ, kb, pathTriv, pullFam, pullTriv, transgression, trScalar)
+\import Logic
+\import Paths
+\import Set (in0)
+\open serreCup (W)
+\open power-leibniz (idx)
+\open ExactCouple (jdeg)
+
+\func Ec.{u} (C : ExactCouple.{u} IntRing (Bi IntRing) (neg 1, 0) (0, 0) (1, 1)) (N : Nat) (y : Bi IntRing) : \Type u
+  => Couple.E {cumulative.{u} C N} y
+
+\func El.{u} (C : ExactCouple.{u} IntRing (Bi IntRing) (neg 1, 0) (0, 0) (1, 1)) (y : Bi IntRing) : \Type u
+  => Couple.E {C} y
+
+\func trNat {A : \Type} {F G : A -> \Type} (h : \Pi (a : A) -> F a -> G a) {a a' : A} (p : a = a') (x : F a)
+  : h a' (transport F p x) = transport G p (h a x) \elim p
+  | idp => idp
+
+\func toW.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (N : Nat) (y : Bi IntRing) (e : Ec.{u} (SerreSpectrum.couple.{u} P R) N y)
+  : Ec.{u} (towerCouple.{u} (W.{u} P R)) N y
+  => transport {ExactCouple.{u} IntRing (Bi IntRing) (neg 1, 0) (0, 0) (1, 1)} (\lam C => Ec.{u} C N y)
+               {SerreSpectrum.couple.{u} P R} {towerCouple.{u} (W.{u} P R)} (cEq.{u} P R) e
+
+\func lacMove.{u} {C C' : ExactCouple.{u} IntRing (Bi IntRing) (neg 1, 0) (0, 0) (1, 1)} (p : C = C') {N : Nat} (L : Lacunary.{u} C N) (L' : Lacunary.{u} C' N)
+                  (y : Bi IntRing) (x : Ec.{u} C N y)
+  : ModuleIso.f {Lacunary.page.{u} {C'} {N} L' y} (transport {ExactCouple.{u} IntRing (Bi IntRing) (neg 1, 0) (0, 0) (1, 1)} (\lam D => Ec.{u} D N y) {C} {C'} p x)
+    = transport {ExactCouple.{u} IntRing (Bi IntRing) (neg 1, 0) (0, 0) (1, 1)} (\lam D => El.{u} D y) {C} {C'} p (ModuleIso.f {Lacunary.page.{u} {C} {N} L y} x) \elim p
+  | idp => pmap (\lam (L'' : Lacunary.{u} C N) => ModuleIso.f {Lacunary.page.{u} {C} {N} L'' y} x) (prop-pi {Lacunary.{u} C N} {L'} {L})
+
+\lemma lacW.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (N : Nat) (rows : Rows.{u} P R N) (y : Bi IntRing)
+                (x : Ec.{u} (SerreSpectrum.couple.{u} P R) N y)
+  : ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) y} (toW.{u} P R N y x)
+    = transport {ExactCouple.{u} IntRing (Bi IntRing) (neg 1, 0) (0, 0) (1, 1)} (\lam D => El.{u} D y) {SerreSpectrum.couple.{u} P R} {towerCouple.{u} (W.{u} P R)} (cEq.{u} P R)
+                (ModuleIso.f {Lacunary.page.{u} {SerreSpectrum.couple.{u} P R} {N} (serre-lacunary.{u} P R N rows) y} x)
+  => lacMove.{u} {SerreSpectrum.couple.{u} P R} {towerCouple.{u} (W.{u} P R)} (cEq.{u} P R) (serre-lacunary.{u} P R N rows) (serrePage.lac.{u} P R N rows) y x
+
+\lemma back.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {a : Int} (q : Nat) (ea : a = neg q) {j : Int} (p : Nat)
+                (ej : j + neg q = pos p) (z : El.{u} (SerreSpectrum.couple.{u} P R) (a, j))
+  : trivE2.atA.{u} T {a} q ea {j} p ej
+      (transport {ExactCouple.{u} IntRing (Bi IntRing) (neg 1, 0) (0, 0) (1, 1)} (\lam D => El.{u} D (a, j)) {SerreSpectrum.couple.{u} P R} {towerCouple.{u} (W.{u} P R)} (cEq.{u} P R) z)
+    = trivE2.atA.{u} T {a} q ea {j} p ej z
+  => idp
+
+\lemma readW.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (rows : Rows.{u} P R N)
+                 {a : Int} (q : Nat) (ea : a = neg q) {j : Int} (p : Nat) (ej : j + neg q = pos p) (x : Ec.{u} (SerreSpectrum.couple.{u} P R) N (a, j))
+  : trivE2.atA.{u} T {a} q ea {j} p ej (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) (a, j)} (toW.{u} P R N (a, j) x))
+    = trivE2.atA.{u} T {a} q ea {j} p ej (ModuleIso.f {Lacunary.page.{u} {SerreSpectrum.couple.{u} P R} {N} (serre-lacunary.{u} P R N rows) (a, j)} x)
+  => pmap (trivE2.atA.{u} T {a} q ea {j} p ej) (lacW.{u} P R N rows (a, j) x)
+     *> back.{u} T q ea p ej (ModuleIso.f {Lacunary.page.{u} {SerreSpectrum.couple.{u} P R} {N} (serre-lacunary.{u} P R N rows) (a, j)} x)
+
+\lemma trW.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (N : Nat) (e : Ec.{u} (SerreSpectrum.couple.{u} P R) N (neg (suc N), pos (0 Nat.+ suc N)))
+  : DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) N} (tr-index N) (toW.{u} P R N (neg (suc N), pos (0 Nat.+ suc N)) e)
+    = toW.{u} P R N (neg 0, pos ((2 Nat.+ N) Nat.+ 0)) (trD.{u} P R N e)
+  => trNat {ExactCouple.{u} IntRing (Bi IntRing) (neg 1, 0) (0, 0) (1, 1)} {\lam C => Ec.{u} C N (neg (suc N), pos (0 Nat.+ suc N))}
+           {\lam C => Ec.{u} C N (neg 0, pos ((2 Nat.+ N) Nat.+ 0))}
+           (\lam C => DiffModule.d {nextPage.Xc.{u} C N (cumulative-exact.{u} C N)} (tr-index N))
+           {SerreSpectrum.couple.{u} P R} {towerCouple.{u} (W.{u} P R)} (cEq.{u} P R) e
+
+\func srcW.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (hv : FibreGap.{u} R F0 N)
+               (v : CoHom.{u} (suc N) F0 R) : Ec.{u} (towerCouple.{u} (W.{u} P R)) N (neg (suc N), pos (0 Nat.+ suc N))
+  => toW.{u} P R N (neg (suc N), pos (0 Nat.+ suc N)) (srcClass.{u} T N hv v)
+
+\func tgtW.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (hv : FibreGap.{u} R F0 N)
+               {p : Nat} (b : CoHom.{u} p B R) : Ec.{u} (towerCouple.{u} (W.{u} P R)) N (neg 0, pos (p Nat.+ 0))
+  => toW.{u} P R N (neg 0, pos (p Nat.+ 0)) (tgtClass.{u} T N hv {p} b)
+
+\lemma srcW-rows.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (hv : FibreGap.{u} R F0 N)
+                     (rows : Rows.{u} P R N) (v : CoHom.{u} (suc N) F0 R) (ey : pos (0 Nat.+ suc N) + neg (suc N) = pos 0)
+  : trivE2.atA.{u} T {neg (suc N)} (suc N) idp {pos (0 Nat.+ suc N)} 0 ey
+                   (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) (neg (suc N), pos (0 Nat.+ suc N))} (srcW.{u} T N hv v))
+    = in0 (\lam _ => v)
+  => readW.{u} T N rows (suc N) idp 0 ey (srcClass.{u} T N hv v)
+     *> pmap (Iso.f {trivE2.at.{u} T (suc N) (pos (0 Nat.+ suc N)) 0 ey})
+             (pageAt-lacunary.{u} (serre-lacunary.{u} P R N rows) (srcClass.src-out.{u} T N hv) (srcClass.src-in.{u} P R N) (srcClass.{u} T N hv v)
+              *> srcClass.eval.{u} T N hv v)
+     *> pmap (\lam e => Iso.f {trivE2.at.{u} T (suc N) (pos (0 Nat.+ suc N)) 0 e} (column.{u} T v)) (prop-pi {pos (0 Nat.+ suc N) + neg (suc N) = pos 0} {ey} {SerreSpectrum.E2-deg 0 (suc N)})
+     *> column.triv.{u} T v
+
+\lemma tgtW-rows.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (hv : FibreGap.{u} R F0 N)
+                     (rows : Rows.{u} P R N) {p : Nat} (b : CoHom.{u} p B R) (ey : pos (p Nat.+ 0) + neg 0 = pos p)
+  : trivE2.atA.{u} T {neg 0} 0 idp {pos (p Nat.+ 0)} p ey
+                   (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) (neg 0, pos (p Nat.+ 0))} (tgtW.{u} T N hv {p} b))
+    = mapCoef p B (constant F0 R) b
+  => readW.{u} T N rows 0 idp p ey (tgtClass.{u} T N hv {p} b)
+     *> pmap (Iso.f {trivE2.at.{u} T 0 (pos (p Nat.+ 0)) p ey})
+             (pageAt-lacunary.{u} (serre-lacunary.{u} P R N rows) (tgtClass.tgt-out.{u} P R N p) (tgtClass.tgt-in.{u} T N hv p) (tgtClass.{u} T N hv {p} b)
+              *> tgtClass.eval.{u} T N hv {p} b)
+     *> pmap (\lam e => Iso.f {trivE2.at.{u} T 0 (pos (p Nat.+ 0)) p e} (bottom.{u} T {p} b)) (prop-pi {pos (p Nat.+ 0) + neg 0 = pos p} {ey} {SerreSpectrum.E2-deg p 0})
+     *> bottom.triv.{u} T {p} b
+
+\lemma transgressionW.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r)
+  : DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} (tr-index N)
+                 (srcW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er))
+    = tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {2 Nat.+ N}
+               (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {R} f (trScalar.base-class.{u} R N er (trScalar.{u} R N er)))
+  => trW.{u} (pullFam.{u} f) R N (srcClass.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er))
+     *> pmap (toW.{u} (pullFam.{u} f) R N (neg 0, pos ((2 Nat.+ N) Nat.+ 0))) (transgression.{u} R N er f)
+
+\func srcIdx (N : Nat) : (neg (suc N), pos (0 Nat.+ suc N)) = {Bi IntRing} idx {Bi IntRing} (neg (suc N), pos (suc N)) 0
+  => idp
+
+\sfunc srcS.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (hv : FibreGap.{u} R F0 N)
+                (v : CoHom.{u} (suc N) F0 R) : DiffModule.D {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) N} (idx {Bi IntRing} (neg (suc N), pos (suc N)) 0)
+  => transport {Bi IntRing} (\lam z => DiffModule.D {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) N} z) {(neg (suc N), pos (0 Nat.+ suc N))}
+               {idx {Bi IntRing} (neg (suc N), pos (suc N)) 0} (srcIdx N) (srcW.{u} T N hv v)
+
+\func srcP.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (hv : FibreGap.{u} R F0 N)
+               (v : CoHom.{u} (suc N) F0 R) : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) N} (neg (suc N), pos (suc N))
+  => srcS.{u} T N hv v
+
+\func trAp2 {A : \Type} {E : A -> \Type} {Z1 Z2 : A -> \Prop} {C : \Type} (F : \Pi (y : A) -> Z1 y -> Z2 y -> E y -> C) {y y' : A} (p : y = y')
+             (z1 : Z1 y) (z1' : Z1 y') (z2 : Z2 y) (z2' : Z2 y') (e : E y)
+  : F y' z1' z2' (transport E p e) = F y z1 z2 e \elim y', p
+  | _, idp => pmap (\lam a => F y a z2' e) (prop-pi {Z1 y} {z1'} {z1}) *> pmap (\lam b => F y z1 b e) (prop-pi {Z2 y} {z2'} {z2})
+
+\lemma readMove.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (rows : Rows.{u} P R N)
+                    {y y' : Bi IntRing} (p : y = y') {q pp : Nat} (ez : y.1 = neg q) (ek : y.2 + neg q = pos pp) (ez' : y'.1 = neg q) (ek' : y'.2 + neg q = pos pp)
+                    (e : DiffModule.D {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) N} y)
+  : trivE2.atA.{u} T {y'.1} q ez' {y'.2} pp ek'
+      (ModuleIso.f {Lacunary.page.{u} {towerCouple.{u} (W.{u} P R)} {N} (serrePage.lac.{u} P R N rows) y'}
+        (transport {Bi IntRing} (\lam z => DiffModule.D {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) N} z) {y} {y'} p e))
+    = trivE2.atA.{u} T {y.1} q ez {y.2} pp ek (ModuleIso.f {Lacunary.page.{u} {towerCouple.{u} (W.{u} P R)} {N} (serrePage.lac.{u} P R N rows) y} e)
+  => trAp2 {Bi IntRing} {\lam z => DiffModule.D {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) N} z} {\lam y => y.1 = neg q} {\lam y => y.2 + neg q = pos pp}
+           {CoHom.{u} pp B (CoHom.{u} q F0 R)}
+           (\lam y a b x => trivE2.atA.{u} T {y.1} q a {y.2} pp b (ModuleIso.f {Lacunary.page.{u} {towerCouple.{u} (W.{u} P R)} {N} (serrePage.lac.{u} P R N rows) y} x))
+           p ez ez' ek ek' e
+
+\lemma readMoveS.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (rows : Rows.{u} P R N)
+                     {y y' : Bi IntRing} (p : y = y') {q pp : Nat} (ez : y.1 = neg q) (ek : y.2 + neg q = pos pp) (ez' : y'.1 = neg q) (ek' : y'.2 + neg q = pos pp)
+                     (e : DiffModule.D {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) N} y) {a : DiffModule.D {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) N} y'}
+                     (ea : a = transport {Bi IntRing} (\lam z => DiffModule.D {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} P R)) N} z) {y} {y'} p e)
+                     {c : CoHom.{u} pp B (CoHom.{u} q F0 R)}
+                     (h : trivE2.atA.{u} T {y.1} q ez {y.2} pp ek (ModuleIso.f {Lacunary.page.{u} {towerCouple.{u} (W.{u} P R)} {N} (serrePage.lac.{u} P R N rows) y} e) = c)
+  : trivE2.atA.{u} T {y'.1} q ez' {y'.2} pp ek' (ModuleIso.f {Lacunary.page.{u} {towerCouple.{u} (W.{u} P R)} {N} (serrePage.lac.{u} P R N rows) y'} a) = c
+  => pmap (\lam b => trivE2.atA.{u} T {y'.1} q ez' {y'.2} pp ek' (ModuleIso.f {Lacunary.page.{u} {towerCouple.{u} (W.{u} P R)} {N} (serrePage.lac.{u} P R N rows) y'} b)) ea
+     *> readMove.{u} T N rows p ez ek ez' ek' e *> h
+
+\lemma degMove.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {a j : Int} {q q' : Nat} (eq : q = q')
+                   (v : CoHom.{u} q F0 R) (w : CoHom.{u} q' F0 R) (ew : CoHom.cast eq v = w)
+                   (ez : a = neg q') (ek : j + neg q' = pos 0) (ez' : a = neg q) (ek' : j + neg q = pos 0)
+                   (x : SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 a)) j) (h : trivE2.atA.{u} T {a} q ez' {j} 0 ek' x = in0 (\lam _ => v))
+  : trivE2.atA.{u} T {a} q' ez {j} 0 ek x = in0 (\lam _ => w) \elim q', eq, w, ew
+  | _, idp, _, idp => pmap2 (\lam r s => trivE2.atA.{u} T {a} q r {j} 0 s x) (prop-pi {a = neg q} {ez} {ez'}) (prop-pi {j + neg q = pos 0} {ek} {ek'}) *> h
+
+\lemma srcS-read.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (hv : FibreGap.{u} R F0 N)
+                     (rows : Rows.{u} P R N) (v : CoHom.{u} (suc N) F0 R) (ek : (idx {Bi IntRing} (neg (suc N), pos (suc N)) 0).2 + neg (suc N) = pos 0)
+  : trivE2.atA.{u} T {(idx {Bi IntRing} (neg (suc N), pos (suc N)) 0).1} (suc N) idp {(idx {Bi IntRing} (neg (suc N), pos (suc N)) 0).2} 0 ek
+                   (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) (idx {Bi IntRing} (neg (suc N), pos (suc N)) 0)} (srcS.{u} T N hv v))
+    = in0 (\lam _ => v)
+  => readMoveS.{u} T N rows {(neg (suc N), pos (0 Nat.+ suc N))} {idx {Bi IntRing} (neg (suc N), pos (suc N)) 0} (srcIdx N) {suc N} {0} idp
+                   (SerreSpectrum.E2-deg 0 (suc N)) idp ek (srcW.{u} T N hv v) (\peval srcS.{u} T N hv v) (srcW-rows.{u} T N hv rows v (SerreSpectrum.E2-deg 0 (suc N)))
+
+\lemma srcS-rows.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (hv : FibreGap.{u} R F0 N)
+                     (rows : Rows.{u} P R N) (v : CoHom.{u} (suc N) F0 R)
+  : trivE2.atA.{u} T {(idx {Bi IntRing} (neg (suc N), pos (suc N)) 0).1} (column.pw (suc N) 0) (lpw-eval.ex (suc N) 0)
+                   {(idx {Bi IntRing} (neg (suc N), pos (suc N)) 0).2} 0 (lpw-eval.ei (suc N) 0)
+                   (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) (idx {Bi IntRing} (neg (suc N), pos (suc N)) 0)} (srcS.{u} T N hv v))
+    = in0 (\lam _ => column.fpower.{u} v 0)
+  => degMove.{u} T {(idx {Bi IntRing} (neg (suc N), pos (suc N)) 0).1} {(idx {Bi IntRing} (neg (suc N), pos (suc N)) 0).2} {suc N} {column.pw (suc N) 0} idp
+                 v (column.fpower.{u} v 0) idp (lpw-eval.ex (suc N) 0) (lpw-eval.ei (suc N) 0) idp (SerreSpectrum.E2-deg 0 (suc N))
+                 (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) (idx {Bi IntRing} (neg (suc N), pos (suc N)) 0)} (srcS.{u} T N hv v))
+                 (srcS-read.{u} T N hv rows v (SerreSpectrum.E2-deg 0 (suc N)))
+
+\func dMoveH.{u} {R : Ring.{u}} {G : AbGroup.{u}} {deg : G} {X : DiffModule.{u} G deg R} {x x' y : G} (p : x = x') (e : x' + deg = y) (e0 : x + deg = y) (w : X.D x)
+                 {c : X.D y} (h : X.d e0 w = c)
+  : X.d e (transport (\lam z => DiffModule.D {X} z) p w) = c \elim p
+  | idp => pmap (\lam r => X.d r w) prop-pi *> h
+
+\lemma dMoveS.{u} {R : Ring.{u}} {G : AbGroup.{u}} {deg : G} {X : DiffModule.{u} G deg R} {x x' y : G} (p : x = x') (e : x' + deg = y) (e0 : x + deg = y) (w : X.D x)
+                  {a : X.D x'} (ea : a = transport (\lam z => DiffModule.D {X} z) p w) {c : X.D y} (h : X.d e0 w = c)
+  : X.d e a = c
+  => pmap (X.d e) ea *> dMoveH p e e0 w h
+
+\lemma transgressionS.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r)
+                          (e : (+) {Bi IntRing} (idx {Bi IntRing} (neg (suc N), pos (suc N)) 0) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))
+                                 = (neg 0, pos ((2 Nat.+ N) Nat.+ 0)))
+  : DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} e
+                 (srcS.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er))
+    = tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {2 Nat.+ N}
+               (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {R} f (trScalar.base-class.{u} R N er (trScalar.{u} R N er)))
+  => dMoveS.{u} {IntRing} {Bi IntRing} {(+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N)} {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N}
+                {(neg (suc N), pos (0 Nat.+ suc N))} {idx {Bi IntRing} (neg (suc N), pos (suc N)) 0} {(neg 0, pos ((2 Nat.+ N) Nat.+ 0))} (srcIdx N) e (tr-index N)
+                (srcW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er))
+                (\peval srcS.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er))
+                (transgressionW.{u} R N er f)
+
+\lemma transgressionP.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r)
+                          (e : (+) {Bi IntRing} (neg (suc N), pos (suc N)) ((+) {Bi IntRing} (1, 1) (jdeg {Bi IntRing} (neg 1, 0) (0, 0) N))
+                                 = (neg 0, pos ((2 Nat.+ N) Nat.+ 0)))
+  : DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} e
+                 (srcP.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er))
+    = tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {2 Nat.+ N}
+               (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {R} f (trScalar.base-class.{u} R N er (trScalar.{u} R N er)))
+  => transgressionS.{u} R N er f e

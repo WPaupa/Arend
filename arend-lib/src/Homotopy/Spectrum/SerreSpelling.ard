@@ -1,0 +1,15 @@
+\import Algebra.Group
+\import Algebra.Module
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Ring
+\import Arith.Int
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.Pairing (serreCup)
+\import Homotopy.Spectrum.Serre
+\import Paths
+\open serreCup (W)
+
+\func cEq.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u})
+  : SerreSpectrum.couple.{u} P R = {ExactCouple.{u} IntRing (Bi IntRing) (neg 1, 0) (0, 0) (1, 1)} towerCouple.{u} (W.{u} P R)
+  => idp

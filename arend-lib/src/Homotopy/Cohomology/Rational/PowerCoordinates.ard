@@ -1,0 +1,246 @@
+\import Algebra.Group
+\import Algebra.Group.Pairing
+\import Algebra.Module
+\import Algebra.Module.Differential (DiffModule, DiffPairing)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Collapse (Lacunary)
+\import Algebra.Module.ExactCouple.Cumulative
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Module.ExactCouple.Product (WindowLeibniz)
+\import Algebra.Module.LinearMap
+\import Algebra.Module.ModuleIso
+\import Algebra.Monoid
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Category (Iso)
+\import Data.Bool
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Coefficients (mapCoef)
+\import Homotopy.Cohomology.Cup (cup)
+\import Homotopy.Cohomology.Functor (pullback)
+\import Homotopy.Cohomology.Tensor (CoHomModule, tensorCoefMap)
+\import Homotopy.Cohomology.Trivialization
+\import Homotopy.Spectrum.Composite (windowBoundary)
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.Section (SpCoHom)
+\import Homotopy.Spectrum.Window (Window)
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Pointed (AddPointed)
+\import Homotopy.Spectrum.Pairing (serreCup)
+\import Homotopy.Spectrum.Serre
+\import Homotopy.Spectrum.SerreLocal (trivE2)
+\import Homotopy.Spectrum.SerreLocalPage (trivPage-mul)
+\import Homotopy.Spectrum.SerrePage (Rows, serrePage)
+\import Homotopy.Spectrum.SerreTensorPowers (bottom-leibniz)
+\import Homotopy.Spectrum.SerreTransgression (FibreGap, tr-index)
+\import Homotopy.Spectrum.SerreTransgressionW
+\import Homotopy.Spectrum.SerreUniversal (KZ, kb, pathTriv, pullFam, pullTriv, trScalar)
+\import Homotopy.Spectrum.SerreWindowLeibniz (sgnI)
+\import Homotopy.EilenbergMacLane.Cup (K-cup)
+\import Homotopy.Pointed (->*)
+\import Homotopy.Pointed.Mapping (funPath)
+\import Paths
+\import Paths.Meta
+\import Set (in0)
+\open serreCup (W)
+
+\lemma sgnM {M : LModule IntRing} (s : Bool) (x : M) : sgnI s *c x = windowBoundary.sign s M x \elim s
+  | false => LModule.ide_*c
+  | true => LModule.neg_ide_*c
+
+\lemma sgnEq.{u} {B : \Type u} (P : B -> \Type u) (R : CRing.{u}) (N : Nat) (rows : Rows.{u} P R N) (x : Bi IntRing)
+  : DiffPairing.sgn {serrePage.{u} P R N rows} x = sgnI (odd x.2)
+  => idp
+
+\lemma sgnRd.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (rows : Rows.{u} P R N)
+                 {z : Bi IntRing} {q p : Nat} (ez : z.1 = neg q) (ek : z.2 + neg q = pos p) (s : Bool)
+                 (m : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) N} z) {y : CoHom.{u} p B (CoHom.{u} q F0 R)}
+                 (h : trivE2.atA.{u} T {z.1} q ez {z.2} p ek (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) z} m) = y)
+  : trivE2.atA.{u} T {z.1} q ez {z.2} p ek
+      (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) z} ((*c) {Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) N} z} (sgnI s) m))
+    = windowBoundary.sign s (CoHom.{u} p B (CoHom.{u} q F0 R)) y
+  => (pmap (trivE2.atA.{u} T {z.1} q ez {z.2} p ek) (LinearMap.func-*c {ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) z}} {sgnI s} {m}
+                                                        *> sgnM {Couple.E {towerCouple.{u} (W.{u} P R)} z} s (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) z} m))
+     *> trivE2.atA-sign.{u} T {z.1} q ez {z.2} p ek s (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) z} m))
+     *> pmap (windowBoundary.sign s (CoHom.{u} p B (CoHom.{u} q F0 R))) h
+
+\lemma sw {G : AbGroup} {x y d z z' : G} (pz : x + y = z) (q : z + d = z') : (x + d) + y = z'
+  => +-assoc *> pmap (x +) +-comm *> inv +-assoc *> pmap (`+ d) pz *> q
+
+\lemma sw2 {G : AbGroup} {x y d y' z z' : G} (pz : x + y = z) (r : y + d = y') (q : z + d = z') : x + y' = z'
+  => pmap (x +) (inv r) *> inv +-assoc *> pmap (`+ d) pz *> q
+
+\lemma dStep.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r) (rows : Rows.{u} (pullFam.{u} f) R N)
+                 {p : Nat} (b : CoHom.{u} p X R) {z z' : Bi IntRing}
+                 (pz : (+) {Bi IntRing} (neg 0, pos (p Nat.+ 0)) (neg (suc N), pos (suc N)) = z)
+                 (q : (+) {Bi IntRing} z (DiffModule.deg {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N}) = z')
+  : DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} q
+      (DiffPairing.mul {serrePage.{u} (pullFam.{u} f) R N rows} pz
+        (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {p} b)
+        (srcW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er)))
+    = (*c) {Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} z'} (DiffPairing.sgn {serrePage.{u} (pullFam.{u} f) R N rows} (neg 0, pos (p Nat.+ 0)))
+        (DiffPairing.mul {serrePage.{u} (pullFam.{u} f) R N rows}
+                         (sw2 {Bi IntRing} {(neg 0, pos (p Nat.+ 0))} {(neg (suc N), pos (suc N))} {DiffModule.deg {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N}}
+                              pz (tr-index N) q)
+                              (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {p} b)
+                              (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {2 Nat.+ N}
+                                        (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {R} f (trScalar.base-class.{u} R N er (trScalar.{u} R N er)))))
+  => bottom-leibniz.{u} (pullFam.{u} f) R N rows {p} {(neg 0, pos (p Nat.+ 0))} idp pz q idp
+                        (sw {Bi IntRing} {(neg 0, pos (p Nat.+ 0))} {(neg (suc N), pos (suc N))} {DiffModule.deg {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N}} pz q) (tr-index N)
+                        (sw2 {Bi IntRing} {(neg 0, pos (p Nat.+ 0))} {(neg (suc N), pos (suc N))} {DiffModule.deg {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N}}
+                             pz (tr-index N) q)
+                        (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {p} b)
+                        (srcW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er))
+     *> pmap (\lam w => (*c) {Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} z'} (DiffPairing.sgn {serrePage.{u} (pullFam.{u} f) R N rows} (neg 0, pos (p Nat.+ 0)))
+                          (DiffPairing.mul {serrePage.{u} (pullFam.{u} f) R N rows}
+                            (sw2 {Bi IntRing} {(neg 0, pos (p Nat.+ 0))} {(neg (suc N), pos (suc N))} {DiffModule.deg {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N}}
+                                 pz (tr-index N) q)
+                            (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {p} b) w))
+             (transgressionW.{u} R N er f)
+
+\lemma botMul.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r) (rows : Rows.{u} (pullFam.{u} f) R N)
+                  {p p' : Nat} (b : CoHom.{u} p X R) (b' : CoHom.{u} p' X R) {z' : Bi IntRing}
+                  (q2 : (+) {Bi IntRing} (neg 0, pos (p Nat.+ 0)) (neg 0, pos (p' Nat.+ 0)) = z') (ez : z'.1 = neg 0) (ek : z'.2 + neg 0 = pos (p Nat.+ p'))
+  : trivE2.atA.{u} (pullTriv.{u} R N er f) {z'.1} 0 ez {z'.2} (p Nat.+ p') ek
+      (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} (pullFam.{u} f) R N rows) z'}
+        (DiffPairing.mul {serrePage.{u} (pullFam.{u} f) R N rows} q2
+          (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {p} b)
+          (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {p'} b')))
+    = mapCoef (p Nat.+ p') X (constant.{u} (kb.{u} r = kb.{u} r) R) (cup (Pairing.mul R) p p' X b b')
+  => trivPage-mul.{u} (pullTriv.{u} R N er f) N rows q2 0 0 p p' idp idp ez (SerreSpectrum.E2-deg p 0) (SerreSpectrum.E2-deg p' 0) ek
+                      (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {p} b) (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {p'} b')
+     *> pmap2 (cup (cup (Pairing.mul R) 0 0 (kb.{u} r = kb.{u} r)) p p' X)
+              (tgtW-rows.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) rows {p} b (SerreSpectrum.E2-deg p 0))
+              (tgtW-rows.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) rows {p'} b' (SerreSpectrum.E2-deg p' 0))
+     *> inv (cup.coefficients (Pairing.mul R) (cup (Pairing.mul R) 0 0 (kb.{u} r = kb.{u} r)) (constant.{u} (kb.{u} r = kb.{u} r) R)
+                              (constant.{u} (kb.{u} r = kb.{u} r) R) (constant.{u} (kb.{u} r = kb.{u} r) R) (\lam _ _ => idp) p p' b b')
+
+\lemma sgnMul.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r) (rows : Rows.{u} (pullFam.{u} f) R N)
+                  {p p' : Nat} (b : CoHom.{u} p X R) (b' : CoHom.{u} p' X R) {z' : Bi IntRing}
+                  (q2 : (+) {Bi IntRing} (neg 0, pos (p Nat.+ 0)) (neg 0, pos (p' Nat.+ 0)) = z') (ez : z'.1 = neg 0) (ek : z'.2 + neg 0 = pos (p Nat.+ p'))
+  : trivE2.atA.{u} (pullTriv.{u} R N er f) {z'.1} 0 ez {z'.2} (p Nat.+ p') ek
+      (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} (pullFam.{u} f) R N rows) z'}
+        ((*c) {Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} z'} (sgnI (odd (pos (p Nat.+ 0))))
+          (DiffPairing.mul {serrePage.{u} (pullFam.{u} f) R N rows} q2
+            (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {p} b)
+            (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {p'} b'))))
+    = windowBoundary.sign (odd (pos (p Nat.+ 0))) (CoHom.{u} (p Nat.+ p') X (CoHom.{u} 0 (kb.{u} r = kb.{u} r) R))
+        (mapCoef (p Nat.+ p') X (constant.{u} (kb.{u} r = kb.{u} r) R) (cup (Pairing.mul R) p p' X b b'))
+  => sgnRd.{u} (pullTriv.{u} R N er f) N rows {z'} {0} {p Nat.+ p'} ez ek (odd (pos (p Nat.+ 0)))
+       (DiffPairing.mul {serrePage.{u} (pullFam.{u} f) R N rows} q2
+         (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {p} b)
+         (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {p'} b'))
+       (botMul.{u} R N er f rows b b' q2 ez ek)
+
+\lemma dOne.{u} (R : CRing.{u}) (N : Nat) {r : Nat} (er : suc (suc N) = r) {X : \Type u} (f : X -> KZ.{u} r) (rows : Rows.{u} (pullFam.{u} f) R N)
+               {p : Nat} (b : CoHom.{u} p X R) {z z' : Bi IntRing}
+               (pz : (+) {Bi IntRing} (neg 0, pos (p Nat.+ 0)) (neg (suc N), pos (suc N)) = z)
+               (q : (+) {Bi IntRing} z (DiffModule.deg {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N}) = z')
+               (ez : z'.1 = neg 0) (ek : z'.2 + neg 0 = pos (p Nat.+ (2 Nat.+ N)))
+  : trivE2.atA.{u} (pullTriv.{u} R N er f) {z'.1} 0 ez {z'.2} (p Nat.+ (2 Nat.+ N)) ek
+      (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} (pullFam.{u} f) R N rows) z'}
+        (DiffModule.d {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} q
+          (DiffPairing.mul {serrePage.{u} (pullFam.{u} f) R N rows} pz
+            (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {p} b)
+            (srcW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) (pathTriv.fibClass.{u} R N er)))))
+    = windowBoundary.sign (odd (pos (p Nat.+ 0))) (CoHom.{u} (p Nat.+ (2 Nat.+ N)) X (CoHom.{u} 0 (kb.{u} r = kb.{u} r) R))
+        (mapCoef (p Nat.+ (2 Nat.+ N)) X (constant.{u} (kb.{u} r = kb.{u} r) R)
+          (cup (Pairing.mul R) p (2 Nat.+ N) X b (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {R} f (trScalar.base-class.{u} R N er (trScalar.{u} R N er)))))
+  => pmap (\lam w => trivE2.atA.{u} (pullTriv.{u} R N er f) {z'.1} 0 ez {z'.2} (p Nat.+ (2 Nat.+ N)) ek
+                       (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} (pullFam.{u} f) R N rows) z'} w))
+          (dStep.{u} R N er f rows b pz q)
+     *> pmap (\lam c => trivE2.atA.{u} (pullTriv.{u} R N er f) {z'.1} 0 ez {z'.2} (p Nat.+ (2 Nat.+ N)) ek
+                          (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} (pullFam.{u} f) R N rows) z'}
+                            ((*c) {Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N} z'} c
+                              (DiffPairing.mul {serrePage.{u} (pullFam.{u} f) R N rows}
+                                (sw2 {Bi IntRing} {(neg 0, pos (p Nat.+ 0))} {(neg (suc N), pos (suc N))} {DiffModule.deg {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N}}
+                                     pz (tr-index N) q)
+                                (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {p} b)
+                                (tgtW.{u} (pullTriv.{u} R N er f) N (pathTriv.gap.{u} R N er) {2 Nat.+ N}
+                                          (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {R} f (trScalar.base-class.{u} R N er (trScalar.{u} R N er))))))))
+             (sgnEq.{u} (pullFam.{u} f) R N rows (neg 0, pos (p Nat.+ 0)))
+     *> sgnMul.{u} R N er f rows {p} {2 Nat.+ N} b (pullback.{u} (2 Nat.+ N) {X} {KZ.{u} r} {R} f (trScalar.base-class.{u} R N er (trScalar.{u} R N er))) {z'}
+          (sw2 {Bi IntRing} {(neg 0, pos (p Nat.+ 0))} {(neg (suc N), pos (suc N))} {DiffModule.deg {WindowLeibniz.Xc.{u} (towerCouple.{u} (W.{u} (pullFam.{u} f) R)) N}}
+               pz (tr-index N) q) ez ek
+
+\lemma cupR0.{u} {A B C : AbGroup.{u}} (m : Pairing A B C) (p : Nat) {X : \Type u} (c : CoHom.{u} p X A) (r : B)
+  : cup m p 0 X c (constant.{u} X B r) = mapCoef p X (Pairing.right m r) c \elim c
+  | in0 g => pmap in0 (funPath \lam x => ->*.happly (K-cup.flip-zero m r p) (g x))
+
+\lemma mulConst.{u} {R : CRing.{u}} (t : Nat) {F : \Type u} (v : CoHom.{u} t F R) (c : R)
+  : cup (Pairing.mul R) 0 t F (constant.{u} F R c) v = tensorCoefMap.eta (CoHomModule.{u} t F (RingLModule R)) v c \elim v
+  | in0 _ => idp
+
+\lemma c1Rd.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (hv : FibreGap.{u} R F0 N)
+                (rows : Rows.{u} P R N) {p : Nat} (b : CoHom.{u} p B R) (v : CoHom.{u} (suc N) F0 R) {z : Bi IntRing}
+                (pz : (+) {Bi IntRing} (neg 0, pos (p Nat.+ 0)) (neg (suc N), pos (0 Nat.+ suc N)) = z)
+                (ez : z.1 = neg (0 Nat.+ suc N)) (ek : z.2 + neg (0 Nat.+ suc N) = pos (p Nat.+ 0))
+  : trivE2.atA.{u} T {z.1} (0 Nat.+ suc N) ez {z.2} (p Nat.+ 0) ek
+      (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) z}
+        (DiffPairing.mul {serrePage.{u} P R N rows} pz (tgtW.{u} T N hv {p} b) (srcW.{u} T N hv v)))
+    = mapCoef p B (tensorCoefMap.eta (CoHomModule.{u} (suc N) F0 (RingLModule R)) v) b
+  => trivPage-mul.{u} T N rows pz 0 (suc N) p 0 idp idp ez (SerreSpectrum.E2-deg p 0) (SerreSpectrum.E2-deg 0 (suc N)) ek
+                      (tgtW.{u} T N hv {p} b) (srcW.{u} T N hv v)
+     *> pmap2 (cup (cup (Pairing.mul R) 0 (suc N) F0) p 0 B)
+              (tgtW-rows.{u} T N hv rows {p} b (SerreSpectrum.E2-deg p 0))
+              (srcW-rows.{u} T N hv rows v (SerreSpectrum.E2-deg 0 (suc N)))
+     *> cupR0.{u} (cup (Pairing.mul R) 0 (suc N) F0) p (mapCoef p B (constant.{u} F0 R) b) v
+     *> CoHomModule.comp p B (constant.{u} F0 R) (Pairing.right (cup (Pairing.mul R) 0 (suc N) F0) v)
+                         (tensorCoefMap.eta (CoHomModule.{u} (suc N) F0 (RingLModule R)) v) (mulConst.{u} (suc N) v) b
+
+\lemma isoInj.{u} {A C : AbGroup.{u}} (e : Iso {AbGroupCat.{u}} {A} {C}) {x y : A} (h : Iso.f {e} x = Iso.f {e} y) : x = y
+  => inv (pmap (\lam (k : AddGroupHom A A) => k x) (Iso.hinv_f {e})) *> pmap (Iso.hinv {e}) h *> pmap (\lam (k : AddGroupHom A A) => k y) (Iso.hinv_f {e})
+
+\lemma isoSec.{u} {A C : AbGroup.{u}} (e : Iso {AbGroupCat.{u}} {A} {C}) (c : C) : Iso.f {e} (Iso.hinv {e} c) = c
+  => pmap (\lam (k : AddGroupHom C C) => k c) (Iso.f_hinv {e})
+
+\lemma atInj.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {a : Int} (q : Nat) (ea : a = neg q) {j : Int} (p : Nat)
+                 (ej : j + neg q = pos p) {x y : SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 a)) j}
+                 (h : trivE2.atA.{u} T q ea p ej x = trivE2.atA.{u} T q ea p ej y) : x = y \elim a, ea
+  | _, idp => isoInj (trivE2.at.{u} T q j p ej) h
+
+\func atSec.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {a : Int} (q : Nat) (ea : a = neg q) {j : Int} (p : Nat)
+                (ej : j + neg q = pos p) (c : CoHom.{u} p B (CoHom.{u} q F0 R))
+  : \Sigma (x : SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 a)) j) (trivE2.atA.{u} T q ea p ej x = c) \elim a, ea
+  | _, idp => (Iso.hinv {trivE2.at.{u} T q j p ej} c, isoSec (trivE2.at.{u} T q j p ej) c)
+
+\lemma rdInj.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (rows : Rows.{u} P R N)
+                 {z : Bi IntRing} {q p : Nat} (ez : z.1 = neg q) (ek : z.2 + neg q = pos p) {e e' : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) N} z}
+                 (h : trivE2.atA.{u} T {z.1} q ez {z.2} p ek (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) z} e)
+                    = trivE2.atA.{u} T {z.1} q ez {z.2} p ek (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) z} e'))
+  : e = e'
+  => inv (ModuleIso.finv_f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) z} e)
+     *> pmap (ModuleIso.finv {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) z})
+             (atInj.{u} T {z.1} q ez {z.2} p ek {ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) z} e}
+                    {ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) z} e'} h)
+     *> ModuleIso.finv_f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) z} e'
+
+\lemma atZero.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) {a : Int} (q : Nat) (ea : a = neg q) {j : Int} (p : Nat)
+                  (ej : j + neg q = pos p)
+  : trivE2.atA.{u} T q ea p ej (AddPointed.zro {SpCoHom.{u} (Window.{u} (SerreSpectrum.{u} P R) (towerCouple.le1 a)) j}) = AddPointed.zro {CoHom.{u} p B (CoHom.{u} q F0 R)} \elim a, ea
+  | _, idp => AddGroupHom.func-zro {Iso.f {trivE2.at.{u} T q j p ej}}
+
+\lemma rdZero.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (rows : Rows.{u} P R N)
+                  {z : Bi IntRing} {q p : Nat} (ez : z.1 = neg q) (ek : z.2 + neg q = pos p)
+  : trivE2.atA.{u} T {z.1} q ez {z.2} p ek
+      (ModuleIso.f {Lacunary.page.{u} {towerCouple.{u} (W.{u} P R)} {N} (serrePage.lac.{u} P R N rows) z} (AddPointed.zro {Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) N} z}))
+    = AddPointed.zro {CoHom.{u} p B (CoHom.{u} q F0 R)}
+  => pmap (trivE2.atA.{u} T {z.1} q ez {z.2} p ek) (LinearMap.func-zro {ModuleIso.f {Lacunary.page.{u} {towerCouple.{u} (W.{u} P R)} {N} (serrePage.lac.{u} P R N rows) z}})
+     *> atZero.{u} T {z.1} q ez {z.2} p ek
+
+\lemma signInj.{u} (s : Bool) (G : AbGroup.{u}) {x y : G} (h : windowBoundary.sign s G x = windowBoundary.sign s G y) : x = y
+  => inv (windowBoundary.sign-twice s x) *> pmap (windowBoundary.sign s G) h *> windowBoundary.sign-twice s y
+
+\func rdSec.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (rows : Rows.{u} P R N)
+                {z : Bi IntRing} {q p : Nat} (ez : z.1 = neg q) (ek : z.2 + neg q = pos p) (c : CoHom.{u} p B (CoHom.{u} q F0 R))
+  : Couple.E {cumulative.{u} (towerCouple.{u} (W.{u} P R)) N} z
+  => ModuleIso.finv {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) z} (atSec.{u} T {z.1} q ez {z.2} p ek c).1
+  \where
+    \lemma eq.{u} {B : \Type u} {P : B -> \Type u} {R : CRing.{u}} {F0 : \Type u} (T : Trivialization.{u} P R F0) (N : Nat) (rows : Rows.{u} P R N)
+                  {z : Bi IntRing} {q p : Nat} (ez : z.1 = neg q) (ek : z.2 + neg q = pos p) (c : CoHom.{u} p B (CoHom.{u} q F0 R))
+      : trivE2.atA.{u} T {z.1} q ez {z.2} p ek (ModuleIso.f {Lacunary.page.{u} (serrePage.lac.{u} P R N rows) z} (rdSec.{u} T N rows ez ek c)) = c
+      => pmap (trivE2.atA.{u} T {z.1} q ez {z.2} p ek)
+              (ModuleIso.f_finv {Lacunary.page.{u} {towerCouple.{u} (W.{u} P R)} {N} (serrePage.lac.{u} P R N rows) z} (atSec.{u} T {z.1} q ez {z.2} p ek c).1)
+         *> (atSec.{u} T {z.1} q ez {z.2} p ek c).2
