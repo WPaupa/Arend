@@ -1,0 +1,120 @@
+\import Algebra.Group
+\import Algebra.Group.FPRank (AE)
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom
+\import Algebra.Group.RationalDual
+\import Algebra.Module
+\import Algebra.Module.Line
+\import Algebra.Module.ModuleIso
+\import Algebra.Pointed (AddPointed)
+\import Arith.Int
+\import Arith.Nat
+\import Arith.Rat
+\import Category (Iso)
+\import Data.Or
+\import Equiv
+\import Homotopy.Cohomology
+\import Homotopy.Cohomology.Functor (pullback)
+\import Homotopy.Cohomology.Rational.Bottom
+\import Homotopy.Cohomology.Rational.BottomMap
+\import Homotopy.Cohomology.Rational.OnePositive
+\import Homotopy.Cohomology.Reduced (forget, forgetIso)
+\import Homotopy.Cohomology.Tensor (CoHomModule)
+\import Homotopy.Connectivity
+\import Homotopy.EilenbergMacLane.Definition
+\import Homotopy.EilenbergMacLane.HomotopyGroups (K-pi-above, K-pi-below)
+\import Homotopy.FiberSequence
+\import Homotopy.FiberSequence.Connectivity (nconnected-fiber)
+\import Homotopy.FiberSequence.ToEM (toEMHigh)
+\import Homotopy.Homology (PiAb)
+\import Homotopy.HomotopyGroup
+\import Homotopy.HomotopyGroup.Sphere (PiGroup_Sn_diagonal)
+\import Homotopy.Pointed
+\import Homotopy.SerreFiniteness.Degrees
+\import Homotopy.Sphere
+\import Logic.Unique
+\import Algebra.Module.LinearMap
+\import Algebra.Monoid
+\import Order.StrictOrder
+\import Homotopy.Spectrum.SerreUniversal (KZ)
+\import Logic
+\import Paths
+\import Paths.Meta
+\import Set
+
+\func S.{u} (l : Nat) : Pointed.{u}
+  => Sphere.pointed (suc (suc l))
+
+\func grpEquiv.{u} {G H : Group.{u}} (p : G = H) : \Sigma (f : GroupHom G H) (IsEquiv f) \elim H, p
+  | _, idp => (GroupHom.id, inP idEquiv)
+
+\func delta.{u} (l : Nat) : AE.{u} (PiAb.{u} l (S.{u} l)) IntRing
+  => \let t => grpEquiv.{u} (PiGroup_Sn_diagonal.{u} l)
+     \in (AddGroupHom.fromGroupHom t.1, t.2)
+
+\func dinv.{u} (l : Nat) : AddGroupHom IntRing (PiAb.{u} l (S.{u} l))
+  => AddGroupHom.inverse (delta.{u} l).1 (IsEquiv.toQEquiv (delta.{u} l).2)
+
+\func iota.{u} (l : Nat) : S.{u} l ->* KZ.{u} (suc (suc l))
+  => realize.{u} l (sphere-nconnected.{u} (suc (suc l))) (delta.{u} l).1
+
+\lemma iotaPi.{u} (l : Nat) (x : PiAb.{u} l (S.{u} l))
+  : PiAb.map.{u} l {S.{u} l} {KZ.{u} (suc (suc l))} (iota.{u} l) x = kappa.{u} l IntRing ((delta.{u} l).1 x)
+  => realizePi.{u} l (sphere-nconnected.{u} (suc (suc l))) (delta.{u} l).1 x
+
+\lemma redZero.{u} (l t : Nat) (ne : suc t /= suc (suc l)) (c : RedCoHom.{u} (suc t) (S.{u} l) RatField)
+  : c = AddPointed.zro {RedCoHom.{u} (suc t) (S.{u} l) RatField}
+  => \let | K' => K.{u} (AbGroup.toCGroup RatField) (suc t)
+          | ct : Contr (pi.{u} (suc (suc l)) K') => \case cut (suc (suc l)) (suc t) \with {
+              | inl lt => K-pi-below lt
+              | inr (inl eq) => absurd (ne (inv eq))
+              | inr (inr gt) => K-pi-above gt
+            }
+     \in QEquiv.isInj {piSphereEquiv.{u} (suc (suc l)) K'} (isContr=>isProp ct _ _)
+
+\lemma zeroAt.{u} (l t : Nat) (ne : suc t /= suc (suc l)) (x : CoHom.{u} (suc t) (Sphere (suc (suc l))) RatField)
+  : x = AddPointed.zro {CoHom.{u} (suc t) (Sphere (suc (suc l))) RatField}
+  => inv (QEquiv.f_sec {AbGroupCat.equivOfIso (forgetIso.{u} t (S.{u} l) RatField)} x)
+     *> pmap (forget.{u} (suc t) (S.{u} l) RatField) (redZero.{u} l t ne _)
+     *> AddGroupHom.func-zro {forget.{u} (suc t) (S.{u} l) RatField}
+
+\lemma sphereOff.{u} (l : Nat) : Off.{u} (Sphere (suc (suc l))) (suc (suc l))
+  => \lam q q0 => \let v => posView q q0
+                  \in transport (\lam q' => q' /= suc (suc l) -> \Pi (x : CoHom.{u} q' (Sphere (suc (suc l))) RatField) -> x = AddPointed.zro {CoHom.{u} q' (Sphere (suc (suc l))) RatField})
+                                v.2 (zeroAt.{u} l v.1)
+
+\func sphereVec.{u} (l : Nat) : CoHom.{u} (suc (suc l)) (Sphere (suc (suc l))) RatField
+  => pullback.{u} (suc (suc l)) {Sphere (suc (suc l))} {KZ.{u} (suc (suc l))} {RatField} (iota.{u} l).1 (uR.{u} (suc (suc l)))
+
+\lemma iotaNZ.{u} (l : Nat) : sphereVec.{u} l /= AddPointed.zro {CoHom.{u} (suc (suc l)) (Sphere (suc (suc l))) RatField}
+  => realizeNZ.{u} l (sphere-nconnected.{u} (suc (suc l))) (delta.{u} l).1 (dinv.{u} l (pos 1))
+       (QEquiv.f_ret {IsEquiv.toQEquiv (delta.{u} l).2} (pos 1))
+
+\lemma lineOne.{u} : Line.{u} {RatField} {RingLModule RatField} RatField.ide
+  => \new ModuleIso {
+    | finv => LinearMap.id
+    | finv_f c => ide-right
+    | f_finv c => ide-right
+  }
+
+\lemma sphereLine.{u} (l : Nat)
+  : Line.{u} {RatField} {CoHomModule.{u} {RatField} (suc (suc l)) (Sphere (suc (suc l))) (RingLModule RatField)} (sphereVec.{u} l)
+  => \let | c => sphere-nconnected.{u} (suc (suc l))
+          | A => PiAb.{u} l (S.{u} l)
+          | V => CoHomModule.{u} {RatField} (suc (suc l)) (Sphere (suc (suc l))) (RingLModule RatField)
+          | w0 => ModuleIso.finv {atOneIso.{u}} RatField.ide
+          | l1 : Line.{u} {RatField} {DualQ.{u} IntRing} w0 => Line.map.{u} {RatField} {RingLModule RatField} {DualQ.{u} IntRing} (ModuleIso.reverse {atOneIso.{u}}) lineOne.{u}
+          | l2 : Line.{u} {RatField} {DualQ.{u} A} (pre.{u} (delta.{u} l).1 w0) => preLine.{u} (delta.{u} l).1 (delta.{u} l).2 l1
+          | l3 => Line.map.{u} {RatField} {DualQ.{u} A} {V} {ModuleIso.finv {thQIso.{u} l {S.{u} l} c}} (ModuleIso.reverse {thQIso.{u} l {S.{u} l} c}) {pre.{u} (delta.{u} l).1 w0} l2
+     \in Line.generator {RatField} {V} l3 (iotaNZ.{u} l)
+
+\lemma sphereGen.{u} (l : Nat) : Generated.{u} (Sphere (suc (suc l))) (suc (suc l)) (sphereVec.{u} l)
+  => (\lam p => suc/=0 p, sphereLine.{u} l, sphereOff.{u} l)
+
+\lemma iotaConn.{u} (l : Nat) : isNConnectedType (suc (suc (suc l))) (PointedFib {S.{u} l} {KZ.{u} (suc (suc l))} (iota.{u} l))
+  => nconnected-fiber.{u} {suc (suc (suc l))} {S.{u} l} {KZ.{u} (suc (suc l))} (iota.{u} l)
+       (realizeConn.{u} l (sphere-nconnected.{u} (suc (suc l))) (delta.{u} l).1 (delta.{u} l).2)
+
+\lemma iotaHigh.{u} (l k : Nat) (h : suc (suc l) < suc (suc k))
+  : IsEquiv (PiAb.map.{u} k {PointedFib {S.{u} l} {KZ.{u} (suc (suc l))} (iota.{u} l)} {S.{u} l} (fibProj {S.{u} l} {KZ.{u} (suc (suc l))} (iota.{u} l)))
+  => PiAb.map.pi-isEquiv.{u} k (fibProj {S.{u} l} {KZ.{u} (suc (suc l))} (iota.{u} l)) (toEMHigh.{u} (suc l) (iota.{u} l) (suc (suc k)) h)

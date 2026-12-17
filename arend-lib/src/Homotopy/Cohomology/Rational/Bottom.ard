@@ -1,0 +1,118 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom
+\import Algebra.Group.RationalDual
+\import Algebra.Module
+\import Algebra.Module.LinearMap
+\import Algebra.Module.ModuleIso
+\import Algebra.Pointed (AddPointed)
+\import Algebra.QModule.Linear (ratLinear)
+\import Arith.Int
+\import Arith.Rat
+\import Category (Iso)
+\import Equiv
+\import Homotopy.Cohomology
+\import Homotopy.Cohomology.Functor (pullback)
+\import Homotopy.Cohomology.Fundamental (fundClass)
+\import Homotopy.Cohomology.Rational.BottomMap
+\import Homotopy.Cohomology.Reduced (forget, forgetIso)
+\import Homotopy.Cohomology.Tensor (CoHomModule)
+\import Homotopy.Connectivity
+\import Homotopy.EilenbergMacLane.Definition
+\import Homotopy.EilenbergMacLane.Mapping (KMap_+)
+\import Homotopy.EilenbergMacLane.ShortExact (kpMap)
+\import Homotopy.Homology (PiAb)
+\import Homotopy.Pointed
+\import Homotopy.Pointed.Mapping (funPath)
+\import Logic
+\import Paths
+\import Paths.Meta
+\import Set
+
+\func kinv.{u} (k : Nat) (B : AbGroup.{u}) : AddGroupHom (PiAb.{u} k (K.{u} (AbGroup.toCGroup B) (suc (suc k)))) B
+  => AddGroupHom.inverse (kappa.{u} k B) (IsEquiv.toQEquiv (kappaEqv.{u} k B))
+
+\func psi.{u} (k : Nat) {Y : Pointed.{u}} (cy : isNConnectedType (suc (suc k)) Y) (B : AbGroup.{u})
+  : AddGroupHom (HomAb.{u} (PiAb.{u} k Y) B) (CoHom.{u} (suc (suc k)) Y B) \cowith
+  | func p => in0 (realize.{u} k cy p).1
+  | func-+ {p} {q} => pmap in0 (funPath \lam y => ->*.happly {K.{u} (AbGroup.toCGroup (PiAb.{u} k Y)) (suc (suc k))} {K.{u} (AbGroup.toCGroup B) (suc (suc k))} (KMap_+.{u} {AbGroup.toCGroup (PiAb.{u} k Y)} {AbGroup.toCGroup B} (suc (suc k))
+                                                               (AddGroupHom.toGroupHom (AddGroupHom.sum p q)) (AddGroupHom.toGroupHom p) (AddGroupHom.toGroupHom q) (\lam _ => idp))
+                                                     ((norm.{u} k cy).1 y))
+
+\func thRed.{u} (k : Nat) {Y : Pointed.{u}} {B : AbGroup.{u}} (c : RedCoHom.{u} (suc (suc k)) Y B) : AddGroupHom (PiAb.{u} k Y) B \elim c
+  | in0 h => kinv.{u} k B AddGroupHom.∘ PiAb.map.{u} k {Y} {K.{u} (AbGroup.toCGroup B) (suc (suc k))} h
+
+\func thFun.{u} (k : Nat) {Y : Pointed.{u}} {B : AbGroup.{u}} (z : CoHom.{u} (suc (suc k)) Y B) : AddGroupHom (PiAb.{u} k Y) B
+  => thRed.{u} k (Iso.hinv {forgetIso.{u} (suc k) Y B} z)
+
+\lemma thRet.{u} (k : Nat) {Y : Pointed.{u}} {B : AbGroup.{u}} (c : RedCoHom.{u} (suc (suc k)) Y B)
+  : thFun.{u} k (forget.{u} (suc (suc k)) Y B c) = thRed.{u} k c
+  => pmap (thRed.{u} k) (QEquiv.ret_f {AbGroupCat.equivOfIso (forgetIso.{u} (suc k) Y B)} c)
+
+\lemma psiRed.{u} (k : Nat) {Y : Pointed.{u}} (cy : isNConnectedType (suc (suc k)) Y) {B : AbGroup.{u}} (c : RedCoHom.{u} (suc (suc k)) Y B)
+  : psi.{u} k cy B (thRed.{u} k c) = forget.{u} (suc (suc k)) Y B c \elim c
+  | in0 h => pmap (\lam (g : Y ->* K.{u} (AbGroup.toCGroup B) (suc (suc k))) => in0 g.1)
+                  (samePi.{u} k cy (realize.{u} k cy (thRed.{u} k (in0 h))) h
+                     (\lam x => realizePi.{u} k cy (thRed.{u} k (in0 h)) x
+                                *> QEquiv.f_ret {IsEquiv.toQEquiv (kappaEqv.{u} k B)} (PiAb.map.{u} k {Y} {K.{u} (AbGroup.toCGroup B) (suc (suc k))} h x)))
+
+\func thInv.{u} (k : Nat) {Y : Pointed.{u}} (cy : isNConnectedType (suc (suc k)) Y) (B : AbGroup.{u}) : QEquiv (psi.{u} k cy B) \cowith
+  | ret => thFun.{u} k
+  | ret_f p => thRet.{u} k (in0 (realize.{u} k cy p))
+               *> exts \lam x => pmap (kinv.{u} k B) (realizePi.{u} k cy p x) *> QEquiv.ret_f {IsEquiv.toQEquiv (kappaEqv.{u} k B)} (p x)
+  | f_sec z => psiRed.{u} k cy (Iso.hinv {forgetIso.{u} (suc k) Y B} z)
+               *> QEquiv.f_sec {AbGroupCat.equivOfIso (forgetIso.{u} (suc k) Y B)} z
+
+\func th.{u} (k : Nat) {Y : Pointed.{u}} (cy : isNConnectedType (suc (suc k)) Y) (B : AbGroup.{u})
+  : AddGroupHom (CoHom.{u} (suc (suc k)) Y B) (HomAb.{u} (PiAb.{u} k Y) B)
+  => AddGroupHom.inverse (psi.{u} k cy B) (thInv.{u} k cy B)
+
+\lemma thEqv.{u} (k : Nat) {Y : Pointed.{u}} (cy : isNConnectedType (suc (suc k)) Y) (B : AbGroup.{u}) : IsEquiv (th.{u} k cy B)
+  => inP \new QEquiv {
+    | ret => psi.{u} k cy B
+    | ret_f => QEquiv.f_sec {thInv.{u} k cy B}
+    | f_sec => QEquiv.ret_f {thInv.{u} k cy B}
+  }
+
+\lemma thRep.{u} (k : Nat) {Y : Pointed.{u}} (cy : isNConnectedType (suc (suc k)) Y) {B : AbGroup.{u}} (h : Y ->* K.{u} (AbGroup.toCGroup B) (suc (suc k)))
+                (x : PiAb.{u} k Y)
+  : kappa.{u} k B (th.{u} k cy B (forget.{u} (suc (suc k)) Y B (in0 h)) x) = PiAb.map.{u} k {Y} {K.{u} (AbGroup.toCGroup B) (suc (suc k))} h x
+  => pmap (\lam (g : AddGroupHom (PiAb.{u} k Y) B) => kappa.{u} k B (g x)) (thRet.{u} k (in0 h))
+     *> QEquiv.f_ret {IsEquiv.toQEquiv (kappaEqv.{u} k B)} (PiAb.map.{u} k {Y} {K.{u} (AbGroup.toCGroup B) (suc (suc k))} h x)
+
+\lemma thReal.{u} (k : Nat) {Y : Pointed.{u}} (cy : isNConnectedType (suc (suc k)) Y) {B : AbGroup.{u}} (p : AddGroupHom (PiAb.{u} k Y) B)
+  : th.{u} k cy B (forget.{u} (suc (suc k)) Y B (in0 (realize.{u} k cy p))) = p
+  => QEquiv.ret_f {thInv.{u} k cy B} p
+
+\func thQ.{u} (k : Nat) {Y : Pointed.{u}} (cy : isNConnectedType (suc (suc k)) Y)
+  : LinearMap (CoHomModule.{u} {RatField} (suc (suc k)) Y (RingLModule RatField)) (DualQ.{u} (PiAb.{u} k Y))
+  => ratLinear {CoHomModule.{u} {RatField} (suc (suc k)) Y (RingLModule RatField)} {DualQ.{u} (PiAb.{u} k Y)} (th.{u} k cy RatField)
+
+\lemma thQIso.{u} (k : Nat) {Y : Pointed.{u}} (cy : isNConnectedType (suc (suc k)) Y)
+  : ModuleIso {RatField} {CoHomModule.{u} {RatField} (suc (suc k)) Y (RingLModule RatField)} {DualQ.{u} (PiAb.{u} k Y)} (thQ.{u} k cy)
+  => ModuleIso.fromAbIso.{u} {RatField} {CoHomModule.{u} {RatField} (suc (suc k)) Y (RingLModule RatField)} {DualQ.{u} (PiAb.{u} k Y)} {thQ.{u} k cy}
+       (AbGroupCat.isoOfEquiv.{u} (th.{u} k cy RatField) (IsEquiv.toQEquiv (thEqv.{u} k cy RatField)))
+
+\func uR.{u} (r : Nat) : CoHom.{u} r (K.{u} (AbGroup.toCGroup IntRing) r) RatField
+  => fundClass.{u} {RatField} r RatField.ide
+
+\lemma thFund.{u} (k : Nat) {Y : Pointed.{u}} (cy : isNConnectedType (suc (suc k)) Y) (p : AddGroupHom (PiAb.{u} k Y) IntRing) (x : PiAb.{u} k Y)
+  : th.{u} k cy RatField (pullback.{u} (suc (suc k)) {Y} {K.{u} (AbGroup.toCGroup IntRing) (suc (suc k))} {RatField} (realize.{u} k cy p).1 (uR.{u} (suc (suc k)))) x
+    = eta (p x)
+  => \let | g => realize.{u} k cy p
+          | KZ => K.{u} (AbGroup.toCGroup IntRing) (suc (suc k))
+          | KQ => K.{u} (AbGroup.toCGroup RatField) (suc (suc k))
+          | Km => kpMap.{u} {IntRing} {RatField} (suc k) (fundClass.intHom RatField.ide)
+     \in IsEquiv.isInj {_} {_} {kappa.{u} k RatField} (kappaEqv.{u} k RatField)
+          (thRep.{u} k cy (->*.compose {Y} {KZ} {KQ} Km g) x
+           *> PiAb.map.comp.{u} k {Y} {KZ} {KQ} Km g x
+           *> pmap (PiAb.map.{u} k {KZ} {KQ} Km) (realizePi.{u} k cy p x)
+           *> kpPi.{u} k (fundClass.intHom RatField.ide) (p x))
+
+\lemma realizeNZ.{u} (k : Nat) {Y : Pointed.{u}} (cy : isNConnectedType (suc (suc k)) Y) (p : AddGroupHom (PiAb.{u} k Y) IntRing) (x : PiAb.{u} k Y)
+                     (e1 : p x = pos 1)
+  : pullback.{u} (suc (suc k)) {Y} {K.{u} (AbGroup.toCGroup IntRing) (suc (suc k))} {RatField} (realize.{u} k cy p).1 (uR.{u} (suc (suc k)))
+    /= AddPointed.zro {CoHom.{u} (suc (suc k)) Y RatField}
+  => \lam z => RatField.zro/=ide
+       (inv (AddGroupHom.happly (AddGroupHom.func-zro {th.{u} k cy RatField}) x)
+        *> pmap (\lam w => th.{u} k cy RatField w x) (inv z) *> thFund.{u} k cy p x *> pmap eta e1 *> etaOne)

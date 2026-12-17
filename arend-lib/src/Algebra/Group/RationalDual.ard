@@ -1,0 +1,119 @@
+\import Algebra.Group
+\import Algebra.Group.FiniteCarrier
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Meta
+\import Algebra.Module
+\import Algebra.Module.Line
+\import Algebra.Module.LinearMap
+\import Algebra.Module.ModuleIso
+\import Algebra.Monoid
+\import Algebra.Monoid.MonoidHom (AddMonoidHom)
+\import Algebra.Pointed (AddPointed)
+\import Algebra.QModule
+\import Algebra.Ring
+\import Algebra.Semiring
+\import Arith.Int
+\import Arith.Nat
+\import Arith.Rat
+\import Equiv
+\import Logic
+\import Order.StrictOrder
+\import Paths
+\import Paths.Meta
+\open AddGroup (*i)
+
+\func HomAb.{u} (A B : AbGroup.{u}) : AbGroup.{u} \cowith
+  | E => AddGroupHom A B
+  | zro => AddGroupHom.zero
+  | + => AddGroupHom.sum
+  | zro-left => exts \lam _ => zro-left
+  | zro-right => exts \lam _ => zro-right
+  | +-assoc => exts \lam _ => +-assoc
+  | negative h => AddGroupHom.negate AddGroupHom.∘ h
+  | negative-left => exts \lam _ => negative-left
+  | +-comm => exts \lam _ => +-comm
+
+\func DualQ.{u} (A : AbGroup.{u}) : LModule.{u} RatField \cowith
+  | AbGroup => HomAb A RatField
+  | *c c v => \new AddGroupHom {
+    | func a => c * v a
+    | func-+ => pmap (c *) v.func-+ *> ldistr
+  }
+  | *c-assoc => exts \lam _ => *-assoc
+  | *c-ldistr => exts \lam _ => ldistr
+  | *c-rdistr => exts \lam _ => rdistr
+  | ide_*c => exts \lam _ => ide-left
+
+\lemma evZero.{u} {A : AbGroup.{u}} (a : A) : (AddPointed.zro {DualQ A} : AddGroupHom A RatField) a = 0
+  => idp
+
+\lemma evSum.{u} {A : AbGroup.{u}} (v w : DualQ A) (a : A)
+  : AddGroupHom.func {(+) {DualQ A} v w} a = {Rat} AddGroupHom.func {v} a + AddGroupHom.func {w} a
+  => idp
+
+\lemma evScale.{u} {A : AbGroup.{u}} (c : Rat) (v : DualQ A) (a : A)
+  : AddGroupHom.func {(*c) {DualQ A} c v} a = {Rat} c * AddGroupHom.func {v} a
+  => idp
+
+\func pre.{u} {A B : AbGroup.{u}} (h : AddGroupHom A B) : LinearMap (DualQ B) (DualQ A) \cowith
+  | func v => v AddGroupHom.∘ h
+  | func-+ => exts \lam _ => idp
+  | func-*c => exts \lam _ => idp
+
+\lemma preEval.{u} {A B : AbGroup.{u}} (h : AddGroupHom A B) (v : DualQ B) (x : A) : (pre h v : AddGroupHom A RatField) x = v (h x)
+  => idp
+
+\lemma preId.{u} {A : AbGroup.{u}} (v : DualQ A) : pre AddGroupHom.id v = v
+  => exts \lam _ => idp
+
+\lemma preComp.{u} {A B C : AbGroup.{u}} (g : AddGroupHom B C) (h : AddGroupHom A B) (v : DualQ C)
+  : pre (g AddGroupHom.∘ h) v = pre h (pre g v)
+  => exts \lam _ => idp
+
+\lemma preIso.{u} {A B : AbGroup.{u}} (h : AddGroupHom A B) (eh : IsEquiv h) : ModuleIso {RatField} {DualQ B} {DualQ A} (pre h)
+  => \let e => IsEquiv.toQEquiv eh
+     \in \new ModuleIso {
+       | finv => pre (AddGroupHom.inverse h e)
+       | finv_f v => exts \lam b => pmap v (QEquiv.f_ret {e} b)
+       | f_finv v => exts \lam a => pmap v (QEquiv.ret_f {e} a)
+     }
+
+\lemma preLine.{u} {A B : AbGroup.{u}} (h : AddGroupHom A B) (eh : IsEquiv h) {w : DualQ B} (l : Line.{u} {RatField} {DualQ B} w)
+  : Line.{u} {RatField} {DualQ A} (pre h w)
+  => Line.map.{u} {RatField} {DualQ B} {DualQ A} {pre h} (preIso h eh) {w} l
+
+\lemma finiteDual.{u} {A : AbGroup.{u}} (fa : FiniteCarrier A) (v : DualQ A) : v = AddPointed.zro {DualQ A}
+  => exts \lam a => \case finiteMultipleZero fa a \with {
+    | inP (m, m>0, h) => TorsionFreeGroup.noTorsion {QModule.fromRatModule (RingLModule RatField)}
+                           (\lam p => <-irreflexive (transport (0 <) p m>0)) (inv (AddMonoidHom.func-*n {v}) *> pmap v h *> v.func-zro)
+  }
+
+\func qHom {B : AbGroup} (b : B) : AddGroupHom IntRing B \cowith
+  | func k => k *i b
+  | func-+ => AddGroup.*i-rdistr
+
+\lemma intAt {B : AbGroup} {g g' : AddGroupHom IntRing B} (e : g (pos 1) = g' (pos 1)) (k : Int) : g k = g' k \elim k
+  | pos n => posAt e n
+  | neg (suc n) => g.func-negative {pos (suc n)} *> pmap negative (posAt e (suc n)) *> inv (g'.func-negative {pos (suc n)})
+  \where
+    \lemma posAt {B : AbGroup} {g g' : AddGroupHom IntRing B} (e : g (pos 1) = g' (pos 1)) (n : Nat) : g (pos n) = g' (pos n) \elim n
+      | 0 => g.func-zro *> inv g'.func-zro
+      | suc n => g.func-+ {pos n} {pos 1} *> pmap2 (+) (posAt e n) e *> inv (g'.func-+ {pos n} {pos 1})
+
+\func atOne.{u} : LinearMap (DualQ.{u} IntRing) (RingLModule RatField) \cowith
+  | func v => v (pos 1)
+  | func-+ => idp
+  | func-*c => idp
+
+\lemma atOneEval.{u} (v : DualQ.{u} IntRing) : atOne.{u} v = v (pos 1)
+  => idp
+
+\lemma atOneIso.{u} : ModuleIso {RatField} {DualQ.{u} IntRing} {RingLModule RatField} atOne.{u}
+  => (ModuleIso.iso<->inj+surj {RatField} {DualQ.{u} IntRing} {RingLModule RatField} {atOne.{u}}).2
+       (\lam {v} {w} p => exts (intAt {RatField} {v} {w} p), \lam q => inP (qHom q, zro-left))
+
+\func eta : AddGroupHom IntRing RatField
+  => qHom RatField.ide
+
+\lemma etaOne : eta (pos 1) = RatField.ide
+  => zro-left

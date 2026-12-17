@@ -1,0 +1,96 @@
+\import Algebra.Group
+\import Algebra.Group.FPRank (rankZero)
+\import Algebra.Group.FiniteCarrier
+\import Algebra.Group.FinitePresentation (IsFP)
+\import Algebra.Group.GroupHom
+\import Algebra.Group.RationalDual
+\import Algebra.Module.LinearMap
+\import Algebra.Module.ModuleIso
+\import Algebra.Pointed (AddPointed)
+\import Arith.Nat
+\import Arith.Rat
+\import Data.Or
+\import Equiv
+\import Homotopy.Cohomology
+\import Homotopy.Cohomology.Functor (pullback)
+\import Homotopy.Cohomology.Rational.Bottom (thQ, thQIso)
+\import Homotopy.Cohomology.Rational.FiniteEM (finiteEM)
+\import Homotopy.Cohomology.Rational.OneRow (acyclicFiberPull)
+\import Homotopy.Cohomology.Rational.Vanishing
+\import Homotopy.ConnectedCover
+\import Homotopy.Connectivity
+\import Homotopy.EilenbergMacLane.Definition
+\import Homotopy.FiberSequence
+\import Homotopy.Homology (PiAb)
+\import Homotopy.Pointed
+\import Homotopy.SerreFiniteness.Degrees
+\import Logic
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Order.StrictOrder
+\import Paths
+\import Paths.Meta
+
+\func FPAboveOne.{u} (X : Pointed.{u}) : \Prop
+  => \Pi (k : Nat) -> IsFP (PiAb.{u} k X)
+
+\func FiniteThrough.{u} (X : Pointed.{u}) (N : Nat) : \Prop
+  => \Pi (k : Nat) -> suc (suc k) <= N -> FiniteCarrier (PiAb.{u} k X)
+
+\func CohomZeroThrough.{u} (X : Pointed.{u}) (N : Nat) : \Prop
+  => \Pi (k : Nat) -> suc (suc k) <= N -> \Pi (x : CoHom.{u} (suc (suc k)) X RatField) -> x = AddPointed.zro {CoHom.{u} (suc (suc k)) X RatField}
+
+\func stepFibre.{u} (X : Pointed.{u}) (k : Nat)
+  : PointedEquiv (K.{u} (AbGroup.toCGroup (PiAb.{u} k X)) (suc k)) (PointedFib (ConnCover.step.{u} (suc k) X))
+  => ConnCover.fiber.{u} k X
+
+\lemma coverHigh.{u} (X : Pointed.{u}) (j k : Nat) (p : suc j <= suc (suc k))
+  : IsEquiv (PiAb.map.{u} k {ConnCover.{u} j X} {X} (ConnCover.proj.{u} j X))
+  => PiAb.map.pi-isEquiv.{u} k (ConnCover.proj.{u} j X) (ConnCover.pi-isEquiv.{u} X p)
+
+\lemma finiteStep.{u} (X : Pointed.{u}) (k : Nat) (fa : FiniteCarrier (PiAb.{u} k X)) : QEquivalence.{u} (ConnCover.step.{u} (suc k) X).1
+  => acyclicFiberPull.{u} (ConnCover.step.{u} (suc k) X).1 base
+       (nconnected-mono.{u} (suc<=suc zero<=_ : 1 <= suc (suc k)) (ConnCover.connected.{u} (suc k) X))
+       (across.{u} (symQEquiv (PointedEquiv.toHAEquiv (stepFibre.{u} X k))) (finiteEM.{u} (PiAb.{u} k X) fa k))
+
+\lemma detect.{u} (k : Nat) {X Y : Pointed.{u}} (p : Y ->* X) (cy : isNConnectedType (suc (suc k)) Y)
+                  (ep : IsEquiv (PiAb.map.{u} k {Y} {X} p)) (eb : IsEquiv (pullback.{u} (suc (suc k)) {Y} {X} {RatField} p.1))
+                  (z : \Pi (x : CoHom.{u} (suc (suc k)) X RatField) -> x = AddPointed.zro {CoHom.{u} (suc (suc k)) X RatField})
+                  (fp : IsFP (PiAb.{u} k X)) : FiniteCarrier (PiAb.{u} k X)
+  => \let | pb => pullback.{u} (suc (suc k)) {Y} {X} {RatField} p.1
+          | zy (y : CoHom.{u} (suc (suc k)) Y RatField) : y = AddPointed.zro {CoHom.{u} (suc (suc k)) Y RatField}
+              => inv (IsEquiv.f_ret eb {y}) *> pmap pb (z _) *> AddGroupHom.func-zro {pb}
+          | e => thQIso.{u} k {Y} cy
+          | zd (v : DualQ.{u} (PiAb.{u} k Y)) : v = AddPointed.zro {DualQ.{u} (PiAb.{u} k Y)}
+              => inv (ModuleIso.f_finv {e} v) *> pmap (thQ.{u} k {Y} cy) (zy _) *> (thQ.{u} k {Y} cy).func-zro
+          | q => IsEquiv.toQEquiv ep
+     \in rankZero fp (\lam l => exts \lam x => pmap l (inv (q.f_ret x))
+                                       *> AddGroupHom.happly (zd (pre (PiAb.map.{u} k {Y} {X} p) l)) (q.ret x))
+
+\func I.{u} (X : Pointed.{u}) (j : Nat) : \Prop
+  => \Sigma (FiniteThrough.{u} X j) (QEquivalence.{u} (ConnCover.proj.{u} j X).1)
+
+\lemma rangeStart.{u} (X : Pointed.{u}) (sc : isNConnectedType 2 X) : I.{u} X 1
+  => (\lam k h => absurd (h (NatOrder.suc<suc NatOrder.zero<suc)),
+      equivQ.{u} (PointedEquiv.toHAEquiv (ConnCover.equiv.{u} {1} {X} sc)))
+
+\lemma rangeNext.{u} (X : Pointed.{u}) (k : Nat) (old : I.{u} X (suc k))
+                     (z : \Pi (x : CoHom.{u} (suc (suc k)) X RatField) -> x = AddPointed.zro {CoHom.{u} (suc (suc k)) X RatField})
+                     (fp : IsFP (PiAb.{u} k X)) : I.{u} X (suc (suc k))
+  => \let fa => detect.{u} k (ConnCover.proj.{u} (suc k) X) (ConnCover.connected.{u} (suc k) X) (coverHigh.{u} X (suc k) k <=-refl)
+                  (old.2 (suc (suc k))) z fp
+     \in (\lam h hk => \case cut (suc (suc h)) (suc (suc k)) \with {
+            | inl lt => old.1 h (<_suc_<= lt)
+            | inr (inl e) => transport (\lam j => FiniteCarrier (PiAb.{u} j X)) (inv (unshift e)) fa
+            | inr (inr gt) => absurd (hk gt)
+          },
+          composeQ.{u} (ConnCover.step.{u} (suc k) X).1 (ConnCover.proj.{u} (suc k) X).1 (finiteStep.{u} X k fa) old.2)
+
+\lemma finiteRange.{u} (X : Pointed.{u}) (m : Nat) (sc : isNConnectedType 2 X) (fp : FPAboveOne.{u} X)
+                       (z : CohomZeroThrough.{u} X (suc m)) : I.{u} X (suc m) \elim m
+  | 0 => rangeStart.{u} X sc
+  | suc m => rangeNext.{u} X m (finiteRange.{u} X m sc fp (\lam k h => z k (<=-transitive h id<=suc))) (z m <=-refl) (fp m)
+
+\lemma finiteAcyclic.{u} (X : Pointed.{u}) (sc : isNConnectedType 2 X) (fp : FPAboveOne.{u} X) (pz : PositiveZero.{u} X) (k : Nat)
+  : FiniteCarrier (PiAb.{u} k X)
+  => (finiteRange.{u} X (suc k) sc fp (\lam h _ => pz (suc h))).1 k <=-refl

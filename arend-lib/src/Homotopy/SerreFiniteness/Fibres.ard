@@ -1,0 +1,197 @@
+\import Algebra.Group
+\import Algebra.Group.FPRank
+\import Algebra.Group.FiniteAbelian (finiteIsFP)
+\import Algebra.Group.FiniteCarrier
+\import Algebra.Group.FinitePresentation (IsFP)
+\import Algebra.Group.GroupHom
+\import Algebra.Group.Product
+\import Algebra.Group.RationalDual
+\import Algebra.Group.SubGroup
+\import Algebra.Module
+\import Algebra.Module.Line
+\import Algebra.Module.LinearMap
+\import Algebra.Module.ModuleIso
+\import Algebra.Pointed (AddPointed)
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Arith.Rat
+\import Data.Bool
+\import Data.Or
+\import Equiv
+\import Function (IsSurj)
+\import Homotopy.Cohomology
+\import Homotopy.Cohomology.Functor (pullback)
+\import Homotopy.Cohomology.Fundamental (fundClass)
+\import Homotopy.Cohomology.Rational.Bottom (kinv, thQ, thQIso, realizeNZ, uR)
+\import Homotopy.Cohomology.Rational.BottomMap
+\import Homotopy.Cohomology.Rational.OnePositive
+\import Homotopy.Cohomology.Rational.TwoColumn (moveGenerated, twoColumnEven, twoColumnOdd)
+\import Homotopy.Cohomology.Rational.Vanishing
+\import Homotopy.ConnectedCover
+\import Homotopy.ConnectedCover.Rational
+\import Homotopy.Connectivity
+\import Homotopy.EilenbergMacLane.Definition
+\import Homotopy.FiberSequence
+\import Homotopy.FiberSequence.ToEM (kernelMap, kernelMapEquiv, toEMConn, toEMHigh)
+\import Homotopy.Homology (PiAb)
+\import Homotopy.HomotopyGroup
+\import Homotopy.HomotopyGroup.Connectivity (pi-vanishes-below)
+\import Homotopy.Pointed
+\import Homotopy.SerreFiniteness.Degrees
+\import Homotopy.Spectrum.SerreUniversal (KZ)
+\import Logic
+\import Logic.Unique
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Order.StrictOrder
+\import Paths
+\import Paths.Meta
+\open odd (odd')
+
+\func High.{u} (l : Nat) {X : Pointed.{u}} (f : X ->* KZ.{u} (suc (suc l))) : \Prop
+  => \Pi (k : Nat) -> suc (suc l) < suc (suc k)
+       -> IsEquiv (PiAb.map.{u} k {PointedFib {X} {KZ.{u} (suc (suc l))} f} {X} (fibProj {X} {KZ.{u} (suc (suc l))} f))
+
+\lemma lowTriv.{u} {Y : Pointed.{u}} {n k : Nat} (c : isNConnectedType n Y) (h : suc (suc k) < n) (x : PiAb.{u} k Y) : x = AddPointed.zro {PiAb.{u} k Y}
+  => isContr=>isProp (pi-vanishes-below.{u} c h) x (AddPointed.zro {PiAb.{u} k Y})
+
+\lemma firstFP.{u} (l : Nat) {X : Pointed.{u}} (f : X ->* KZ.{u} (suc (suc l))) (fp : FPAboveOne.{u} X)
+                   (cF : isNConnectedType (suc (suc (suc l))) (PointedFib {X} {KZ.{u} (suc (suc l))} f)) (high : High.{u} l f)
+  : FPAboveOne.{u} (PointedFib {X} {KZ.{u} (suc (suc l))} f)
+  => \lam k => \case cut (suc (suc k)) (suc (suc l)) \with {
+    | inl lt => IsFP.trivial (lowTriv.{u} cF (lt <∘ id<suc))
+    | inr (inl e) => IsFP.trivial (lowTriv.{u} cF (transportInv (`< suc (suc (suc l))) e id<suc))
+    | inr (inr gt) => IsFP.transport (PiAb.map.{u} k {PointedFib {X} {KZ.{u} (suc (suc l))} f} {X} (fibProj {X} {KZ.{u} (suc (suc l))} f)) (high k gt) (fp k)
+  }
+
+\lemma oddHigh.{u} (l : Nat) {X : Pointed.{u}} (f : X ->* KZ.{u} (suc (suc l)))
+                   (sc : isNConnectedType 2 (PointedFib {X} {KZ.{u} (suc (suc l))} f)) (fp : FPAboveOne.{u} (PointedFib {X} {KZ.{u} (suc (suc l))} f))
+                   (high : High.{u} l f) (ac : AcyclicQ.{u} (PointedFib {X} {KZ.{u} (suc (suc l))} f)) (k : Nat) (h : suc (suc l) < suc (suc k))
+  : FiniteCarrier (PiAb.{u} k X)
+  => finiteAlong (IsEquiv.toQEquiv (high k h)) (finiteAcyclic.{u} (PointedFib {X} {KZ.{u} (suc (suc l))} f) sc fp ac.2 k)
+
+\lemma oddInput.{u} (l : Nat) {X : Pointed.{u}} (f : X ->* KZ.{u} (suc (suc l))) (cx : isNConnectedType 1 X) (sh : OnePositive.{u} X (suc (suc l)))
+                    (nz : pullback.{u} (suc (suc l)) {X} {KZ.{u} (suc (suc l))} {RatField} f.1 (fundClass.{u} {RatField} (suc (suc l)) 1)
+                            /= AddPointed.zro {CoHom.{u} (suc (suc l)) X RatField})
+                    (ho : odd' (suc (suc l)) = true) : AcyclicQ.{u} (PointedFib {X} {KZ.{u} (suc (suc l))} f)
+  => twoColumnOdd.{u} l {suc (suc l)} idp cx sh f nz ho
+
+\func evenInput.{u} (l : Nat) {X : Pointed.{u}} (f : X ->* KZ.{u} (suc (suc l))) (cx : isNConnectedType 1 X) (sh : OnePositive.{u} X (suc (suc l)))
+                    (nz : pullback.{u} (suc (suc l)) {X} {KZ.{u} (suc (suc l))} {RatField} f.1 (fundClass.{u} {RatField} (suc (suc l)) 1)
+                            /= AddPointed.zro {CoHom.{u} (suc (suc l)) X RatField})
+                    (he : odd' (suc (suc l)) = false)
+  : \Sigma (y : CoHom.{u} (exD l) (PointedFib {X} {KZ.{u} (suc (suc l))} f) RatField) (Generated.{u} (PointedFib {X} {KZ.{u} (suc (suc l))} f) (exD l) y)
+  => \case twoColumnEven.{u} l {suc (suc l)} idp cx sh f nz he \with {
+    | (_, y, g, _) => (CoHom.cast.{u} (dEq l) y, moveGenerated.{u} (dEq l) g)
+  }
+
+\lemma belowD.{u} (l : Nat) {F : Pointed.{u}} {y : CoHom.{u} (exD l) F RatField} (gen : Generated.{u} F (exD l) y)
+  : CohomZeroThrough.{u} F (suc (exA l))
+  => \lam k h => gen.3 (suc (suc k)) (\lam p => suc/=0 p) (\lam p => transport (\lam z => z <= suc (exA l)) p h id<suc)
+
+\lemma isoComp {R : Ring} {U V W : LModule R} {f : LinearMap U V} {g : LinearMap V W} (ef : ModuleIso f) (eg : ModuleIso g)
+  : ModuleIso {R} {U} {W} (LinearMap.compose g f)
+  => (ModuleIso.iso<->inj+surj {R} {U} {W} {LinearMap.compose g f}).2
+       (\lam p => ModuleIso.isInj {ef} (ModuleIso.isInj {eg} p), \lam w => inP (ModuleIso.finv {ef} (ModuleIso.finv {eg} w), pmap g (ModuleIso.f_finv {ef} _) *> ModuleIso.f_finv {eg} w))
+
+\lemma atD.{u} (l : Nat) {C : Pointed.{u}} (cC : isNConnectedType (exD l) C) {v : CoHom.{u} (exD l) C RatField}
+               (g : Generated.{u} C (exD l) v) (fp : IsFP (PiAb.{u} (exA l) C)) : RankOneSplit.{u} (PiAb.{u} (exA l) C)
+  => rankOne fp _ (isoComp (ModuleIso.reverse {thQIso.{u} (exA l) {C} cC}) (ModuleIso.reverse {g.2}))
+
+\lemma evenStage.{u} (l : Nat) {F : Pointed.{u}} (sc : isNConnectedType 2 F) (fp : FPAboveOne.{u} F)
+                     {y : CoHom.{u} (exD l) F RatField} (gen : Generated.{u} F (exD l) y)
+  : \Sigma (FiniteThrough.{u} F (suc (exA l))) (QEquivalence.{u} (ConnCover.proj.{u} (suc (exA l)) F).1)
+           (Generated.{u} (ConnCover.{u} (suc (exA l)) F) (exD l) (pullback.{u} (exD l) {ConnCover.{u} (suc (exA l)) F} {F} {RatField} (ConnCover.proj.{u} (suc (exA l)) F).1 y))
+           (RankOneSplit.{u} (PiAb.{u} (exA l) (ConnCover.{u} (suc (exA l)) F)))
+  => \let | fr => finiteRange.{u} F (exA l) sc fp (belowD.{u} l gen)
+          | gC => pullGenerated.{u} (ConnCover.proj.{u} (suc (exA l)) F).1 fr.2 gen
+          | fpC => IsFP.transport (PiAb.map.{u} (exA l) {ConnCover.{u} (suc (exA l)) F} {F} (ConnCover.proj.{u} (suc (exA l)) F))
+                                  (coverHigh.{u} F (suc (exA l)) (exA l) <=-refl) (fp (exA l))
+     \in (fr.1, fr.2, gC, atD.{u} l (ConnCover.connected.{u} (suc (exA l)) F) gC fpC)
+
+\lemma invEqv {A B : AbGroup} (h : AddGroupHom A B) (eh : IsEquiv h) : IsEquiv (AddGroupHom.inverse h (IsEquiv.toQEquiv eh))
+  => inP (symQEquiv (IsEquiv.toQEquiv eh))
+
+\lemma exceptional.{u} (l : Nat) {X : Pointed.{u}} (f : X ->* KZ.{u} (suc (suc l))) (high : High.{u} l f)
+                       (s : RankOneSplit.{u} (PiAb.{u} (exA l) (ConnCover.{u} (suc (exA l)) (PointedFib {X} {KZ.{u} (suc (suc l))} f))))
+  : RankOneSplit.{u} (PiAb.{u} (exA l) X)
+  => \let | F => PointedFib {X} {KZ.{u} (suc (suc l))} f
+          | mq => PiAb.map.{u} (exA l) {ConnCover.{u} (suc (exA l)) F} {F} (ConnCover.proj.{u} (suc (exA l)) F)
+          | eq => coverHigh.{u} F (suc (exA l)) (exA l) <=-refl
+          | mj => PiAb.map.{u} (exA l) {F} {X} (fibProj {X} {KZ.{u} (suc (suc l))} f)
+          | ej => high (exA l) (dGt l)
+     \in splitBack (AddGroupHom.inverse mj (IsEquiv.toQEquiv ej)) (invEqv mj ej)
+           (splitBack (AddGroupHom.inverse mq (IsEquiv.toQEquiv eq)) (invEqv mq eq) s)
+
+\func kerEquiv.{u} (a : Nat) {C : Pointed.{u}} (g : C ->* KZ.{u} (suc (suc a))) (T : AbGroup.{u})
+                   (e : AddGroupHom (PiAb.{u} a C) (ProductAbGroup IntRing T)) (ee : IsEquiv e)
+                   (w : \Pi (x : PiAb.{u} a C) -> piGroupMap.{u} (suc a) {C} {KZ.{u} (suc (suc a))} g x = kappa.{u} a IntRing (e x).1)
+  : QEquiv {T} {IGroup (KernelGroup (piGroupMap.{u} (suc a) {C} {KZ.{u} (suc (suc a))} g))}
+  => \let q => IsEquiv.toQEquiv ee
+     \in \new QEquiv {
+       | f t => (q.ret (pos 0, t), w _ *> pmap (\lam (y : \Sigma Int T) => kappa.{u} a IntRing y.1) (q.f_ret (pos 0, t)) *> AddGroupHom.func-zro {kappa.{u} a IntRing})
+       | ret x => (e x.1).2
+       | ret_f t => pmap (\lam (y : \Sigma Int T) => y.2) (q.f_ret (pos 0, t))
+       | f_sec x => ext (pmap q.ret (ext (inv (IsEquiv.isInj {_} {_} {kappa.{u} a IntRing} (kappaEqv.{u} a IntRing)
+                                                 (inv (w x.1) *> x.2 *> inv (AddGroupHom.func-zro {kappa.{u} a IntRing}))), idp))
+                         *> q.ret_f x.1)
+     }
+
+\lemma kernelFinite.{u} (a : Nat) {C : Pointed.{u}} (g : C ->* KZ.{u} (suc (suc a))) (T : AbGroup.{u}) (ft : FiniteCarrier T)
+                        (e : AddGroupHom (PiAb.{u} a C) (ProductAbGroup IntRing T)) (ee : IsEquiv e)
+                        (hg : \Pi (x : PiAb.{u} a C) -> PiAb.map.{u} a {C} {KZ.{u} (suc (suc a))} g x = kappa.{u} a IntRing (e x).1)
+  : \Sigma (IsSurj (piGroupMap.{u} (suc a) {C} {KZ.{u} (suc (suc a))} g)) (FiniteCarrier (PiAb.{u} a (PointedFib {C} {KZ.{u} (suc (suc a))} g)))
+  => \let | w (x : PiAb.{u} a C) : piGroupMap.{u} (suc a) {C} {KZ.{u} (suc (suc a))} g x = kappa.{u} a IntRing (e x).1
+              => inv (PiAb.map.eval.{u} a {C} {KZ.{u} (suc (suc a))} g x) *> hg x
+          | q => IsEquiv.toQEquiv ee
+     \in (\lam t => inP (q.ret (kinv.{u} a IntRing t, 0),
+                         w _ *> pmap (\lam (y : \Sigma Int T) => kappa.{u} a IntRing y.1) (q.f_ret (kinv.{u} a IntRing t, 0))
+                             *> QEquiv.f_ret {IsEquiv.toQEquiv (kappaEqv.{u} a IntRing)} t),
+         finiteAlong (transQEquiv (kerEquiv.{u} a g T e ee w) (symQEquiv (IsEquiv.toQEquiv (kernelMapEquiv.{u} (suc a) g)))) ft)
+
+\lemma secondFP.{u} (a : Nat) {C : Pointed.{u}} (g : C ->* KZ.{u} (suc (suc a)))
+                    (cE : isNConnectedType (suc (suc a)) (PointedFib {C} {KZ.{u} (suc (suc a))} g))
+                    (fE : FiniteCarrier (PiAb.{u} a (PointedFib {C} {KZ.{u} (suc (suc a))} g))) (fpC : FPAboveOne.{u} C)
+  : FPAboveOne.{u} (PointedFib {C} {KZ.{u} (suc (suc a))} g)
+  => \lam k => \case cut (suc (suc k)) (suc (suc a)) \with {
+    | inl lt => IsFP.trivial (lowTriv.{u} cE lt)
+    | inr (inl e) => finiteIsFP (transport (\lam j => FiniteCarrier (PiAb.{u} j (PointedFib {C} {KZ.{u} (suc (suc a))} g))) (inv (unshift e)) fE)
+    | inr (inr gt) => IsFP.transport (PiAb.map.{u} k {PointedFib {C} {KZ.{u} (suc (suc a))} g} {C} (fibProj {C} {KZ.{u} (suc (suc a))} g))
+                                     (PiAb.map.pi-isEquiv.{u} k (fibProj {C} {KZ.{u} (suc (suc a))} g) (toEMHigh.{u} (suc a) g (suc (suc k)) gt)) (fpC k)
+  }
+
+\lemma removeLine.{u} (a : Nat) {C : Pointed.{u}} (hodd : odd' (suc (suc a)) = true) (cC : isNConnectedType (suc (suc a)) C)
+                      (fpC : FPAboveOne.{u} C) (sh : OnePositive.{u} C (suc (suc a))) (s : RankOneSplit.{u} (PiAb.{u} a C))
+                      (k : Nat) (h : suc (suc a) < suc (suc k)) : FiniteCarrier (PiAb.{u} k C) \elim s
+  | inP (T, ft, e, ee) =>
+    \let | p => fstH {IntRing} {T} AddGroupHom.∘ e
+         | g : C ->* KZ.{u} (suc (suc a)) => realize.{u} a cC p
+         | E => PointedFib {C} {KZ.{u} (suc (suc a))} g
+         | kf => kernelFinite.{u} a g T ft e ee (realizePi.{u} a cC p)
+         | cE : isNConnectedType (suc (suc a)) E => toEMConn.{u} (suc a) g cC kf.1
+         | scE : isNConnectedType 2 E => nconnected-mono.{u} (suc<=suc (suc<=suc zero<=_)) cE
+         | x1 => QEquiv.ret {IsEquiv.toQEquiv ee} (pos 1, 0)
+         | nzE => realizeNZ.{u} a cC p x1 (pmap (\lam (y : \Sigma Int T) => y.1) (QEquiv.f_ret {IsEquiv.toQEquiv ee} (pos 1, 0)))
+         | ac => oddInput.{u} a g (nconnected-mono.{u} (suc<=suc zero<=_ : 1 <= suc (suc a)) cC) sh nzE hodd
+         | fin => finiteAcyclic.{u} E scE (secondFP.{u} a g cE kf.2 fpC) ac.2 k
+    \in finiteAlong (IsEquiv.toQEquiv (PiAb.map.pi-isEquiv.{u} k (fibProj {C} {KZ.{u} (suc (suc a))} g) (toEMHigh.{u} (suc a) g (suc (suc k)) h))) fin
+
+\lemma evenHigh.{u} (l : Nat) {X : Pointed.{u}} (f : X ->* KZ.{u} (suc (suc l))) (high : High.{u} l f)
+                    (fpF : FPAboveOne.{u} (PointedFib {X} {KZ.{u} (suc (suc l))} f))
+                    (sh : OnePositive.{u} (ConnCover.{u} (suc (exA l)) (PointedFib {X} {KZ.{u} (suc (suc l))} f)) (exD l))
+                    (s : RankOneSplit.{u} (PiAb.{u} (exA l) (ConnCover.{u} (suc (exA l)) (PointedFib {X} {KZ.{u} (suc (suc l))} f))))
+                    (k : Nat) (h : exD l < suc (suc k)) : FiniteCarrier (PiAb.{u} k X)
+  => \let | F => PointedFib {X} {KZ.{u} (suc (suc l))} f
+          | C => ConnCover.{u} (suc (exA l)) F
+          | cC : isNConnectedType (exD l) C => ConnCover.connected.{u} (suc (exA l)) F
+          | fpC : FPAboveOne.{u} C => \lam m => \case cut (suc (suc m)) (exD l) \with {
+              | inl lt => IsFP.trivial (lowTriv.{u} cC lt)
+              | inr (inl e) => IsFP.transport (PiAb.map.{u} m {C} {F} (ConnCover.proj.{u} (suc (exA l)) F))
+                                              (coverHigh.{u} F (suc (exA l)) m (transport (exD l <=) (inv e) <=-refl)) (fpF m)
+              | inr (inr gt) => IsFP.transport (PiAb.map.{u} m {C} {F} (ConnCover.proj.{u} (suc (exA l)) F))
+                                               (coverHigh.{u} F (suc (exA l)) m (LinearOrder.<_<= gt)) (fpF m)
+            }
+          | r => removeLine.{u} (exA l) (dOdd l) cC fpC sh s k h
+          | rF => finiteAlong (IsEquiv.toQEquiv (coverHigh.{u} F (suc (exA l)) k (LinearOrder.<_<= h))) r
+     \in finiteAlong (IsEquiv.toQEquiv (high k (dGt l <∘ h))) rF

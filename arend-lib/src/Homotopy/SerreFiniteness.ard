@@ -1,0 +1,63 @@
+\import Algebra.Group
+\import Algebra.Monoid
+\import Algebra.Group.FPRank (AE, RankOneSplit)
+\import Algebra.Group.FiniteCarrier
+\import Arith.Int
+\import Arith.Nat
+\import Data.Bool
+\import Data.Or
+\import Equiv
+\import Homotopy.CW.Finiteness.Serre (sphere-homotopyGroupsFP)
+\import Homotopy.Cohomology.Rational.OnePositive (oneFromGenerated)
+\import Homotopy.Cohomology.Rational.SphereClass
+\import Homotopy.Connectivity
+\import Homotopy.Homology (PiAb)
+\import Homotopy.HomotopyGroup
+\import Homotopy.HomotopyGroup.Connectivity (pi-vanishes-below)
+\import Homotopy.SerreFiniteness.Degrees
+\import Homotopy.SerreFiniteness.Fibres
+\import Logic
+\import Logic.Unique
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Order.StrictOrder
+\import Paths
+\open odd (odd')
+
+\lemma sphereComponents.{u} (l : Nat) : Contr (pi.{u} 0 (S.{u} l))
+  => pi-vanishes-below.{u} {suc (suc l)} {0} {S.{u} l} (sphere-nconnected.{u} (suc (suc l))) NatOrder.zero<suc
+
+\lemma sphereFundamental.{u} (l : Nat) (x : PiGroup.{u} 0 (S.{u} l)) : x = Monoid.ide {PiGroup.{u} 0 (S.{u} l)}
+  => isContr=>isProp (pi-vanishes-below.{u} {suc (suc l)} {1} {S.{u} l} (sphere-nconnected.{u} (suc (suc l))) (NatOrder.suc<suc NatOrder.zero<suc)) x _
+
+\func sphereDiagonal.{u} (l : Nat) : AE.{u} (PiAb.{u} l (S.{u} l)) IntRing
+  => delta.{u} l
+
+\lemma sphereEvenSplit.{u} (l : Nat) (he : odd' (suc (suc l)) = false) : RankOneSplit.{u} (PiAb.{u} (exA l) (S.{u} l))
+  => \let | cx => nconnected-mono.{u} (suc<=suc zero<=_ : 1 <= suc (suc l)) (sphere-nconnected.{u} (suc (suc l)))
+          | scF => nconnected-mono.{u} (suc<=suc (suc<=suc zero<=_) : 2 <= suc (suc (suc l))) (iotaConn.{u} l)
+          | fpF => firstFP.{u} l (iota.{u} l) (\lam k => sphere-homotopyGroupsFP.{u} (suc (suc l)) k) (iotaConn.{u} l) (iotaHigh.{u} l)
+          | ev => evenInput.{u} l (iota.{u} l) cx (oneFromGenerated {_} {_} {sphereVec.{u} l} (sphereGen.{u} l)) (iotaNZ.{u} l) he
+     \in exceptional.{u} l (iota.{u} l) (iotaHigh.{u} l) (evenStage.{u} l scF fpF ev.2).4
+
+\lemma sphereFinite.{u} (l k : Nat) (ne : suc (suc k) /= suc (suc l)) (ex : odd' (suc (suc l)) = false -> suc (suc k) /= exD l)
+  : FiniteCarrier (PiAb.{u} k (S.{u} l))
+  => \let | cx => nconnected-mono.{u} (suc<=suc zero<=_ : 1 <= suc (suc l)) (sphere-nconnected.{u} (suc (suc l)))
+          | scF => nconnected-mono.{u} (suc<=suc (suc<=suc zero<=_) : 2 <= suc (suc (suc l))) (iotaConn.{u} l)
+          | fpF => firstFP.{u} l (iota.{u} l) (\lam k => sphere-homotopyGroupsFP.{u} (suc (suc l)) k) (iotaConn.{u} l) (iotaHigh.{u} l)
+          | sh => oneFromGenerated {_} {_} {sphereVec.{u} l} (sphereGen.{u} l)
+     \in \case cut (suc (suc k)) (suc (suc l)) \with {
+       | inl lt => finiteTrivial (lowTriv.{u} (sphere-nconnected.{u} (suc (suc l))) lt)
+       | inr (inl e) => absurd (ne e)
+       | inr (inr gt) => \case parity (suc (suc l)) \with {
+         | inl ho => oddHigh.{u} l (iota.{u} l) scF fpF (iotaHigh.{u} l) (oddInput.{u} l (iota.{u} l) cx sh (iotaNZ.{u} l) ho) k gt
+         | inr he =>
+           \let | ev => evenInput.{u} l (iota.{u} l) cx sh (iotaNZ.{u} l) he
+                | st => evenStage.{u} l scF fpF ev.2
+           \in \case cut (suc (suc k)) (exD l) \with {
+             | inl lt2 => finiteAlong (IsEquiv.toQEquiv (iotaHigh.{u} l k gt)) (st.1 k (<_suc_<= lt2))
+             | inr (inl e2) => absurd (ex he e2)
+             | inr (inr gt2) => evenHigh.{u} l (iota.{u} l) (iotaHigh.{u} l) fpF (oneFromGenerated st.3) st.4 k gt2
+           }
+       }
+     }

@@ -1,0 +1,180 @@
+\import Algebra.Group
+\import Algebra.Group.Cokernel
+\import Algebra.Group.FiniteAbelian (finiteIsFP)
+\import Algebra.Group.FiniteCarrier
+\import Algebra.Group.FinitePresentation
+\import Algebra.Group.GroupHom (AddGroupHom)
+\import Algebra.Group.Product
+\import Algebra.Group.RationalDual
+\import Algebra.Module
+\import Algebra.Module.LinearMap
+\import Algebra.Module.ModuleIso
+\import Algebra.Monoid
+\import Algebra.Pointed (AddPointed)
+\import Algebra.Ring
+\import Algebra.Semiring
+\import Arith.Fin
+\import Arith.Int
+\import Arith.Rat
+\import Data.Or
+\import Equiv
+\import Logic
+\import Paths
+\import Paths.Meta
+
+\func AE.{u} (A B : AbGroup.{u}) : \Type u
+  => \Sigma (e : AddGroupHom A B) (IsEquiv e)
+
+\func FreeOne.{u} (A : AbGroup.{u})
+  => \Sigma (T : AbGroup.{u}) (FiniteCarrier T) (e : AddGroupHom A (ProductAbGroup IntRing T)) (IsEquiv e)
+
+\func RankOneSplit.{u} (A : AbGroup.{u}) : \Prop
+  => TruncP (FreeOne.{u} A)
+
+\func FreeTwo.{u} (A : AbGroup.{u})
+  => \Sigma (B : AbGroup.{u}) (AE.{u} A (ProductAbGroup IntRing (ProductAbGroup IntRing B)))
+
+\func Rk.{u} (A : AbGroup.{u}) : \Prop
+  => TruncP (Or (FiniteCarrier A) (Or (FreeOne.{u} A) (FreeTwo.{u} A)))
+
+\func aeComp.{u} {A B C : AbGroup.{u}} (e : AE.{u} A B) (e' : AE.{u} B C) : AE.{u} A C
+  => (e'.1 AddGroupHom.∘ e.1, IsEquiv.trans e.2 e'.2)
+
+\func aeId.{u} {A : AbGroup.{u}} : AE.{u} A A
+  => (AddGroupHom.id, inP idEquiv)
+
+\func prodE.{u} {A A' B B' : AbGroup.{u}} (e : AE.{u} A A') (e' : AE.{u} B B') : AE.{u} (ProductAbGroup A B) (ProductAbGroup A' B')
+  => \let | q => IsEquiv.toQEquiv e.2
+          | q' => IsEquiv.toQEquiv e'.2
+     \in (prodHom e.1 e'.1, inP \new QEquiv {
+       | ret y => (q.ret y.1, q'.ret y.2)
+       | ret_f x => ext (q.ret_f x.1, q'.ret_f x.2)
+       | f_sec y => ext (q.f_ret y.1, q'.f_ret y.2)
+     })
+
+\func reo.{u} {X Y : AbGroup.{u}} (f : AddGroupHom X Y) (g : Y -> X) (gf : \Pi (x : X) -> g (f x) = x) (fg : \Pi (y : Y) -> f (g y) = y) : AE.{u} X Y
+  => (f, inP \new QEquiv {
+    | ret => g
+    | ret_f => gf
+    | f_sec => fg
+  })
+
+\func r10.{u} {Z T B : AbGroup.{u}} : AE.{u} (ProductAbGroup (ProductAbGroup Z T) B) (ProductAbGroup Z (ProductAbGroup T B))
+  => reo {(ProductAbGroup (ProductAbGroup Z T) B)} {(ProductAbGroup Z (ProductAbGroup T B))} (\new AddGroupHom {
+       | func x => (x.1.1, (x.1.2, x.2))
+       | func-+ => idp
+     }) (\lam y => ((y.1, y.2.1), y.2.2)) (\lam _ => idp) (\lam _ => idp)
+
+\func r01.{u} {A Z T : AbGroup.{u}} : AE.{u} (ProductAbGroup A (ProductAbGroup Z T)) (ProductAbGroup Z (ProductAbGroup A T))
+  => reo {(ProductAbGroup A (ProductAbGroup Z T))} {(ProductAbGroup Z (ProductAbGroup A T))} (\new AddGroupHom {
+       | func x => (x.2.1, (x.1, x.2.2))
+       | func-+ => idp
+     }) (\lam y => (y.2.1, (y.1, y.2.2))) (\lam _ => idp) (\lam _ => idp)
+
+\func r11.{u} {Z T W U : AbGroup.{u}} : AE.{u} (ProductAbGroup (ProductAbGroup Z T) (ProductAbGroup W U)) (ProductAbGroup Z (ProductAbGroup W (ProductAbGroup T U)))
+  => reo {(ProductAbGroup (ProductAbGroup Z T) (ProductAbGroup W U))} {(ProductAbGroup Z (ProductAbGroup W (ProductAbGroup T U)))} (\new AddGroupHom {
+       | func x => (x.1.1, (x.2.1, (x.1.2, x.2.2)))
+       | func-+ => idp
+     }) (\lam y => ((y.1, y.2.2.1), (y.2.1, y.2.2.2))) (\lam _ => idp) (\lam _ => idp)
+
+\func r2L.{u} {Z W C B : AbGroup.{u}} : AE.{u} (ProductAbGroup (ProductAbGroup Z (ProductAbGroup W C)) B) (ProductAbGroup Z (ProductAbGroup W (ProductAbGroup C B)))
+  => reo {(ProductAbGroup (ProductAbGroup Z (ProductAbGroup W C)) B)} {(ProductAbGroup Z (ProductAbGroup W (ProductAbGroup C B)))} (\new AddGroupHom {
+       | func x => (x.1.1, (x.1.2.1, (x.1.2.2, x.2)))
+       | func-+ => idp
+     }) (\lam y => ((y.1, (y.2.1, y.2.2.1)), y.2.2.2)) (\lam _ => idp) (\lam _ => idp)
+
+\func r2R.{u} {A Z W C : AbGroup.{u}} : AE.{u} (ProductAbGroup A (ProductAbGroup Z (ProductAbGroup W C))) (ProductAbGroup Z (ProductAbGroup W (ProductAbGroup A C)))
+  => reo {(ProductAbGroup A (ProductAbGroup Z (ProductAbGroup W C)))} {(ProductAbGroup Z (ProductAbGroup W (ProductAbGroup A C)))} (\new AddGroupHom {
+       | func x => (x.2.1, (x.2.2.1, (x.1, x.2.2.2)))
+       | func-+ => idp
+     }) (\lam y => (y.2.2.1, (y.1, (y.2.1, y.2.2.2)))) (\lam _ => idp) (\lam _ => idp)
+
+\func oneOf.{u} {A : AbGroup.{u}} {T : AbGroup.{u}} (ft : FiniteCarrier T) (e : AE.{u} A (ProductAbGroup IntRing T)) : FreeOne.{u} A
+  => (T, ft, e.1, e.2)
+
+\func combine.{u} {A B : AbGroup.{u}} (a : Or (FiniteCarrier A) (Or (FreeOne.{u} A) (FreeTwo.{u} A)))
+                  (b : Or (FiniteCarrier B) (Or (FreeOne.{u} B) (FreeTwo.{u} B)))
+  : Or (FiniteCarrier (ProductAbGroup A B)) (Or (FreeOne.{u} (ProductAbGroup A B)) (FreeTwo.{u} (ProductAbGroup A B))) \elim a, b
+  | inr (inr (C, e)), _ => inr (inr (ProductAbGroup C B, aeComp (prodE e aeId) r2L))
+  | _, inr (inr (C, e)) => inr (inr (ProductAbGroup A C, aeComp (prodE aeId e) r2R))
+  | inl fa, inl fb => inl (finiteProd fa fb)
+  | inr (inl (T, ft, e, ee)), inl fb => inr (inl (oneOf {_} {ProductAbGroup T B} (finiteProd ft fb) (aeComp (prodE (e, ee) aeId) r10)))
+  | inl fa, inr (inl (T, ft, e, ee)) => inr (inl (oneOf {_} {ProductAbGroup A T} (finiteProd fa ft) (aeComp (prodE aeId (e, ee)) r01)))
+  | inr (inl (T, ft, e, ee)), inr (inl (U, fu, e', ee')) => inr (inr (ProductAbGroup T U, aeComp (prodE (e, ee) (e', ee')) r11))
+
+\lemma prodStep.{u} {A B : AbGroup.{u}} (pa : Rk.{u} A) (pb : Rk.{u} B) : Rk.{u} (ProductAbGroup A B) \elim pa, pb
+  | inP a, inP b => inP (combine a b)
+
+\lemma z0 (x : IntRing) : mulHom 0 x = 0
+  => IntRing.zro_*-left
+
+\lemma cyc.{u} (d : Nat) : Rk.{u} (Zmod d) \elim d
+  | 0 => inP (inr (inl (TrivialAbGroup, finiteTrivial (\lam _ => idp),
+                        pairHom (Coker.desc AddGroupHom.id z0) (TrivialAbGroup.toTrivial (Zmod 0)),
+                        inP \new QEquiv {
+                          | ret y => Coker.proj (mulHom 0) y.1
+                          | ret_f x => QEquiv.ret_f {Coker.zeroEquiv z0} x
+                          | f_sec y => idp
+                        })))
+  | suc m => inP (inl (finiteAlong (symQEquiv (Zmod.finEquiv m)) (inP (suc m, idEquiv))))
+
+\lemma rk.{u} {A : AbGroup.{u}} (p : IsFP A) : Rk.{u} A
+  => fpInduction.{u} Rk.{u} cyc.{u} prodStep.{u} p
+
+\func fstH {A B : AbGroup} : AddGroupHom (ProductAbGroup A B) A \cowith
+  | func x => x.1
+  | func-+ => idp
+
+\func sndH {A B : AbGroup} : AddGroupHom (ProductAbGroup A B) B \cowith
+  | func x => x.2
+  | func-+ => idp
+
+\lemma firstNZ.{u} {A B : AbGroup.{u}} (e : AddGroupHom A (ProductAbGroup IntRing B)) (ee : IsEquiv e)
+                   (z : \Pi (v : DualQ A) -> v = AddPointed.zro {DualQ A}) : Empty
+  => \let | q => IsEquiv.toQEquiv ee
+          | v : DualQ A => eta AddGroupHom.∘ (fstH {IntRing} {B} AddGroupHom.∘ e)
+     \in RatField.zro/=ide (inv (AddGroupHom.happly (z v) (q.ret (pos 1, B.zro))) *> pmap (\lam (y : \Sigma Int B) => eta y.1) (q.f_ret (pos 1, B.zro)) *> etaOne)
+
+\lemma zeroQ.{u} {A : AbGroup.{u}} (z : \Pi (v : DualQ A) -> v = AddPointed.zro {DualQ A})
+                 (u : LinearMap (DualQ A) (RingLModule RatField)) (eu : ModuleIso {RatField} {DualQ A} {RingLModule RatField} u) : Empty
+  => RatField.zro/=ide (inv u.func-zro *> pmap u (inv (z (ModuleIso.finv {eu} RatField.ide))) *> ModuleIso.f_finv {eu} RatField.ide)
+
+\lemma twoNZ.{u} {A B : AbGroup.{u}} (e : AddGroupHom A (ProductAbGroup IntRing (ProductAbGroup IntRing B))) (ee : IsEquiv e)
+                 (u : LinearMap (DualQ A) (RingLModule RatField)) (eu : ModuleIso {RatField} {DualQ A} {RingLModule RatField} u) : Empty
+  => \let | q => IsEquiv.toQEquiv ee
+          | v : DualQ A => eta AddGroupHom.∘ (fstH {IntRing} {ProductAbGroup IntRing B} AddGroupHom.∘ e)
+          | w : DualQ A => eta AddGroupHom.∘ (fstH {IntRing} {B} AddGroupHom.∘ (sndH {IntRing} {ProductAbGroup IntRing B} AddGroupHom.∘ e))
+          | a => q.ret (pos 1, (pos 0, B.zro))
+          | b => q.ret (pos 0, (pos 1, B.zro))
+          | va : v a = RatField.ide => pmap (\lam (y : \Sigma Int (\Sigma Int B)) => eta y.1) (q.f_ret (pos 1, (pos 0, B.zro))) *> etaOne
+          | wa : w a = 0 => pmap (\lam (y : \Sigma Int (\Sigma Int B)) => eta y.2.1) (q.f_ret (pos 1, (pos 0, B.zro))) *> eta.func-zro
+          | vb : v b = 0 => pmap (\lam (y : \Sigma Int (\Sigma Int B)) => eta y.1) (q.f_ret (pos 0, (pos 1, B.zro))) *> eta.func-zro
+          | wb : w b = RatField.ide => pmap (\lam (y : \Sigma Int (\Sigma Int B)) => eta y.2.1) (q.f_ret (pos 0, (pos 1, B.zro))) *> etaOne
+          | s : (*c) {DualQ A} (u w) v = (*c) {DualQ A} (u v) w
+              => ModuleIso.isInj {eu} (u.func-*c *> RatField.*-comm *> inv u.func-*c)
+          | b0 : u w = 0 => inv ide-right *> pmap (u w *) (inv va) *> AddGroupHom.happly s a *> pmap (u v *) wa *> zro_*-right
+          | a0 : u v = 0 => inv ide-right *> pmap (u v *) (inv wb) *> inv (AddGroupHom.happly s b) *> pmap (u w *) vb *> zro_*-right
+          | v0 : v = AddPointed.zro {DualQ A} => ModuleIso.isInj {eu} (a0 *> inv u.func-zro)
+     \in RatField.zro/=ide (inv (AddGroupHom.happly v0 a) *> va)
+
+\lemma rankZero.{u} {A : AbGroup.{u}} (p : IsFP A) (z : \Pi (v : DualQ A) -> v = AddPointed.zro {DualQ A}) : FiniteCarrier A
+  => \case rk p \with {
+    | inP (inl fa) => fa
+    | inP (inr (inl t)) => absurd (firstNZ t.3 t.4 z)
+    | inP (inr (inr t)) => absurd (firstNZ {_} {ProductAbGroup IntRing t.1} t.2.1 t.2.2 z)
+  }
+
+\lemma rankOne.{u} {A : AbGroup.{u}} (p : IsFP A) (u : LinearMap (DualQ A) (RingLModule RatField))
+                   (eu : ModuleIso {RatField} {DualQ A} {RingLModule RatField} u) : RankOneSplit.{u} A
+  => \case rk p \with {
+    | inP (inl fa) => absurd (zeroQ (finiteDual fa) u eu)
+    | inP (inr (inl t)) => inP t
+    | inP (inr (inr t)) => absurd (twoNZ t.2.1 t.2.2 u eu)
+  }
+
+\lemma splitFP.{u} {A : AbGroup.{u}} (s : RankOneSplit.{u} A)
+  : TruncP (\Sigma (T : AbGroup.{u}) (FiniteCarrier T) (IsFP T) (AE.{u} A (ProductAbGroup IntRing T))) \elim s
+  | inP (T, ft, e, ee) => inP (T, ft, finiteIsFP ft, (e, ee))
+
+\lemma splitBack.{u} {A B : AbGroup.{u}} (h : AddGroupHom A B) (eh : IsEquiv h) (s : RankOneSplit.{u} B) : RankOneSplit.{u} A \elim s
+  | inP (T, ft, e, ee) => inP (T, ft, e AddGroupHom.∘ h, IsEquiv.trans eh ee)

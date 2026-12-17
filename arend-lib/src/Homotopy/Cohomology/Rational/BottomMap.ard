@@ -1,0 +1,126 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat (GroupCat)
+\import Algebra.Group.GroupHom
+\import Arith.Nat
+\import Category (Iso)
+\import Equiv
+\import Homotopy.Connectivity
+\import Homotopy.EilenbergMacLane.Definition
+\import Homotopy.EilenbergMacLane.Functor
+\import Homotopy.EilenbergMacLane.HomotopyGroups
+\import Homotopy.EilenbergMacLane.Recognition
+\import Homotopy.EilenbergMacLane.Representability
+\import Homotopy.EilenbergMacLane.ShortExact (kpMap)
+\import Homotopy.HLevel
+\import Homotopy.FiberSequence.Connectivity (nconnected-piGroup-iso)
+\import Homotopy.Homology (PiAb)
+\import Homotopy.HomotopyGroup
+\import Homotopy.Pointed
+\import Homotopy.Truncation
+\import Order.PartialOrder
+\import Paths
+\import Paths.Meta
+
+\func kappa.{u} (k : Nat) (B : AbGroup.{u}) : AddGroupHom B (PiAb.{u} k (K.{u} (AbGroup.toCGroup B) (suc (suc k))))
+  => AddGroupHom.fromGroupHom (PiGroup_K.hom.{u} {AbGroup.toCGroup B} (suc k))
+
+\lemma kappaEqv.{u} (k : Nat) (B : AbGroup.{u}) : IsEquiv (kappa.{u} k B)
+  => PiGroup_K.hom-isEquiv.{u} {AbGroup.toCGroup B} (suc k)
+
+\lemma kappaEval.{u} (k : Nat) (B : AbGroup.{u}) (x : B) : kappa.{u} k B x = PiGroup_K.hom.{u} {AbGroup.toCGroup B} (suc k) x
+  => idp
+
+\func trU.{u} (k : Nat) (Y : Pointed.{u}) : Pointed.{u}
+  => Trunc_-1+.pointed.{u} (suc (suc (suc k))) Y
+
+\func tau.{u} (k : Nat) (Y : Pointed.{u}) : Y ->* trU.{u} k Y
+  => Trunc_-1+.unit.{u} (suc (suc (suc k))) Y
+
+\lemma phiIso.{u} (k : Nat) (Y : Pointed.{u})
+  : Iso {GroupCat.{u}} {AbGroup.toCGroup (PiAb.{u} k Y)} {PiGroup.{u} (suc k) (trU.{u} k Y)} (piGroupMap.{u} (suc k) (tau.{u} k Y))
+  => nconnected-piGroup-iso.{u} {suc (suc (suc k))} {suc k} (tau.{u} k Y) trunc-in-nconnected id<suc
+
+\lemma hU.{u} (k : Nat) (Y : Pointed.{u}) : trU.{u} k Y ofHLevel_-1+ suc (suc (suc k))
+  => Truncated_-1+.isTruncated {Trunc_-1+.level.{u} (suc (suc (suc k))) Y}
+
+\func recog.{u} (k : Nat) {Y : Pointed.{u}} (cy : isNConnectedType (suc (suc k)) Y)
+  : PointedEquiv (K.{u} (AbGroup.toCGroup (PiAb.{u} k Y)) (suc (suc k))) (trU.{u} k Y)
+  => K-recognize.{u} (suc k) (nconnected-trunc.{u} {suc (suc k)} {suc (suc (suc k))} id<=suc cy) (hU.{u} k Y) (phiIso.{u} k Y)
+
+\func norm.{u} (k : Nat) {Y : Pointed.{u}} (cy : isNConnectedType (suc (suc k)) Y) : Y ->* K.{u} (AbGroup.toCGroup (PiAb.{u} k Y)) (suc (suc k))
+  => ->*.compose {Y} {trU.{u} k Y} {K.{u} (AbGroup.toCGroup (PiAb.{u} k Y)) (suc (suc k))} (PointedEquiv.inverse (recog.{u} k cy)).map (tau.{u} k Y)
+
+\lemma recogPi.{u} (k : Nat) {Y : Pointed.{u}} (cy : isNConnectedType (suc (suc k)) Y) (x : PiAb.{u} k Y)
+  : piMap.{u} (suc (suc k)) (recog.{u} k cy).map (PiGroup_K.hom.{u} {AbGroup.toCGroup (PiAb.{u} k Y)} (suc k) x) = piMap.{u} (suc (suc k)) (tau.{u} k Y) x
+  => pmap (\lam (c : GroupHom (AbGroup.toCGroup (PiAb.{u} k Y)) (PiGroup.{u} (suc k) (trU.{u} k Y))) => c x)
+          (K-recognize.pi-hom.{u} (suc k) (hU.{u} k Y) (piGroupMap.{u} (suc k) (tau.{u} k Y)))
+
+\lemma normPi.{u} (k : Nat) {Y : Pointed.{u}} (cy : isNConnectedType (suc (suc k)) Y) (x : PiAb.{u} k Y)
+  : PiAb.map.{u} k (norm.{u} k cy) x = kappa.{u} k (PiAb.{u} k Y) x
+  => \let | e => recog.{u} k cy
+          | ei => (PointedEquiv.inverse e).map
+          | h => PiGroup_K.hom.{u} {AbGroup.toCGroup (PiAb.{u} k Y)} (suc k) x
+     \in PiAb.map.comp.{u} k {Y} {trU.{u} k Y} {K.{u} (AbGroup.toCGroup (PiAb.{u} k Y)) (suc (suc k))} ei (tau.{u} k Y) x
+         *> PiAb.map.eval.{u} k ei (PiAb.map.{u} k (tau.{u} k Y) x)
+         *> pmap (piMap.{u} (suc (suc k)) ei) (PiAb.map.eval.{u} k (tau.{u} k Y) x *> inv (recogPi.{u} k cy x))
+         *> inv (piMap-comp.{u} (suc (suc k)) {K.{u} (AbGroup.toCGroup (PiAb.{u} k Y)) (suc (suc k))} {trU.{u} k Y} {K.{u} (AbGroup.toCGroup (PiAb.{u} k Y)) (suc (suc k))} ei e.map h)
+         *> pmap (\lam (F : K.{u} (AbGroup.toCGroup (PiAb.{u} k Y)) (suc (suc k)) ->* K.{u} (AbGroup.toCGroup (PiAb.{u} k Y)) (suc (suc k))) => piMap.{u} (suc (suc k)) F h)
+                 (PointedEquiv.inverse-ret e)
+         *> piMap-id.{u} (suc (suc k)) h
+
+\func realize.{u} (k : Nat) {Y : Pointed.{u}} (cy : isNConnectedType (suc (suc k)) Y) {B : AbGroup.{u}} (p : AddGroupHom (PiAb.{u} k Y) B)
+  : Y ->* K.{u} (AbGroup.toCGroup B) (suc (suc k))
+  => ->*.compose {Y} {K.{u} (AbGroup.toCGroup (PiAb.{u} k Y)) (suc (suc k))} {K.{u} (AbGroup.toCGroup B) (suc (suc k))} (kpMap.{u} {PiAb.{u} k Y} {B} (suc k) p) (norm.{u} k cy)
+
+\lemma kpPi.{u} (k : Nat) {A B : AbGroup.{u}} (p : AddGroupHom A B) (x : A)
+  : PiAb.map.{u} k (kpMap.{u} {A} {B} (suc k) p) (kappa.{u} k A x) = kappa.{u} k B (p x)
+  => PiAb.map.eval.{u} k (kpMap.{u} {A} {B} (suc k) p) (kappa.{u} k A x)
+     *> pmap (\lam (c : GroupHom (AbGroup.toCGroup A) (PiGroup.{u} (suc k) (K.{u} (AbGroup.toCGroup B) (suc (suc k))))) => c x)
+             (PiGroup_K-natural.{u} {AbGroup.toCGroup A} {AbGroup.toCGroup B} (suc k) (AddGroupHom.toGroupHom p))
+
+\lemma realizePi.{u} (k : Nat) {Y : Pointed.{u}} (cy : isNConnectedType (suc (suc k)) Y) {B : AbGroup.{u}} (p : AddGroupHom (PiAb.{u} k Y) B) (x : PiAb.{u} k Y)
+  : PiAb.map.{u} k (realize.{u} k cy p) x = kappa.{u} k B (p x)
+  => PiAb.map.comp.{u} k (kpMap.{u} {PiAb.{u} k Y} {B} (suc k) p) (norm.{u} k cy) x
+     *> pmap (PiAb.map.{u} k (kpMap.{u} {PiAb.{u} k Y} {B} (suc k) p)) (normPi.{u} k cy x)
+     *> kpPi.{u} k p x
+
+\func extU.{u} (k : Nat) {Y : Pointed.{u}} {B : AbGroup.{u}} (f : Y ->* K.{u} (AbGroup.toCGroup B) (suc (suc k)))
+  : trU.{u} k Y ->* K.{u} (AbGroup.toCGroup B) (suc (suc k))
+  => (Trunc_-1+.elim (\lam _ => \new Truncated_-1+ (suc (suc (suc k))) (K.{u} (AbGroup.toCGroup B) (suc (suc k))) (K-level.{u} (suc (suc k)))) f.1, f.2)
+
+\func extTau.{u} (k : Nat) {Y : Pointed.{u}} {B : AbGroup.{u}} (f : Y ->* K.{u} (AbGroup.toCGroup B) (suc (suc k)))
+  : ->*.compose {Y} {trU.{u} k Y} {K.{u} (AbGroup.toCGroup B) (suc (suc k))} (extU.{u} k f) (tau.{u} k Y) = f
+  => ->*.ext {Y} {K.{u} (AbGroup.toCGroup B) (suc (suc k))} (\lam _ => idp) idp
+
+\lemma clsEq.{u} (k : Nat) {Y : Pointed.{u}} (cy : isNConnectedType (suc (suc k)) Y) {B : AbGroup.{u}} (f : Y ->* K.{u} (AbGroup.toCGroup B) (suc (suc k)))
+                 (x : PiAb.{u} k Y)
+  : K-classifier.{u} {AbGroup.toCGroup (PiAb.{u} k Y)} (suc k) (->*.compose {K.{u} (AbGroup.toCGroup (PiAb.{u} k Y)) (suc (suc k))} {trU.{u} k Y} {K.{u} (AbGroup.toCGroup B) (suc (suc k))} (extU.{u} k f) (recog.{u} k cy).map) x = piMap.{u} (suc (suc k)) f x
+  => piMap-comp.{u} (suc (suc k)) {K.{u} (AbGroup.toCGroup (PiAb.{u} k Y)) (suc (suc k))} {trU.{u} k Y} {K.{u} (AbGroup.toCGroup B) (suc (suc k))} (extU.{u} k f) (recog.{u} k cy).map (PiGroup_K.hom.{u} {AbGroup.toCGroup (PiAb.{u} k Y)} (suc k) x)
+     *> pmap (piMap.{u} (suc (suc k)) (extU.{u} k f)) (recogPi.{u} k cy x)
+     *> inv (piMap-comp.{u} (suc (suc k)) {Y} {trU.{u} k Y} {K.{u} (AbGroup.toCGroup B) (suc (suc k))} (extU.{u} k f) (tau.{u} k Y) x)
+     *> pmap (\lam (F : Y ->* K.{u} (AbGroup.toCGroup B) (suc (suc k))) => piMap.{u} (suc (suc k)) F x) (extTau.{u} k f)
+
+\func samePi.{u} (k : Nat) {Y : Pointed.{u}} (cy : isNConnectedType (suc (suc k)) Y) {B : AbGroup.{u}} (f g : Y ->* K.{u} (AbGroup.toCGroup B) (suc (suc k)))
+                 (h : \Pi (x : PiAb.{u} k Y) -> PiAb.map.{u} k {Y} {K.{u} (AbGroup.toCGroup B) (suc (suc k))} f x = PiAb.map.{u} k {Y} {K.{u} (AbGroup.toCGroup B) (suc (suc k))} g x) : f = g
+  => \let | e => recog.{u} k cy
+          | c : ->*.compose {K.{u} (AbGroup.toCGroup (PiAb.{u} k Y)) (suc (suc k))} {trU.{u} k Y} {K.{u} (AbGroup.toCGroup B) (suc (suc k))} (extU.{u} k f) e.map = ->*.compose {K.{u} (AbGroup.toCGroup (PiAb.{u} k Y)) (suc (suc k))} {trU.{u} k Y} {K.{u} (AbGroup.toCGroup B) (suc (suc k))} (extU.{u} k g) e.map
+              => K-classifier.inj.{u} {AbGroup.toCGroup (PiAb.{u} k Y)} (suc k) (K-level.{u} (suc (suc k)))
+                   (exts \lam x => clsEq.{u} k cy f x *> inv (PiAb.map.eval.{u} k {Y} {K.{u} (AbGroup.toCGroup B) (suc (suc k))} f x) *> h x *> PiAb.map.eval.{u} k {Y} {K.{u} (AbGroup.toCGroup B) (suc (suc k))} g x *> inv (clsEq.{u} k cy g x))
+     \in inv (extTau.{u} k f) *> pmap (\lam (F : trU.{u} k Y ->* K.{u} (AbGroup.toCGroup B) (suc (suc k))) => ->*.compose {Y} {trU.{u} k Y} {K.{u} (AbGroup.toCGroup B) (suc (suc k))} F (tau.{u} k Y)) (PointedEquiv.epi e {K.{u} (AbGroup.toCGroup B) (suc (suc k))} {extU.{u} k f} {extU.{u} k g} c) *> extTau.{u} k g
+
+\func kpEquiv.{u} (j : Nat) {A B : AbGroup.{u}} (p : AddGroupHom A B) (ep : IsEquiv p)
+  : QEquiv {K.{u} (AbGroup.toCGroup A) (suc j)} {K.{u} (AbGroup.toCGroup B) (suc j)} (kpMap.{u} {A} {B} j p).1
+  => \let | q => IsEquiv.toQEquiv ep
+          | p' => AddGroupHom.inverse p q
+     \in \new QEquiv {
+       | ret => (kpMap.{u} {B} {A} j p').1
+       | ret_f => ->*.happly (inv (KMap.comp.{u} {AbGroup.toCGroup A} {AbGroup.toCGroup B} {AbGroup.toCGroup A} (suc j) (AddGroupHom.toGroupHom p') (AddGroupHom.toGroupHom p))
+                              *> pmap (KMap.{u} (suc j)) (exts \lam a => q.ret_f a) *> KMap.id.{u} (suc j))
+       | f_sec => ->*.happly (inv (KMap.comp.{u} {AbGroup.toCGroup B} {AbGroup.toCGroup A} {AbGroup.toCGroup B} (suc j) (AddGroupHom.toGroupHom p) (AddGroupHom.toGroupHom p'))
+                              *> pmap (KMap.{u} (suc j)) (exts \lam b => q.f_ret b) *> KMap.id.{u} (suc j))
+     }
+
+\lemma realizeConn.{u} (k : Nat) {Y : Pointed.{u}} (cy : isNConnectedType (suc (suc k)) Y) {B : AbGroup.{u}} (p : AddGroupHom (PiAb.{u} k Y) B) (ep : IsEquiv p)
+  : isNConnectedMap (suc (suc (suc k))) (realize.{u} k cy p).1
+  => nconnected-map-comp-left.{u} (suc (suc (suc k))) (kpEquiv.{u} (suc k) p ep)
+       (nconnected-map-comp-left.{u} (suc (suc (suc k))) (symQEquiv (PointedEquiv.toHAEquiv (recog.{u} k cy))) trunc-in-nconnected)

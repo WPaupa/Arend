@@ -1,0 +1,63 @@
+\import Algebra.Meta
+\import Algebra.Monoid
+\import Arith.Int
+\import Arith.Nat
+\import Data.Bool
+\import Data.Or
+\import Logic
+\import Meta
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Order.StrictOrder
+\import Paths
+\import Set
+\open odd (odd')
+\open NatOrder (suc<suc, zero<suc)
+
+\func exA (l : Nat) : Nat => suc (l Nat.+ l)
+
+\func exD (l : Nat) : Nat => suc (suc (suc (l Nat.+ l)))
+
+\lemma sucL (x y : Nat) : suc x Nat.+ y = suc (x Nat.+ y) \elim y
+  | 0 => idp
+  | suc y => pmap suc (sucL x y)
+
+\lemma dEq (l : Nat) : suc (suc l) Nat.+ suc l = exD l
+  => pmap suc (sucL (suc l) l *> pmap suc (sucL l l))
+
+\lemma dGt (l : Nat) : suc (suc l) < exD l
+  => suc<suc (suc<suc (aux l))
+  \where
+    \lemma aux (l : Nat) : l < suc (l Nat.+ l) \elim l
+      | 0 => zero<suc
+      | suc l => transportInv (suc l <) (pmap (\lam z => suc (suc z)) (sucL l l)) (suc<suc (aux l) <∘ id<suc)
+
+\lemma dMin (l : Nat) : 3 <= exD l
+  => suc<=suc (suc<=suc (suc<=suc zero<=_))
+
+\lemma evenDouble (l : Nat) : odd' (l Nat.+ l) = false \elim l
+  | 0 => idp
+  | suc l => pmap odd' (pmap suc (sucL l l)) *> not-isInv *> evenDouble l
+
+\lemma dOdd (l : Nat) : odd' (exD l) = true
+  => pmap not (pmap not (pmap not (evenDouble l)))
+
+\lemma unshift {k h : Nat} (p : suc (suc k) = suc (suc h)) : k = h
+  => pmap pred (pmap pred p)
+
+\func cut (x y : Nat) : Or (x < y) (Or (x = y) (y < x))
+  => \case NatSemiring.trichotomy x y \with {
+    | less p => inl p
+    | equals p => inr (inl p)
+    | greater p => inr (inr p)
+  }
+
+\func posView (q : Nat) (nz : q /= 0) : \Sigma (m : Nat) (suc m = q) \elim q
+  | 0 => absurd (nz idp)
+  | suc m => (m, idp)
+
+\func parity (x : Nat) : Or (odd' x = true) (odd' x = false)
+  => \case odd' x \as b \return Or (b = true) (b = false) \with {
+    | true => inl idp
+    | false => inr idp
+  }
