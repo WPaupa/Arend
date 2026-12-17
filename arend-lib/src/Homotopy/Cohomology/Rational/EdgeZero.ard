@@ -1,0 +1,238 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom
+\import Algebra.Meta
+\import Algebra.Module
+\import Algebra.Module.Differential (GradedMap)
+\import Algebra.Module.ExactCouple
+\import Algebra.Module.ExactCouple.Abutment (InfVanish, iso-zero)
+\import Algebra.Module.ExactCouple.Collapse (page-zero)
+\import Algebra.Module.ExactCouple.Convergence
+\import Algebra.Module.ExactCouple.Cumulative
+\import Algebra.Module.ExactCouple.Detection
+\import Algebra.Module.ExactCouple.Filtered (Bi)
+\import Algebra.Module.ExactCouple.LocalHomology
+\import Algebra.Module.ModuleIso
+\import Algebra.Monoid
+\import Algebra.Pointed
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Arith.Rat
+\import Category (Iso)
+\import Data.Or
+\import Equiv
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Coefficients (coefIso, mapCoef)
+\import Homotopy.Cohomology.Rational.Vanishing
+\import Homotopy.Cohomology.Tensor (CoHomModule)
+\import Homotopy.Cohomology.Trivialization (Trivialization, constant)
+\import Homotopy.Connectivity
+\import Homotopy.Fibration (Total)
+\import Homotopy.Spectrum.Couple
+\import Homotopy.Spectrum.Serre (SerreSpectrum)
+\import Homotopy.Spectrum.SerreAbutment (serre-inf-zero)
+\import Homotopy.Spectrum.SerreIndex
+\import Homotopy.Spectrum.SerreLocal (trivE2)
+\import Logic
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Order.StrictOrder
+\import Paths
+\import Paths.Meta
+\open GradedMap (pre)
+\open ExactCouple (jdeg)
+
+\func permS.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (p q : Nat)
+                (ho : \Pi (i : Nat) -> i < q -> Out.{u} (SerreSpectrum.couple.{u} P G) i (neg q, pos (p Nat.+ q)))
+                (hi : \Pi (i : Nat) -> suc i < p -> In.{u} (SerreSpectrum.couple.{u} P G) i (neg q, pos (p Nat.+ q)))
+  : ModuleIso {IntRing} {Couple.E {SerreSpectrum.couple.{u} P G} (neg q, pos (p Nat.+ q))}
+              {Einf.{u} (SerreSpectrum.couple.{u} P G) (pre {Couple.G {SerreSpectrum.couple.{u} P G}} (neg q, pos (p Nat.+ q)) (Couple.dj {SerreSpectrum.couple.{u} P G}))}
+  => isoComp {IntRing} {Couple.E {SerreSpectrum.couple.{u} P G} (neg q, pos (p Nat.+ q))}
+             {Couple.E {cumulative.{u} (SerreSpectrum.couple.{u} P G) (p Nat.+ q)} (neg q, pos (p Nat.+ q))}
+             {Einf.{u} (SerreSpectrum.couple.{u} P G) (pre {Couple.G {SerreSpectrum.couple.{u} P G}} (neg q, pos (p Nat.+ q)) (Couple.dj {SerreSpectrum.couple.{u} P G}))}
+             (ModuleIso.reverse {pageAt.{u} (SerreSpectrum.couple.{u} P G) (p Nat.+ q) {(neg q, pos (p Nat.+ q))} (hout.{u} P G p q ho) (hin.{u} P G p q hi)})
+             (serreInf.{u} P G p q (p Nat.+ q) (linarith : q <= p Nat.+ q) (linarith : p <= p Nat.+ q))
+  \where {
+    \lemma hout.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (p q : Nat)
+                    (ho : \Pi (i : Nat) -> i < q -> Out.{u} (SerreSpectrum.couple.{u} P G) i (neg q, pos (p Nat.+ q)))
+                    (i : Nat) (_ : i < p Nat.+ q) : Out.{u} (SerreSpectrum.couple.{u} P G) i (neg q, pos (p Nat.+ q))
+      => \case LinearOrder.dec<_<= {NatSemiring} i q \return Out.{u} (SerreSpectrum.couple.{u} P G) i (neg q, pos (p Nat.+ q)) \with {
+        | inl l => ho i l
+        | inr l => out-auto.{u} P G i {pos p} {pos q} {(neg q, pos (p Nat.+ q))} idp (pos<=pos l)
+      }
+
+    \lemma hin.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (p q : Nat)
+                   (hi : \Pi (i : Nat) -> suc i < p -> In.{u} (SerreSpectrum.couple.{u} P G) i (neg q, pos (p Nat.+ q)))
+                   (i : Nat) (_ : i < p Nat.+ q) : In.{u} (SerreSpectrum.couple.{u} P G) i (neg q, pos (p Nat.+ q))
+      => \case LinearOrder.dec<_<= {NatSemiring} (suc i) p \return In.{u} (SerreSpectrum.couple.{u} P G) i (neg q, pos (p Nat.+ q)) \with {
+        | inl l => hi i l
+        | inr l => in-auto.{u} P G i {pos p} {pos q} {(neg q, pos (p Nat.+ q))} idp (pos<=pos l)
+      }
+  }
+
+\lemma layerZeroS.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (p q : Nat)
+                      (ho : \Pi (i : Nat) -> i < q -> Out.{u} (SerreSpectrum.couple.{u} P G) i (neg q, pos (p Nat.+ q)))
+                      (hi : \Pi (i : Nat) -> suc i < p -> In.{u} (SerreSpectrum.couple.{u} P G) i (neg q, pos (p Nat.+ q)))
+                      (v : InfVanish.{u} (SerreSpectrum.couple.{u} P G) (neg q, pos (p Nat.+ q)))
+  : Vanish.{u} (Couple.E {SerreSpectrum.couple.{u} P G} (neg q, pos (p Nat.+ q)))
+  => \lam x => iso-zero {IntRing} {Einf.{u} (SerreSpectrum.couple.{u} P G) (pre {Couple.G {SerreSpectrum.couple.{u} P G}} (neg q, pos (p Nat.+ q)) (Couple.dj {SerreSpectrum.couple.{u} P G}))}
+                         {Couple.E {SerreSpectrum.couple.{u} P G} (neg q, pos (p Nat.+ q))}
+                         (ModuleIso.reverse {permS.{u} P G p q ho hi}) v x
+
+\lemma layerOfE2.{u} {B : \Type u} {P : B -> \Type u} {F0 : \Type u} (T : Trivialization.{u} P RatField F0) (p q : Nat)
+                     (z : \Pi (c : CoHom.{u} p B (CoHom.{u} q F0 RatField)) -> c = AddPointed.zro {CoHom.{u} p B (CoHom.{u} q F0 RatField)})
+                     (t : Couple.E {SerreSpectrum.couple.{u} P RatField} (neg q, pos (p Nat.+ q)))
+  : t = AddPointed.zro {Couple.E {SerreSpectrum.couple.{u} P RatField} (neg q, pos (p Nat.+ q))}
+  => QEquiv.isInj {AbGroupCat.equivOfIso (trivE2.{u} T p q)} (z _ *> inv (AddGroupHom.func-zro {Iso.f {trivE2.{u} T p q}}))
+
+\lemma zeroPageS.{u} {B : \Type u} {P : B -> \Type u} {F0 : \Type u} (T : Trivialization.{u} P RatField F0) (k p q : Nat)
+                     (z : \Pi (c : CoHom.{u} p B (CoHom.{u} q F0 RatField)) -> c = AddPointed.zro {CoHom.{u} p B (CoHom.{u} q F0 RatField)})
+  : Vanish.{u} (Couple.E {cumulative.{u} (SerreSpectrum.couple.{u} P RatField) k} (neg q, pos (p Nat.+ q)))
+  => \lam e => page-zero.{u} (SerreSpectrum.couple.{u} P RatField) k {(neg q, pos (p Nat.+ q))} (layerOfE2.{u} T p q z) e
+
+\func spl (i b : Nat) (l : i < b) : \Sigma (b' : Nat) (b' Nat.+ suc i = b) \elim i, b
+  | _, 0 => absurd (noLt0 l)
+  | 0, suc b => (b, idp)
+  | suc i, suc b => \let r => spl i b (NatOrder.unsuc< l) \in (r.1, pmap suc r.2)
+
+\lemma noLt0 {n : Nat} (l : n < 0) : Empty
+  => linarith
+
+\lemma ltOf {b'' i b : Nat} (e : suc b'' Nat.+ suc i = b) : b'' < b
+  => linarith
+
+\lemma eB (i : Nat) : pos (suc i) = pos 0 + pos i + 1
+  => linarith
+
+\lemma eC {b'' i b : Nat} (e : suc b'' Nat.+ suc i = b) : pos (suc b'') + pos i + 2 = pos (suc b)
+  => rewriteI e linarith
+
+\lemma inV.{u} {B : \Type u} (P : B -> \Type u) (k : Nat) {p q p' q' : Int} (e1 : p' + pos k + 2 = p) (e2 : q' = q + pos k + 1)
+               {y : Bi IntRing} (ey : sIdx p q = y) {w : Bi IntRing} (ew : w = sIdx p' q')
+               (v : Vanish.{u} (Couple.E {cumulative.{u} (SerreSpectrum.couple.{u} P RatField) k} w))
+  : In.{u} (SerreSpectrum.couple.{u} P RatField) k y \elim y, ey, w, ew
+  | _, idp, _, idp => in-zero.{u} {SerreSpectrum.couple.{u} P RatField} k {sIdx p q} {sIdx p' q'} (src-index k {p} {q} {p'} {q'} e1 e2) v
+
+\lemma eA {i b : Nat} (e : 0 Nat.+ suc i = b) : pos 0 + pos i + 2 = pos (suc b)
+  => \have e' : suc i = b => inv NatSemiring.zro-left *> e \in rewriteI e' linarith
+
+\lemma inO.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (k : Nat) {p q p' q' : Int} (e1 : p + pos k + 2 = p') (e2 : q = q' + pos k + 1)
+               {x : Bi IntRing} (ex : sIdx p q = x) {y : Bi IntRing} (ey : sIdx p' q' = y)
+               (o : Out.{u} (SerreSpectrum.couple.{u} P G) k x)
+  : In.{u} (SerreSpectrum.couple.{u} P G) k y
+  => transport (In.{u} (SerreSpectrum.couple.{u} P G) k) ey
+       (DZero.to-in.{u} {SerreSpectrum.couple.{u} P G} {k} {sIdx p q} {sIdx p' q'} (d-index k {p} {q} {p'} {q'} e1 e2)
+          (DZero.of-out.{u} {SerreSpectrum.couple.{u} P G} {k} {sIdx p q} {sIdx p' q'} (d-index k {p} {q} {p'} {q'} e1 e2)
+             (transport (Out.{u} (SerreSpectrum.couple.{u} P G) k) (inv ex) o)))
+
+\lemma inStep.{u} {B : \Type u} {P : B -> \Type u} {F0 : \Type u} (T : Trivialization.{u} P RatField F0)
+                  (coeff : \Pi (p q : Nat) -> (\Pi (x : CoHom.{u} p B RatField) -> x = AddPointed.zro {CoHom.{u} p B RatField})
+                                          -> \Pi (c : CoHom.{u} p B (CoHom.{u} q F0 RatField)) -> c = AddPointed.zro {CoHom.{u} p B (CoHom.{u} q F0 RatField)})
+                  (edge : \Pi (n k : Nat) -> k < n -> Out.{u} (SerreSpectrum.couple.{u} P RatField) k (neg n, pos (0 Nat.+ n)))
+                  (b i : Nat) (ih : \Pi (b'' : Nat) -> b'' < b -> \Pi (x : CoHom.{u} (suc b'') B RatField) -> x = AddPointed.zro {CoHom.{u} (suc b'') B RatField})
+                  (b' : Nat) (e : b' Nat.+ suc i = b)
+  : In.{u} (SerreSpectrum.couple.{u} P RatField) i (neg 0, pos (suc b Nat.+ 0)) \elim b'
+  | 0 => inO.{u} P RatField i {pos 0} {pos (suc i)} {pos (suc b)} {pos 0} (eA e) (eB i) {(neg (suc i), pos (0 Nat.+ suc i))} idp {(neg 0, pos (suc b Nat.+ 0))} idp
+           (edge (suc i) i id<suc)
+  | suc b'' => inV.{u} P i {pos (suc b)} {pos 0} {pos (suc b'')} {pos (suc i)} (eC e) (eB i) {(neg 0, pos (suc b Nat.+ 0))} idp
+                 {(neg (suc i), pos (suc b'' Nat.+ suc i))} idp
+                 (zeroPageS.{u} T i (suc b'') (suc i) (coeff (suc b'') (suc i) (ih b'' (ltOf e))))
+
+\lemma baseStep.{u} {B : \Type u} {P : B -> \Type u} {F0 : \Type u} (T : Trivialization.{u} P RatField F0) (c0 : isNConnectedType 1 F0)
+                    (coeff : \Pi (p q : Nat) -> (\Pi (x : CoHom.{u} p B RatField) -> x = AddPointed.zro {CoHom.{u} p B RatField})
+                                            -> \Pi (c : CoHom.{u} p B (CoHom.{u} q F0 RatField)) -> c = AddPointed.zro {CoHom.{u} p B (CoHom.{u} q F0 RatField)})
+                    (edge : \Pi (n k : Nat) -> k < n -> Out.{u} (SerreSpectrum.couple.{u} P RatField) k (neg n, pos (0 Nat.+ n)))
+                    (posZ : \Pi (b q : Nat) -> InfVanish.{u} (SerreSpectrum.couple.{u} P RatField) (neg q, pos (suc b Nat.+ q)))
+                    (b : Nat) (ih : \Pi (b'' : Nat) -> b'' < b -> \Pi (x : CoHom.{u} (suc b'') B RatField) -> x = AddPointed.zro {CoHom.{u} (suc b'') B RatField})
+                    (x : CoHom.{u} (suc b) B RatField) : x = AddPointed.zro {CoHom.{u} (suc b) B RatField}
+  => \have | lz => layerZeroS.{u} P RatField (suc b) 0 (\lam i l => absurd (noLt0 l))
+                     (\lam i l => \let r => spl i b (NatOrder.unsuc< l) \in inStep.{u} T coeff edge b i ih r.1 r.2) (posZ b 0)
+           | ce => coefIso (suc b) B (constant.iso.{u} F0 c0 RatField)
+           | cz (y : CoHom.{u} (suc b) B (CoHom.{u} 0 F0 RatField)) : y = AddPointed.zro {CoHom.{u} (suc b) B (CoHom.{u} 0 F0 RatField)}
+               => inv (QEquiv.f_sec {AbGroupCat.equivOfIso (trivE2.{u} T (suc b) 0)} y) *> pmap (Iso.f {trivE2.{u} T (suc b) 0}) (lz _)
+                  *> AddGroupHom.func-zro {Iso.f {trivE2.{u} T (suc b) 0}}
+     \in QEquiv.isInj {AbGroupCat.equivOfIso ce} (cz _ *> inv (AddGroupHom.func-zro {mapCoef (suc b) B (constant.{u} F0 RatField)}))
+
+\lemma baseBound.{u} {B : \Type u} {P : B -> \Type u} {F0 : \Type u} (T : Trivialization.{u} P RatField F0) (c0 : isNConnectedType 1 F0)
+                     (coeff : \Pi (p q : Nat) -> (\Pi (x : CoHom.{u} p B RatField) -> x = AddPointed.zro {CoHom.{u} p B RatField})
+                                             -> \Pi (c : CoHom.{u} p B (CoHom.{u} q F0 RatField)) -> c = AddPointed.zro {CoHom.{u} p B (CoHom.{u} q F0 RatField)})
+                     (edge : \Pi (n k : Nat) -> k < n -> Out.{u} (SerreSpectrum.couple.{u} P RatField) k (neg n, pos (0 Nat.+ n)))
+                     (posZ : \Pi (b q : Nat) -> InfVanish.{u} (SerreSpectrum.couple.{u} P RatField) (neg q, pos (suc b Nat.+ q)))
+                     (m b : Nat) (l : b < m) (x : CoHom.{u} (suc b) B RatField) : x = AddPointed.zro {CoHom.{u} (suc b) B RatField} \elim m
+  | 0 => absurd (noLt0 l)
+  | suc m => baseStep.{u} T c0 coeff edge posZ b (\lam b'' l' => baseBound.{u} T c0 coeff edge posZ m b'' (bnd l' l)) x
+
+\lemma bnd {b'' b m : Nat} (l' : b'' < b) (l : b < suc m) : b'' < m
+  => \have l2 : b <= m => <_suc_<= l \in linarith
+
+\lemma baseAcyclic.{u} {B : \Type u} {P : B -> \Type u} {F0 : \Type u} (T : Trivialization.{u} P RatField F0) (c0 : isNConnectedType 1 F0)
+                       (coeff : \Pi (p q : Nat) -> (\Pi (x : CoHom.{u} p B RatField) -> x = AddPointed.zro {CoHom.{u} p B RatField})
+                                               -> \Pi (c : CoHom.{u} p B (CoHom.{u} q F0 RatField)) -> c = AddPointed.zro {CoHom.{u} p B (CoHom.{u} q F0 RatField)})
+                       (edge : \Pi (n k : Nat) -> k < n -> Out.{u} (SerreSpectrum.couple.{u} P RatField) k (neg n, pos (0 Nat.+ n)))
+                       (posZ : \Pi (b q : Nat) -> InfVanish.{u} (SerreSpectrum.couple.{u} P RatField) (neg q, pos (suc b Nat.+ q)))
+  : PositiveZero.{u} B
+  => \lam q => baseBound.{u} T c0 coeff edge posZ (suc q) q id<suc
+
+\lemma eD (k : Nat) : pos 0 + pos k + 2 = pos (suc (suc k))
+  => linarith
+
+\lemma eE {j k t : Nat} (e : j Nat.+ suc k = suc t) : pos (suc t) = pos j + pos k + 1
+  => rewriteI e linarith
+
+\lemma tgtZero.{u} {B : \Type u} {F0 : \Type u} (c0 : isNConnectedType 1 F0) (zb : PositiveZero.{u} B) (k j : Nat)
+                   (ih : \Pi (j' : Nat) -> suc j' = j -> \Pi (x : CoHom.{u} (suc j') F0 RatField) -> x = AddPointed.zro {CoHom.{u} (suc j') F0 RatField})
+                   (x : CoHom.{u} (suc (suc k)) B (CoHom.{u} j F0 RatField)) : x = AddPointed.zro {CoHom.{u} (suc (suc k)) B (CoHom.{u} j F0 RatField)} \elim j
+  | 0 => inv (QEquiv.f_sec {AbGroupCat.equivOfIso (coefIso (suc (suc k)) B (constant.iso.{u} F0 c0 RatField))} x)
+         *> pmap (mapCoef (suc (suc k)) B (constant.{u} F0 RatField)) (zb (suc k) _)
+         *> AddGroupHom.func-zro {mapCoef (suc (suc k)) B (constant.{u} F0 RatField)}
+  | suc j' => CoHomModule.trivial (suc (suc k)) B (ih j' idp) x
+
+\lemma layerAt.{u} {B : \Type u} {P : B -> \Type u} {F0 : \Type u} (T : Trivialization.{u} P RatField F0) (p q : Nat)
+                   (z : \Pi (c : CoHom.{u} p B (CoHom.{u} q F0 RatField)) -> c = AddPointed.zro {CoHom.{u} p B (CoHom.{u} q F0 RatField)})
+                   {y : Bi IntRing} (ey : (neg q, pos (p Nat.+ q)) = {Bi IntRing} y) (t : Couple.E {SerreSpectrum.couple.{u} P RatField} y)
+  : t = AddPointed.zro {Couple.E {SerreSpectrum.couple.{u} P RatField} y} \elim y, ey
+  | _, idp => layerOfE2.{u} T p q z t
+
+\lemma outW.{u} {B : \Type u} (P : B -> \Type u) (G : AbGroup.{u}) (k : Nat) {p q p' q' : Int} (e1 : p + pos k + 2 = p') (e2 : q = q' + pos k + 1)
+                {x : Bi IntRing} (ex : sIdx p q = x)
+                (h : \Pi (t : Couple.E {SerreSpectrum.couple.{u} P G} (sIdx p' q')) -> t = AddPointed.zro {Couple.E {SerreSpectrum.couple.{u} P G} (sIdx p' q')})
+  : Out.{u} (SerreSpectrum.couple.{u} P G) k x
+  => transport (Out.{u} (SerreSpectrum.couple.{u} P G) k) ex
+       (out-zero.{u} {SerreSpectrum.couple.{u} P G} k {sIdx p q} {sIdx p' q'} (d-index k {p} {q} {p'} {q'} e1 e2)
+          (\lam y => page-zero.{u} (SerreSpectrum.couple.{u} P G) k {sIdx p' q'} h y))
+
+\lemma outF.{u} {B : \Type u} {P : B -> \Type u} {F0 : \Type u} (T : Trivialization.{u} P RatField F0) (c0 : isNConnectedType 1 F0) (zb : PositiveZero.{u} B)
+                (t : Nat) (ih : \Pi (j' : Nat) -> j' < t -> \Pi (x : CoHom.{u} (suc j') F0 RatField) -> x = AddPointed.zro {CoHom.{u} (suc j') F0 RatField})
+                (k j : Nat) (e : j Nat.+ suc k = suc t)
+  : Out.{u} (SerreSpectrum.couple.{u} P RatField) k (neg (suc t), pos (0 Nat.+ suc t))
+  => outW.{u} P RatField k {pos 0} {pos (suc t)} {pos (suc (suc k))} {pos j} (eD k) (eE {j} {k} {t} e) {(neg (suc t), pos (0 Nat.+ suc t))} idp
+       (\lam y => layerAt.{u} T (suc (suc k)) j (tgtZero.{u} c0 zb k j (\lam j' ej => ih j' (jLt ej e))) {sIdx (pos (suc (suc k))) (pos j)} idp y)
+
+\lemma jLt {j' j k t : Nat} (ej : suc j' = j) (e : j Nat.+ suc k = suc t) : j' < t \elim j, ej
+  | _, idp => linarith
+
+\lemma fibreStep.{u} {B : \Type u} {P : B -> \Type u} {F0 : \Type u} (T : Trivialization.{u} P RatField F0) (c : isNConnectedType 1 B) (c0 : isNConnectedType 1 F0)
+                     (zb : PositiveZero.{u} B) (zt : PositiveZero.{u} (Total P))
+                     (t : Nat) (ih : \Pi (j' : Nat) -> j' < t -> \Pi (x : CoHom.{u} (suc j') F0 RatField) -> x = AddPointed.zro {CoHom.{u} (suc j') F0 RatField})
+                     (x : CoHom.{u} (suc t) F0 RatField) : x = AddPointed.zro {CoHom.{u} (suc t) F0 RatField}
+  => \have | lz => layerZeroS.{u} P RatField 0 (suc t) (\lam k l => \let r => spl k (suc t) l \in outF.{u} T c0 zb t ih k r.1 r.2) (\lam i l => absurd (noLt0 l))
+                     (serre-inf-zero.{u} P RatField 0 (suc t)
+                        (transport (\lam n => \Pi (u : CoHom.{u} n (Total P) RatField) -> u = AddPointed.zro {CoHom.{u} n (Total P) RatField})
+                                   (inv NatSemiring.zro-left) (zt t)))
+           | cz : constant.{u} B (CoHom.{u} (suc t) F0 RatField) x = AddPointed.zro {CoHom.{u} 0 B (CoHom.{u} (suc t) F0 RatField)}
+               => inv (QEquiv.f_sec {AbGroupCat.equivOfIso (trivE2.{u} T 0 (suc t))} _) *> pmap (Iso.f {trivE2.{u} T 0 (suc t)}) (lz _)
+                  *> AddGroupHom.func-zro {Iso.f {trivE2.{u} T 0 (suc t)}}
+     \in QEquiv.isInj {AbGroupCat.equivOfIso (constant.iso.{u} B c (CoHom.{u} (suc t) F0 RatField))}
+           (cz *> inv (AddGroupHom.func-zro {constant.{u} B (CoHom.{u} (suc t) F0 RatField)}))
+
+\lemma fibreBound.{u} {B : \Type u} {P : B -> \Type u} {F0 : \Type u} (T : Trivialization.{u} P RatField F0) (c : isNConnectedType 1 B) (c0 : isNConnectedType 1 F0)
+                      (zb : PositiveZero.{u} B) (zt : PositiveZero.{u} (Total P))
+                      (m t : Nat) (l : t < m) (x : CoHom.{u} (suc t) F0 RatField) : x = AddPointed.zro {CoHom.{u} (suc t) F0 RatField} \elim m
+  | 0 => absurd (noLt0 l)
+  | suc m => fibreStep.{u} T c c0 zb zt t (\lam j' l' => fibreBound.{u} T c c0 zb zt m j' (bnd l' l)) x
+
+\lemma fibreFromTotal.{u} {B : \Type u} {P : B -> \Type u} {F0 : \Type u} (T : Trivialization.{u} P RatField F0) (c : isNConnectedType 1 B) (c0 : isNConnectedType 1 F0)
+                          (zb : PositiveZero.{u} B) (zt : PositiveZero.{u} (Total P))
+  : PositiveZero.{u} F0
+  => \lam q => fibreBound.{u} T c c0 zb zt (suc q) q id<suc

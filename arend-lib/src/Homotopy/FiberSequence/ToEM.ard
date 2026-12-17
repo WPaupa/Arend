@@ -1,0 +1,83 @@
+\import Algebra.Group
+\import Algebra.Group.Exact
+\import Algebra.Group.GroupHom
+\import Algebra.Group.SubGroup
+\import Algebra.Meta
+\import Algebra.Monoid
+\import Algebra.Pointed.Exact
+\import Arith.Nat
+\import Equiv
+\import Function
+\import Homotopy.Connectivity
+\import Homotopy.EilenbergMacLane.Definition
+\import Homotopy.EilenbergMacLane.HomotopyGroups
+\import Homotopy.FiberSequence
+\import Homotopy.FiberSequence.Connectivity
+\import Homotopy.FiberSequence.Exact
+\import Homotopy.HomotopyGroup
+\import Homotopy.HomotopyGroup.Connectivity
+\import Homotopy.HomotopyGroup.PathComparison
+\import Homotopy.Pointed
+\import Homotopy.Whitehead.Connected
+\import Homotopy.Whitehead.Path
+\import Logic
+\import Logic.Meta
+\import Logic.Unique
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Order.StrictOrder
+\import Paths
+\import Paths.Meta
+
+\open NatOrder (suc<suc)
+
+\lemma surjAt.{u} {A B : \Type u} (f : A -> B) (a : A) {b : B} (p : f a = b) (k : Nat)
+                  (s : IsSurj (piMap k {Pointed.make a} {Pointed.make b} (f, p))) : IsSurj (piAtMap k f a) \elim b, p
+  | _, idp => s
+
+\lemma contrMove.{u} {B : \Type u} {b b' : B} (p : b' = b) (k : Nat) (c : Contr (pi k (Pointed.make b))) : Contr (pi k (Pointed.make b'))
+  => transport (\lam z => Contr (pi k (Pointed.make z))) (inv p) c
+
+\lemma atAll.{u} {U : Pointed.{u}} (c : isNConnectedType 1 U) (Q : U -> \Prop) (q : Q base) (a : U) : Q a
+  => \case nconnected1-path c base a \with {
+    | inP r => transport Q r q
+  }
+
+\lemma toEMConn.{u} (j : Nat) {U : Pointed.{u}} {D : CGroup.{u}} (h : U ->* K D (suc j))
+                    (cU : isNConnectedType (suc j) U) (s : IsSurj (piGroupMap j h)) : isNConnectedType (suc j) (PointedFib h)
+  => \have | cU1 : isNConnectedType 1 U => nconnected-mono (suc<=suc zero<=_) cU
+           | cK1 : isNConnectedType 1 (K D (suc j)) => nconnected-mono (suc<=suc zero<=_) (K-connected j)
+     \in nconnected-fiber {suc j} h (transport (\lam (P : \Prop) => P) (inv (nconnected-iff-piConnected j h.1))
+          (contr-equiv (whiteheadPointed.components-contr cU1) (whiteheadPointed.components-contr cK1),
+           \lam a k l => atAll cU1 (\lam a => IsEquiv (piAtMap (suc k) h.1 a))
+                           (contr-equiv (pi-vanishes-below cU (suc<suc l)) (contrMove h.2 (suc k) (K-pi-below (suc<suc l)))) a,
+           \lam a => atAll cU1 (\lam a => IsSurj (piAtMap (suc j) h.1 a)) (surjAt h.1 base h.2 (suc j) s) a))
+
+\lemma eT.{u} (j : Nat) {U V : Pointed.{u}} (h : U ->* V) : ExactAt (piGroupMap j (fibProj h)) (piGroupMap j h)
+  => piGroup-exact j (fibProj h) h (pi-exact-total h (suc j))
+
+\lemma lInj.{u} (j : Nat) {U : Pointed.{u}} {D : CGroup.{u}} (h : U ->* K D (suc j)) : IsInj (piGroupMap j (fibProj h))
+  => exact-middle-injective (piGroup-exact-fiber j (canonicalFiberSequence h)) (K-pi-above (suc<suc id<suc))
+
+\func kernelMap.{u} (j : Nat) {U : Pointed.{u}} {D : CGroup.{u}} (h : U ->* K D (suc j))
+  : GroupHom (PiGroup j (PointedFib h)) (IGroup (KernelGroup (piGroupMap j h))) \cowith
+  | func a => (piGroupMap j (fibProj h) a, (eT j h (piGroupMap j (fibProj h) a)).2 (inP (a, idp)))
+  | func-* => ext (GroupHom.func-* {piGroupMap j (fibProj h)})
+
+\lemma kernelMapEval.{u} (j : Nat) {U : Pointed.{u}} {D : CGroup.{u}} (h : U ->* K D (suc j)) (a : PiGroup j (PointedFib h))
+  : (kernelMap j h a).1 = piGroupMap j (fibProj h) a
+  => idp
+
+\lemma kernelMapEquiv.{u} (j : Nat) {U : Pointed.{u}} {D : CGroup.{u}} (h : U ->* K D (suc j)) : IsEquiv (kernelMap j h)
+  => inP (QEquiv.fromInjSurj (\lam p => lInj j h (pmap __.1 p))
+                             (\lam b => TruncP.map ((eT j h b.1).1 b.2) (\lam t => (t.1, ext t.2))))
+
+\lemma noLt0 {n : Nat} (l : n < 0) : Empty
+  => linarith
+
+\lemma toEMHigh.{u} (j : Nat) {U : Pointed.{u}} {D : CGroup.{u}} (h : U ->* K D (suc j)) (i : Nat) (lt : suc j < i)
+  : IsEquiv (piMap i (fibProj h)) \elim i
+  | 0 => absurd (noLt0 lt)
+  | suc i => inP (QEquiv.fromInjSurj
+                   (exact-middle-injective (piGroup-exact-fiber i (canonicalFiberSequence h)) (K-pi-above (<-transitive lt id<suc)))
+                   (exact-middle-surjective (eT i h) (K-pi-above lt)))

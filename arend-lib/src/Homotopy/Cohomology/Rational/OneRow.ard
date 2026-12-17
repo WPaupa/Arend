@@ -1,0 +1,31 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom
+\import Arith.Rat
+\import Equiv
+\import Homotopy.Fibration (Fib)
+\import Equiv.Sigma (totalFib)
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Functor (pullback \as coPull)
+\import Homotopy.Cohomology.Rational.Vanishing
+\import Homotopy.Connectivity
+\import Homotopy.Spectrum.SerreCriteria (fibre-acyclic)
+\import Logic
+\import Paths
+\import Paths.Meta
+
+\lemma acyclicFiberPull.{u} {E B : \Type u} (h : E -> B) (b0 : B) (cb : isNConnectedType 1 B) (ac : AcyclicQ.{u} (Fib h b0)) : QEquivalence.{u} h
+  => composeQ.{u} {E} {\Sigma (b : B) (Fib h b)} {B} (totalFib h).f (\lam t => t.1) (equivQ.{u} (totalFib h))
+       (\lam n => inP (AbGroupCat.equivOfIso (fibre-acyclic.{u} (Fib h) RatField {b0} cb ac.1 ac.2 n)))
+
+\lemma restrictComp.{u} {U E B : \Type u} (h : E -> B) (b0 : B) (e : QEquiv {U} {Fib h b0}) (g : U -> E)
+                        (t : \Pi (u : U) -> (totalFib h).ret (b0, e u) = g u) (n : Nat)
+  : coPull.{u} n {U} {Fib h b0} {RatField} e AddGroupHom.∘ (coPull.{u} n {Fib h b0} {\Sigma (b : B) (Fib h b)} {RatField} (\lam y => (b0, y))
+      AddGroupHom.∘ coPull.{u} n {\Sigma (b : B) (Fib h b)} {E} {RatField} (totalFib h).ret)
+    = coPull.{u} n {U} {E} {RatField} g
+  => exts \lam c => pmap (coPull.{u} n {U} {Fib h b0} {RatField} e)
+                         (pmap (\lam (k : AddGroupHom (CoHom.{u} n E RatField) (CoHom.{u} n (Fib h b0) RatField)) => k c)
+                               (inv (coPull.comp.{u} n {Fib h b0} {\Sigma (b : B) (Fib h b)} {E} {RatField} (\lam y => (b0, y)) (totalFib h).ret)))
+                    *> pmap (\lam (k : AddGroupHom (CoHom.{u} n E RatField) (CoHom.{u} n U RatField)) => k c)
+                            (inv (coPull.comp.{u} n {U} {Fib h b0} {E} {RatField} e (\lam y => (totalFib h).ret (b0, y)))
+                             *> coPull.homotopy.{u} n t)

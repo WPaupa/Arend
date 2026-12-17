@@ -1,0 +1,83 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat
+\import Algebra.Group.GroupHom
+\import Algebra.Group.ShortExactData
+\import Algebra.Group.SubGroup
+\import Algebra.Monoid
+\import Algebra.Pointed (AddPointed)
+\import Category
+\import Equiv
+\import Function
+\import Homotopy.Connectivity
+\import Homotopy.EilenbergMacLane.Definition
+\import Homotopy.EilenbergMacLane.Functor
+\import Homotopy.EilenbergMacLane.HomotopyGroups
+\import Homotopy.EilenbergMacLane.Recognition
+\import Homotopy.EilenbergMacLane.Representability
+\import Homotopy.FiberSequence
+\import Homotopy.FiberSequence.ToEM
+\import Homotopy.HLevel
+\import Homotopy.HomotopyGroup
+\import Homotopy.Pointed
+\import Logic
+\import Logic.Meta
+\import Paths
+\import Paths.Meta
+
+\func kap.{u} (G : CGroup.{u}) (j : Nat) : GroupHom G (PiGroup j (K G (suc j)))
+  => PiGroup_K.hom {G} j
+
+\lemma natAt.{u} {G H : CGroup.{u}} (j : Nat) (f : GroupHom G H) (g : G)
+  : piGroupMap j (KMap (suc j) f) (kap G j g) = kap H j (f g)
+  => pmap (\lam (c : GroupHom G (PiGroup j (K H (suc j)))) => c g) (PiGroup_K-natural j f)
+
+\lemma kapInj.{u} (G : CGroup.{u}) (j : Nat) {g g' : G} (e : kap G j g = kap G j g') : g = g'
+  => IsEquiv.isInj {_} {_} {kap G j} (PiGroup_K.hom-isEquiv {G} j) e
+
+\lemma kpSurj.{u} {B D : AbGroup.{u}} (j : Nat) (p : AddGroupHom B D) (s : IsSurj p)
+  : IsSurj (piGroupMap j (KMap (suc j) (AddGroupHom.toGroupHom p)))
+  => \lam y => \case s (IsEquiv.ret (PiGroup_K.hom-isEquiv {AbGroup.toCGroup D} j) y) \with {
+    | inP (b, pb) => inP (kap B j b, natAt j (AddGroupHom.toGroupHom p) b *> pmap (kap D j) pb *> IsEquiv.f_ret (PiGroup_K.hom-isEquiv {AbGroup.toCGroup D} j))
+  }
+
+\lemma fibLevel.{u} {B D : CGroup.{u}} (j : Nat) (h : K B (suc j) ->* K D (suc j)) : PointedFib h ofHLevel_-1+ suc (suc j)
+  => HLevels-sigma (\lam x => h.1 x = base) {suc (suc j)} (K-level (suc j)) (\lam x => HLevel_-1_suc {_} {suc j} (K-level {D} (suc j) (h.1 x) base))
+
+\func kpMap.{u} {B D : AbGroup.{u}} (j : Nat) (p : AddGroupHom B D) : K (AbGroup.toCGroup B) (suc j) ->* K (AbGroup.toCGroup D) (suc j)
+  => KMap (suc j) (AddGroupHom.toGroupHom p)
+
+\func psi.{u} {A B D : AbGroup.{u}} (j : Nat) (i : AddGroupHom A B) (p : AddGroupHom B D) (ex : SES i p)
+  : GroupHom (AbGroup.toCGroup A) (IGroup (KernelGroup (piGroupMap j (kpMap j p)))) \cowith
+  | func a => (kap B j (i a), natAt j (AddGroupHom.toGroupHom p) (i a) *> pmap (kap D j) (ex.3 a) *> GroupHom.func-ide {kap D j})
+  | func-* => ext (pmap (kap B j) (AddGroupHom.func-+ {i}) *> GroupHom.func-* {kap B j})
+
+\func psiEquiv.{u} {A B D : AbGroup.{u}} (j : Nat) (i : AddGroupHom A B) (p : AddGroupHom B D) (ex : SES i p) : QEquiv (psi j i p ex)
+  => QEquiv.fromInjSurj (\lam e => ex.1 (kapInj (AbGroup.toCGroup B) j (pmap __.1 e)))
+       (\lam y => \let | b => IsEquiv.ret (PiGroup_K.hom-isEquiv {AbGroup.toCGroup B} j) y.1
+                        | kb : kap B j b = y.1 => IsEquiv.f_ret (PiGroup_K.hom-isEquiv {AbGroup.toCGroup B} j) {y.1}
+                        | pb : p b = AddPointed.zro {D} => kapInj (AbGroup.toCGroup D) j (inv (natAt j (AddGroupHom.toGroupHom p) b) *> pmap (piGroupMap j (kpMap j p)) kb *> y.2
+                                                                       *> inv (GroupHom.func-ide {kap D j}))
+                  \in TruncP.map (ex.4 b pb) (\lam t => (t.1, ext (pmap (kap B j) t.2 *> kb))))
+
+\func kIso.{u} {B D : AbGroup.{u}} (j : Nat) (p : AddGroupHom B D) : Iso {GroupCat.{u}} (kernelMap j (kpMap j p))
+  => GroupCat.isoOfEquiv (kernelMap j (kpMap j p)) (IsEquiv.toQEquiv (kernelMapEquiv j (kpMap j p)))
+
+\func phiIso.{u} {A B D : AbGroup.{u}} (j : Nat) (i : AddGroupHom A B) (p : AddGroupHom B D) (ex : SES i p)
+  : Iso {GroupCat.{u}} {AbGroup.toCGroup A} {PiGroup j (PointedFib (kpMap j p))}
+  => oIso (GroupCat.isoOfEquiv (psi j i p ex) (psiEquiv j i p ex)) (Iso.reverse {kIso j p})
+
+\func emFiber.{u} {A B D : AbGroup.{u}} (j : Nat) (i : AddGroupHom A B) (p : AddGroupHom B D) (ex : SES i p)
+  : PointedEquiv (K (AbGroup.toCGroup A) (suc j)) (PointedFib (kpMap j p))
+  => K-recognize j (toEMConn j (kpMap j p) (K-connected j) (kpSurj j p ex.2)) (fibLevel j (kpMap j p)) (phiIso j i p ex)
+
+\lemma phiEval.{u} {A B D : AbGroup.{u}} (j : Nat) (i : AddGroupHom A B) (p : AddGroupHom B D) (ex : SES i p) (a : A)
+  : piGroupMap j (fibProj (kpMap j p)) (Iso.f {phiIso j i p ex} a) = kap B j (i a)
+  => pmap __.1 (pmap (\lam (c : GroupHom (IGroup (KernelGroup (piGroupMap j (kpMap j p)))) (IGroup (KernelGroup (piGroupMap j (kpMap j p))))) => c (psi j i p ex a))
+                     (Iso.f_hinv {kIso j p}))
+
+\func emTriangle.{u} {A B D : AbGroup.{u}} (j : Nat) (i : AddGroupHom A B) (p : AddGroupHom B D) (ex : SES i p)
+  : fibProj (kpMap j p) ->*.∘* (emFiber j i p ex).map = KMap (suc j) (AddGroupHom.toGroupHom i)
+  => K-classifier.inj j (K-level (suc j))
+       (K-classifier.comp j (fibProj (kpMap j p)) (emFiber j i p ex).map
+        *> pmap (piGroupMap j (fibProj (kpMap j p)) GroupHom.∘) (K-recognize.pi-hom j (fibLevel j (kpMap j p)) (Iso.f {phiIso j i p ex}))
+        *> exts (\lam a => phiEval j i p ex a *> inv (natAt j (AddGroupHom.toGroupHom i) a)))

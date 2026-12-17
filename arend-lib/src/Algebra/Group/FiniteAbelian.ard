@@ -1,0 +1,129 @@
+\import Algebra.Domain
+\import Algebra.Domain.Euclidean
+\import Algebra.Group
+\import Algebra.Group.Cokernel
+\import Algebra.Group.FiniteCarrier
+\import Algebra.Group.FinitePresentation
+\import Algebra.Group.FreeAbelian
+\import Algebra.Group.GroupHom
+\import Algebra.Group.Product
+\import Algebra.Group.ShortExactData
+\import Algebra.Meta
+\import Algebra.Monoid
+\import Algebra.Pointed
+\import Algebra.Ring
+\import Arith.Int
+\import Arith.Nat
+\import Equiv
+\import Logic
+\import Logic.Meta
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Order.StrictOrder
+\import Paths
+\import Paths.Meta
+\import Set
+\import Set.Fin
+\import Set.Fin.Instances
+\import Set.Fin.Pigeonhole
+\import Set.SubSet
+\open ZFree
+
+\func colOf.{u} {A : AbGroup.{u}} {g : Nat} (e : QEquiv {Fin g} {A}) (x y : Fin g) : ZFree g
+  => (-) {ZFree g} ((+) {ZFree g} (basis x) (basis y)) (basis (e.ret (e x + e y)))
+
+\func relM.{u} {A : AbGroup.{u}} {g : Nat} (e : QEquiv {Fin g} {A}) : AddGroupHom (ZFree (g Nat.* g)) (ZFree g)
+  => extend (colF e)
+
+\func colF.{u} {A : AbGroup.{u}} {g : Nat} (e : QEquiv {Fin g} {A}) (k : Fin (g Nat.* g)) : ZFree g
+  => colOf e (ProdFin.prod_equiv {g} {g} k).1 (ProdFin.prod_equiv {g} {g} k).2
+
+\lemma relCol.{u} {A : AbGroup.{u}} {g : Nat} (e : QEquiv {Fin g} {A}) (x y : Fin g)
+  : relM e (basis (QEquiv.ret {ProdFin.prod_equiv {g} {g}} (x, y))) = colOf e x y
+  => extend-basis (colF e) (QEquiv.ret {ProdFin.prod_equiv {g} {g}} (x, y)) *> pmap (\lam (t : \Sigma (Fin g) (Fin g)) => colOf e t.1 t.2) (QEquiv.f_ret {ProdFin.prod_equiv {g} {g}} (x, y))
+
+\lemma killed.{u} {G T : AbGroup.{u}} (h : AddGroupHom G T) (u v c : G) (z : h (u + v - c) = 0) : h c = h u + h v
+  => inv (AddGroup.fromZero (inv (h.func-minus *> pmap (`- h c) h.func-+) *> z))
+
+\func jHom.{u} {A : AbGroup.{u}} {g : Nat} (e : QEquiv {Fin g} {A}) : AddGroupHom A (Coker (relM e)) \cowith
+  | func a => Coker.proj (relM e) (basis (e.ret a))
+  | func-+ {a} {b} => pmap (\lam t => Coker.proj (relM e) (basis (e.ret t))) (inv (pmap2 (+) (e.f_ret a) (e.f_ret b)))
+                      *> killed (Coker.proj (relM e)) (basis (e.ret a)) (basis (e.ret b)) (basis (e.ret (e (e.ret a) + e (e.ret b))))
+                           (pmap (Coker.proj (relM e)) (inv (relCol e (e.ret a) (e.ret b))) *> Coker.proj-kills (basis (QEquiv.ret {ProdFin.prod_equiv {g} {g}} (e.ret a, e.ret b))))
+
+\func wHom.{u} {A : AbGroup.{u}} {g : Nat} (e : QEquiv {Fin g} {A}) : AddGroupHom (ZFree g) A
+  => extend (\lam x => e x)
+
+\lemma wCol.{u} {A : AbGroup.{u}} {g : Nat} (e : QEquiv {Fin g} {A}) (x y : Fin g) : wHom e (colOf e x y) = 0
+  => AddGroupHom.func-minus {wHom e} {(+) {ZFree g} (basis x) (basis y)} {basis (e.ret (e x + e y))} *> pmap2 (\lam s t => s - t) (AddGroupHom.func-+ {wHom e} {basis x} {basis y} *> pmap2 (+) (extend-basis (\lam x => e x) x) (extend-basis (\lam x => e x) y)) (extend-basis (\lam x => e x) _ *> e.f_ret _)
+     *> negative-right
+
+\lemma wM.{u} {A : AbGroup.{u}} {g : Nat} (e : QEquiv {Fin g} {A}) (z : ZFree (g Nat.* g)) : wHom e (relM e z) = 0
+  => pmap (\lam (h : AddGroupHom (ZFree (g Nat.* g)) A) => h z)
+       (hom-ext (wHom e AddGroupHom.∘ relM e) AddGroupHom.zero (\lam k => pmap (wHom e) (extend-basis (colF e) k) *> wCol e _ _))
+
+\lemma jw.{u} {A : AbGroup.{u}} {g : Nat} (e : QEquiv {Fin g} {A}) (z : ZFree g) : jHom e (wHom e z) = Coker.proj (relM e) z
+  => pmap (\lam (h : AddGroupHom (ZFree g) (Coker (relM e))) => h z)
+       (hom-ext (jHom e AddGroupHom.∘ wHom e) (Coker.proj (relM e)) (\lam x => pmap (jHom e) (extend-basis (\lam x => e x) x) *> pmap (\lam y => Coker.proj (relM e) (basis y)) (e.ret_f x)))
+
+\func tablePresentation.{u} {A : AbGroup.{u}} {g : Nat} (e : QEquiv {Fin g} {A}) : FinitePresentation A
+  => (g, g Nat.* g, relM e, jHom e, inP (\new QEquiv {
+    | ret => Coker.desc (wHom e) (wM e)
+    | ret_f a => extend-basis (\lam x => e x) (e.ret a) *> e.f_ret a
+    | f_sec t => pmap (\lam (h : AddGroupHom (Coker (relM e)) (Coker (relM e))) => h t)
+                   (Coker.hom-ext (jHom e AddGroupHom.∘ Coker.desc (wHom e) (wM e)) AddGroupHom.id (jw e))
+  }))
+
+\lemma finiteIsFP.{u} {A : AbGroup.{u}} (fa : FiniteCarrier A) : IsFP A \elim fa
+  | inP (g, e) => inP (tablePresentation e)
+
+\lemma cyclicSES (m : Nat) : SES (mulHom (pos (suc m))) (Coker.proj (mulHom (pos (suc m))))
+  => (\lam {x} {y} p => Domain.nonZero-cancel-left {IntDomain} (\lam q => suc/=0 (unpos q)) p,
+      Coker.proj-surj,
+      \lam a => Coker.proj-kills a,
+      \lam b h => TruncP.map (Coker.proj-equality.1 (h *> inv (Coker.proj (mulHom (pos (suc m)))).func-zro)) (\lam s => (s.1, s.2 *> AddGroup.minus_zro)))
+
+\func fstSub.{u} {A B : AbGroup.{u}} (S : FinSet (\Sigma A B)) : DecSubSet S \cowith
+  | contains x => x.2 = 0
+  | isDec x => \case S.decideEq x (x.1, 0) \with {
+    | yes p => yes (pmap __.2 p)
+    | no q => no (\lam h => q (ext (idp, h)))
+  }
+
+\func sndSub.{u} {A B : AbGroup.{u}} (S : FinSet (\Sigma A B)) : DecSubSet S \cowith
+  | contains x => x.1 = 0
+  | isDec x => \case S.decideEq x (0, x.2) \with {
+    | yes p => yes (pmap __.1 p)
+    | no q => no (\lam h => q (ext (h, idp)))
+  }
+
+\lemma finiteFst.{u} {A B : AbGroup.{u}} (f : FiniteCarrier (ProductAbGroup A B)) : FiniteCarrier A \elim f
+  | inP (n, e) => \let S => FinSet-transport (FinFin n) e
+                  \in finiteAlong (\new QEquiv {SubSet.ISet {fstSub {A} {B} S}} {A} {
+                    | f t => t.1.1
+                    | ret a => ((a, 0), idp)
+                    | ret_f t => ext (ext (idp, inv t.2))
+                    | f_sec _ => idp
+                  }) (finiteOfFinSet (SigmaFin.DecSubSet-isFin S (fstSub S)))
+
+\lemma finiteSnd.{u} {A B : AbGroup.{u}} (f : FiniteCarrier (ProductAbGroup A B)) : FiniteCarrier B \elim f
+  | inP (n, e) => \let S => FinSet-transport (FinFin n) e
+                  \in finiteAlong (\new QEquiv {SubSet.ISet {sndSub {A} {B} S}} {B} {
+                    | f t => t.1.2
+                    | ret b => ((0, b), idp)
+                    | ret_f t => ext (ext (inv t.2, idp))
+                    | f_sec _ => idp
+                  }) (finiteOfFinSet (SigmaFin.DecSubSet-isFin S (sndSub S)))
+
+\lemma natEq (i j : Nat) (p : pos i - pos j = 0) : i = j
+  => unpos (AddGroup.fromZero p)
+
+\lemma ltNe {i j : Nat} (l : i < j) (p : i = j) : Empty
+  => linarith
+
+\lemma zmodZeroInfinite (f : FiniteCarrier (Zmod 0)) : Empty \elim f
+  | inP (n, e) => \case PigeonholeSet.pigeonhole< {FinSet-transport (FinFin n) e} (\lam k => Coker.proj (mulHom 0) (pos k)) \with {
+    | inP (i, j, i<j, p) => \case Coker.proj-equality.1 p \with {
+      | inP (a, ea) => ltNe i<j (natEq i j (inv ea *> Ring.zro_*-left))
+    }
+  }

@@ -1,0 +1,37 @@
+\import Algebra.Group
+\import Algebra.Group.GroupCat (AbGroupCat)
+\import Algebra.Group.GroupHom
+\import Algebra.Pointed
+\import Arith.Rat
+\import Equiv
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Functor (pullback, pullbackIso)
+\import Homotopy.Connectivity
+\import Logic
+\import Paths
+
+\func PositiveZero.{u} (X : \Type u) : \Prop
+  => \Pi (q : Nat) (x : CoHom.{u} (suc q) X RatField) -> x = AddPointed.zro {CoHom.{u} (suc q) X RatField}
+
+\func AcyclicQ.{u} (X : \Type u) : \Prop
+  => \Sigma (isNConnectedType 1 X) (PositiveZero.{u} X)
+
+\func QEquivalence.{u} {E B : \Type u} (h : E -> B) : \Prop
+  => \Pi (n : Nat) -> IsEquiv (pullback.{u} n {E} {B} {RatField} h)
+
+\lemma equivQ.{u} {E B : \Type u} (e : QEquiv {E} {B}) : QEquivalence.{u} e.f
+  => \lam n => inP (AbGroupCat.equivOfIso (pullbackIso.{u} n {E} {B} {RatField} e))
+
+\lemma acrossPull.{u} {E B : \Type u} (h : E -> B) (v : QEquivalence.{u} h) : \Sigma (PositiveZero.{u} B -> PositiveZero.{u} E) (PositiveZero.{u} E -> PositiveZero.{u} B)
+  => (\lam zb q x => inv (IsEquiv.f_ret (v (suc q)) {x}) *> pmap (pullback.{u} (suc q) {E} {B} {RatField} h) (zb q _)
+                     *> AddGroupHom.func-zro {pullback.{u} (suc q) {E} {B} {RatField} h},
+      \lam ze q y => IsEquiv.isInj {_} {_} {pullback.{u} (suc q) {E} {B} {RatField} h} (v (suc q))
+                       (ze q _ *> inv (AddGroupHom.func-zro {pullback.{u} (suc q) {E} {B} {RatField} h})))
+
+\lemma across.{u} {E B : \Type u} (e : QEquiv {E} {B}) (ac : AcyclicQ.{u} B) : AcyclicQ.{u} E
+  => (nconnected-equiv 1 (symQEquiv e) ac.1, (acrossPull.{u} e.f (equivQ.{u} e)).1 ac.2)
+
+\lemma composeQ.{u} {X E B : \Type u} (f : X -> E) (g : E -> B) (qf : QEquivalence.{u} f) (qg : QEquivalence.{u} g)
+  : QEquivalence.{u} (\lam x => g (f x))
+  => \lam n => transport IsEquiv (inv (pmap (\lam (k : AddGroupHom (CoHom.{u} n B RatField) (CoHom.{u} n X RatField)) => k.func) (pullback.comp.{u} n {X} {E} {B} {RatField} f g)))
+                 (IsEquiv.trans (qg n) (qf n))

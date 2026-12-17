@@ -1,0 +1,56 @@
+\import Algebra.Group
+\import Algebra.Group.Fin
+\import Algebra.Group.Product
+\import Algebra.Monoid
+\import Algebra.Pointed
+\import Arith.Nat
+\import Equiv
+\import Logic
+\import Logic.Meta
+\import Order.LinearOrder
+\import Order.PartialOrder
+\import Order.StrictOrder
+\import Paths
+\import Paths.Meta
+\import Set
+\import Set.Fin
+\import Set.Fin.Instances
+
+\func FiniteCarrier.{u} (A : \Set u) : \Prop
+  => ∃ (n : Nat) (QEquiv {Fin n} {A})
+
+\lemma finiteAlong.{u} {A B : \Set u} (e : QEquiv {A} {B}) (fa : FiniteCarrier A) : FiniteCarrier B \elim fa
+  | inP (n, f) => inP (n, transQEquiv f e)
+
+\lemma finiteOfFinSet.{u} (S : FinSet.{u}) : FiniteCarrier S
+  => \case S.finEq \with {
+    | inP e => inP (S.card, e)
+  }
+
+\lemma finiteTrivial.{u} {A : AbGroup.{u}} (z : \Pi (x : A) -> x = 0) : FiniteCarrier A
+  => inP (1, \new QEquiv {
+    | f _ => 0
+    | ret _ => 0
+    | ret_f x => \case \elim x \with {
+      | 0 => idp
+    }
+    | f_sec y => inv (z y)
+  })
+
+\func prodEquiv.{u} {A B C D : \Set u} (e : QEquiv {A} {B}) (e' : QEquiv {C} {D}) : QEquiv {\Sigma A C} {\Sigma B D} \cowith
+  | f x => (e x.1, e' x.2)
+  | ret y => (e.ret y.1, e'.ret y.2)
+  | ret_f x => ext (e.ret_f x.1, e'.ret_f x.2)
+  | f_sec y => ext (e.f_ret y.1, e'.f_ret y.2)
+
+\lemma finiteProd.{u} {A B : AbGroup.{u}} (fa : FiniteCarrier A) (fb : FiniteCarrier B) : FiniteCarrier (ProductAbGroup A B) \elim fa, fb
+  | inP (n, e), inP (m, e') => inP (n Nat.* m, transQEquiv ProdFin.prod_equiv (prodEquiv e e'))
+
+\lemma powN.{u} {A : AbGroup.{u}} (a : A) (m : Nat) : Monoid.pow {AddGroup.toGroup A} a m = m AddMonoid.*n a \elim m
+  | 0 => idp
+  | suc m => pmap (+ a) (powN a m)
+
+\lemma finiteMultipleZero.{u} {A : AbGroup.{u}} (fa : FiniteCarrier A) (a : A) : ∃ (m : Nat) (0 < m) (m AddMonoid.*n a = 0) \elim fa
+  | inP (n, e) => \case hasFiniteOrder {AddGroup.toGroup A} {FinSet-transport (FinFin n) e} a \with {
+    | inP (m, m>0, h) => inP (m, m>0, inv (powN a m) *> h)
+  }

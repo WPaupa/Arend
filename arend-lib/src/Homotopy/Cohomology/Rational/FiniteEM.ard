@@ -1,0 +1,67 @@
+\import Algebra.Group
+\import Algebra.Group.FiniteAbelian (finiteFst, finiteIsFP, finiteSnd, zmodZeroInfinite)
+\import Algebra.Group.FiniteCarrier (FiniteCarrier)
+\import Algebra.Group.FinitePresentation (Zmod, fpInduction)
+\import Algebra.Group.GroupHom
+\import Algebra.Group.Product (ProductAbGroup)
+\import Algebra.Group.ShortExactData (SES)
+\import Algebra.Module (RingLModule)
+\import Algebra.Module.Line (Line)
+\import Algebra.Monoid
+\import Algebra.Pointed (AddPointed)
+\import Arith.Nat
+\import Arith.Rat
+\import Equiv
+\import Homotopy.Cohomology.Cup (cup)
+\import Homotopy.Cohomology.Rational.Base (unitLine)
+\import Homotopy.Cohomology.Rational.CyclicEM (cyclicAll)
+\import Homotopy.Cohomology.Rational.OneRow (acyclicFiberPull)
+\import Homotopy.Cohomology.Rational.Vanishing
+\import Homotopy.Cohomology.Tensor (CoHomModule)
+\import Homotopy.Connectivity
+\import Homotopy.EilenbergMacLane.Definition (K, K-connected)
+\import Homotopy.EilenbergMacLane.ShortExact (emFiber, kpMap)
+\import Homotopy.Fibration (Fib)
+\import Homotopy.Pointed
+\import Logic
+\import Order.PartialOrder
+\import Paths
+\import Paths.Meta
+
+\func incl.{u} (A B : AbGroup.{u}) : AddGroupHom A (ProductAbGroup A B) \cowith
+  | func a => (a, 0)
+  | func-+ => ext (idp, inv zro-left)
+
+\func prj.{u} (A B : AbGroup.{u}) : AddGroupHom (ProductAbGroup A B) B \cowith
+  | func x => x.2
+  | func-+ => idp
+
+\lemma splitSES.{u} (A B : AbGroup.{u}) : SES (incl A B) (prj A B)
+  => (\lam {x} {y} p => pmap __.1 p,
+      \lam b => inP ((0, b), idp),
+      \lam a => idp,
+      \lam x h => inP (x.1, ext (idp, inv h)))
+
+\lemma conn1.{u} {G : CGroup.{u}} (j : Nat) : isNConnectedType 1 (K.{u} G (suc j))
+  => nconnected-mono.{u} (suc<=suc zero<=_ : 1 <= suc j) (K-connected.{u} j)
+
+\lemma productStep.{u} (j : Nat) {A B : AbGroup.{u}} (pa : AcyclicQ.{u} (K.{u} (AbGroup.toCGroup A) (suc j))) (pb : AcyclicQ.{u} (K.{u} (AbGroup.toCGroup B) (suc j)))
+  : AcyclicQ.{u} (K.{u} (AbGroup.toCGroup (ProductAbGroup A B)) (suc j))
+  => (conn1.{u} j,
+      (acrossPull.{u} (kpMap.{u} {ProductAbGroup A B} {B} j (prj A B)).1
+         (acyclicFiberPull.{u} (kpMap.{u} {ProductAbGroup A B} {B} j (prj A B)).1 base (conn1.{u} j)
+            (across.{u} (symQEquiv (PointedEquiv.toHAEquiv (emFiber.{u} {A} {ProductAbGroup A B} {B} j (incl A B) (prj A B) (splitSES A B)))) pa))).1 pb.2)
+
+\lemma cyclicStep.{u} (j d : Nat) (f : FiniteCarrier (Zmod d)) : AcyclicQ.{u} (K.{u} (AbGroup.toCGroup (Zmod d)) (suc j)) \elim d
+  | 0 => absurd (zmodZeroInfinite f)
+  | suc m => cyclicAll.{u} m j
+
+\lemma finiteEM.{u} (A : AbGroup.{u}) (fa : FiniteCarrier A) (j : Nat) : AcyclicQ.{u} (K.{u} (AbGroup.toCGroup A) (suc j))
+  => fpInduction.{u} (\lam G => FiniteCarrier G -> AcyclicQ.{u} (K.{u} (AbGroup.toCGroup G) (suc j)))
+       (cyclicStep.{u} j)
+       (\lam {G} {H} pg ph f => productStep.{u} j (pg (finiteFst f)) (ph (finiteSnd f)))
+       (finiteIsFP fa) fa
+
+\lemma finiteEM0.{u} (A : AbGroup.{u}) (j : Nat)
+  : Line.{u} {RatField} {CoHomModule.{u} {RatField} 0 (K.{u} (AbGroup.toCGroup A) (suc j)) (RingLModule RatField)} (cup.one.{u} RatField (K.{u} (AbGroup.toCGroup A) (suc j)))
+  => unitLine.{u} RatField (K.{u} (AbGroup.toCGroup A) (suc j)) (conn1.{u} j)

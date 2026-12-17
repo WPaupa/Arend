@@ -1,0 +1,23 @@
+\import Algebra.Group
+\import Algebra.Group.GroupHom
+\import Algebra.Module
+\import Algebra.Monoid
+\import Algebra.Pointed
+\import Arith.Rat
+\import Homotopy.Cohomology (CoHom)
+\import Homotopy.Cohomology.Coefficients (mapCoef)
+\import Homotopy.Cohomology.Tensor (CoHomModule, tensorCoefIso, tensorCoefMap)
+\import Homotopy.Spectrum.LocalCoefficients (mapCoef-id)
+\import Logic
+\import Logic.Meta
+\import Paths
+
+\lemma coeffZero.{u} (B : \Type u) (p : Nat) (M : LModule.{u} RatField) (fb : ∃ (l : Array M) (M.IsBasis l))
+                     (z : \Pi (x : CoHom.{u} p B RatField) -> x = AddPointed.zro {CoHom.{u} p B RatField})
+                     (x : CoHom.{u} p B M) : x = AddPointed.zro {CoHom.{u} p B M} \elim fb
+  | inP (l, lb) => inv (mapCoef-id p x)
+    *> CoHomModule.map-BigSum p B (\lam (i : Fin l.len) => tensorCoefMap.eta M (l i) AddGroupHom.∘ tensorCoefIso.coord lb i) AddGroupHom.id
+                              (\lam a => M.basis-split-char {l} {lb} {a}) x
+    *> AbMonoid.BigSum_zro {CoHom.{u} p B M} {\new Array (CoHom.{u} p B M) l.len (\lam (i : Fin l.len) => mapCoef p B (tensorCoefMap.eta M (l i) AddGroupHom.∘ tensorCoefIso.coord lb i) x)} (\lam (i : Fin l.len) =>
+         inv (CoHomModule.comp p B (tensorCoefIso.coord lb i) (tensorCoefMap.eta M (l i)) (tensorCoefMap.eta M (l i) AddGroupHom.∘ tensorCoefIso.coord lb i) (\lam _ => idp) x)
+         *> pmap (mapCoef p B (tensorCoefMap.eta M (l i))) (z _) *> AddGroupHom.func-zro {mapCoef p B (tensorCoefMap.eta M (l i))})

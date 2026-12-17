@@ -1,0 +1,10 @@
+\import Algebra.Group
+\import Algebra.Group.GroupHom
+\import Algebra.Pointed
+\import Function
+\import Logic
+\import Logic.Meta
+\import Paths
+
+\func SES.{u} {A B D : AbGroup.{u}} (i : AddGroupHom A B) (p : AddGroupHom B D) : \Prop
+  => \Sigma (IsInj i) (IsSurj p) (\Pi (a : A) -> p (i a) = 0) (\Pi (b : B) -> p b = 0 -> ∃ (a : A) (i a = b))
