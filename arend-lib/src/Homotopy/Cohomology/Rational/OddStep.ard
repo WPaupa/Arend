@@ -122,7 +122,7 @@
 
 \lemma pwGe (t j : Nat) : t <= column.pw t j \elim j
   | 0 => <=-refl
-  | suc j => linarith : t <= t Nat.+ column.pw t j
+  | suc j => (linarith : t <= t Nat.+ column.pw t j)
 
 \func leSplit (n i : Nat) (le : n <= i) : \Sigma (k : Nat) (k Nat.+ n = i) \elim n, i
   | 0, i => (i, idp)
